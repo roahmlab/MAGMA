@@ -1,0 +1,144 @@
+from sympy import Matrix
+from sympy import symbols
+from sympy import chebyshevt
+from sympy import diff
+from sympy import lambdify
+from utils.extra import apply_func_to_vector
+import numpy as np
+
+def cheb_poly(N, s):
+
+    # normalization factor
+    barc = np.ones(N+1)
+    barc[0] = 2
+    barc[-1] = 2
+
+    coeffs_mat = np.zeros((N+1, N+1))
+    for k in range(N+1):
+        coeffs_mat[k,:] =  2/(barc[k] * N) * np.cos( k * np.pi * np.array(range(N+1))/N )/barc
+
+    r = symbols('r')
+    Tfunc = lambdify(r, [chebyshevt(i, r) for i in range(N+1)], 'numpy')
+    dTfunc = lambdify(r, [diff(chebyshevt(i, r), r, 1) for i in range(N+1)], 'numpy')
+    ddTfunc = lambdify(r, [diff(chebyshevt(i, r), r, 2) for i in range(N+1)], 'numpy')
+    dddTfunc = lambdify(r, [diff(chebyshevt(i, r), r, 3) for i in range(N+1)], 'numpy')
+
+    T = apply_func_to_vector(Tfunc, s).dot(coeffs_mat)
+    dT = apply_func_to_vector(dTfunc, s).dot(coeffs_mat)
+    ddT = apply_func_to_vector(ddTfunc, s).dot(coeffs_mat)
+    dddT = apply_func_to_vector(dddTfunc, s).dot(coeffs_mat)
+
+    return T, dT, ddT, dddT
+
+
+def cheb_diff(chebnodes, N_q):
+    D = np.zeros((N_q+1, N_q+1))
+    c = np.ones(chebnodes.shape)
+    c[0] = 2
+    c[-1] = 2
+
+    for i in range(N_q+1):
+        for j in range(N_q+1):
+            if (i == 0 and j == 0):
+               D[i,j] = (2 * N_q**2 + 1)/6
+            elif( i == N_q and j == N_q):
+               D[i,j] = -(2 * N_q**2 + 1)/6
+            elif(i==j):
+               D[i,j] = -chebnodes[i]/(2*(1 - chebnodes[i]**2)) 
+            else:
+               D[i,j] = c[i]/c[j] * (-1)**(i+j)/(chebnodes[i] - chebnodes[j])
+    return D
+
+def cheb_int(chebnodes, N):
+    # normalization factor
+    barc = np.ones(N + 1)
+    barc[0] = 2
+    barc[-1] = 2
+
+    coeffs_mat = np.zeros((N + 1, N + 1))
+    for k in range(N + 1):
+        coeffs_mat[k, :] = 2 / (barc[k] * N) * np.cos(k * np.pi * np.arange(N + 1) / N) / barc
+
+    intmat_helper1 = np.zeros((N + 2, N + 1))
+    for j in range(N + 2):
+        for k in range(N + 1):
+            if j == 0:
+                if k == 1:
+                    intmat_helper1[j, k] = -1/4
+                else:
+                    intmat_helper1[j, k] = (-1)**(k + 1) / (k**2 - 1)
+            elif j == N - 1:
+                if k == N - 2:
+                    intmat_helper1[j, k] = 1 / (2 * (N - 1))
+                elif k == N:
+                    intmat_helper1[j, k] = -1 / (2 * (N - 1))
+            elif j == N and k == N - 1:
+                intmat_helper1[j, k] = 1 / (2 * N)
+            elif j == N + 1 and k == N:
+                intmat_helper1[j, k] = 1 / (2 * (N + 1))
+            else:
+                if 0 < j < N:
+                    if j == 1:
+                        intmat_helper1[j, j - 1] = 1 / j
+                    else:
+                        intmat_helper1[j, j - 1] = 1 / (2 * j)
+                    intmat_helper1[j, j + 1] = -1 / (2 * j)
+
+    intmat_helper2 = np.zeros((N + 1, N + 2))
+    for k in range(N + 1):
+        intmat_helper2[k, :] = np.cos(np.arccos(chebnodes[k]) * np.arange(N + 2))
+
+    intmat = np.dot(np.dot(intmat_helper2, intmat_helper1), coeffs_mat)
+
+    return intmat
+
+def cheb_interp(vals):
+    N = len(vals) - 1
+
+    barc = np.ones(N+1)
+    barc[0] = 2
+    barc[-1] = 2
+
+    coeffs = np.zeros(vals.shape)
+    for k in range(N+1):
+        coeffs[k] = 2/(barc[k] * N) * np.dot(np.cos(k * np.pi * np.arange(N+1) / N), vals/barc)
+    return coeffs
+
+def get_chebnodes_Ds(N):
+    chebnodes = np.cos(np.pi * np.arange(N + 1) / N).reshape(-1, 1)
+    D = cheb_diff(chebnodes,N)  # this is used to compute the first derivative
+    D2 = np.linalg.matrix_power(D, 2)
+    return chebnodes, D, D2    
+
+def get_q_func_q_mat(t, N):
+    r = symbols('r')
+    q_func = lambdify(r, Matrix([chebyshevt(i, r) for i in range(N+1)]), 'numpy')
+    q_mat = apply_func_to_vector(q_func, t)
+    return q_func, q_mat
+
+if __name__ == "__main__":
+    # Verifying cheb_poly
+    # N = 5
+    # s_values = np.array([2])
+    # T, dT, ddT, dddT = cheb_poly(N, s_values)
+    # print(T)
+    # print(dT)
+    # print(ddT)
+    # print(dddT)
+
+    # Verifying cheb_diff
+    # N_q = 5
+    # chebnodes = np.cos(np.linspace(0, np.pi, N_q + 1))
+    # D = cheb_diff(chebnodes, N_q)
+    # pprint(D)
+
+    # Verifying cheb_int
+    # N = 5
+    # chebnodes = np.cos(np.linspace(0, np.pi, N + 1))
+    # intmat = cheb_int(chebnodes, N)
+    # print(intmat)
+
+    # Verifying cheb_interp
+    vals = np.array([0.1, 2, 3, 4, 5])
+    coeffs = cheb_interp(vals)
+    print(coeffs)

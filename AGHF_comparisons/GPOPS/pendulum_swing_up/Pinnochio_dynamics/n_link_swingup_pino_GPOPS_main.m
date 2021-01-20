@@ -15,7 +15,7 @@ init_guess = load(initguess_filename);
 linkno=2;
 
 %generate plots
-plot_flag = 0;
+plot_flag = 1;
 
 %% create folder for saving results
 
@@ -49,10 +49,12 @@ tf = 2;
 % x0=[-pi/2,xftemp]; %[th1,th2,th...,dth1,dth2,dth...]
 x0 = [init_guess.init_ps(1,:),init_guess.init_dps(1,:)]; %[th1,th2,th...,dth1,dth2,dth...]
 xf = auxdata.desired_xf;
-xMin = -inf*ones(1,2*linkno);
-xMax = inf*ones(1,2*linkno);
-uMin = -6*ones(1,linkno);
-uMax = +6*ones(1,linkno);
+% xMin = -inf*ones(1,2*linkno);
+% xMax = inf*ones(1,2*linkno);
+xMin = -[pi;pi;2;2]';
+xMax = -xMin;
+uMin = -100*ones(1,linkno);
+uMax = +100*ones(1,linkno);
 
 %-------------------------------------------------------------------------%
 %----------------------- Setup for Problem Bounds ------------------------%
@@ -151,6 +153,14 @@ if plot_flag
             title(state_str)
         end
 
+    end
+    
+    figure
+    for i = 1:linkno
+        subplot(linkno,1,i)
+        plot(t_int,u_arr(:,i)); 
+        input_str = strcat('u',num2str(i));
+        legend('Control Input'); xlabel('Time(s)'); ylabel(input_str)
     end
 
 end

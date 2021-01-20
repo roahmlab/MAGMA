@@ -1,0 +1,131 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from scikits.odes.odeint import odeint
+import time
+import ipdb
+import pinocchio as pin
+import numpy as np
+import matplotlib.pyplot as plt
+from scikits.odes.odeint import odeint
+import ipdb
+import time
+import ipdb
+from aghf.pde import rhs_pde_pino
+from utils.cheb import cheb_interp
+from utils.cheb import get_chebnodes_Ds
+from utils.cheb import get_q_func_q_mat
+from aghf.pde import generate_line_ic
+import cProfile
+from pstats import SortKey, Stats
+from scipy.integrate import solve_ivp
+
+
+NB = 7
+Nact = 7
+x0 = np.array([-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -2.48810803,
+               0.17484752, 5.44867024, -10.67093101, 3.74048155, -1.46462768,
+               2.42287559])[:, np.newaxis]
+
+xf = np.array([-4.66060394, -2.40998571, 6.21577519, 1.68012623,
+               5.866344, -2.22999715, -0.14888382, -3.10241871, -0.8535074,
+               -6.6003043, -1.06186214, 3.59863419, -3.54590153, 3.28717275])[:, np.newaxis]
+s_max = 100.0
+s_span = [0, s_max]
+k = 1e10
+N = 11
+abs_tol = 1e-10
+rel_tol = 1e-10
+fp_urdf = "/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
+dt = 1e-2
+max_steps = 1e8
+print_debug = False
+dt = 1e-2
+
+t = np.arange(-1, 1 + dt, dt)
+result_ds = np.empty((N+1, 2*NB), dtype=np.double) # A container to avoid memory reallocations
+model = pin.buildModelFromUrdf(fp_urdf)
+
+chebnodes, D, D2 = get_chebnodes_Ds(N)
+
+# r = symbols('r')
+# q_func = lambdify(r, Matrix([chebyshevt(i, r) for i in range(N+1)]), 'numpy')
+# q_mat = apply_func_to_vector(q_func, t)
+q_func, q_mat = get_q_func_q_mat(t, N)
+
+aps = generate_line_ic(N, NB, x0, xf, D)
+extra_args = {'print_debug': print_debug, 'chebnodes': chebnodes, 'q_func': q_func}
+
+# use for scikits.odes
+# @profile
+def right_hand_side(s_value, aps, dxds):
+    res = rhs_pde_pino(s_value, aps, D, D2, k, x0, xf, N, NB, result_ds, model, **extra_args)
+    for ii in range(dxds.shape[0]):
+        dxds[ii] = res[ii]
+
+
+
+# for scipy
+# @profile
+def right_hand_side_scipy(s_value, aps):
+    return rhs_pde_pino(s_value, aps, D, D2, k, x0, xf, N, NB, result_ds, model, **extra_args)
+
+# BACKEND = 'SCIPY'
+BACKEND = 'SCIKITS'
+
+if BACKEND == 'SCIKITS':
+    t_ini = time.time()
+    output = odeint(rhsfun=right_hand_side, tout=s_span, y0=aps, method='cvode', 
+                    max_steps=max_steps, atol=abs_tol, rtol=rel_tol, old_api=False,
+                    linsolver='dense')
+    time_solve = time.time() - t_ini
+    sol = output.values.y
+elif BACKEND == 'SCIPY':
+    args_solve_ivp = {
+        'method': 'BDF',
+        'rtol': rel_tol,
+        'atol': abs_tol,
+    }
+    t_ini = time.time()
+    sol = solve_ivp(right_hand_side_scipy, s_span, aps, **args_solve_ivp)
+    time_solve = time.time() - t_ini
+    # ipdb.set_trace()
+
+# print("t solve: ", time_solve)
+
+
+
+final_coeffs = sol[-1, :]
+aps_helper = np.reshape(final_coeffs, (N-1, NB * 2), 'F')
+x = np.vstack([xf.T, aps_helper, x0.T])
+
+result_traj = np.zeros(shape=(t.shape[0], 2*NB))
+for ii in range(2 * NB):
+    result_traj[:, ii] = q_mat @ cheb_interp(x[:, ii])
+
+# do the plotting
+num_states = result_traj.shape[1] // 2
+q_states = result_traj[:, :num_states]
+q_dot_states = result_traj[:, num_states:]
+
+
+# Create subplots with two rows and one column
+fig, axs = plt.subplots(2, num_states, figsize=(15, 8), sharex=True)
+
+# Plot q states in the first row
+for i in range(num_states):
+    axs[0, i].plot(t, q_states[:, i], label=f'q{i+1}')
+    axs[0, i].set_ylabel(f'q{i+1}')
+    axs[0, i].legend()
+    axs[0, i].grid(True)
+
+# Plot q_dot states in the second row
+for i in range(num_states):
+    axs[1, i].plot(t, q_dot_states[:, i], label=f'q_dot{i+1}', linestyle='dashed')
+    axs[1, i].set_xlabel('Time')
+    axs[1, i].set_ylabel(f'q_dot{i+1}')
+    axs[1, i].legend()
+    axs[1, i].grid(True)
+
+plt.suptitle('Subplots of q and q_dot States Over Time')
+plt.tight_layout()
+plt.show()

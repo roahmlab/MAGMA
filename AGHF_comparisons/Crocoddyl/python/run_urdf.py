@@ -9,6 +9,9 @@ import os
 import math
 import time
 import inspect
+import timeit
+
+
 def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
                        robot_name="custom_double_pendulum", dt=1e-2,
                        N=100):
@@ -146,7 +149,7 @@ def test_run_kinova():
     weight_u = 1e-3
     weight_xf = 1e3
     robot_name = "kinova_gen3"
-    t_final = 1
+    t_final = 2
     dt = 1e-4
     # N = t_final
     N = math.ceil(t_final / dt)
@@ -162,4 +165,6 @@ def test_run_kinova():
 
 if __name__ == "__main__":
     test_run_double_pendulum()
-    # test_run_kinova()
+    test_run_kinova()
+# execution_time = timeit.timeit("test_run_kinova()", setup="from __main__ import test_run_kinova", number=1)
+# print(f"Execution Time: {execution_time} seconds")    

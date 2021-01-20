@@ -18,3 +18,5 @@ addpath(strcat(main_path,'/lib/gpopsCommon/'));
 addpath(strcat(main_path,'/gpopsUtilities/'));
 addpath(strcat(main_path,'/license/'));
 addpath(strcat(main_path,'/nlp/ipopt/'));
+addpath(strcat(main_path,'/nlp/ipopt/'));
+addpath(strcat(main_path,'/matt-weinstein-adigator-47059cc'));

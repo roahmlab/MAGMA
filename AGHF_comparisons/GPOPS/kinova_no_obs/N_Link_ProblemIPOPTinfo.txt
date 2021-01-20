@@ -18,17 +18,30 @@ This program contains Ipopt, a library for large-scale nonlinear optimization.
          For more information visit http://projects.coin-or.org/Ipopt
 ******************************************************************************
 
+
+******************************************************************************
+This program contains Ipopt, a library for large-scale nonlinear optimization.
+ Ipopt is released as open source code under the Eclipse Public License (EPL).
+         For more information visit http://projects.coin-or.org/Ipopt
+******************************************************************************
+
 This is Ipopt version 3.12.9, running with linear solver ma57.
 
 Number of nonzeros in equality constraint Jacobian...:     8751
+Number of nonzeros in equality constraint Jacobian...:     8751
 Number of nonzeros in inequality constraint Jacobian.:        0
+Number of nonzeros in Lagrangian Hessian.............:     9038
 Number of nonzeros in Lagrangian Hessian.............:     9038
 
 Reallocating memory for MA57: lfact (91717)
 Total number of variables............................:      827
+Reallocating memory for MA57: lfact (91717)
+Total number of variables............................:      827
                      variables with only lower bounds:        1
                 variables with lower and upper bounds:      436
+                variables with lower and upper bounds:      436
                      variables with only upper bounds:        0
+Total number of equality constraints.................:      561
 Total number of equality constraints.................:      561
 Total number of inequality constraints...............:        1
         inequality constraints with only lower bounds:        0
