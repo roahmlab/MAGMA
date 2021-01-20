@@ -1,27 +1,32 @@
-//
-// Academic License - for use in teaching, academic research, and meeting
-// course requirements at degree granting institutions only.  Not for
-// government, commercial, or other organizational use.
-//
-// getdHdq_crb_coder_terminate.h
-//
-// Code generation for function 'getdHdq_crb_coder_terminate'
-//
+/*
+ * Academic License - for use in teaching, academic research, and meeting
+ * course requirements at degree granting institutions only.  Not for
+ * government, commercial, or other organizational use.
+ *
+ * getdHdq_crb_coder_terminate.h
+ *
+ * Code generation for function 'getdHdq_crb_coder_terminate'
+ *
+ */
 
-#pragma once
+#ifndef GETDHDQ_CRB_CODER_TERMINATE_H
+#define GETDHDQ_CRB_CODER_TERMINATE_H
 
-// Include files
-#include "rtwtypes.h"
-#include "emlrt.h"
+/* Include files */
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "tmwtypes.h"
 #include "mex.h"
-#include <cmath>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
+#include "emlrt.h"
+#include "rtwtypes.h"
+#include "getdHdq_crb_coder_types.h"
 
-// Function Declarations
-void getdHdq_crb_coder_atexit();
+/* Function Declarations */
+extern void getdHdq_crb_coder_atexit();
+extern void getdHdq_crb_coder_terminate();
 
-void getdHdq_crb_coder_terminate();
+#endif
 
-// End of code generation (getdHdq_crb_coder_terminate.h)
+/* End of code generation (getdHdq_crb_coder_terminate.h) */

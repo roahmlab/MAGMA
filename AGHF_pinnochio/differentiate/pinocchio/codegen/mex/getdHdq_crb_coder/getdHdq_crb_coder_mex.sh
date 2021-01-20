@@ -1,2 +1,1 @@
-"/home/cesarramos/matlab_insl/toolbox/shared/coder/ninja/glnxa64/ninja" -t compdb cc cxx cudac > compile_commands.json
-"/home/cesarramos/matlab_insl/toolbox/shared/coder/ninja/glnxa64/ninja" -v "$@"
+"/home/cesarch/installs/matlab_2019a/installation/toolbox/shared/coder/ninja/glnxa64/ninja" -v "$@"

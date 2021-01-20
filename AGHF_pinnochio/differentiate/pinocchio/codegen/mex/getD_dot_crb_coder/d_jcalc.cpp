@@ -1,123 +1,153 @@
-//
-// Academic License - for use in teaching, academic research, and meeting
-// course requirements at degree granting institutions only.  Not for
-// government, commercial, or other organizational use.
-//
-// d_jcalc.cpp
-//
-// Code generation for function 'd_jcalc'
-//
+/*
+ * Academic License - for use in teaching, academic research, and meeting
+ * course requirements at degree granting institutions only.  Not for
+ * government, commercial, or other organizational use.
+ *
+ * d_jcalc.cpp
+ *
+ * Code generation for function 'd_jcalc'
+ *
+ */
 
-// Include files
-#include "d_jcalc.h"
-#include "rt_nonfinite.h"
-#include "strcmp.h"
-#include "coder_array.h"
+/* Include files */
 #include "mwmathutil.h"
+#include "rt_nonfinite.h"
+#include "getD_dot_crb_coder.h"
+#include "d_jcalc.h"
 
-// Variable Definitions
-static emlrtRSInfo
-    c_emlrtRSI{
-        71,        // lineNo
-        "d_jcalc", // fcnName
-        "/home/cesarramos/repos/AGHF/AGHF_pinnochio/differentiate/matlab/"
-        "d_jcalc.m" // pathName
-    };
-
-static emlrtMCInfo emlrtMCI{
-    27,                                                                // lineNo
-    5,                                                                 // colNo
-    "error",                                                           // fName
-    "/home/cesarramos/matlab_insl/toolbox/eml/lib/matlab/lang/error.m" // pName
+/* Variable Definitions */
+static emlrtRSInfo c_emlrtRSI = { 71,  /* lineNo */
+  "d_jcalc",                           /* fcnName */
+  "/home/cesarch/repos/AGHF/AGHF_pinnochio/differentiate/matlab/d_jcalc.m"/* pathName */
 };
 
-static emlrtRSInfo d_emlrtRSI{
-    27,      // lineNo
-    "error", // fcnName
-    "/home/cesarramos/matlab_insl/toolbox/eml/lib/matlab/lang/error.m" // pathName
+static emlrtMCInfo emlrtMCI = { 27,    /* lineNo */
+  5,                                   /* colNo */
+  "error",                             /* fName */
+  "/home/cesarch/installs/matlab_2019a/installation/toolbox/eml/lib/matlab/lang/error.m"/* pName */
 };
 
-// Function Declarations
-static void b_error(const emlrtStack &sp, const mxArray *m, const mxArray *m1,
-                    emlrtMCInfo &location);
+static emlrtRSInfo d_emlrtRSI = { 27,  /* lineNo */
+  "error",                             /* fcnName */
+  "/home/cesarch/installs/matlab_2019a/installation/toolbox/eml/lib/matlab/lang/error.m"/* pathName */
+};
 
-// Function Definitions
-static void b_error(const emlrtStack &sp, const mxArray *m, const mxArray *m1,
-                    emlrtMCInfo &location)
+/* Function Declarations */
+static void error(const emlrtStack *sp, const mxArray *b, const mxArray *c,
+                  emlrtMCInfo *location);
+
+/* Function Definitions */
+static void error(const emlrtStack *sp, const mxArray *b, const mxArray *c,
+                  emlrtMCInfo *location)
 {
   const mxArray *pArrays[2];
-  pArrays[0] = m;
-  pArrays[1] = m1;
-  emlrtCallMATLABR2012b((emlrtConstCTX)&sp, 0, nullptr, 2, &pArrays[0], "error",
-                        true, &location);
+  pArrays[0] = b;
+  pArrays[1] = c;
+  emlrtCallMATLABR2012b(sp, 0, NULL, 2, pArrays, "error", true, location);
 }
 
-void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
-             real_T q, real_T Xj[36], real_T dXjdq[36], real_T ddXjddq[36],
-             real_T S[6])
+void d_jcalc(const emlrtStack *sp, const emxArray_char_T *jtyp, real_T q, real_T
+             Xj[36], real_T dXjdq[36], real_T ddXjddq[36], real_T S[6])
 {
-  static const int32_T iv[2]{1, 28};
-  static const char_T varargin_1[28]{
-      'u', 'n', 'r', 'e', 'c', 'o', 'g', 'n', 'i', 's', 'e',  'd', ' ', 'j',
-      'o', 'i', 'n', 't', ' ', 'c', 'o', 'd', 'e', ' ', '\'', '%', 's', '\''};
-  static const char_T t1_f2[3]{'-', 'R', 'z'};
-  static const char_T cv[2]{'R', 'x'};
-  static const char_T t0_f2[2]{'R', 'z'};
-  static const char_T t1_f1[2]{'-', 'R'};
-  static const char_T t2_f2[2]{'P', 'z'};
-  static const int8_T iv10[36]{0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0,
-                               0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0,
-                               0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0};
-  static const int8_T iv8[36]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1,
-                              0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,
-                              0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-  static const int8_T iv9[36]{0, 0, 0, 0,  0, 1, 0, 0, 0, 0, 0, 0,
-                              0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0,
-                              0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0, 0};
-  static const int8_T iv11[6]{0, 0, 0, 1, 0, 0};
-  static const int8_T iv12[6]{0, 0, 0, 0, 1, 0};
-  static const int8_T iv13[6]{0, 0, 0, 0, 0, 1};
-  static const int8_T iv14[6]{0, 0, 0, 1, 0, 0};
-  static const int8_T iv15[6]{0, 0, 0, 0, 1, 0};
-  static const int8_T iv16[6]{0, 0, 0, 0, 0, 1};
-  static const int8_T iv17[6]{-1, 0, 0, 0, 0, 0};
-  static const int8_T iv18[6]{0, -1, 0, 0, 0, 0};
-  static const int8_T iv19[6]{0, 0, -1, 0, 0, 0};
-  static const int8_T iv2[6]{1, 0, 0, 0, 0, 0};
-  static const int8_T iv3[6]{0, 1, 0, 0, 0, 0};
-  static const int8_T iv4[6]{0, 0, 1, 0, 0, 0};
-  static const int8_T iv5[6]{0, 0, 0, 1, 0, 0};
-  static const int8_T iv6[6]{0, 0, 0, 0, 1, 0};
-  static const int8_T iv7[6]{0, 0, 0, 0, 0, 1};
-  emlrtStack b_st;
-  emlrtStack st;
-  const mxArray *b_y;
-  const mxArray *m;
-  const mxArray *y;
-  int32_T iv1[2];
-  int32_T exitg1;
-  int32_T kstr;
   boolean_T b_bool;
-  st.prev = &sp;
-  st.tls = sp.tls;
+  int32_T kstr;
+  int32_T exitg1;
+  static const char_T cv0[2] = { 'R', 'x' };
+
+  const mxArray *y;
+  static const char_T cv1[2] = { 'R', 'y' };
+
+  const mxArray *m0;
+  static const int32_T iv1[2] = { 1, 28 };
+
+  static const char_T varargin_1[28] = { 'u', 'n', 'r', 'e', 'c', 'o', 'g', 'n',
+    'i', 's', 'e', 'd', ' ', 'j', 'o', 'i', 'n', 't', ' ', 'c', 'o', 'd', 'e',
+    ' ', '\'', '%', 's', '\'' };
+
+  const mxArray *b_y;
+  real_T c_tmp;
+  const mxArray *m1;
+  real_T s_tmp;
+  static const int8_T iv2[6] = { 1, 0, 0, 0, 0, 0 };
+
+  static const int8_T iv3[6] = { 0, 1, 0, 0, 0, 0 };
+
+  static const int8_T iv4[6] = { 0, 0, 1, 0, 0, 0 };
+
+  static const char_T varargin_3_f2[2] = { 'R', 'z' };
+
+  static const char_T cv2[3] = { '-', 'R', 'x' };
+
+  static const char_T cv3[3] = { '-', 'R', 'y' };
+
+  static const char_T varargin_6_f1[2] = { '-', 'R' };
+
+  static const char_T varargin_6_f2[3] = { '-', 'R', 'z' };
+
+  static const char_T cv4[2] = { 'P', 'x' };
+
+  static const char_T cv5[2] = { 'P', 'y' };
+
+  static const int8_T iv5[36] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0,
+    0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+
+  static const int8_T iv6[36] = { 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+
+  static const int8_T iv7[36] = { 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+
+  static const int8_T iv8[6] = { 0, 0, 0, 1, 0, 0 };
+
+  static const int8_T iv9[6] = { 0, 0, 0, 0, 1, 0 };
+
+  static const int8_T iv10[6] = { 0, 0, 0, 0, 0, 1 };
+
+  static const char_T varargin_9_f2[2] = { 'P', 'z' };
+
+  int32_T Xj_tmp;
+  static const int8_T iv11[6] = { 0, 0, 0, 1, 0, 0 };
+
+  int32_T b_Xj_tmp;
+  static const int8_T iv12[6] = { 1, 0, 0, 0, 0, 0 };
+
+  static const int8_T iv13[6] = { 0, 0, 0, 0, 1, 0 };
+
+  static const int8_T iv14[6] = { 0, 0, 0, 0, 0, 1 };
+
+  static const int8_T iv15[6] = { -1, 0, 0, 0, 0, 0 };
+
+  static const int8_T iv16[6] = { 0, 1, 0, 0, 0, 0 };
+
+  static const int8_T iv17[6] = { 0, 0, 1, 0, 0, 0 };
+
+  static const int8_T iv18[6] = { 0, -1, 0, 0, 0, 0 };
+
+  static const int8_T iv19[6] = { 0, 0, -1, 0, 0, 0 };
+
+  emlrtStack st;
+  emlrtStack b_st;
+  st.prev = sp;
+  st.tls = sp->tls;
   b_st.prev = &st;
   b_st.tls = st.tls;
-  //  jcalc  joint transform and motion subspace matrices.
-  //  [Xj,S]=jcalc(type,q)  returns the joint transform and motion subspace
-  //  matrices for a joint of the given type.  jtyp can be either a string or a
-  //  structure containing a string-valued field called 'code'.  Either way,
-  //  the string contains the joint type code.  For joints that take
-  //  parameters (e.g. helical), jtyp must be a structure, and it must contain
-  //  a field called 'pars', which in turn is a structure containing one or
-  //  more parameters.  (For a helical joint, pars contains a parameter called
-  //  'pitch'.)  q is the joint's position variable.
+
+  /*  jcalc  joint transform and motion subspace matrices. */
+  /*  [Xj,S]=jcalc(type,q)  returns the joint transform and motion subspace */
+  /*  matrices for a joint of the given type.  jtyp can be either a string or a */
+  /*  structure containing a string-valued field called 'code'.  Either way, */
+  /*  the string contains the joint type code.  For joints that take */
+  /*  parameters (e.g. helical), jtyp must be a structure, and it must contain */
+  /*  a field called 'pars', which in turn is a structure containing one or */
+  /*  more parameters.  (For a helical joint, pars contains a parameter called */
+  /*  'pitch'.)  q is the joint's position variable. */
   b_bool = false;
-  if (jtyp.size(1) == 2) {
+  if (jtyp->size[1] == 2) {
     kstr = 0;
     do {
       exitg1 = 0;
       if (kstr < 2) {
-        if (jtyp[kstr] != cv[kstr]) {
+        if (jtyp->data[kstr] != cv0[kstr]) {
           exitg1 = 1;
         } else {
           kstr++;
@@ -128,49 +158,46 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
       }
     } while (exitg1 == 0);
   }
+
   if (b_bool) {
     kstr = 0;
-  } else if (coder::internal::b_strcmp(jtyp)) {
-    kstr = 1;
   } else {
     b_bool = false;
-    if ((jtyp.size(1) == 1) && (jtyp[0] == 'R')) {
-      b_bool = true;
+    if (jtyp->size[1] == 2) {
+      kstr = 0;
+      do {
+        exitg1 = 0;
+        if (kstr < 2) {
+          if (jtyp->data[kstr] != cv1[kstr]) {
+            exitg1 = 1;
+          } else {
+            kstr++;
+          }
+        } else {
+          b_bool = true;
+          exitg1 = 1;
+        }
+      } while (exitg1 == 0);
     }
+
     if (b_bool) {
-      kstr = 2;
+      kstr = 1;
     } else {
       b_bool = false;
-      if (jtyp.size(1) == 2) {
-        kstr = 0;
-        do {
-          exitg1 = 0;
-          if (kstr < 2) {
-            if (jtyp[kstr] != t0_f2[kstr]) {
-              exitg1 = 1;
-            } else {
-              kstr++;
-            }
-          } else {
-            b_bool = true;
-            exitg1 = 1;
-          }
-        } while (exitg1 == 0);
+      if ((jtyp->size[1] == 1) && (!(jtyp->data[0] != 'R'))) {
+        b_bool = true;
       }
+
       if (b_bool) {
         kstr = 2;
-      } else if (coder::internal::c_strcmp(jtyp)) {
-        kstr = 3;
-      } else if (coder::internal::d_strcmp(jtyp)) {
-        kstr = 4;
       } else {
         b_bool = false;
-        if (jtyp.size(1) == 2) {
+        if (jtyp->size[1] == 2) {
           kstr = 0;
           do {
             exitg1 = 0;
             if (kstr < 2) {
-              if (jtyp[kstr] != t1_f1[kstr]) {
+              if (jtyp->data[kstr] != varargin_3_f2[kstr]) {
                 exitg1 = 1;
               } else {
                 kstr++;
@@ -181,16 +208,17 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
             }
           } while (exitg1 == 0);
         }
+
         if (b_bool) {
-          kstr = 5;
+          kstr = 2;
         } else {
           b_bool = false;
-          if (jtyp.size(1) == 3) {
+          if (jtyp->size[1] == 3) {
             kstr = 0;
             do {
               exitg1 = 0;
               if (kstr < 3) {
-                if (jtyp[kstr] != t1_f2[kstr]) {
+                if (jtyp->data[kstr] != cv2[kstr]) {
                   exitg1 = 1;
                 } else {
                   kstr++;
@@ -201,27 +229,38 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
               }
             } while (exitg1 == 0);
           }
+
           if (b_bool) {
-            kstr = 5;
-          } else if (coder::internal::e_strcmp(jtyp)) {
-            kstr = 6;
-          } else if (coder::internal::f_strcmp(jtyp)) {
-            kstr = 7;
+            kstr = 3;
           } else {
             b_bool = false;
-            if ((jtyp.size(1) == 1) && (jtyp[0] == 'P')) {
-              b_bool = true;
+            if (jtyp->size[1] == 3) {
+              kstr = 0;
+              do {
+                exitg1 = 0;
+                if (kstr < 3) {
+                  if (jtyp->data[kstr] != cv3[kstr]) {
+                    exitg1 = 1;
+                  } else {
+                    kstr++;
+                  }
+                } else {
+                  b_bool = true;
+                  exitg1 = 1;
+                }
+              } while (exitg1 == 0);
             }
+
             if (b_bool) {
-              kstr = 8;
+              kstr = 4;
             } else {
               b_bool = false;
-              if (jtyp.size(1) == 2) {
+              if (jtyp->size[1] == 2) {
                 kstr = 0;
                 do {
                   exitg1 = 0;
                   if (kstr < 2) {
-                    if (jtyp[kstr] != t2_f2[kstr]) {
+                    if (jtyp->data[kstr] != varargin_6_f1[kstr]) {
                       exitg1 = 1;
                     } else {
                       kstr++;
@@ -232,10 +271,108 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
                   }
                 } while (exitg1 == 0);
               }
+
               if (b_bool) {
-                kstr = 8;
+                kstr = 5;
               } else {
-                kstr = -1;
+                b_bool = false;
+                if (jtyp->size[1] == 3) {
+                  kstr = 0;
+                  do {
+                    exitg1 = 0;
+                    if (kstr < 3) {
+                      if (jtyp->data[kstr] != varargin_6_f2[kstr]) {
+                        exitg1 = 1;
+                      } else {
+                        kstr++;
+                      }
+                    } else {
+                      b_bool = true;
+                      exitg1 = 1;
+                    }
+                  } while (exitg1 == 0);
+                }
+
+                if (b_bool) {
+                  kstr = 5;
+                } else {
+                  b_bool = false;
+                  if (jtyp->size[1] == 2) {
+                    kstr = 0;
+                    do {
+                      exitg1 = 0;
+                      if (kstr < 2) {
+                        if (jtyp->data[kstr] != cv4[kstr]) {
+                          exitg1 = 1;
+                        } else {
+                          kstr++;
+                        }
+                      } else {
+                        b_bool = true;
+                        exitg1 = 1;
+                      }
+                    } while (exitg1 == 0);
+                  }
+
+                  if (b_bool) {
+                    kstr = 6;
+                  } else {
+                    b_bool = false;
+                    if (jtyp->size[1] == 2) {
+                      kstr = 0;
+                      do {
+                        exitg1 = 0;
+                        if (kstr < 2) {
+                          if (jtyp->data[kstr] != cv5[kstr]) {
+                            exitg1 = 1;
+                          } else {
+                            kstr++;
+                          }
+                        } else {
+                          b_bool = true;
+                          exitg1 = 1;
+                        }
+                      } while (exitg1 == 0);
+                    }
+
+                    if (b_bool) {
+                      kstr = 7;
+                    } else {
+                      b_bool = false;
+                      if ((jtyp->size[1] == 1) && (!(jtyp->data[0] != 'P'))) {
+                        b_bool = true;
+                      }
+
+                      if (b_bool) {
+                        kstr = 8;
+                      } else {
+                        b_bool = false;
+                        if (jtyp->size[1] == 2) {
+                          kstr = 0;
+                          do {
+                            exitg1 = 0;
+                            if (kstr < 2) {
+                              if (jtyp->data[kstr] != varargin_9_f2[kstr]) {
+                                exitg1 = 1;
+                              } else {
+                                kstr++;
+                              }
+                            } else {
+                              b_bool = true;
+                              exitg1 = 1;
+                            }
+                          } while (exitg1 == 0);
+                        }
+
+                        if (b_bool) {
+                          kstr = 8;
+                        } else {
+                          kstr = -1;
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -243,16 +380,15 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
       }
     }
   }
+
   switch (kstr) {
-  case 0: {
-    real_T c_tmp;
-    real_T s_tmp;
-    //  revolute X axis
-    //  rotx  spatial coordinate transform (X-axis rotation).
-    //  rotx(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common X axis.
+   case 0:
+    /*  revolute X axis */
+    /*  rotx  spatial coordinate transform (X-axis rotation). */
+    /*  rotx(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common X axis. */
     c_tmp = muDoubleScalarCos(q);
     s_tmp = muDoubleScalarSin(q);
     Xj[1] = 0.0;
@@ -279,18 +415,19 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     Xj[23] = 0.0;
     Xj[29] = -s_tmp;
     Xj[35] = c_tmp;
-    //  rotx  spatial coordinate transform (X-axis rotation).
-    //  rotx(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common X axis.
-    //  X = [ 1  0  0  0  0  0 ;
-    //        0  c  s  0  0  0 ;
-    //        0 -s  c  0  0  0 ;
-    //        0  0  0  1  0  0 ;
-    //        0  0  0  0  c  s ;
-    //        0  0  0  0 -s  c
-    //      ];
+
+    /*  rotx  spatial coordinate transform (X-axis rotation). */
+    /*  rotx(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common X axis. */
+    /*  X = [ 1  0  0  0  0  0 ; */
+    /*        0  c  s  0  0  0 ; */
+    /*        0 -s  c  0  0  0 ; */
+    /*        0  0  0  1  0  0 ; */
+    /*        0  0  0  0  c  s ; */
+    /*        0  0  0  0 -s  c */
+    /*      ]; */
     dXjdq[1] = 0.0;
     dXjdq[7] = -s_tmp;
     dXjdq[13] = c_tmp;
@@ -315,18 +452,19 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     dXjdq[23] = 0.0;
     dXjdq[29] = -c_tmp;
     dXjdq[35] = -s_tmp;
-    //  rotx  spatial coordinate transform (X-axis rotation).
-    //  rotx(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common X axis.
-    //  X = [ 1  0  0  0  0  0 ;
-    //        0  c  s  0  0  0 ;
-    //        0 -s  c  0  0  0 ;
-    //        0  0  0  1  0  0 ;
-    //        0  0  0  0  c  s ;
-    //        0  0  0  0 -s  c
-    //      ];
+
+    /*  rotx  spatial coordinate transform (X-axis rotation). */
+    /*  rotx(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common X axis. */
+    /*  X = [ 1  0  0  0  0  0 ; */
+    /*        0  c  s  0  0  0 ; */
+    /*        0 -s  c  0  0  0 ; */
+    /*        0  0  0  1  0  0 ; */
+    /*        0  0  0  0  c  s ; */
+    /*        0  0  0  0 -s  c */
+    /*      ]; */
     ddXjddq[1] = 0.0;
     ddXjddq[7] = -c_tmp;
     ddXjddq[13] = -s_tmp;
@@ -351,28 +489,25 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     ddXjddq[23] = 0.0;
     ddXjddq[29] = s_tmp;
     ddXjddq[35] = -c_tmp;
-    for (int32_T i{0}; i < 6; i++) {
-      int32_T Xj_tmp;
-      kstr = iv2[i];
-      Xj[6 * i] = kstr;
-      Xj_tmp = 6 * i + 3;
-      Xj[Xj_tmp] = iv14[i];
-      dXjdq[6 * i] = 0.0;
+    for (kstr = 0; kstr < 6; kstr++) {
+      Xj[6 * kstr] = iv2[kstr];
+      Xj_tmp = 3 + 6 * kstr;
+      Xj[Xj_tmp] = iv11[kstr];
+      dXjdq[6 * kstr] = 0.0;
       dXjdq[Xj_tmp] = 0.0;
-      ddXjddq[6 * i] = 0.0;
+      ddXjddq[6 * kstr] = 0.0;
       ddXjddq[Xj_tmp] = 0.0;
-      S[i] = kstr;
+      S[kstr] = iv12[kstr];
     }
-  } break;
-  case 1: {
-    real_T c_tmp;
-    real_T s_tmp;
-    //  revolute Y axis
-    //  roty  spatial coordinate transform (Y-axis rotation).
-    //  roty(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Y axis.
+    break;
+
+   case 1:
+    /*  revolute Y axis */
+    /*  roty  spatial coordinate transform (Y-axis rotation). */
+    /*  roty(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Y axis. */
     c_tmp = muDoubleScalarCos(q);
     s_tmp = muDoubleScalarSin(q);
     Xj[0] = c_tmp;
@@ -399,18 +534,22 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     Xj[23] = s_tmp;
     Xj[29] = 0.0;
     Xj[35] = c_tmp;
-    //  roty  spatial coordinate transform (Y-axis rotation).
-    //  roty(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Y axis.
-    //  X = [ c  0 -s  0  0  0 ;
-    //        0  1  0  0  0  0 ;
-    //        s  0  c  0  0  0 ;
-    //        0  0  0  c  0 -s ;
-    //        0  0  0  0  1  0 ;
-    //        0  0  0  s  0  c
-    //      ];
+
+    /*  roty  spatial coordinate transform (Y-axis rotation). */
+    /*  roty(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Y axis. */
+    c_tmp = muDoubleScalarCos(q);
+    s_tmp = muDoubleScalarSin(q);
+
+    /*  X = [ c  0 -s  0  0  0 ; */
+    /*        0  1  0  0  0  0 ; */
+    /*        s  0  c  0  0  0 ; */
+    /*        0  0  0  c  0 -s ; */
+    /*        0  0  0  0  1  0 ; */
+    /*        0  0  0  s  0  c */
+    /*      ]; */
     dXjdq[0] = -s_tmp;
     dXjdq[6] = 0.0;
     dXjdq[12] = -c_tmp;
@@ -435,18 +574,22 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     dXjdq[23] = c_tmp;
     dXjdq[29] = 0.0;
     dXjdq[35] = -s_tmp;
-    //  roty  spatial coordinate transform (Y-axis rotation).
-    //  roty(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Y axis.
-    //  X = [ c  0 -s  0  0  0 ;
-    //        0  1  0  0  0  0 ;
-    //        s  0  c  0  0  0 ;
-    //        0  0  0  c  0 -s ;
-    //        0  0  0  0  1  0 ;
-    //        0  0  0  s  0  c
-    //      ];
+
+    /*  roty  spatial coordinate transform (Y-axis rotation). */
+    /*  roty(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Y axis. */
+    c_tmp = muDoubleScalarCos(q);
+    s_tmp = muDoubleScalarSin(q);
+
+    /*  X = [ c  0 -s  0  0  0 ; */
+    /*        0  1  0  0  0  0 ; */
+    /*        s  0  c  0  0  0 ; */
+    /*        0  0  0  c  0 -s ; */
+    /*        0  0  0  0  1  0 ; */
+    /*        0  0  0  s  0  c */
+    /*      ]; */
     ddXjddq[0] = -c_tmp;
     ddXjddq[6] = 0.0;
     ddXjddq[12] = s_tmp;
@@ -471,30 +614,26 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     ddXjddq[23] = -s_tmp;
     ddXjddq[29] = 0.0;
     ddXjddq[35] = -c_tmp;
-    for (int32_T i{0}; i < 6; i++) {
-      int32_T Xj_tmp;
-      int32_T b_Xj_tmp;
-      kstr = 6 * i + 1;
-      Xj_tmp = iv3[i];
-      Xj[kstr] = Xj_tmp;
-      b_Xj_tmp = 6 * i + 4;
-      Xj[b_Xj_tmp] = iv15[i];
-      dXjdq[kstr] = 0.0;
+    for (kstr = 0; kstr < 6; kstr++) {
+      Xj_tmp = 1 + 6 * kstr;
+      Xj[Xj_tmp] = iv3[kstr];
+      b_Xj_tmp = 4 + 6 * kstr;
+      Xj[b_Xj_tmp] = iv13[kstr];
+      dXjdq[Xj_tmp] = 0.0;
       dXjdq[b_Xj_tmp] = 0.0;
-      ddXjddq[kstr] = 0.0;
+      ddXjddq[Xj_tmp] = 0.0;
       ddXjddq[b_Xj_tmp] = 0.0;
-      S[i] = Xj_tmp;
+      S[kstr] = iv16[kstr];
     }
-  } break;
-  case 2: {
-    real_T c_tmp;
-    real_T s_tmp;
-    //  revolute Z axis
-    //  rotz  spatial coordinate transform (Z-axis rotation).
-    //  rotz(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Z axis.
+    break;
+
+   case 2:
+    /*  revolute Z axis */
+    /*  rotz  spatial coordinate transform (Z-axis rotation). */
+    /*  rotz(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Z axis. */
     c_tmp = muDoubleScalarCos(q);
     s_tmp = muDoubleScalarSin(q);
     Xj[0] = c_tmp;
@@ -521,18 +660,22 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     Xj[22] = -s_tmp;
     Xj[28] = c_tmp;
     Xj[34] = 0.0;
-    //  rotz  spatial coordinate transform (Z-axis rotation).
-    //  rotz(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Z axis.
-    //  X = [  c  s  0  0  0  0 ;
-    //        -s  c  0  0  0  0 ;
-    //         0  0  1  0  0  0 ;
-    //         0  0  0  c  s  0 ;
-    //         0  0  0 -s  c  0 ;
-    //         0  0  0  0  0  1
-    //      ];
+
+    /*  rotz  spatial coordinate transform (Z-axis rotation). */
+    /*  rotz(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Z axis. */
+    c_tmp = muDoubleScalarCos(q);
+    s_tmp = muDoubleScalarSin(q);
+
+    /*  X = [  c  s  0  0  0  0 ; */
+    /*        -s  c  0  0  0  0 ; */
+    /*         0  0  1  0  0  0 ; */
+    /*         0  0  0  c  s  0 ; */
+    /*         0  0  0 -s  c  0 ; */
+    /*         0  0  0  0  0  1 */
+    /*      ]; */
     dXjdq[0] = -s_tmp;
     dXjdq[6] = c_tmp;
     dXjdq[12] = 0.0;
@@ -557,18 +700,22 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     dXjdq[22] = -c_tmp;
     dXjdq[28] = -s_tmp;
     dXjdq[34] = 0.0;
-    //  rotz  spatial coordinate transform (Z-axis rotation).
-    //  rotz(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Z axis.
-    //  X = [  c  s  0  0  0  0 ;
-    //        -s  c  0  0  0  0 ;
-    //         0  0  1  0  0  0 ;
-    //         0  0  0  c  s  0 ;
-    //         0  0  0 -s  c  0 ;
-    //         0  0  0  0  0  1
-    //      ];
+
+    /*  rotz  spatial coordinate transform (Z-axis rotation). */
+    /*  rotz(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Z axis. */
+    c_tmp = muDoubleScalarCos(q);
+    s_tmp = muDoubleScalarSin(q);
+
+    /*  X = [  c  s  0  0  0  0 ; */
+    /*        -s  c  0  0  0  0 ; */
+    /*         0  0  1  0  0  0 ; */
+    /*         0  0  0  c  s  0 ; */
+    /*         0  0  0 -s  c  0 ; */
+    /*         0  0  0  0  0  1 */
+    /*      ]; */
     ddXjddq[0] = -c_tmp;
     ddXjddq[6] = -s_tmp;
     ddXjddq[12] = 0.0;
@@ -593,30 +740,26 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     ddXjddq[22] = s_tmp;
     ddXjddq[28] = -c_tmp;
     ddXjddq[34] = 0.0;
-    for (int32_T i{0}; i < 6; i++) {
-      int32_T Xj_tmp;
-      int32_T b_Xj_tmp;
-      kstr = 6 * i + 2;
-      Xj_tmp = iv4[i];
-      Xj[kstr] = Xj_tmp;
-      b_Xj_tmp = 6 * i + 5;
-      Xj[b_Xj_tmp] = iv16[i];
-      dXjdq[kstr] = 0.0;
+    for (kstr = 0; kstr < 6; kstr++) {
+      Xj_tmp = 2 + 6 * kstr;
+      Xj[Xj_tmp] = iv4[kstr];
+      b_Xj_tmp = 5 + 6 * kstr;
+      Xj[b_Xj_tmp] = iv14[kstr];
+      dXjdq[Xj_tmp] = 0.0;
       dXjdq[b_Xj_tmp] = 0.0;
-      ddXjddq[kstr] = 0.0;
+      ddXjddq[Xj_tmp] = 0.0;
       ddXjddq[b_Xj_tmp] = 0.0;
-      S[i] = Xj_tmp;
+      S[kstr] = iv17[kstr];
     }
-  } break;
-  case 3: {
-    real_T c_tmp;
-    real_T s_tmp;
-    //  reversed revolute X axis
-    //  rotx  spatial coordinate transform (X-axis rotation).
-    //  rotx(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common X axis.
+    break;
+
+   case 3:
+    /*  reversed revolute X axis */
+    /*  rotx  spatial coordinate transform (X-axis rotation). */
+    /*  rotx(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common X axis. */
     c_tmp = muDoubleScalarCos(-q);
     s_tmp = muDoubleScalarSin(-q);
     Xj[1] = 0.0;
@@ -643,18 +786,19 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     Xj[23] = 0.0;
     Xj[29] = -s_tmp;
     Xj[35] = c_tmp;
-    //  rotx  spatial coordinate transform (X-axis rotation).
-    //  rotx(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common X axis.
-    //  X = [ 1  0  0  0  0  0 ;
-    //        0  c  s  0  0  0 ;
-    //        0 -s  c  0  0  0 ;
-    //        0  0  0  1  0  0 ;
-    //        0  0  0  0  c  s ;
-    //        0  0  0  0 -s  c
-    //      ];
+
+    /*  rotx  spatial coordinate transform (X-axis rotation). */
+    /*  rotx(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common X axis. */
+    /*  X = [ 1  0  0  0  0  0 ; */
+    /*        0  c  s  0  0  0 ; */
+    /*        0 -s  c  0  0  0 ; */
+    /*        0  0  0  1  0  0 ; */
+    /*        0  0  0  0  c  s ; */
+    /*        0  0  0  0 -s  c */
+    /*      ]; */
     dXjdq[1] = -0.0;
     dXjdq[7] = s_tmp;
     dXjdq[13] = -c_tmp;
@@ -679,18 +823,19 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     dXjdq[23] = -0.0;
     dXjdq[29] = c_tmp;
     dXjdq[35] = s_tmp;
-    //  rotx  spatial coordinate transform (X-axis rotation).
-    //  rotx(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common X axis.
-    //  X = [ 1  0  0  0  0  0 ;
-    //        0  c  s  0  0  0 ;
-    //        0 -s  c  0  0  0 ;
-    //        0  0  0  1  0  0 ;
-    //        0  0  0  0  c  s ;
-    //        0  0  0  0 -s  c
-    //      ];
+
+    /*  rotx  spatial coordinate transform (X-axis rotation). */
+    /*  rotx(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common X axis. */
+    /*  X = [ 1  0  0  0  0  0 ; */
+    /*        0  c  s  0  0  0 ; */
+    /*        0 -s  c  0  0  0 ; */
+    /*        0  0  0  1  0  0 ; */
+    /*        0  0  0  0  c  s ; */
+    /*        0  0  0  0 -s  c */
+    /*      ]; */
     ddXjddq[1] = 0.0;
     ddXjddq[7] = -c_tmp;
     ddXjddq[13] = -s_tmp;
@@ -715,26 +860,25 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     ddXjddq[23] = 0.0;
     ddXjddq[29] = s_tmp;
     ddXjddq[35] = -c_tmp;
-    for (int32_T i{0}; i < 6; i++) {
-      Xj[6 * i] = iv2[i];
-      kstr = 6 * i + 3;
-      Xj[kstr] = iv14[i];
-      dXjdq[6 * i] = -0.0;
-      dXjdq[kstr] = -0.0;
-      ddXjddq[6 * i] = 0.0;
-      ddXjddq[kstr] = 0.0;
-      S[i] = iv17[i];
+    for (kstr = 0; kstr < 6; kstr++) {
+      Xj[6 * kstr] = iv2[kstr];
+      Xj_tmp = 3 + 6 * kstr;
+      Xj[Xj_tmp] = iv11[kstr];
+      dXjdq[6 * kstr] = -0.0;
+      dXjdq[Xj_tmp] = -0.0;
+      ddXjddq[6 * kstr] = 0.0;
+      ddXjddq[Xj_tmp] = 0.0;
+      S[kstr] = iv15[kstr];
     }
-  } break;
-  case 4: {
-    real_T c_tmp;
-    real_T s_tmp;
-    //  reversed revolute Y axis
-    //  roty  spatial coordinate transform (Y-axis rotation).
-    //  roty(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Y axis.
+    break;
+
+   case 4:
+    /*  reversed revolute Y axis */
+    /*  roty  spatial coordinate transform (Y-axis rotation). */
+    /*  roty(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Y axis. */
     c_tmp = muDoubleScalarCos(-q);
     s_tmp = muDoubleScalarSin(-q);
     Xj[0] = c_tmp;
@@ -761,18 +905,22 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     Xj[23] = s_tmp;
     Xj[29] = 0.0;
     Xj[35] = c_tmp;
-    //  roty  spatial coordinate transform (Y-axis rotation).
-    //  roty(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Y axis.
-    //  X = [ c  0 -s  0  0  0 ;
-    //        0  1  0  0  0  0 ;
-    //        s  0  c  0  0  0 ;
-    //        0  0  0  c  0 -s ;
-    //        0  0  0  0  1  0 ;
-    //        0  0  0  s  0  c
-    //      ];
+
+    /*  roty  spatial coordinate transform (Y-axis rotation). */
+    /*  roty(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Y axis. */
+    c_tmp = muDoubleScalarCos(-q);
+    s_tmp = muDoubleScalarSin(-q);
+
+    /*  X = [ c  0 -s  0  0  0 ; */
+    /*        0  1  0  0  0  0 ; */
+    /*        s  0  c  0  0  0 ; */
+    /*        0  0  0  c  0 -s ; */
+    /*        0  0  0  0  1  0 ; */
+    /*        0  0  0  s  0  c */
+    /*      ]; */
     dXjdq[0] = s_tmp;
     dXjdq[6] = -0.0;
     dXjdq[12] = c_tmp;
@@ -797,18 +945,22 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     dXjdq[23] = -c_tmp;
     dXjdq[29] = -0.0;
     dXjdq[35] = s_tmp;
-    //  roty  spatial coordinate transform (Y-axis rotation).
-    //  roty(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Y axis.
-    //  X = [ c  0 -s  0  0  0 ;
-    //        0  1  0  0  0  0 ;
-    //        s  0  c  0  0  0 ;
-    //        0  0  0  c  0 -s ;
-    //        0  0  0  0  1  0 ;
-    //        0  0  0  s  0  c
-    //      ];
+
+    /*  roty  spatial coordinate transform (Y-axis rotation). */
+    /*  roty(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Y axis. */
+    c_tmp = muDoubleScalarCos(-q);
+    s_tmp = muDoubleScalarSin(-q);
+
+    /*  X = [ c  0 -s  0  0  0 ; */
+    /*        0  1  0  0  0  0 ; */
+    /*        s  0  c  0  0  0 ; */
+    /*        0  0  0  c  0 -s ; */
+    /*        0  0  0  0  1  0 ; */
+    /*        0  0  0  s  0  c */
+    /*      ]; */
     ddXjddq[0] = -c_tmp;
     ddXjddq[6] = 0.0;
     ddXjddq[12] = s_tmp;
@@ -833,28 +985,26 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     ddXjddq[23] = -s_tmp;
     ddXjddq[29] = 0.0;
     ddXjddq[35] = -c_tmp;
-    for (int32_T i{0}; i < 6; i++) {
-      int32_T Xj_tmp;
-      kstr = 6 * i + 1;
-      Xj[kstr] = iv3[i];
-      Xj_tmp = 6 * i + 4;
-      Xj[Xj_tmp] = iv15[i];
-      dXjdq[kstr] = -0.0;
+    for (kstr = 0; kstr < 6; kstr++) {
+      Xj_tmp = 1 + 6 * kstr;
+      Xj[Xj_tmp] = iv3[kstr];
+      b_Xj_tmp = 4 + 6 * kstr;
+      Xj[b_Xj_tmp] = iv13[kstr];
       dXjdq[Xj_tmp] = -0.0;
-      ddXjddq[kstr] = 0.0;
+      dXjdq[b_Xj_tmp] = -0.0;
       ddXjddq[Xj_tmp] = 0.0;
-      S[i] = iv18[i];
+      ddXjddq[b_Xj_tmp] = 0.0;
+      S[kstr] = iv18[kstr];
     }
-  } break;
-  case 5: {
-    real_T c_tmp;
-    real_T s_tmp;
-    //  reversed revolute Z axis
-    //  rotz  spatial coordinate transform (Z-axis rotation).
-    //  rotz(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Z axis.
+    break;
+
+   case 5:
+    /*  reversed revolute Z axis */
+    /*  rotz  spatial coordinate transform (Z-axis rotation). */
+    /*  rotz(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Z axis. */
     c_tmp = muDoubleScalarCos(-q);
     s_tmp = muDoubleScalarSin(-q);
     Xj[0] = c_tmp;
@@ -881,18 +1031,22 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     Xj[22] = -s_tmp;
     Xj[28] = c_tmp;
     Xj[34] = 0.0;
-    //  rotz  spatial coordinate transform (Z-axis rotation).
-    //  rotz(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Z axis.
-    //  X = [  c  s  0  0  0  0 ;
-    //        -s  c  0  0  0  0 ;
-    //         0  0  1  0  0  0 ;
-    //         0  0  0  c  s  0 ;
-    //         0  0  0 -s  c  0 ;
-    //         0  0  0  0  0  1
-    //      ];
+
+    /*  rotz  spatial coordinate transform (Z-axis rotation). */
+    /*  rotz(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Z axis. */
+    c_tmp = muDoubleScalarCos(-q);
+    s_tmp = muDoubleScalarSin(-q);
+
+    /*  X = [  c  s  0  0  0  0 ; */
+    /*        -s  c  0  0  0  0 ; */
+    /*         0  0  1  0  0  0 ; */
+    /*         0  0  0  c  s  0 ; */
+    /*         0  0  0 -s  c  0 ; */
+    /*         0  0  0  0  0  1 */
+    /*      ]; */
     dXjdq[0] = s_tmp;
     dXjdq[6] = -c_tmp;
     dXjdq[12] = -0.0;
@@ -917,18 +1071,22 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     dXjdq[22] = c_tmp;
     dXjdq[28] = s_tmp;
     dXjdq[34] = -0.0;
-    //  rotz  spatial coordinate transform (Z-axis rotation).
-    //  rotz(theta)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, where coordinate frame B is
-    //  rotated by an angle theta (radians) relative to frame A about their
-    //  common Z axis.
-    //  X = [  c  s  0  0  0  0 ;
-    //        -s  c  0  0  0  0 ;
-    //         0  0  1  0  0  0 ;
-    //         0  0  0  c  s  0 ;
-    //         0  0  0 -s  c  0 ;
-    //         0  0  0  0  0  1
-    //      ];
+
+    /*  rotz  spatial coordinate transform (Z-axis rotation). */
+    /*  rotz(theta)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, where coordinate frame B is */
+    /*  rotated by an angle theta (radians) relative to frame A about their */
+    /*  common Z axis. */
+    c_tmp = muDoubleScalarCos(-q);
+    s_tmp = muDoubleScalarSin(-q);
+
+    /*  X = [  c  s  0  0  0  0 ; */
+    /*        -s  c  0  0  0  0 ; */
+    /*         0  0  1  0  0  0 ; */
+    /*         0  0  0  c  s  0 ; */
+    /*         0  0  0 -s  c  0 ; */
+    /*         0  0  0  0  0  1 */
+    /*      ]; */
     ddXjddq[0] = -c_tmp;
     ddXjddq[6] = -s_tmp;
     ddXjddq[12] = 0.0;
@@ -953,32 +1111,38 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     ddXjddq[22] = s_tmp;
     ddXjddq[28] = -c_tmp;
     ddXjddq[34] = 0.0;
-    for (int32_T i{0}; i < 6; i++) {
-      int32_T Xj_tmp;
-      kstr = 6 * i + 2;
-      Xj[kstr] = iv4[i];
-      Xj_tmp = 6 * i + 5;
-      Xj[Xj_tmp] = iv16[i];
-      dXjdq[kstr] = -0.0;
+    for (kstr = 0; kstr < 6; kstr++) {
+      Xj_tmp = 2 + 6 * kstr;
+      Xj[Xj_tmp] = iv4[kstr];
+      b_Xj_tmp = 5 + 6 * kstr;
+      Xj[b_Xj_tmp] = iv14[kstr];
       dXjdq[Xj_tmp] = -0.0;
-      ddXjddq[kstr] = 0.0;
+      dXjdq[b_Xj_tmp] = -0.0;
       ddXjddq[Xj_tmp] = 0.0;
-      S[i] = iv19[i];
+      ddXjddq[b_Xj_tmp] = 0.0;
+      S[kstr] = iv19[kstr];
     }
-  } break;
-  case 6:
-    //  prismatic X axis
-    //  xlt  spatial coordinate transform (translation of origin).
-    //  xlt(r)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, in which frame B is translated
-    //  by an amount r (3D vector) relative to frame A.  r can be a row or
-    //  column vector.
+    break;
+
+   case 6:
+    /*  prismatic X axis */
+    /*  xlt  spatial coordinate transform (translation of origin). */
+    /*  xlt(r)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, in which frame B is translated by */
+    /*  an amount r (3D vector) relative to frame A.  r can be a row or column */
+    /*  vector. */
     for (kstr = 0; kstr < 6; kstr++) {
       Xj[6 * kstr] = iv2[kstr];
-      Xj[6 * kstr + 1] = iv3[kstr];
-      Xj[6 * kstr + 2] = iv4[kstr];
-      Xj[6 * kstr + 3] = iv5[kstr];
+      Xj[1 + 6 * kstr] = iv3[kstr];
+      Xj[2 + 6 * kstr] = iv4[kstr];
     }
+
+    Xj[3] = 0.0;
+    Xj[9] = 0.0;
+    Xj[15] = -0.0;
+    Xj[21] = 1.0;
+    Xj[27] = 0.0;
+    Xj[33] = 0.0;
     Xj[4] = -0.0;
     Xj[10] = 0.0;
     Xj[16] = q;
@@ -991,76 +1155,96 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     Xj[23] = 0.0;
     Xj[29] = 0.0;
     Xj[35] = 1.0;
-    //  xlt  spatial coordinate transform (translation of origin).
-    //  xlt(r)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, in which frame B is translated
-    //  by an amount r (3D vector) relative to frame A.  r can be a row or
-    //  column vector. X = [  1     0     0    0  0  0 ;
-    //         0     1     0    0  0  0 ;
-    //         0     0     1    0  0  0 ;
-    //         0     r(3) -r(2) 1  0  0 ;
-    //        -r(3)  0     r(1) 0  1  0 ;
-    //         r(2) -r(1)  0    0  0  1
-    //      ];
+
+    /*  xlt  spatial coordinate transform (translation of origin). */
+    /*  xlt(r)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, in which frame B is translated by */
+    /*  an amount r (3D vector) relative to frame A.  r can be a row or column */
+    /*  vector. */
+    /*  X = [  1     0     0    0  0  0 ; */
+    /*         0     1     0    0  0  0 ; */
+    /*         0     0     1    0  0  0 ; */
+    /*         0     r(3) -r(2) 1  0  0 ; */
+    /*        -r(3)  0     r(1) 0  1  0 ; */
+    /*         r(2) -r(1)  0    0  0  1 */
+    /*      ]; */
     for (kstr = 0; kstr < 36; kstr++) {
-      dXjdq[kstr] = iv8[kstr];
+      dXjdq[kstr] = iv5[kstr];
       ddXjddq[kstr] = 0.0;
     }
-    for (int32_T i{0}; i < 6; i++) {
-      S[i] = iv11[i];
+
+    for (kstr = 0; kstr < 6; kstr++) {
+      S[kstr] = iv8[kstr];
     }
     break;
-  case 7:
-    //  prismatic Y axis
-    //  xlt  spatial coordinate transform (translation of origin).
-    //  xlt(r)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, in which frame B is translated
-    //  by an amount r (3D vector) relative to frame A.  r can be a row or
-    //  column vector.
+
+   case 7:
+    /*  prismatic Y axis */
+    /*  xlt  spatial coordinate transform (translation of origin). */
+    /*  xlt(r)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, in which frame B is translated by */
+    /*  an amount r (3D vector) relative to frame A.  r can be a row or column */
+    /*  vector. */
+    for (kstr = 0; kstr < 6; kstr++) {
+      Xj[6 * kstr] = iv2[kstr];
+      Xj[1 + 6 * kstr] = iv3[kstr];
+      Xj[2 + 6 * kstr] = iv4[kstr];
+    }
+
     Xj[3] = 0.0;
     Xj[9] = 0.0;
     Xj[15] = -q;
     Xj[21] = 1.0;
     Xj[27] = 0.0;
     Xj[33] = 0.0;
-    for (kstr = 0; kstr < 6; kstr++) {
-      Xj[6 * kstr] = iv2[kstr];
-      Xj[6 * kstr + 1] = iv3[kstr];
-      Xj[6 * kstr + 2] = iv4[kstr];
-      Xj[6 * kstr + 4] = iv6[kstr];
-    }
+    Xj[4] = -0.0;
+    Xj[10] = 0.0;
+    Xj[16] = 0.0;
+    Xj[22] = 0.0;
+    Xj[28] = 1.0;
+    Xj[34] = 0.0;
     Xj[5] = q;
     Xj[11] = -0.0;
     Xj[17] = 0.0;
     Xj[23] = 0.0;
     Xj[29] = 0.0;
     Xj[35] = 1.0;
-    //  xlt  spatial coordinate transform (translation of origin).
-    //  xlt(r)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, in which frame B is translated
-    //  by an amount r (3D vector) relative to frame A.  r can be a row or
-    //  column vector. X = [  1     0     0    0  0  0 ;
-    //         0     1     0    0  0  0 ;
-    //         0     0     1    0  0  0 ;
-    //         0     r(3) -r(2) 1  0  0 ;
-    //        -r(3)  0     r(1) 0  1  0 ;
-    //         r(2) -r(1)  0    0  0  1
-    //      ];
+
+    /*  xlt  spatial coordinate transform (translation of origin). */
+    /*  xlt(r)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, in which frame B is translated by */
+    /*  an amount r (3D vector) relative to frame A.  r can be a row or column */
+    /*  vector. */
+    /*  X = [  1     0     0    0  0  0 ; */
+    /*         0     1     0    0  0  0 ; */
+    /*         0     0     1    0  0  0 ; */
+    /*         0     r(3) -r(2) 1  0  0 ; */
+    /*        -r(3)  0     r(1) 0  1  0 ; */
+    /*         r(2) -r(1)  0    0  0  1 */
+    /*      ]; */
     for (kstr = 0; kstr < 36; kstr++) {
-      dXjdq[kstr] = iv9[kstr];
+      dXjdq[kstr] = iv6[kstr];
       ddXjddq[kstr] = 0.0;
     }
-    for (int32_T i{0}; i < 6; i++) {
-      S[i] = iv12[i];
+
+    for (kstr = 0; kstr < 6; kstr++) {
+      S[kstr] = iv9[kstr];
     }
     break;
-  case 8:
-    //  prismatic Z axis
-    //  xlt  spatial coordinate transform (translation of origin).
-    //  xlt(r)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, in which frame B is translated
-    //  by an amount r (3D vector) relative to frame A.  r can be a row or
-    //  column vector.
+
+   case 8:
+    /*  prismatic Z axis */
+    /*  xlt  spatial coordinate transform (translation of origin). */
+    /*  xlt(r)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, in which frame B is translated by */
+    /*  an amount r (3D vector) relative to frame A.  r can be a row or column */
+    /*  vector. */
+    for (kstr = 0; kstr < 6; kstr++) {
+      Xj[6 * kstr] = iv2[kstr];
+      Xj[1 + 6 * kstr] = iv3[kstr];
+      Xj[2 + 6 * kstr] = iv4[kstr];
+    }
+
     Xj[3] = 0.0;
     Xj[9] = q;
     Xj[15] = -0.0;
@@ -1073,52 +1257,55 @@ void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
     Xj[22] = 0.0;
     Xj[28] = 1.0;
     Xj[34] = 0.0;
-    for (kstr = 0; kstr < 6; kstr++) {
-      Xj[6 * kstr] = iv2[kstr];
-      Xj[6 * kstr + 1] = iv3[kstr];
-      Xj[6 * kstr + 2] = iv4[kstr];
-      Xj[6 * kstr + 5] = iv7[kstr];
-    }
-    //  xlt  spatial coordinate transform (translation of origin).
-    //  xlt(r)  calculates the coordinate transform matrix from A to B
-    //  coordinates for spatial motion vectors, in which frame B is translated
-    //  by an amount r (3D vector) relative to frame A.  r can be a row or
-    //  column vector. X = [  1     0     0    0  0  0 ;
-    //         0     1     0    0  0  0 ;
-    //         0     0     1    0  0  0 ;
-    //         0     r(3) -r(2) 1  0  0 ;
-    //        -r(3)  0     r(1) 0  1  0 ;
-    //         r(2) -r(1)  0    0  0  1
-    //      ];
+    Xj[5] = 0.0;
+    Xj[11] = -0.0;
+    Xj[17] = 0.0;
+    Xj[23] = 0.0;
+    Xj[29] = 0.0;
+    Xj[35] = 1.0;
+
+    /*  xlt  spatial coordinate transform (translation of origin). */
+    /*  xlt(r)  calculates the coordinate transform matrix from A to B */
+    /*  coordinates for spatial motion vectors, in which frame B is translated by */
+    /*  an amount r (3D vector) relative to frame A.  r can be a row or column */
+    /*  vector. */
+    /*  X = [  1     0     0    0  0  0 ; */
+    /*         0     1     0    0  0  0 ; */
+    /*         0     0     1    0  0  0 ; */
+    /*         0     r(3) -r(2) 1  0  0 ; */
+    /*        -r(3)  0     r(1) 0  1  0 ; */
+    /*         r(2) -r(1)  0    0  0  1 */
+    /*      ]; */
     for (kstr = 0; kstr < 36; kstr++) {
-      dXjdq[kstr] = iv10[kstr];
+      dXjdq[kstr] = iv7[kstr];
       ddXjddq[kstr] = 0.0;
     }
-    for (int32_T i{0}; i < 6; i++) {
-      S[i] = iv13[i];
+
+    for (kstr = 0; kstr < 6; kstr++) {
+      S[kstr] = iv10[kstr];
     }
-    //    case 'r'				% planar revolute
-    //      Xj = plnr( q, [0 0] );
-    //      dXjdq = d_plnr(q, [0 0] );
-    //      ddXjddq = dd_plnr(q, [0 0] );
-    //      S = [1;0;0];
+
+    /*    case 'r'				% planar revolute */
+    /*      Xj = plnr( q, [0 0] ); */
+    /*      dXjdq = d_plnr(q, [0 0] ); */
+    /*      ddXjddq = dd_plnr(q, [0 0] ); */
+    /*      S = [1;0;0]; */
     break;
-  default:
+
+   default:
     st.site = &c_emlrtRSI;
-    y = nullptr;
-    m = emlrtCreateCharArray(2, &iv[0]);
-    emlrtInitCharArrayR2013a(&st, 28, m, &varargin_1[0]);
-    emlrtAssign(&y, m);
-    b_y = nullptr;
-    iv1[0] = 1;
-    iv1[1] = jtyp.size(1);
-    m = emlrtCreateCharArray(2, &iv1[0]);
-    emlrtInitCharArrayR2013a(&st, jtyp.size(1), m, &jtyp[0]);
-    emlrtAssign(&b_y, m);
+    y = NULL;
+    m0 = emlrtCreateCharArray(2, iv1);
+    emlrtInitCharArrayR2013a(&st, 28, m0, (char_T *)&varargin_1[0]);
+    emlrtAssign(&y, m0);
+    b_y = NULL;
+    m1 = emlrtCreateCharArray(2, *(int32_T (*)[2])jtyp->size);
+    emlrtInitCharArrayR2013a(&st, jtyp->size[1], m1, &jtyp->data[0]);
+    emlrtAssign(&b_y, m1);
     b_st.site = &d_emlrtRSI;
-    b_error(b_st, y, b_y, emlrtMCI);
+    error(&b_st, y, b_y, &emlrtMCI);
     break;
   }
 }
 
-// End of code generation (d_jcalc.cpp)
+/* End of code generation (d_jcalc.cpp) */

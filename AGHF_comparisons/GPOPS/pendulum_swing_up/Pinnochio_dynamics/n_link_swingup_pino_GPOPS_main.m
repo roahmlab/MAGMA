@@ -5,7 +5,7 @@
 clear all; clc
 
 %add path to pinnochio
-addpath(genpath('/home/enninful/Desktop/Mich_PhD/AGHF/AGHF_pinnochio'))
+addpath(genpath('../../../../AGHF_pinnochio'))
 
 %load initial guess from AGHF PS method
 initguess_filename = 'initial_guess_double_pend_PS_01-09-24_15-47.mat';
@@ -32,7 +32,7 @@ end
 %Import pendulum urdf with linkno number of bodies
 switch linkno
     case 2
-        urdf_filename = '/home/enninful/Desktop/Mich_PhD/AGHF/AGHF_comparisons/GPOPS/util/urdfs/n_link_pendulum/dpend_v6.urdf';
+        urdf_filename = '../../util/urdfs/n_link_pendulum/dpend_v6.urdf';
 end
 
 auxdata.urdf_filename = urdf_filename;
@@ -104,7 +104,7 @@ mesh.phase.fraction  = temp;
 setup.name                           = 'N_Link_Problem';
 setup.functions.continuous           = @nlinkContinuous_pino;
 setup.functions.endpoint             = @nlinkEndpoint_pino;
-setup.displaylevel                   = 2;
+setup.displaylevel                   = 0;
 setup.bounds                         = bounds;
 setup.guess                          = guess;
 setup.mesh                           = mesh;
