@@ -5,7 +5,7 @@
 clear all; clc
 
 %Set number of links you wnat the pendulum to have
-linkno=3;
+linkno=2;
 
 %Choose if you want to use pinnochio for dynamics or symbolic dynamics
 
@@ -95,7 +95,7 @@ setup.nlp.solver                     = 'ipopt';
 setup.nlp.snoptoptions.tolerance     = 1e-5;
 setup.nlp.ipoptoptions.linear_solver = 'ma57';
 setup.nlp.ipoptoptions.tolerance     = 1e-5;
-setup.derivatives.supplier           = 'sparseCD';
+setup.derivatives.supplier           = 'adigator';
 setup.derivatives.derivativelevel    = 'second';
 setup.method                         = 'RPM-Differentiation';
 setup.auxdata                         = auxdata;

@@ -1,7 +1,7 @@
 %% Change path to GPOPS main directory here:
 
-% main_path = '/home/enninful/Documents/GPOPS-II-Distribution';
-main_path = '/home/cesarch/installs/GPOPS-II-Distribution';
+main_path = '/home/enninful/Documents/GPOPS-II-Distribution';
+% main_path = '/home/cesarch/installs/GPOPS-II-Distribution';
 
 %%
 addpath(genpath(pwd))

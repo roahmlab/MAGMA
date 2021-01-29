@@ -9,6 +9,10 @@ urdf_filename = input.auxdata.urdf_filename;
 q=x(:,1:linkno);
 dq=x(:,linkno+1:end);
 
+% if size(q',1) ~= 7 || size(dq',1) ~= 7 || size(u',1) ~= 7
+%     q;
+% end
+
 ddq = FD_ABA_mex(urdf_filename, q', dq', u');
 ddq=ddq';
 
