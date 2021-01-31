@@ -241,7 +241,7 @@ def run_all_scenarios_obstacles(folder_scenarios, k, s_max, N, NB, abs_tol, rel_
             norm_dif_velocities = res['norm_dif_velocities']
             norm_dif_accel = res['norm_dif_accel']
             t_solve = res['t_solve']
-            log_str = f"Scenario: {fn} , Run: {ii+1} / {n_runs} , norm(cout)={norm_cout_fin}, norm_dif_velocities={norm_dif_velocities}, norm_dif_accel={norm_dif_accel}, t_solve={t_solve}"
+            log_str = f"Scenario: {fn_world} , Run: {ii+1} / {n_runs} , norm(cout)={norm_cout_fin}, norm_dif_velocities={norm_dif_velocities}, norm_dif_accel={norm_dif_accel}, t_solve={t_solve}"
             print(log_str)                
             curr_res.append(res)
 
@@ -250,8 +250,7 @@ def run_all_scenarios_obstacles(folder_scenarios, k, s_max, N, NB, abs_tol, rel_
         fp_store = os.path.join(folder_store, fn_store)
         save_to_pickle(curr_res, fp_store)
         count_scenarios += 1            
-        
-    
+
 
 def run_all_scenarios(folder_scenarios, k, s_max, N, NB, abs_tol, rel_tol, method_name,
     fp_urdf, j_type, max_steps, n_runs, folder_store, obstacles=None, obstacleavoidance_tau=None, 

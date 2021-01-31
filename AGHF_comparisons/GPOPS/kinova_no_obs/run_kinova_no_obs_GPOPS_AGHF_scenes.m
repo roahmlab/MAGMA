@@ -53,13 +53,14 @@ for i = 1: num_trials
     %----------------- Provide All Bounds for Problem ------------------------%
     %-------------------------------------------------------------------------%
     t0 = 0;
-    tf = 1;
+    tf = 2;
     x0 = [trial_data.q(1,:),trial_data.q_d(1,:)]; %[th1,th2,..th7,dth1...,dth7]
     xf = [trial_data.q(end,:),trial_data.q_d(end,:)]; %[th1,th2,..th7,dth1...,dth7]
 %     x0=[-1,-1,-1,-1,-1,-1,-1,...
 %         -2.49, 0.17, 5.449, -10.67, 3.74, -1.465, 2.423]; %[th1,th2,..th7,dth1...,dth7]
 %     xf = auxdata.desired_xf;
-    xMin = [-1e19, -2.41, -1e19, -2.66, -1e19,-2.23,-1.19,xtemp];
+    xMin = [-100, -2.41, -100, -2.66, -100,-2.23,-1.19,xtemp];
+%     xMin = [-1e19, -2.41, -1e19, -2.66, -1e19,-2.23,-1.19,xtemp];
     xMax = -xMin;
     uMin = [-56.7, -56.7, -56.7 ,-56.7,-29.4,-29.4,-29.4];
     uMax = -uMin;
@@ -96,7 +97,7 @@ for i = 1: num_trials
     %-------------------------------------------------------------------------%
     mesh.method          = 'hp-LiuRao-Legendre';
     mesh.tolerance       = 1e-4;
-    mesh.maxiterations   = 30;
+    mesh.maxiterations   = 10;
     mesh.colpointsmin    = 10;
     mesh.colpointsmax    = 20;
     mesh.phase.colpoints = 4*ones(1,10);
@@ -111,14 +112,15 @@ for i = 1: num_trials
     setup.name                           = 'N_Link_Problem';
     setup.functions.continuous           = @kinovaContinuous_pino;
     setup.functions.endpoint             = @kinovaEndpoint_pino;
-    setup.displaylevel                   = 0;
+    setup.displaylevel                   = 2;
     setup.bounds                         = bounds;
     setup.guess                          = guess;
     setup.mesh                           = mesh;
     setup.nlp.solver                     = 'ipopt';
-    setup.nlp.snoptoptions.tolerance     = 1e-5;
+    setup.nlp.snoptoptions.tolerance     = 1e-4;
     setup.nlp.ipoptoptions.linear_solver = 'ma57';
-    setup.nlp.ipoptoptions.tolerance     = 1e-5;
+    setup.nlp.ipoptoptions.tolerance     = 1e-4;
+    setup.nlp.ipoptoptions.maxiterations = 100;
     setup.derivatives.supplier           = 'sparseCD';
     setup.derivatives.derivativelevel    = 'second';
     setup.method                         = 'RPM-Differentiation';

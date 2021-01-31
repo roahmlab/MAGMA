@@ -28,6 +28,7 @@ import concurrent.futures
 from aghf.pde import interpolate_matrix
 import aghf.aghf_pybind as aghf_pybind
 from aghf.expe import extract_obstacles
+from aghf.pde import generate_ic_from_q_traj
 
 
 """
@@ -181,6 +182,101 @@ def run_kinova_NMT_barr_single(x0, xf, timeout, N, s_max, ns_points, k, abs_tol,
     # fp = os.path.join(folder_store, fn)
     return res
 
+def run_kinova_NMT_barr_single_from_armour(x0, xf, timeout, N, s_max, ns_points, k, abs_tol, rel_tol, method_name,
+    NB, fp_urdf, j_type, max_steps, folder_store, obstacles, obstacleavoidance_tau, q_armour):
+
+    """
+    Input:
+    ======
+    x0
+    xf
+    timeout: max time in seconds that a core has to run
+    N: degree of polynomial
+    s_max
+    ns_points: s_points along the deformation at which we will store the coefficients
+    k
+    abs_tol
+    rel_to
+    method_name: 'cvode' or 'adams' for now
+    NB
+    fp_urdf: absolute path of the urdf
+    j_type: joint type for pinocchio
+    max_steps: maximum number evaluations of the rhs in an interation of the ode solver
+    obstacles
+
+    Output:
+    ======
+    res: dict : store the results and other run information
+    """    
+    current_datetime = datetime.now()
+    formatted_datetime = current_datetime.strftime("%Y-%m-%d %H:%M:%S")
+
+    # s_span = np.linspace(0, s_max, ns_points)
+    # s_span = np.logspace(0, np.log10(s_max), ns_points)
+    # s_span = np.concatenate( ([0], s_span ) )
+    s_span = np.logspace(np.log10(1e-4), np.log10(s_max), num=ns_points)
+    s_span = np.concatenate( ([0], s_span ) )
+    
+    # A container to avoid memory reallocations
+    result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F') 
+    chebnodes, D, D2 = get_chebnodes_Ds(N)
+
+    # The next function is a bit hard-coded
+    # aps = generate_collision_free_ps_values(chebnodes)
+    # q_armour
+    # generate_ic_from_q_traj
+    _, _, aps, _, _ = generate_ic_from_q_traj(q_armour, chebnodes, D)
+
+    extra_args = { 'print_debug': False }
+    aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
+    aghf_wrapper.set_obstacles(obstacles, obstacleavoidance_tau)
+
+    rhs_lam = lambda s_value, aps, dxds: right_hand_side(s_value, aps, dxds, D, D2, k, 
+                                                           x0, xf, N, NB, result_ds, 
+                                                           aghf_wrapper, **extra_args)    
+
+    try:
+        t_ini = time.time()
+        output = odeint(rhsfun=rhs_lam, tout=s_span, y0=aps, method=method_name, 
+                        max_steps=max_steps, atol=abs_tol, rtol=rel_tol, old_api=False)        
+        time_solve = time.time() - t_ini
+        sol = output.values.y
+    except Exception as err:
+        print("exception: ", err)
+        sol = []
+        time_solve = timeout
+
+    # THIS DOES NOT STORE THE WORLD!
+    res = {
+        'x0': x0,
+        'xf': xf,
+        'experiment_date': formatted_datetime,
+        't_solve': time_solve,
+        's_span': s_span,
+        'D': D,
+        'D2': D2,
+        'init_coeff': aps,
+        'sol': sol,
+        'timeout': timeout,
+        'N': N,
+        's_max': s_max,
+        'ns_points': ns_points,
+        'k': k,
+        'abs_tol': abs_tol,
+        'rel_tol': rel_tol,
+        'method_name': method_name,
+        'NB': NB,
+        'j_type': j_type,
+        'max_steps': max_steps,
+        'obstacles': obstacles,
+        'obstacleavoidance_tau': obstacleavoidance_tau,
+        'n_obstacles': obstacles.shape[0],
+    }
+    # fn = f"t_solve:{t_solve}-N:{N}-s_max:{s_max}-k:{k}-abs_tol:{abs_tol}-rel_tol:{rel_tol}-method_name:{method_name}.pkl"
+    # fp = os.path.join(folder_store, fn)
+    return res
+
+
 def create_callback(param):
     def task_done(future):
         try:
@@ -239,6 +335,60 @@ def create_callback(param):
 
     return task_done
 
+def run_main_from_parameter_sets(folder_scenarios, n_scenario, max_steps, j_type, fp_urdf,
+             timeout, ns_points, max_workers, folder_store, NB, mini_parameter_sets):
+    
+    fn_world = f"world_{n_scenario}.mat"
+    fn_trail = f"trail_{n_scenario}.mat"
+    fp_world = os.path.join(folder_scenarios, fn_world)
+    fp_trail = os.path.join(folder_scenarios, fn_trail)
+    scenario_name = fn_world[: - 4]
+    data_world = loadmat(fp_world)
+    data_trail = loadmat(fp_trail)
+    q_start = data_trail['q'][0, :].reshape(NB, 1)
+    qd_start = data_trail['q_d'][0, :].reshape(NB, 1)
+    q_armour = data_trail['q']
+    x0 = np.concatenate( ( q_start, np.zeros(shape=(NB, 1)) ) ).astype(dtype=np.double, order='F')
+    xf = np.concatenate( ( qd_start, np.zeros(shape=(NB, 1)) ) ).astype(dtype=np.double, order='F')    
+    obstacles = extract_obstacles(data_world, None) # extracts all the obstacles
+
+    parameter_sets = []
+    for mini_param in mini_parameter_sets:
+
+        param = {
+            'x0': x0, 
+            'xf': xf,
+            'timeout': timeout, 
+            'N': mini_param['N'], 
+            's_max': mini_param['s_max'], 
+            'ns_points': ns_points, 
+            'k': mini_param['k'], 
+            'abs_tol': mini_param['abs_tol'], 
+            'rel_tol': mini_param['rel_tol'],
+            'method_name': mini_param['method_name'],
+            'NB': NB, 
+            'fp_urdf': fp_urdf,
+            'j_type': j_type,
+            'max_steps': max_steps,
+            'folder_store': folder_store,
+            'obstacles': obstacles,
+            'obstacleavoidance_tau': mini_param['obstacle_avoidance_tau'],
+            'q_armour': q_armour,
+        }
+        parameter_sets.append(param)
+
+    print("Num cases: ", len(parameter_sets))
+    print("Num obstacles: ", obstacles.shape)
+    print("world: ", fn_world)
+
+    with ProcessPool(max_workers=max_workers, max_tasks=1) as pool:
+        for ii, param in enumerate(parameter_sets):
+            future = pool.schedule(run_kinova_NMT_barr_single_from_armour, kwargs=param, timeout=timeout)
+            callback = create_callback(param)
+            future.add_done_callback(callback)
+
+
+
 def run_main(folder_scenarios, n_scenario, obstacle_avoidance_tau_vec, max_steps, j_type, fp_urdf,
              timeout, ns_points, max_workers, folder_store, s_max_vec, k_vec, N_vec, abs_tol_vec,
              rel_tol_vec, method_name_vec, NB):
@@ -252,7 +402,7 @@ def run_main(folder_scenarios, n_scenario, obstacle_avoidance_tau_vec, max_steps
     data_trail = loadmat(fp_trail)
     q_start = data_trail['q'][0, :].reshape(NB, 1)
     qd_start = data_trail['q_d'][0, :].reshape(NB, 1)
-    q = data_trail['q']
+    q_armour = data_trail['q']
     x0 = np.concatenate( ( q_start, np.zeros(shape=(NB, 1)) ) ).astype(dtype=np.double, order='F')
     xf = np.concatenate( ( qd_start, np.zeros(shape=(NB, 1)) ) ).astype(dtype=np.double, order='F')    
     obstacles = extract_obstacles(data_world, None) # extracts all the obstacles
@@ -280,6 +430,7 @@ def run_main(folder_scenarios, n_scenario, obstacle_avoidance_tau_vec, max_steps
             'folder_store': folder_store,
             'obstacles': obstacles,
             'obstacleavoidance_tau': obstacle_avoidance_tau,
+            'q_armour': q_armour,
         }
         parameter_sets.append(param)
 
@@ -289,9 +440,9 @@ def run_main(folder_scenarios, n_scenario, obstacle_avoidance_tau_vec, max_steps
 
     with ProcessPool(max_workers=max_workers, max_tasks=1) as pool:
         for ii, param in enumerate(parameter_sets):
-            future = pool.schedule(run_kinova_NMT_barr_single, kwargs=param, timeout=timeout)
+            future = pool.schedule(run_kinova_NMT_barr_single_from_armour, kwargs=param, timeout=timeout)
             callback = create_callback(param)
-            future.add_done_callback(callback)    
+            future.add_done_callback(callback)
 
 def main():
 

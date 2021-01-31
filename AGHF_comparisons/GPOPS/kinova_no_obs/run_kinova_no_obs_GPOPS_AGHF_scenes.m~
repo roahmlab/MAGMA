@@ -27,7 +27,7 @@ for i = 1: num_trials
     
     %% create folder for saving results
 
-    folder = 'kinova_no_obs_AGHF_GPOPS_comp';
+    folder = 'kinova_no_obs_AGHF_GPOPS_worlds_comp';
     if ~exist(folder, 'dir')
         mkdir(folder);
     end
@@ -54,10 +54,12 @@ for i = 1: num_trials
     %-------------------------------------------------------------------------%
     t0 = 0;
     tf = 1;
-    x0 = trial_data.q(1,:)
+    x0 = [trial_data.q(1,:),trial_data.q_d(1,:)]; %[th1,th2,..th7,dth1...,dth7]
+    xf = [trial_data.q(end,:),trial_data.q_d(end,:)]; %[th1,th2,..th7,dth1...,dth7]
 %     x0=[-1,-1,-1,-1,-1,-1,-1,...
 %         -2.49, 0.17, 5.449, -10.67, 3.74, -1.465, 2.423]; %[th1,th2,..th7,dth1...,dth7]
 %     xf = auxdata.desired_xf;
+    xMin = [-100, -2.41, -1e19, -2.66, -1e,-2.23,-1.19,xtemp];
     xMin = [-1e19, -2.41, -1e19, -2.66, -1e19,-2.23,-1.19,xtemp];
     xMax = -xMin;
     uMin = [-56.7, -56.7, -56.7 ,-56.7,-29.4,-29.4,-29.4];
@@ -110,7 +112,7 @@ for i = 1: num_trials
     setup.name                           = 'N_Link_Problem';
     setup.functions.continuous           = @kinovaContinuous_pino;
     setup.functions.endpoint             = @kinovaEndpoint_pino;
-    setup.displaylevel                   = 2;
+    setup.displaylevel                   = 0;
     setup.bounds                         = bounds;
     setup.guess                          = guess;
     setup.mesh                           = mesh;
@@ -128,18 +130,18 @@ for i = 1: num_trials
     %-------------------------------------------------------------------------%
 
     output = gpops2(setup);
-
-    %% Forward simulate dynamics
-    t_int = output.result.solution.phase.time;
-    u_arr = output.result.solution.phase.control;
-    x_arr = output.result.solution.phase.state;
-    ode_func = @(tau, x) pino_dynamics(tau, x, u_arr.',t_int,urdf_filename);
-    options_soln = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
-    [t_fwd, x_fwd] = ode15s(ode_func, t_int, x0, options_soln);
+   
 
     %% Plot Optimization solution and forward simulated solution
 
-    if plot_flag 
+    if plot_flag  
+        t_int = output.result.solution.phase.time;
+        u_arr = output.result.solution.phase.control;
+        x_arr = output.result.solution.phase.state;
+        ode_func = @(tau, x) pino_dynamics(tau, x, u_arr.',t_int,urdf_filename);
+        options_soln = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
+        [t_fwd, x_fwd] = ode15s(ode_func, t_int, x0, options_soln);
+    
         figure
         for i = 1:2*linkno
             if mod(i,2)
@@ -167,7 +169,7 @@ for i = 1: num_trials
     if ~isequal(time_stamp(1:4),'2024')
         time_stamp(1:4) = '2024';
     end
-    base_title = strcat('GPOPS_kinova_no_obs_',time_stamp);
+    base_title = strcat('GPOPS_kinova_no_obs_','world_',num2str(i),'_',time_stamp);
 
     fn = sprintf('%s_IPOPTtol=%s_meshtol=%s.mat', ...
             base_title, num2str(setup.nlp.ipoptoptions.tolerance), num2str(mesh.tolerance));

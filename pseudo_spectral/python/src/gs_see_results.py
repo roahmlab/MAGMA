@@ -61,87 +61,99 @@ def process_folder(folder_path):
     return results
 
 def compute_cout(fp_urdf, row):
-
-    sol_coeff = row['sol'][-1, :].squeeze().astype(dtype=np.double, order='F')
-    x0 = row['x0'].astype(dtype=np.double, order='F')
-    xf = row['xf'].astype(dtype=np.double, order='F')
-    N = row['N']
-    s_value = 0.0
-    NB = row['NB']
-    k = row['k']
-    j_type = row['j_type'].astype(dtype=np.double, order='F')
-    result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F')
-    aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
-    extra_args = {'print_debug': False}
-    D = row['D'].astype(dtype=np.double, order='F')
-    D2 = row['D2'].astype(dtype=np.double, order='F')
-    cout = rhs_pde_pino_cpp(s_value, sol_coeff, D, D2, k, x0, xf, N, NB, result_ds, aghf_wrapper, **extra_args)
-    
+    # print(row.index)
+    if isinstance(row['sol'], np.ndarray):
+        sol_coeff = row['sol'][-1, :].squeeze().astype(dtype=np.double, order='F')
+        x0 = row['x0'].astype(dtype=np.double, order='F')
+        xf = row['xf'].astype(dtype=np.double, order='F')
+        N = row['N']
+        s_value = 0.0
+        NB = row['NB']
+        k = row['k']
+        j_type = row['j_type'].astype(dtype=np.double, order='F')
+        result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F')
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
+        extra_args = {'print_debug': False}
+        D = row['D'].astype(dtype=np.double, order='F')
+        D2 = row['D2'].astype(dtype=np.double, order='F')
+        cout = rhs_pde_pino_cpp(s_value, sol_coeff, D, D2, k, x0, xf, N, NB, result_ds, aghf_wrapper, **extra_args)
+    else:
+        cout = -np.inf
+        
     return cout
 
 def compute_ini_cout(fp_urdf, row):
-    sol_coeff = row['sol'][0, :].squeeze().astype(dtype=np.double, order='F')
-    x0 = row['x0'].astype(dtype=np.double, order='F')
-    xf = row['xf'].astype(dtype=np.double, order='F')
-    N = row['N']
-    s_value = 0.0
-    NB = row['NB']
-    k = row['k']
-    j_type = row['j_type'].astype(dtype=np.double, order='F')
-    result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F')
-    aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
-    extra_args = {'print_debug': False}
-    D = row['D'].astype(dtype=np.double, order='F')
-    D2 = row['D2'].astype(dtype=np.double, order='F')
-    cout = rhs_pde_pino_cpp(s_value, sol_coeff, D, D2, k, x0, xf, N, NB, result_ds, aghf_wrapper, **extra_args)
-    
+    if isinstance(row['sol'], np.ndarray):
+        sol_coeff = row['sol'][0, :].squeeze().astype(dtype=np.double, order='F')
+        x0 = row['x0'].astype(dtype=np.double, order='F')
+        xf = row['xf'].astype(dtype=np.double, order='F')
+        N = row['N']
+        s_value = 0.0
+        NB = row['NB']
+        k = row['k']
+        j_type = row['j_type'].astype(dtype=np.double, order='F')
+        result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F')
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
+        extra_args = {'print_debug': False}
+        D = row['D'].astype(dtype=np.double, order='F')
+        D2 = row['D2'].astype(dtype=np.double, order='F')
+        cout = rhs_pde_pino_cpp(s_value, sol_coeff, D, D2, k, x0, xf, N, NB, result_ds, aghf_wrapper, **extra_args)
+    else:
+        cout = -np.inf
+
     return cout
 
 
 def compute_action_function(fp_urdf, row, dt):
-    t = np.arange(-1, 1 + dt, dt)
-    N = row['N']
-    q_func, q_mat = get_q_func_q_mat(t, N)
-    model = pin.buildModelFromUrdf(fp_urdf)
-    NB = row['NB']
-    k = row['k']
-    aps = row['sol'][-1, :].squeeze().astype(dtype=np.double, order='F')
-    x0 = row['x0'].astype(dtype=np.double, order='F')
-    xf = row['xf'].astype(dtype=np.double, order='F')
-    aps_helper = np.reshape(aps, (N-1, NB * 2), 'F')
-    chebnodes, D, D2 = get_chebnodes_Ds(N)
-    x = np.vstack([xf.T, aps_helper, x0.T])
-    dx = np.dot(D, x)
-    integrand_lambda = lambda t: integrand_act_pino(t, q_func, x, dx, k, NB, model)
-    actional = integrate.quad(integrand_lambda, chebnodes[-1], chebnodes[0], epsabs=1e-10, epsrel=1e-10,)[0]
+    if isinstance(row['sol'], np.ndarray):
+        t = np.arange(-1, 1 + dt, dt)
+        N = row['N']
+        q_func, q_mat = get_q_func_q_mat(t, N)
+        model = pin.buildModelFromUrdf(fp_urdf)
+        NB = row['NB']
+        k = row['k']
+        aps = row['sol'][-1, :].squeeze().astype(dtype=np.double, order='F')
+        x0 = row['x0'].astype(dtype=np.double, order='F')
+        xf = row['xf'].astype(dtype=np.double, order='F')
+        aps_helper = np.reshape(aps, (N-1, NB * 2), 'F')
+        chebnodes, D, D2 = get_chebnodes_Ds(N)
+        x = np.vstack([xf.T, aps_helper, x0.T])
+        dx = np.dot(D, x)
+        integrand_lambda = lambda t: integrand_act_pino(t, q_func, x, dx, k, NB, model)
+        actional = integrate.quad(integrand_lambda, chebnodes[-1], chebnodes[0], epsabs=1e-10, epsrel=1e-10,)[0]
+    else:
+        actional = -np.inf
 
     return actional
 
 def compute_xp2_dxp1_dif(fp_urdf, row, dt):
-    t = np.arange(-1, 1 + dt, dt)
-    N = row['N']
-    q_func, q_mat = get_q_func_q_mat(t, N)
-    model = pin.buildModelFromUrdf(fp_urdf)
-    NB = row['NB']
-    k = row['k']
-    aps = row['sol'][-1, :].squeeze().astype(dtype=np.double, order='F')
-    x0 = row['x0'].astype(dtype=np.double, order='F')
-    xf = row['xf'].astype(dtype=np.double, order='F')
-    aps_helper = np.reshape(aps, (N-1, NB * 2), 'F')
-    chebnodes, D, D2 = get_chebnodes_Ds(N)
-    x = np.vstack([xf.T, aps_helper, x0.T])
-    dx = np.dot(D, x)
-    
-    n_elem = x.shape[1] // 2
-    # print("x shape: ", x.shape)
-    # print("dx shape", dx.shape)
-    xp2 = x[:, n_elem : ]
-    dx_p1 = dx[:, :n_elem]
-    # print(xp2)
-    # print(dx_p1)
-    # print(np.linalg.norm(xp2 - dx_p1))
-    # ipdb.set_trace()
-    return np.linalg.norm(xp2 - dx_p1) * k
+    if isinstance(row['sol'], np.ndarray):
+        t = np.arange(-1, 1 + dt, dt)
+        N = row['N']
+        q_func, q_mat = get_q_func_q_mat(t, N)
+        model = pin.buildModelFromUrdf(fp_urdf)
+        NB = row['NB']
+        k = row['k']
+        aps = row['sol'][-1, :].squeeze().astype(dtype=np.double, order='F')
+        x0 = row['x0'].astype(dtype=np.double, order='F')
+        xf = row['xf'].astype(dtype=np.double, order='F')
+        aps_helper = np.reshape(aps, (N-1, NB * 2), 'F')
+        chebnodes, D, D2 = get_chebnodes_Ds(N)
+        x = np.vstack([xf.T, aps_helper, x0.T])
+        dx = np.dot(D, x)
+        
+        n_elem = x.shape[1] // 2
+        # print("x shape: ", x.shape)
+        # print("dx shape", dx.shape)
+        xp2 = x[:, n_elem : ]
+        dx_p1 = dx[:, :n_elem]
+        # print(xp2)
+        # print(dx_p1)
+        # print(np.linalg.norm(xp2 - dx_p1))
+        # ipdb.set_trace()
+        return np.linalg.norm(xp2 - dx_p1) * k
+    else:
+        return -np.inf
 
 def parallelize_row(row_dict, fp_urdf, dt):
     row = pd.Series(row_dict)
@@ -178,7 +190,8 @@ if __name__ == "__main__":
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_v2"
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_kinova_NMT_no_barr"
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kinova_no_obs_grid_search_selected_set_all_worlds"
-    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kino_coarse_gs_obstacles"
+    # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kino_coarse_gs_obstacles"
+    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kino_coarse_quickrun_obstacles"
 
     processed_data = process_folder(folder_path) # loads everything in parallel
     fp_urdf = "/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
@@ -191,7 +204,9 @@ if __name__ == "__main__":
 
     # Create a DataFrame
     df = pd.DataFrame(processed_data)
-    df = df.dropna(subset=['sol']).reset_index()
+
+    # Commenting the next line might break old code
+    # df = df.dropna(subset=['sol']).reset_index()
 
     # df = df.head(1)
 
@@ -222,5 +237,5 @@ if __name__ == "__main__":
         
         df['world_name'] = df['n_obstacles'].map(N_OBS_TO_WORLD)
 
-    df.to_csv('kino_coarse_gs_obstacles.csv')
+    df.to_csv('kino_coarse_quickrun_obstacles.csv')
     ipdb.set_trace()
