@@ -19,7 +19,13 @@ plot_flag = 0;
 
 num_trials = 100;
 
-for i = 1: num_trials
+% CHANGE THIS CHANGE THIS
+% CHANGE THIS CHANGE THIS
+START_IDX = 2;
+% CHANGE THIS CHANGE THIS
+% CHANGE THIS CHANGE THIS
+
+for i = START_IDX: num_trials
     %% FIgure out what scenarios to load in
     fprintf('Solving GPOPS kinova for trial %d \n',i);
     trial_data = load(['trail_', num2str(i), '.mat']);
@@ -112,7 +118,7 @@ for i = 1: num_trials
     setup.name                           = 'N_Link_Problem';
     setup.functions.continuous           = @kinovaContinuous_pino;
     setup.functions.endpoint             = @kinovaEndpoint_pino;
-    setup.displaylevel                   = 2;
+    setup.displaylevel                   = 1;
     setup.bounds                         = bounds;
     setup.guess                          = guess;
     setup.mesh                           = mesh;

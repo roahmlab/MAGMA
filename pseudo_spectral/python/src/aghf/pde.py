@@ -188,6 +188,7 @@ def generate_ic_from_q_traj(q, chebnodes, D):
     init_aps = np.hstack( ( interp_q[1 : -1, :], interp_dq[ 1 : -1, : ] ) )
     init_aps = init_aps.T.flatten()
 
+
     return interp_q, interp_dq, init_aps, query_times, t_arm
 
 

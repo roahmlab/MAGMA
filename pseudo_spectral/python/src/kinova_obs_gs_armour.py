@@ -3,13 +3,13 @@ import numpy as np
 
 
 IDX_SCENARIOS = [15, 18, 11, 22, 84, 48, 65, 80, 90, 8]
-
 N_VEC = [3, 5, 7, 11, 13]
 K_VEC = [1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8]
 SMAX_VEC = [1e-2, 1e-1, 1, 10, 100]
 ABS_TOL_VEC = [1e-10]
 REL_TOL_VEC = [1e-10]
 OBS_AVOIDANCE_TAU = [1e-6, 1e-4, 1e-2, 1e-1]
+
 TIMEOUT = 200
 MAX_STEPS = 1e8
 FOLDER_SCENARIOS = "/home/cesarch/repos/AGHF/AGHF_comparisons/kinova_saved_random_worlds"

@@ -29,6 +29,7 @@ from aghf.pde import interpolate_matrix
 import aghf.aghf_pybind as aghf_pybind
 from aghf.expe import extract_obstacles
 from aghf.pde import generate_ic_from_q_traj
+from utils.extra import save_to_pickle
 
 
 """
@@ -182,8 +183,10 @@ def run_kinova_NMT_barr_single(x0, xf, timeout, N, s_max, ns_points, k, abs_tol,
     # fp = os.path.join(folder_store, fn)
     return res
 
-def run_kinova_NMT_barr_single_from_armour(x0, xf, timeout, N, s_max, ns_points, k, abs_tol, rel_tol, method_name,
-    NB, fp_urdf, j_type, max_steps, folder_store, obstacles, obstacleavoidance_tau, q_armour):
+def run_kinova_NMT_barr_single_from_armour(x0, xf, timeout, N, s_max, ns_points, k, abs_tol, rel_tol, 
+                                           method_name, NB, fp_urdf, j_type, max_steps,
+                                           folder_store, obstacles, obstacleavoidance_tau,
+                                           q_armour, scenario_name):
 
     """
     Input:
@@ -208,6 +211,7 @@ def run_kinova_NMT_barr_single_from_armour(x0, xf, timeout, N, s_max, ns_points,
     ======
     res: dict : store the results and other run information
     """    
+    print("scenario number: ", scenario_name)
     current_datetime = datetime.now()
     formatted_datetime = current_datetime.strftime("%Y-%m-%d %H:%M:%S")
 
@@ -233,12 +237,13 @@ def run_kinova_NMT_barr_single_from_armour(x0, xf, timeout, N, s_max, ns_points,
 
     rhs_lam = lambda s_value, aps, dxds: right_hand_side(s_value, aps, dxds, D, D2, k, 
                                                            x0, xf, N, NB, result_ds, 
-                                                           aghf_wrapper, **extra_args)    
+                                                           aghf_wrapper, **extra_args)
+    
 
     try:
         t_ini = time.time()
         output = odeint(rhsfun=rhs_lam, tout=s_span, y0=aps, method=method_name, 
-                        max_steps=max_steps, atol=abs_tol, rtol=rel_tol, old_api=False)        
+                        max_steps=max_steps, atol=abs_tol, rtol=rel_tol, old_api=False)
         time_solve = time.time() - t_ini
         sol = output.values.y
     except Exception as err:
@@ -271,6 +276,7 @@ def run_kinova_NMT_barr_single_from_armour(x0, xf, timeout, N, s_max, ns_points,
         'obstacles': obstacles,
         'obstacleavoidance_tau': obstacleavoidance_tau,
         'n_obstacles': obstacles.shape[0],
+        'scenario_name': scenario_name,
     }
     # fn = f"t_solve:{t_solve}-N:{N}-s_max:{s_max}-k:{k}-abs_tol:{abs_tol}-rel_tol:{rel_tol}-method_name:{method_name}.pkl"
     # fp = os.path.join(folder_store, fn)
@@ -335,6 +341,67 @@ def create_callback(param):
 
     return task_done
 
+def run_main_from_parameter_sets_parallel_all(folder_scenarios, max_steps, j_type, fp_urdf,
+             timeout, ns_points, max_workers, folder_store, NB, mini_parameter_sets, idx_scenarios,
+             num_obstacles=1):
+
+    parameter_sets = []
+    for n_scenario in idx_scenarios:
+        fn_world = f"world_{n_scenario}.mat"
+        fn_trail = f"trail_{n_scenario}.mat"
+        fp_world = os.path.join(folder_scenarios, fn_world)
+        fp_trail = os.path.join(folder_scenarios, fn_trail)
+        scenario_name = fn_world[: - 4]
+        data_world = loadmat(fp_world)
+        data_trail = loadmat(fp_trail)
+
+        q_start = data_trail['q'][0, :].reshape(NB, 1)
+        qd_start = data_trail['q_d'][0, :].reshape(NB, 1)
+        q_end = data_trail['q'][-1, :].reshape(NB, 1)
+        qd_end = data_trail['q_d'][-1, :].reshape(NB, 1)
+
+        q_armour = data_trail['q']
+
+        x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')    
+        obstacles = extract_obstacles(data_world, None) # extracts all the obstacles
+        obstacles = obstacles[: num_obstacles, :]#[np.newaxis, :]
+        
+        for mini_param in mini_parameter_sets:
+
+            param = {
+                'x0': x0, 
+                'xf': xf,
+                'timeout': timeout, 
+                'N': mini_param['N'], 
+                's_max': mini_param['s_max'], 
+                'ns_points': ns_points, 
+                'k': mini_param['k'], 
+                'abs_tol': mini_param['abs_tol'], 
+                'rel_tol': mini_param['rel_tol'],
+                'method_name': mini_param['method_name'],
+                'NB': NB, 
+                'fp_urdf': fp_urdf,
+                'j_type': j_type,
+                'max_steps': max_steps,
+                'folder_store': folder_store,
+                'obstacles': obstacles,
+                'obstacleavoidance_tau': mini_param['obstacle_avoidance_tau'],
+                'q_armour': q_armour,
+                'scenario_name': scenario_name,
+            }
+            parameter_sets.append(param)
+    
+    print("total number of parameters: ", len(parameter_sets))
+
+    print("Num cases: ", len(parameter_sets))
+    with ProcessPool(max_workers=max_workers, max_tasks=1) as pool:
+        for ii, param in enumerate(parameter_sets):
+            future = pool.schedule(run_kinova_NMT_barr_single_from_armour, kwargs=param, timeout=timeout)
+            callback = create_callback(param)
+            future.add_done_callback(callback)
+
+
 def run_main_from_parameter_sets(folder_scenarios, n_scenario, max_steps, j_type, fp_urdf,
              timeout, ns_points, max_workers, folder_store, NB, mini_parameter_sets):
     
@@ -374,6 +441,7 @@ def run_main_from_parameter_sets(folder_scenarios, n_scenario, max_steps, j_type
             'obstacles': obstacles,
             'obstacleavoidance_tau': mini_param['obstacle_avoidance_tau'],
             'q_armour': q_armour,
+            'scenario_name': scenario_name,
         }
         parameter_sets.append(param)
 
@@ -431,6 +499,7 @@ def run_main(folder_scenarios, n_scenario, obstacle_avoidance_tau_vec, max_steps
             'obstacles': obstacles,
             'obstacleavoidance_tau': obstacle_avoidance_tau,
             'q_armour': q_armour,
+            'scenario_name': scenario_name,
         }
         parameter_sets.append(param)
 
