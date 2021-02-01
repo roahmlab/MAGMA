@@ -191,10 +191,15 @@ if __name__ == "__main__":
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_kinova_NMT_no_barr"
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kinova_no_obs_grid_search_selected_set_all_worlds"
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kino_coarse_gs_obstacles"
-    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kino_coarse_quickrun_1_and_5_obstacles"
+    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/pendulum_swingup_mini_batch"
 
     processed_data = process_folder(folder_path) # loads everything in parallel
+
+    ### FOR KINOVA 
     fp_urdf = "/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
+    ### FOR KINOVA 
+
+    
     extra_args = { 'print_debug': False }
     dt = 1e-2
 
@@ -239,4 +244,4 @@ if __name__ == "__main__":
         
     #     df['world_name'] = df['n_obstacles'].map(N_OBS_TO_WORLD)
 
-    df.to_csv('kino_coarse_quickrun_1_and_5_obstacles.csv')
+    df.to_csv('pendulum_swingup_mini_batch.csv')

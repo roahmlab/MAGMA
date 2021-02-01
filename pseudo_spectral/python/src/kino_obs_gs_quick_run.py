@@ -74,7 +74,7 @@ run_main_from_parameter_sets_parallel_all(
     NB=NB,
     mini_parameter_sets=MINI_PARAMETER_SETS,
     idx_scenarios=IDX_SCENARIOS,
-    num_obstacles=1,
+    num_obstacles=NUM_OBSTACLES,
     )
 
 NUM_OBSTACLES = 5
@@ -90,7 +90,7 @@ run_main_from_parameter_sets_parallel_all(
     NB=NB,
     mini_parameter_sets=MINI_PARAMETER_SETS,
     idx_scenarios=IDX_SCENARIOS,
-    num_obstacles=1,
+    num_obstacles=NUM_OBSTACLES,
     )
 
 

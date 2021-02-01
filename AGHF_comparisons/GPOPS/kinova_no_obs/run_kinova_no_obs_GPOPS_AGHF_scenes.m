@@ -103,7 +103,7 @@ for i = START_IDX: num_trials
     %-------------------------------------------------------------------------%
     mesh.method          = 'hp-LiuRao-Legendre';
     mesh.tolerance       = 1e-4;
-    mesh.maxiterations   = 10;
+    mesh.maxiterations   = 2;
     mesh.colpointsmin    = 10;
     mesh.colpointsmax    = 20;
     mesh.phase.colpoints = 4*ones(1,10);
@@ -126,7 +126,7 @@ for i = START_IDX: num_trials
     setup.nlp.snoptoptions.tolerance     = 1e-4;
     setup.nlp.ipoptoptions.linear_solver = 'ma57';
     setup.nlp.ipoptoptions.tolerance     = 1e-4;
-    setup.nlp.ipoptoptions.maxiterations = 100;
+    setup.nlp.ipoptoptions.maxiterations = 10;
     setup.derivatives.supplier           = 'sparseCD';
     setup.derivatives.derivativelevel    = 'second';
     setup.method                         = 'RPM-Differentiation';

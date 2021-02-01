@@ -122,11 +122,11 @@ u_arr = output.result.solution.phase.control;
 x_arr = output.result.solution.phase.state;
 ode_func = @(tau, x) pino_dynamics(tau, x, u_arr.',t_int,urdf_filename);
 options_soln = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
-[t_fwd, x_fwd] = ode15s(ode_func, t_int, x0, options_soln);
+[t_fwd, x_fwd] = ode15s(ode_func, t_int, x_arr(1,:), options_soln);
 
 %% Plot Optimization solution and forward simulated solution
 
-if plot_flag 
+if 1 
     figure
     for i = 1:2*linkno
         if mod(i,2)

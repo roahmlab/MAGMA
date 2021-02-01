@@ -42,7 +42,9 @@ def run_kinova_NMT_barr_single(aps, x0, xf, N, s_max, k, abs_tol, rel_tol, metho
     NB, fp_urdf, j_type, max_steps, obstacles=None, obstacleavoidance_tau=None, 
     state_limits_lower=None, state_limits_upper=None, stateLimits_tau=None,
     print_debug=False, ns_points=3):
+    
     """
+    The name is a misnomer, it will run with any urdf.
     Input:
     ======
     aps: the initial coefficients corresponding to an initial trajectory generated elsewhere
