@@ -102,31 +102,31 @@ t_total_world_hour = t_total_world_secs / 3600
 print("time per world hours: ", t_total_world_hour)
 # ipdb.set_trace()
 
-OBSTACLES_LIST = [2, 1, 5, 3, 4]
+# OBSTACLES_LIST = [2, 1, 5, 3, 4]
+OBSTACLES_LIST = [1, 5, 3, 4]
 
 IDX_SCENARIOS = list(range(1, 101))
 
 for n_obstacles in OBSTACLES_LIST:
-    for idx_scenario in IDX_SCENARIOS:
+    # for idx_scenario in IDX_SCENARIOS:
+    print(f"n_obstacles: {n_obstacles}")
+    fp_folder = idx_to_folder_fp[n_obstacles]
+    if not os.path.exists(fp_folder):
+        os.makedirs(fp_folder)
 
-        print(f"n_obstacles: {n_obstacles}, idx_scenario: {idx_scenario}")
-        fp_folder = idx_to_folder_fp[n_obstacles]
-        if not os.path.exists(fp_folder):
-            os.makedirs(fp_folder)
-
-        # Runs in parallel
-        
-        run_main_from_parameter_sets_parallel_all(
-            folder_scenarios=FOLDER_SCENARIOS,
-            max_steps=MAX_STEPS,
-            j_type=J_TYPE,
-            fp_urdf=FP_URDF,
-            timeout=TIMEOUT,
-            ns_points=NS_POINTS,
-            max_workers=MAX_WORKERS,
-            folder_store=fp_folder,
-            NB=NB,
-            mini_parameter_sets=parameter_sets,
-            idx_scenarios=IDX_SCENARIOS,
-            num_obstacles=n_obstacles,
-        )       
+    # Runs in parallel
+    
+    run_main_from_parameter_sets_parallel_all(
+        folder_scenarios=FOLDER_SCENARIOS,
+        max_steps=MAX_STEPS,
+        j_type=J_TYPE,
+        fp_urdf=FP_URDF,
+        timeout=TIMEOUT,
+        ns_points=NS_POINTS,
+        max_workers=MAX_WORKERS,
+        folder_store=fp_folder,
+        NB=NB,
+        mini_parameter_sets=parameter_sets,
+        idx_scenarios=IDX_SCENARIOS,
+        num_obstacles=n_obstacles,
+    )       

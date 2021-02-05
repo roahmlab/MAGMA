@@ -45,7 +45,7 @@ def process_folder(folder_path):
             try:
                 result = future.result()
                 if isinstance(result, list):
-                    # print("here")
+                    print("here")
                     if len(result) == 1:
                         result = result[0]
                         
@@ -191,7 +191,7 @@ if __name__ == "__main__":
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_kinova_NMT_no_barr"
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kinova_no_obs_grid_search_selected_set_all_worlds"
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kino_coarse_gs_obstacles"
-    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/pendulum_swingup_mini_batch"
+    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kino_gs_2_obstacle_all_worlds"
 
     processed_data = process_folder(folder_path) # loads everything in parallel
 
@@ -243,5 +243,5 @@ if __name__ == "__main__":
     #         5: 'world_8.mat'}
         
     #     df['world_name'] = df['n_obstacles'].map(N_OBS_TO_WORLD)
-
-    df.to_csv('pendulum_swingup_mini_batch.csv')
+    ipdb.set_trace()
+    df.to_csv('kino_gs_1_obstacle_all_worlds.csv')
