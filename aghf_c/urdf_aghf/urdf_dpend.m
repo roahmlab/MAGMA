@@ -1,8 +1,12 @@
 clc; clear;
+
+s_aghf = makefuns_aghf();
+s_plot = makefuns_plot();
 % urdf_filename = '/home/cesarch/repos/DRD/urdf/kinova.urdf';
 % urdf_filename = '/home/cesarch/repos/DRD/urdf/3bars.urdf';
 % urdf_filename = '/home/cesarch/repos/CesarCode/urdf_aghf/urdf/double_pend.urdf';
-urdf_filename = '/home/awdw/geo_roahm/CesarCode/urdf_aghf/urdf/double_pend.urdf';
+% urdf_filename = '/home/awdw/geo_roahm/CesarCode/urdf_aghf/urdf/double_pendulum_v2.urdf';
+urdf_filename = "/home/awdw/geo_roahm/CesarCode/urdf_aghf/urdf/double_pend_v3.urdf"; 
 
 % create the Matlab model in Roy Featherstone format
 model = create_model_from_urdf(urdf_filename);
@@ -17,80 +21,167 @@ Yf = [0.0; -pi/2; zeros(n-2, 1); zeros(n, 1); zeros(m_dim, 1)];
 T = 1.0;
 N = 200;
 Ns = 200;
-smax = 100;
-lambda = 5;
+% N = 20;
+% Ns = 20;
+smax = 1000;
+% smax = 1;
+lambda = 50000;
 
 tstack = linspace(0,T,N);          
-s = [0 logspace(-4,log10(smax),Ns-1)];
+s = [0 logspace(-4, log10(smax), Ns-1)];
 G = eye(2*n+m_dim, 2*n+m_dim);
 G(1:2*n, 1:2*n) = G(1:2*n, 1:2*n) * lambda;
 
 % ode params and solve AGHF
+% opts = odeset('AbsTol',1e-2);
 opts = odeset('AbsTol',1e-2);
 m = 0;
+
+profile on
 tic
 sol = pdepe(m, ...
-    @(t, s, y, DyDt) func_pde(t, s, y, DyDt, G, model, n, m_dim, B), ...
+    @(t, s, y, DyDt) s_aghf.func_pde(t, s, y, DyDt, G, model, n, m_dim, B), ...
     @(t) func_ic(t, Y0, Yf, T), ...
-    @(tl, xl, tr, xr, s) func_bc(tl, xl, tr, xr, s, Y0, Yf), ...
+    @(tl, xl, tr, xr, s) s_aghf.func_bc(tl, xl, tr, xr, s, Y0, Yf), ...
     tstack, s,opts);
-toc
+elapsed_time = toc;
+elapsed_time
+profile viewer
 
-%% Extracting out inputs and forward simulating dynamics
-Y_sol = zeros(2*n + m_dim, N);
-Yd_sol = zeros(2*n + m_dim, N);
+%% make res struct
+res = struct("Y0", Y0, "Yf", Yf, "T", T, "N", N, "Ns", Ns, ...
+    "lambda", lambda, "smax", smax, "de_opts", opts,...
+    "m", m, "n", n, "m_dim", m_dim, "tstack", tstack, "G", G,...
+    "B", B, "model", model, "sol", sol);
 
-for ii = 1 : (2*n + m_dim)
-    [qi, dqi] = pdeval(m, tstack, sol(end, :, ii), tstack);
-    Y_sol(ii, :) = qi';
-    Yd_sol(ii, :) = dqi';
-end
-
-X_sol = Y_sol(1 : 2*n, :);
-Xd_sol = Yd_sol(1 : 2*n, :);
-U_sol = Y_sol(2*n+1 : end, :);
-Ud_sol = Yd_sol(2*n+1 : end, :);
-x0 = Y0(1 : 2*n);
-[t, X_ode] = ode15s(@(t, x) ode_func(t, x, U_sol, tstack, n, model, B), tstack, x0, opts);
 
 %%
-figure(2);
+% save
+FP_CKP = '/home/awdw/geo_roahm/CesarCode/urdf_aghf/ckp_dpend/smax_1000_lambda_50000.mat';
+save(FP_CKP)
+%% Extracting out inputs and forward simulating dynamics
+% extract results
+[Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = s_plot.get_result_Y(res);
+% forward simulate
+[t_ode, X_ode] = s_plot.get_fwd_dyn(@s_aghf.ode_func, res, Y_sol, Yd_sol);
+
+% plotting
+fig_num = 1;
+idx_1 = 1;
+idx_2 = 2;
+s_plot.plot_ini_end_curve(res, [], idx_1, idx_2, fig_num)
+
+fig_num = 2;
+idx_1 = 3;
+idx_2 = 4;
+s_plot.plot_ini_end_curve(res, [], idx_1, idx_2, fig_num)
+
+%% plotting trajectory of single state over time pde vs forward simulation
+fig_num = 3;
+idx_state = 1;
+s_plot.plot_trajectory(Y_sol, X_ode, [], [], idx_state, fig_num, res, []);
+
+fig_num = 4;
+idx_state = 2;
+s_plot.plot_trajectory(Y_sol, X_ode, [], [], idx_state, fig_num, res, []);
+
+
+fig_num = 5;
+idx_state = 3;
+s_plot.plot_trajectory(Y_sol, X_ode, [], [], idx_state, fig_num, res, []);
+
+
+fig_num = 6;
+idx_state = 4;
+s_plot.plot_trajectory(Y_sol, X_ode, [], [], idx_state, fig_num, res, []);
+
+%% visualizing deformation
+figure(2)                              
 hf_sol = sol;
-idx_1 = 15;
-idx_2 = 16;
+idx_1 = 1;
+idx_2 = 2;
+
 X = hf_sol(1, :, idx_1);
 Y = hf_sol(1, :, idx_2);
-plot(X,Y,'k','LineWidth',2);
+h3 = plot(X,Y,'k','LineWidth',2);
+grid ON;
+title('2D configuration space curve');
+xlabel('q1');
+ylabel('q2');
 hold on;
-X_e = hf_sol(end, :, idx_1);
-Y_e = hf_sol(end, :, idx_2);
-plot(X_e,Y_e,'r','LineWidth',2);
+pause;
+
+for i=1:Ns
+    X=hf_sol(i,:,idx_1);h3.XDataSource='X';
+    Y=hf_sol(i,:,idx_2);h3.YDataSource='Y';
+    refreshdata(h3,'caller');
+    drawnow;
+    pause(0.05);
+end
 
 %%
-figure(3);
-plot(tstack, Y_sol(1, :), 'k'); hold on; plot(tstack, X_ode(:, 1), 'r');
-legend("solution from pde", "forward simulation");
-%% visualizing deformation
-% figure(2)                              
-% hf_sol = sol;
-% X = hf_sol(1, :, 1);
-% Y = hf_sol(1, :, 2);
-% h3 = plot(X,Y,'k','LineWidth',2);
-% grid ON;
-% title('2D configuration space curve');
-% xlabel('q1');
-% ylabel('q2');
-% hold on;
-% pause;
-% 
-% for i=1:Ns
-%     X=hf_sol(i,:,1);h3.XDataSource='X';
-%     Y=hf_sol(i,:,2);h3.YDataSource='Y';
-%     refreshdata(h3,'caller');
-%     drawnow;
-%     pause(0.05);
-% end
+figure(2)                              
+hf_sol = sol;
+idx_1 = 3;
+idx_2 = 4;
 
+X = hf_sol(1, :, idx_1);
+Y = hf_sol(1, :, idx_2);
+h3 = plot(X,Y,'k','LineWidth',2);
+grid ON;
+title('2D configuration space curve');
+xlabel('q1');
+ylabel('q2');
+hold on;
+pause;
+
+for i=1:Ns
+    X=hf_sol(i,:,idx_1);h3.XDataSource='X';
+    Y=hf_sol(i,:,idx_2);h3.YDataSource='Y';
+    refreshdata(h3,'caller');
+    drawnow;
+    pause(0.05);
+end
+
+%%
+%%
+% figure(12)
+% plot(Y_sol(1, :), Y_sol(2, :))
+
+% same as above but ugly
+% Y_sol = zeros(2*n + m_dim, N);
+% Yd_sol = zeros(2*n + m_dim, N);
+% 
+% for ii = 1 : (2*n + m_dim)
+%     [qi, dqi] = pdeval(m, tstack, sol(end, :, ii), tstack);
+%     Y_sol(ii, :) = qi';
+%     Yd_sol(ii, :) = dqi'; 
+% end
+% 
+% X_sol = Y_sol(1 : 2*n, :);
+% Xd_sol = Yd_sol(1 : 2*n, :);
+% U_sol = Y_sol(2*n+1 : end, :);
+% Ud_sol = Yd_sol(2*n+1 : end, :);
+% x0 = Y0(1 : 2*n);
+% [t, X_ode] = ode15s(@(t, x) s_aghf.ode_func(t, x, U_sol, tstack, n, model, B), tstack, x0, opts);
+
+%
+% figure(2);
+% hf_sol = sol;
+% idx_1 = 5;
+% idx_2 = 6;
+% X = hf_sol(1, :, idx_1);
+% Y = hf_sol(1, :, idx_2);
+% plot(X,Y,'k','LineWidth',4);
+% hold on;
+% X_e = hf_sol(end, :, idx_1);
+% Y_e = hf_sol(end, :, idx_2);
+% plot(X_e,Y_e,'r','LineWidth',2);
+
+%
+% figure(3);
+% plot(tstack, Y_sol(1, :), 'k'); hold on; plot(tstack, X_ode(:, 1), 'r');
+% legend("solution from pde", "forward simulation");
 %% helpers
 function run_all(urdf_fp, Y0, Yf, T, N, Ns, lambda, smax, de_opts, m, fp_soln)
     % urdf_fp: str: urdf filepath
@@ -131,130 +222,12 @@ function run_all(urdf_fp, Y0, Yf, T, N, Ns, lambda, smax, de_opts, m, fp_soln)
 
 end
 
-function dxdt = ode_func(t, x, U, t_stack, n, model, B)
-    q = x(1 : n);
-    qd = x(n + 1 : 2 * n);
-
-    %getting the right u (each iteration takes about 0.14ms)
-    if t == t_stack(end)
-        index_stack = find(t_stack>=t);
-    else
-        index_stack = find(t_stack>t);
-    end
-    index = index_stack(1)-1;
-    
-    u = U(:, index);
-    [M, C, ~, ~] = differentiate_FDcrb(model, q, qd);
-    qdd = M \ (B*u - C);
-    dxdt = [qd; qdd];
-end
-
-function [pl, ql, pr, qr] = func_bc(tl, xl, tr, xr, s, Y0, Yf)
-    state_size = length(Y0);
-    pl = xl-Y0;
-    ql = zeros(state_size, 1);
-    pr = xr-Yf;
-    qr = zeros(state_size, 1);
-    end
-
 % initial condition
 function yt_0 = func_ic(t, Y0, Yf, T)
     yt_0 = Y0 + t * (Yf - Y0)/T; % straight line connecting initial point to end point
 
     % The following lines are hard-coded for the double pendulum
-    xt_0(3) = Y0(3) + sin(pi*(t/T));
-    xt_0(4) = Y0(4) + sin(pi*(t/T));
+    yt_0(3) = Y0(3) + sin(pi*(t/T));
+    yt_0(4) = Y0(4) + sin(pi*(t/T));
 end
 
-function [c, f, a] = func_pde(t, s, y, DyDt, G, model, n, m, B)
-    q = y(1 : n);
-    qd = y(n+1 : 2 * n);
-    u = y(2*n + 1 : end);
-
-    qdd = DyDt(n+1 : 2 *n);
-    ud = DyDt(2*n + 1 : end);
-    [M, C, dM_dq, dC_dx] = differentiate_FDcrb(model, q, qd);
-    F_d = zeros(2*n + m, 1);
-    F_d(1 : n) = qd;
-    F_d(n + 1 : 2 * n) = M \ (B*u - C);
-
-    pL_pyd = G*(DyDt - F_d);
-    pL_py = get_pL_py(M, C, dM_dq, dC_dx, n, m, B, qd, qdd, u, ud, G);
-
-    c = diag(G);
-    f = pL_pyd;
-    a = -pL_py;
-
-end
-
-function pL_py = get_pL_py(M, C, dM_dq, dC_dx, n, m, B, qd, qdd, u, ud, G)
-    % M: intertia matrix
-    % C: coriolis term
-    % dM_dq: partial of inertia matrix with respect to q
-    % dC_dx: partial of C with respect to x
-    % n : dimension of q (number of joints)
-    % m : dimension of u(number of control signals)
-    % B: 
-    % lambda: 
-    % q: 
-    % qd: 
-    % qdd: 
-    % u: 
-    % ud: 
-    % Note:
-    % y = [q; qd; u], dim(y) = 2*n + m
-    % x = [q; qd]
-
-    pF_d_py = zeros(2*n + m, 2*n+m);
-    pF_d_py(1 : n, n + 1 : 2 * n) = eye(n);
-
-    % Block Z
-    dC_dy = zeros(n, 2*n + m);
-    dC_dy(:, 1 : 2*n) = dC_dx;
-    Minv = inv(M);
-    Minv_t = tensor(Minv);
-    dMdq_t = tensor(dM_dq);
-    C_t = tensor(C);   
-
-    % Z_2
-    % z2_2
-    % z2_2 = Minv * dC_dy;
-    z2_2 = M \ dC_dy;
-    % z2_1
-    pMinv_pq = ttt(-Minv_t, ttm(dMdq_t, Minv, 2), 1);
-    pMinv_py = zeros(n, n, 2*n+m);
-    pMinv_py(:, :, 1 : n) = pMinv_pq;
-    % z2_1_t = ttt(tensor(pMinv_py), C_t, 1);
-    z2_1_t = ttv(tensor(pMinv_py), C, 1);
-    z2_1 = zeros(n, 2*n+m);
-    z2_1 = z2_1_t;
-    % z2    
-    z2 = z2_1 + z2_2;
-
-    % Z_1
-    % z1_1 = double(squeeze( ttt(tensor(pMinv_py), tensor(B*u), 1) ));
-    z1_1 = double(ttv(tensor(pMinv_py), B*u, 1));
-    pu_py = zeros(m, 2*n + m);
-    pu_py(:, 2*n+1: 2*n +m) = eye(m);
-    % z1_2 = Minv * B * pu_py;
-    z1_2 = M \ (B * pu_py);
-
-    % Z
-    z1 = z1_1 + z1_2;
-    Z = z1 - z2;
-    pF_d_py(n+1 : 2 * n, :) = Z;
-
-    % now the other components to obtain pL_py, L the lagrangian
-    F_d = zeros(2*n + m, 1);
-    F_d(1 : n) = qd;
-    % F_d(n+1 : 2 * n) = Minv * (B*u - C);
-    F_d(n+1 : 2 * n) = M \ (B*u - C);
-    
-    y_dot = [qd; qdd; ud];
-    p1 = (pF_d_py.') * G * F_d;
-    p2 = (F_d.') * G * pF_d_py;
-    p2 = p2.';
-    p3 = -2 * (pF_d_py.') * G * y_dot;
-    
-    pL_py = p1 + p2 + p3; % check why p2 is requiring a transpose    
-end

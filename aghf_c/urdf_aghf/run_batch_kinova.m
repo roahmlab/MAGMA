@@ -1,5 +1,5 @@
 clear; clc; close all;
-FP_FOLDER_CPS = '/home/cesarch/repos/CesarCode/urdf_aghf/ckp';
+FP_FOLDER_CPS = '/home/awdw/geo_roahm/CesarCode/urdf_aghf/ckp';
 % kinova_fp = '/home/cesarch/repos/DRD/urdf/kinova.urdf';
 kinova_fp = '/home/awdw/geo_roahm/DRD/urdf/kinova.urdf';
 
@@ -93,7 +93,7 @@ function [pl, ql, pr, qr] = func_bc(tl, xl, tr, xr, s, Y0, Yf)
     ql = zeros(state_size, 1);
     pr = xr-Yf;
     qr = zeros(state_size, 1);
-    end
+end
 
 % initial condition
 function yt_0 = func_ic(t, Y0, Yf, T)

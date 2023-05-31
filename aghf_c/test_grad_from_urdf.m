@@ -19,12 +19,12 @@ close all; clear; clc;
 
 % urdf_filename = '/home/cesarch/repos/DRD/urdf/iiwa14.urdf';
 % urdf_filename = '/home/cesarch/repos/DRD/urdf/3bars.urdf';
-% urdf_filename = '/home/cesarch/repos/DRD/urdf/kinova.urdf';
+% urdf_filename = '/home/awdw/geo_roahm//DRD/urdf/kinova.urdf';
 % ---- fails
 % urdf_filename = '/home/cesarch/repos/DRD/urdf/articulated_tail_robot_revised.urdf'; 
 % ---- fails gradient check
 % urdf_filename = '/home/cesarch/repos/DRD/urdf/cassie_Lpinned.urdf';
-urdf_filename = '/home/cesarch/repos/DRD/urdf/Strandbeest.urdf';
+urdf_filename = '/home/awdw/geo_roahm/CesarCode/urdf_aghf/urdf/double_pendulum_v2.urdf';
 
 % create the Matlab model in Roy Featherstone format
 model = create_model_from_urdf(urdf_filename);
@@ -35,7 +35,7 @@ n
 m = n; % fully actuated, I assumed this
 lambda = 1;
 G = eye(2*n+m, 2*n+m);
-G(1:2*n-m, 1:2*n-m) = G(1:2*n-m, 1:2*n-m) * lambda;
+G(1:2*n, 1:2*n) = G(1:2*n, 1:2*n) * lambda;
 B = eye(n, m);
 ud = rand([m, 1]) * 1;
 qdd = rand([n, 1]) * 1; % when cange 0 to 1 problems start
@@ -43,7 +43,7 @@ get_jacobian_grad_handle = @(y) get_jacobian_and_grad(y, ud, qdd, n, m, model, B
 
 %%
 max_differences = gradientChecker(get_jacobian_grad_handle, [], ...
-    1, -ones(2*n+m, 1)*1, ones(2*n+m, 1)*1, 10, 1e-6);
+    1, -1*ones(2*n+m, 1)*1, 1*ones(2*n+m, 1)*1, 100, 1e-7);
 
 %% helper function
 function [L, pL_py] = get_jacobian_and_grad(y, ud, qdd, n, m, model, B, G)
