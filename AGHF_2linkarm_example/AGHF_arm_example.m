@@ -2,14 +2,16 @@
 
 %% Problem setup and solve AGHF
 
-%clear;clc;
-profile on
+clear; clc; close all;
+% profile on
 X0 = [pi/2 0 0 0 0 0]'; %initial value
 Xf = [0 -pi/2 0 0 0 0]'; %final value
 T = 1; %total time
+
 N = 200; % grids of x vs t (time)
-Ns =200; % grids of x vs s (evolution of curve)
+Ns = 200; % grids of x vs s (evolution of curve)
 smax = 100; % max value of s
+% smax = 0.05;
 tstack = linspace(0,T,N);          
 s = [0 logspace(-4,log10(smax),Ns-1)];
 k = 50000;
@@ -27,7 +29,7 @@ tic
 sol = pdepe(m,@(t,s,x,DxDt) func_2linkarm_GHF(t,s,x,DxDt,k,mass,l,pos_states),@(t) pdexic_2linkarm(t,X0,Xf,T),@(tl,xl,tr,xr,s) pdexbc_2linkarm(tl,xl,tr,xr,s,X0,Xf),tstack,s,opts);
 toc
 
-profile viewer
+% profile viewer
 
 %% Extracting out inputs and forward simulating dynamics
 [q1, dq1]=pdeval(m,tstack,sol(end,:,1),tstack);
