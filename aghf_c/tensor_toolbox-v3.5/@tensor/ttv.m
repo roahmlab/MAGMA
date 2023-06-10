@@ -63,13 +63,13 @@ for i = 1:numel(dims)
     end
 end
 
-if exist('tensor/ttv_single','file') == 3
-    c = a;
-    for i = numel(dims) : -1 : 1
-        c = ttv_single(c,v{vidx(i)},dims(i));
-    end
-    return;
-end
+% if exist('tensor/ttv_single','file') == 3
+%     c = a;
+%     for i = numel(dims) : -1 : 1
+%         c = ttv_single(c,v{vidx(i)},dims(i));
+%     end
+%     return;
+% end
 
 % Extract the MDA
 c = a.data;

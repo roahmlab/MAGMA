@@ -24,8 +24,9 @@ close all; clear; clc;
 % urdf_filename = '/home/cesarch/repos/DRD/urdf/articulated_tail_robot_revised.urdf'; 
 % ---- fails gradient check
 % urdf_filename = '/home/cesarch/repos/DRD/urdf/cassie_Lpinned.urdf';
-urdf_filename = '/home/awdw/geo_roahm/CesarCode/urdf_aghf/urdf/double_pendulum_v2.urdf';
-
+% urdf_filename = '/home/awdw/geo_roahm/CesarCode/urdf_aghf/urdf/double_pendulum_v2.urdf';
+FP_BASE = "/home/cesarramos/repos/AGHF";
+urdf_filename = FP_BASE + "/aghf_c/urdf_aghf/urdf/single_pend_v1.urdf";
 % create the Matlab model in Roy Featherstone format
 model = create_model_from_urdf(urdf_filename);
 

@@ -10,7 +10,7 @@ n = 2;
 m = 2;
 g = 9.81;
 G = eye(2*n+m, 2*n+m);
-G(1:2*n-m, 1:2*n-m) = G(1:2*n-m, 1:2*n-m) * lambda;
+G(1:2*n, 1:2*n) = G(1:2*n, 1:2*n) * lambda;
 
 q_s = sym('q', [n, 1]);
 qd_s = sym('qd', [n, 1]);

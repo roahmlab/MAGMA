@@ -11,10 +11,11 @@ T = 1; %total time
 N = 200; % grids of x vs t (time)
 Ns = 200; % grids of x vs s (evolution of curve)
 smax = 100; % max value of s
-% smax = 0.05;
+% smax = 0.1;
 tstack = linspace(0,T,N);          
 s = [0 logspace(-4,log10(smax),Ns-1)];
 k = 50000;
+% k = 500;
 
 %arm params
 mass = 1;
@@ -26,7 +27,12 @@ opts = odeset('AbsTol',1e-2);
 % opts = odeset('AbsTol',1e-2,'RelTol',1e-3);
 m = 0;
 tic
-sol = pdepe(m,@(t,s,x,DxDt) func_2linkarm_GHF(t,s,x,DxDt,k,mass,l,pos_states),@(t) pdexic_2linkarm(t,X0,Xf,T),@(tl,xl,tr,xr,s) pdexbc_2linkarm(tl,xl,tr,xr,s,X0,Xf),tstack,s,opts);
+profile on
+sol = pdepe(m, @(t,s,x,DxDt) func_2linkarm_GHF(t,s,x,DxDt,k,mass,l,pos_states),...
+    @(t) pdexic_2linkarm(t,X0,Xf,T), ...
+    @(tl,xl,tr,xr,s) pdexbc_2linkarm(tl,xl,tr,xr,s,X0,Xf),...
+    tstack, s, opts);
+profile viewer
 toc
 
 % profile viewer

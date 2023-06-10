@@ -1,10 +1,11 @@
 clc; clear;
-urdf_filename = '/home/cesarch/repos/DRD/urdf/kinova.urdf';
+urdf_filename = '/home/cesarramos/repos/DRD/urdf/kinova.urdf';
 % urdf_filename = '/home/cesarch/repos/DRD/urdf/3bars.urdf';
 % urdf_filename = '/home/cesarch/repos/CesarCode/urdf_aghf/urdf/double_pend.urdf';
 
 % create the Matlab model in Roy Featherstone format
 model = create_model_from_urdf(urdf_filename);
+s_aghf = makefuns_aghf();
 
 % parameters of the sytem
 n = model.NB;
@@ -34,7 +35,7 @@ opts = odeset('AbsTol',1e-2);
 m = 0;
 tic
 sol = pdepe(m, ...
-    @(t, s, y, DyDt) func_pde(t, s, y, DyDt, G, model, n, m_dim, B), ...
+    @(t, s, y, DyDt) s_aghf.func_pde(t, s, y, DyDt, G, model, n, m_dim, B),...
     @(t) func_ic(t, Y0, Yf, T), ...
     @(tl, xl, tr, xr, s) func_bc(tl, xl, tr, xr, s, Y0, Yf), ...
     tstack, s,opts);
@@ -179,7 +180,9 @@ function [c, f, a] = func_pde(t, s, y, DyDt, G, model, n, m, B)
     F_d(n + 1 : 2 * n) = M \ (B*u - C);
 
     pL_pyd = G*(DyDt - F_d);
-    pL_py = get_pL_py(M, C, dM_dq, dC_dx, n, m, B, qd, qdd, u, ud, G);
+    y_dot = DyDt;
+    % pL_py = get_pL_py(M, C, dM_dq, dC_dx, n, m, B, qd, qdd, u, ud, G);
+    pL_py = s_aghf.get_pL_py(M, C, dM_dq, dC_dx, n, m, B, qd, qdd, u, ud, G, y_dot);
 
     c = diag(G);
     f = pL_pyd;
@@ -187,74 +190,74 @@ function [c, f, a] = func_pde(t, s, y, DyDt, G, model, n, m, B)
 
 end
 
-function pL_py = get_pL_py(M, C, dM_dq, dC_dx, n, m, B, qd, qdd, u, ud, G)
-    % M: intertia matrix
-    % C: coriolis term
-    % dM_dq: partial of inertia matrix with respect to q
-    % dC_dx: partial of C with respect to x
-    % n : dimension of q (number of joints)
-    % m : dimension of u(number of control signals)
-    % B: 
-    % lambda: 
-    % q: 
-    % qd: 
-    % qdd: 
-    % u: 
-    % ud: 
-    % Note:
-    % y = [q; qd; u], dim(y) = 2*n + m
-    % x = [q; qd]
-
-    pF_d_py = zeros(2*n + m, 2*n+m);
-    pF_d_py(1 : n, n + 1 : 2 * n) = eye(n);
-
-    % Block Z
-    dC_dy = zeros(n, 2*n + m);
-    dC_dy(:, 1 : 2*n) = dC_dx;
-    Minv = inv(M);
-    Minv_t = tensor(Minv);
-    dMdq_t = tensor(dM_dq);
-    C_t = tensor(C);   
-
-    % Z_2
-    % z2_2
-    % z2_2 = Minv * dC_dy;
-    z2_2 = M \ dC_dy;
-    % z2_1
-    pMinv_pq = ttt(-Minv_t, ttm(dMdq_t, Minv, 2), 1);
-    pMinv_py = zeros(n, n, 2*n+m);
-    pMinv_py(:, :, 1 : n) = pMinv_pq;
-    % z2_1_t = ttt(tensor(pMinv_py), C_t, 1);
-    z2_1_t = ttv(tensor(pMinv_py), C, 1);
-    z2_1 = zeros(n, 2*n+m);
-    z2_1 = z2_1_t;
-    % z2    
-    z2 = z2_1 + z2_2;
-
-    % Z_1
-    % z1_1 = double(squeeze( ttt(tensor(pMinv_py), tensor(B*u), 1) ));
-    z1_1 = double(ttv(tensor(pMinv_py), B*u, 1));
-    pu_py = zeros(m, 2*n + m);
-    pu_py(:, 2*n+1: 2*n +m) = eye(m);
-    % z1_2 = Minv * B * pu_py;
-    z1_2 = M \ (B * pu_py);
-
-    % Z
-    z1 = z1_1 + z1_2;
-    Z = z1 - z2;
-    pF_d_py(n+1 : 2 * n, :) = Z;
-
-    % now the other components to obtain pL_py, L the lagrangian
-    F_d = zeros(2*n + m, 1);
-    F_d(1 : n) = qd;
-    % F_d(n+1 : 2 * n) = Minv * (B*u - C);
-    F_d(n+1 : 2 * n) = M \ (B*u - C);
-    
-    y_dot = [qd; qdd; ud];
-    p1 = (pF_d_py.') * G * F_d;
-    p2 = (F_d.') * G * pF_d_py;
-    p2 = p2.';
-    p3 = -2 * (pF_d_py.') * G * y_dot;
-    
-    pL_py = p1 + p2 + p3; % check why p2 is requiring a transpose    
-end
+% function pL_py = get_pL_py(M, C, dM_dq, dC_dx, n, m, B, qd, qdd, u, ud, G)
+%     % M: intertia matrix
+%     % C: coriolis term
+%     % dM_dq: partial of inertia matrix with respect to q
+%     % dC_dx: partial of C with respect to x
+%     % n : dimension of q (number of joints)
+%     % m : dimension of u(number of control signals)
+%     % B: 
+%     % lambda: 
+%     % q: 
+%     % qd: 
+%     % qdd: 
+%     % u: 
+%     % ud: 
+%     % Note:
+%     % y = [q; qd; u], dim(y) = 2*n + m
+%     % x = [q; qd]
+% 
+%     pF_d_py = zeros(2*n + m, 2*n+m);
+%     pF_d_py(1 : n, n + 1 : 2 * n) = eye(n);
+% 
+%     % Block Z
+%     dC_dy = zeros(n, 2*n + m);
+%     dC_dy(:, 1 : 2*n) = dC_dx;
+%     Minv = inv(M);
+%     Minv_t = tensor(Minv);
+%     dMdq_t = tensor(dM_dq);
+%     C_t = tensor(C);   
+% 
+%     % Z_2
+%     % z2_2
+%     % z2_2 = Minv * dC_dy;
+%     z2_2 = M \ dC_dy;
+%     % z2_1
+%     pMinv_pq = ttt(-Minv_t, ttm(dMdq_t, Minv, 2), 1);
+%     pMinv_py = zeros(n, n, 2*n+m);
+%     pMinv_py(:, :, 1 : n) = pMinv_pq;
+%     % z2_1_t = ttt(tensor(pMinv_py), C_t, 1);
+%     z2_1_t = ttv(tensor(pMinv_py), C, 1);
+%     z2_1 = zeros(n, 2*n+m);
+%     z2_1 = z2_1_t;
+%     % z2    
+%     z2 = z2_1 + z2_2;
+% 
+%     % Z_1
+%     % z1_1 = double(squeeze( ttt(tensor(pMinv_py), tensor(B*u), 1) ));
+%     z1_1 = double(ttv(tensor(pMinv_py), B*u, 1));
+%     pu_py = zeros(m, 2*n + m);
+%     pu_py(:, 2*n+1: 2*n +m) = eye(m);
+%     % z1_2 = Minv * B * pu_py;
+%     z1_2 = M \ (B * pu_py);
+% 
+%     % Z
+%     z1 = z1_1 + z1_2;
+%     Z = z1 - z2;
+%     pF_d_py(n+1 : 2 * n, :) = Z;
+% 
+%     % now the other components to obtain pL_py, L the lagrangian
+%     F_d = zeros(2*n + m, 1);
+%     F_d(1 : n) = qd;
+%     % F_d(n+1 : 2 * n) = Minv * (B*u - C);
+%     F_d(n+1 : 2 * n) = M \ (B*u - C);
+% 
+%     y_dot = [qd; qdd; ud];
+%     p1 = (pF_d_py.') * G * F_d;
+%     p2 = (F_d.') * G * pF_d_py;
+%     p2 = p2.';
+%     p3 = -2 * (pF_d_py.') * G * y_dot;
+% 
+%     pL_py = p1 + p2 + p3; % check why p2 is requiring a transpose    
+% end

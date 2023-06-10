@@ -1,4 +1,4 @@
-clc; clear;
+clc; clear; close all;
 
 s_aghf = makefuns_aghf();
 s_plot = makefuns_plot();
@@ -6,7 +6,8 @@ s_plot = makefuns_plot();
 % urdf_filename = '/home/cesarch/repos/DRD/urdf/3bars.urdf';
 % urdf_filename = '/home/cesarch/repos/CesarCode/urdf_aghf/urdf/double_pend.urdf';
 % urdf_filename = '/home/awdw/geo_roahm/CesarCode/urdf_aghf/urdf/double_pendulum_v2.urdf';
-urdf_filename = "/home/awdw/geo_roahm/CesarCode/urdf_aghf/urdf/double_pend_v3.urdf"; 
+FP_BASE = "/home/cesarramos/repos/AGHF";
+urdf_filename = FP_BASE + "/aghf_c/urdf_aghf/urdf/dpend_v5.urdf"; 
 
 % create the Matlab model in Roy Featherstone format
 model = create_model_from_urdf(urdf_filename);
@@ -16,15 +17,17 @@ n = model.NB;
 m_dim = n; % I assumed this
 B = eye(n, m_dim);
 
-Y0 = [pi/2; zeros(n-1, 1); zeros(n, 1); zeros(m_dim, 1)];
-Yf = [0.0; -pi/2; zeros(n-2, 1); zeros(n, 1); zeros(m_dim, 1)];
+% Y0 = [-pi/2 + pi/2; zeros(n-1, 1); zeros(n, 1); zeros(m_dim, 1)];
+% Yf = [0.0; -pi/2; zeros(n-2, 1); zeros(n, 1); zeros(m_dim, 1)];
+Y0 = [pi/2 0 0 0 0 0]'; %initial value
+% Y0(1:4) =  -Y0(1:4) + pi/2;
+Yf = [0 -pi/2 0 0 0 0]'; %final value
+% Yf(1:4) =  -Yf(1:4) + pi/2;
+
 T = 1.0;
 N = 200;
 Ns = 200;
-% N = 20;
-% Ns = 20;
-smax = 1000;
-% smax = 1;
+smax = 100;
 lambda = 50000;
 
 tstack = linspace(0,T,N);          
@@ -37,7 +40,6 @@ G(1:2*n, 1:2*n) = G(1:2*n, 1:2*n) * lambda;
 opts = odeset('AbsTol',1e-2);
 m = 0;
 
-profile on
 tic
 sol = pdepe(m, ...
     @(t, s, y, DyDt) s_aghf.func_pde(t, s, y, DyDt, G, model, n, m_dim, B), ...
@@ -46,19 +48,19 @@ sol = pdepe(m, ...
     tstack, s,opts);
 elapsed_time = toc;
 elapsed_time
-profile viewer
 
 %% make res struct
 res = struct("Y0", Y0, "Yf", Yf, "T", T, "N", N, "Ns", Ns, ...
     "lambda", lambda, "smax", smax, "de_opts", opts,...
     "m", m, "n", n, "m_dim", m_dim, "tstack", tstack, "G", G,...
-    "B", B, "model", model, "sol", sol);
+    "B", B, "model", model, "sol", sol, "elapsed_time", ...
+    elapsed_time);
 
 
 %%
 % save
-FP_CKP = '/home/awdw/geo_roahm/CesarCode/urdf_aghf/ckp_dpend/smax_1000_lambda_50000.mat';
-save(FP_CKP)
+% FP_CKP = '/home/awdw/geo_roahm/CesarCode/urdf_aghf/ckp_dpend/smax_1000_lambda_50000.mat';
+% save(FP_CKP)
 %% Extracting out inputs and forward simulating dynamics
 % extract results
 [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = s_plot.get_result_Y(res);
@@ -227,7 +229,9 @@ function yt_0 = func_ic(t, Y0, Yf, T)
     yt_0 = Y0 + t * (Yf - Y0)/T; % straight line connecting initial point to end point
 
     % The following lines are hard-coded for the double pendulum
+    % yt_0(3) = Y0(3) + sin(pi*(t/T));
+    % yt_0(4) = Y0(4) + sin(pi*(t/T));
     yt_0(3) = Y0(3) + sin(pi*(t/T));
-    yt_0(4) = Y0(4) + sin(pi*(t/T));
+    yt_0(4) = Y0(4) + sin(pi*(t/T));    
 end
 

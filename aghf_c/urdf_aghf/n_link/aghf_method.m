@@ -1,0 +1,283 @@
+classdef aghf_method < handle
+    properties
+        NB = 2; % number of links of the system
+        Nact = 2; % number of acutated joints
+        T = 1.0; % total time for the simulation
+        Y0 = [];
+        Yf = [];
+        N = 200; % grids of x vs t (time)
+        Ns = 200; % grids of x vs s (evolution of curve)
+        smax = 100; % max value of s
+        lambda = [];
+        mass = []; % point mass of the link
+        l = []; % length of the link
+        folder_sym = []; % where the symbolic functions are stored
+        tol_pde = []; % tolerance for the pde
+        opts_pde = []; % ode opt tolerance for the pdepe
+        tstack = [];
+        s = [];
+        mass_func = [];
+        cor_func = [];
+        gravity_func = [];
+        get_pL_py = [];
+        pde_ic = [];
+        state_size = [];
+        G = [];
+        m = 0;
+        B = [];
+        model = [];
+
+    end
+   
+    methods
+        function obj = aghf_method(NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, pde_ic)
+            obj.NB = NB;
+            obj.Nact = Nact;
+            obj.T = T;
+            obj.Y0 = Y0;
+            obj.Yf = Yf;
+            obj.N = N;
+            obj.Ns = Ns;
+            obj.smax = smax;
+            obj.lambda = lambda;
+
+            obj.tol_pde = tol_pde;
+
+            obj.tstack = linspace(0, obj.T, obj.N);
+            obj.s = [0 logspace(-4, log10(obj.smax), obj.Ns-1)];
+            obj.opts_pde = odeset('AbsTol', tol_pde);
+
+
+            obj.pde_ic = pde_ic;
+            obj.state_size = 2*obj.NB + obj.Nact;       
+
+            % Riemmanian metric
+            obj.G = eye(2*obj.NB + obj.Nact, 2 * obj.NB + obj.Nact);
+            obj.G(1:2*obj.NB, 1:2*obj.NB) = obj.G(1:2*obj.NB, 1:2*obj.NB) * obj.lambda;
+            obj.m = 0;
+            obj.B = eye(obj.Nact); % THIS WON'T WORK WHEN UNDERACTUATED
+        end
+
+        function init_symb(obj, mass, l, folder_sym, mass_fn, cor_fn, gravity_fn, partial_lagr_fn)
+            obj.mass = mass;
+            obj.l = l;
+            obj.folder_sym = folder_sym;
+            obj.mass_func = str2func(string(mass_fn));
+            obj.cor_func = str2func(string(cor_fn));
+            obj.gravity_func = str2func(string(gravity_fn));
+            obj.get_pL_py = str2func(string(partial_lagr_fn));
+        end
+
+        function init_analytic(obj, model)
+            obj.model = model;
+        end
+
+        function [sol, elapsed_time] = solve_aghf(obj, sel_mode)
+            % sel_mode: 'symbolic'  -> uses symbolic version
+            %       'analytic' -> uses analytic version
+
+            if sel_mode == "symbolic"
+                tic;
+                sol = pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
+                    @(t, s, y, DyDt) obj.pde_GHF(t, s, y, DyDt), ...
+                    @(t) obj.pde_ic(t, obj.Y0, obj.Yf, obj.T),...
+                    @(tl, xl, tr, xr, s) obj.pde_bc(tl, xl, tr, xr, s), ...
+                    obj.tstack,...
+                    obj.s,...
+                    obj.opts_pde);
+                elapsed_time = toc;
+            elseif sel_mode == "analytic"
+                tic;
+                sol = pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
+                    @(t, s, y, DyDt) obj.pde_GHF_analytic(t, s, y, DyDt), ...
+                    @(t) obj.pde_ic(t, obj.Y0, obj.Yf, obj.T),...
+                    @(tl, xl, tr, xr, s) obj.pde_bc(tl, xl, tr, xr, s), ...
+                    obj.tstack,...
+                    obj.s,...
+                    obj.opts_pde);
+                elapsed_time = toc;
+            end
+        end
+
+        function [c, f, a] = pde_GHF(obj, t, s, y, DyDt)
+            q = y(1 : obj.NB);
+            qd = y(obj.NB+1 : 2*obj.NB);
+            u = y(2*obj.NB+1 : end);
+            
+            M = obj.mass_func(obj.mass, obj.l, q);
+            C = obj.cor_func(obj.mass, obj.l, q, qd);
+            g = obj.gravity_func(obj.mass, obj.l, q); %gravity vector
+            
+            qdd = M \ (obj.B*u - C*qd -g);
+            
+            Fd = [qd;
+                  qdd;
+                  zeros(obj.Nact,1)];
+            
+            yd = DyDt;
+
+            %Lagrangian Derivatives
+            dL_dyd = obj.G * (yd - Fd);
+            dL_dy = obj.get_pL_py(q, qd, u, yd, obj.lambda, obj.l, obj.mass);
+            
+            c = diag(obj.G); %Column vector of Riemmannian Metric diagonal terms
+            f = dL_dyd;
+            a = -dL_dy;            
+        end
+
+        % corresponds to the analytic version
+        function [c, f, a] = pde_GHF_analytic(obj, t, s, y, DyDt)
+            q = y(1 : obj.NB);
+            qd = y(obj.NB+1 : 2*obj.NB);
+            u = y(2*obj.NB+1 : end);
+            
+            ud = DyDt(2*obj.NB + 1 : end);
+            [M, C, dM_dq, dC_dx] = differentiate_FDcrb(obj.model, q, qd);
+            
+            F_d = zeros(2*obj.NB + obj.Nact, 1);
+            F_d(1 : obj.NB) = qd;
+            qdd = M \ (obj.B*u - C);
+            F_d(obj.NB + 1 : 2 * obj.NB) = M \ (obj.B*u - C);
+
+            pL_pyd = obj.G*(DyDt - F_d);
+            y_dot = DyDt;
+            pL_py = obj.get_pL_py_ein(M, C, dM_dq, dC_dx, obj.NB, obj.Nact, obj.B, ...
+                qd, qdd, u, ud, obj.G, y_dot);
+            
+            c = diag(obj.G);
+            f = pL_pyd;
+            a = -pL_py;
+        end
+
+        function [pl, ql, pr, qr] = pde_bc(obj, tl, xl, tr, xr, s)
+            pl = xl - obj.Y0;
+            ql = zeros(obj.state_size,1);
+            pr = xr - obj.Yf;
+            qr = zeros(obj.state_size,1);
+        end
+
+        function res = get_res(obj, sel_mode)
+            [sol, elapsed_time] = solve_aghf(obj, sel_mode);
+            res = struct("Y0", obj.Y0, "Yf", obj.Yf, "T", obj.T, "N", obj.N, "Ns", obj.Ns, ...
+                "lambda", obj.lambda, "smax", obj.smax, "de_opts", obj.opts_pde,...
+                "m", obj.m, "n", obj.NB, "m_dim", obj.Nact, "tstack", obj.tstack, "G", obj.G,...
+                "B", obj.B, "model", [], "sol", sol, "elapsed_time", ...
+                elapsed_time);            
+        end
+
+        function [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = get_result_Y(obj, sol)
+            % Extracting out inputs and forward simulating dynamics
+            Y_sol = zeros(2*obj.NB + obj.Nact, obj.N);
+            Yd_sol = zeros(2*obj.NB + obj.Nact, obj.N);
+
+            for ii = 1 : (2*obj.NB + obj.Nact)
+                [qi, dqi] = pdeval(obj.m, obj.tstack, sol(end, :, ii), obj.tstack);
+                Y_sol(ii, :) = qi;
+                Yd_sol(ii, :) = dqi;
+            end
+
+            X_sol = Y_sol(1 : 2*obj.NB, :);
+            Xd_sol = Yd_sol(1 : 2*obj.NB, :);
+            U_sol = Y_sol(2*obj.NB+1 : end, :);
+            Ud_sol = Yd_sol(2*obj.NB+1 : end, :);
+        end
+
+        function dxdt = ode_func(obj, t, x, sel_mode, U_sol)
+            q = x(1 : obj.NB);
+            qd = x(obj.NB + 1 : 2 * obj.NB);
+            
+            if nargin > 4
+                if t == obj.tstack(end)
+                    index_stack = find(obj.tstack>=t);
+                else
+                    index_stack = find(obj.tstack>t);
+                end
+                index = index_stack(1) - 1;
+                u = U_sol(:,index);
+            else
+                u = zeros(obj.Nact, 1);
+            end
+
+            if sel_mode == "symbolic"
+                M = obj.mass_func(obj.mass, obj.l, q);
+                C = obj.cor_func(obj.mass, obj.l, q, qd);
+                g = obj.gravity_func(obj.mass, obj.l, q); %gravity vector
+                qdd = M \ (obj.B*u - C*qd -g);
+            elseif sel_mode == "analytic"
+                [M, C, ~, ~] = differentiate_FDcrb(obj.model, q, qd);
+                qdd = M \ (obj.B*u - C);
+            end
+
+            dxdt = [qd; qdd];            
+        end
+
+        function [t, X_ode] = get_fwd_dyn(obj, sel_mode, Y_sol)
+            x0 = obj.Y0( 1 : 2 * obj.NB);
+            if nargin > 2
+                U_sol = Y_sol(2 * obj.NB + 1 : end, :);
+                [t, X_ode] = ode15s(@(t, x) obj.ode_func(t, x, sel_mode, U_sol), obj.tstack, x0);
+            else
+                [t, X_ode] = ode15s(@(t, x) obj.ode_func(t, x, sel_mode), obj.tstack, x0);
+            end
+
+        end
+
+        function pL_py = get_pL_py_ein(obj, M, C, dM_dq, dC_dx, n, m, B, qd, qdd, u, ud, G, y_dot)
+            % SOME PERFORMANCE BOOSTS MIGHT BE POSSIBLE!
+            % same as get_pL_py but using einstein summation
+        
+            pF_d_py = zeros(2*n + m, 2*n+m);
+            pF_d_py(1 : n, n + 1 : 2 * n) = eye(n);
+        
+            % Block Z
+            dC_dy = zeros(n, 2*n + m);
+            
+            dC_dy(:, 1 : 2*n) = dC_dx;
+            Minv = inv(M);
+        
+            % Z_2
+        
+            % z2_2
+            z2_2 = Minv * dC_dy;
+        
+            % z2_1
+            pMinv_pq = einsum(-Minv, einsum(dM_dq, Minv, 'ijk,jl->ilk'), 'li,ijk->ljk');
+            pMinv_py = zeros(n, n, 2*n+m);
+            pMinv_py(:, :, 1 : n) = pMinv_pq;
+            z2_1 = einsum(pMinv_py, C, 'ijk,il->jkl');
+        
+            % z2    
+            z2 = z2_1 + z2_2;
+        
+            % Z_1
+            z1_1 = einsum(pMinv_py, B*u, 'ijk,il->jkl');
+        
+            pu_py = zeros(m, 2*n + m);
+            pu_py(:, 2*n+1: 2*n +m) = eye(m);
+            % z1_2 = M \ (B * pu_py);
+            z1_2 = Minv * (B * pu_py);
+            
+        
+            % Z
+            z1 = z1_1 + z1_2;
+            Z = z1 - z2;
+            pF_d_py(n+1 : 2 * n, :) = Z;
+        
+            % now the other components to obtain pL_py, L the lagrangian
+            F_d = zeros(2*n + m, 1);
+            F_d(1 : n) = qd;
+            F_d(n+1 : 2 * n) = Minv * (B*u - C);
+            % F_d(n+1 : 2 * n) = M \ (B*u - C);
+            
+            % y_dot = [qd; qdd; ud];
+            p1 = (pF_d_py.') * G * F_d;
+            p2 = (F_d.') * G * pF_d_py;
+            p2 = p2.';
+            p3 = -2 * (pF_d_py.') * G * y_dot;
+            
+            pL_py = p1 + p2 + p3; % check why p2 is requiring a transpose     
+        end
+
+
+    end
+end

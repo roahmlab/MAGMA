@@ -32,13 +32,9 @@ end
 
 function [t, X_ode] = get_fwd_dyn(ode_func_h, res, Y_sol, Yd_sol)
     n = res.n;
-    T = res.T;
-    N = res.N;
-    Ns = res.Ns;
     model = res.model;  
     B = res.B;
 
-    m_dim = res.m_dim;
     tstack = res.tstack;
     x0 = res.Y0(1 : 2 * n);
     U_sol = Y_sol(2*n+1 : end, :);
@@ -91,7 +87,7 @@ function plot_trajectory(Y_sol_1, X_ode_1, Y_sol_2, X_ode_2, idx_state, fig_num,
         legend("pde 1", "fwd 1, k="+string(res_1.lambda), "pde 2", ...
             "fwd 2, k=" + string(res_2.lambda) );
     else
-        legend("pde 1", "fwd 1, k="+string(res_1.lambda) );
+        legend("pde 1", "fwd 1, k=" + string(res_1.lambda) + "smax=" + string(res_1.smax) + "time=" + string(res_1.elapsed_time) );
     end
 
 
