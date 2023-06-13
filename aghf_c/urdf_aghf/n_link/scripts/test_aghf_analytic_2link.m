@@ -18,7 +18,6 @@ Yf = [0 -pi/2 0 0 0 0]'; %final value
 N = 200; % grids of x vs t (time)
 Ns = 200; % grids of x vs s (evolution of curve)
 smax = 100;
-% smax = 0.1;
 lambda = 50000;
 % lambda = 50;
 mass = 1;
@@ -60,9 +59,8 @@ datetime(now,'ConvertFrom','datenum')
 %%
 [t_a, X_ode_a] = aghf.get_fwd_dyn("analytic", Y_sol_a);
 %%
-% s_plot.plot_trajectory(Y_sol_a, X_ode_a, [], [], 1, 1, res_a, [])
-% s_plot.plot_trajectory(Y_sol_a, X_ode_a, [], [], 2, 2, res_a, [])
-
+s_plot.plot_trajectory(Y_sol_a, X_ode_a, [], [], 1, 1, res_a, [])
+s_plot.plot_trajectory(Y_sol_a, X_ode_a, [], [], 2, 2, res_a, [])
 %% symbolic
 fprintf("Running symbolic \n");
 datetime(now,'ConvertFrom','datenum')
