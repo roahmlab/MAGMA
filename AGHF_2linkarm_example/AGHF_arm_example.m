@@ -2,7 +2,7 @@
 
 %% Problem setup and solve AGHF
 
-clear; clc; close all;
+clear; clc; %close all;
 % profile on
 X0 = [pi/2 0 0 0 0 0]'; %initial value
 Xf = [0 -pi/2 0 0 0 0]'; %final value
@@ -53,13 +53,14 @@ U = [u1;u2];
 X = X';
 
 %% Plotting x y plane
-figure
+figure(3)
 subplot(1,2,1)
 plot(q1,q2,'LineWidth',3);
 hold on;
 plot(X(1,:),X(2,:),'m','LineWidth',2)
 legend('solution','actual trajectory')
 
+%%
 %axis square
 pbaspect([1 1 1]);
 axis([min(q1)-0.2, max(q1)+0.2, min(q2)-0.2, max(q2)+0.2]);

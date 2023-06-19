@@ -26,7 +26,9 @@ classdef aghf_method < handle
         m = 0;
         B = [];
         model = [];
-
+        urdf_fp = [];
+        barrier_func = [];
+        fwd_kinematics_func = [];
     end
    
     methods
@@ -72,6 +74,17 @@ classdef aghf_method < handle
             obj.model = model;
         end
 
+        function init_analytic_pino(obj, urdf_fp)
+            obj.urdf_fp = urdf_fp;
+        end
+
+        function init_obstacles(obj, barrier_func, fwd_kinematics_func)
+            % barrier_function is a handle
+            % modifies obj.G to reflect the penalty if the state gets too close to an obstacle
+            obj.barrier_func = barrier_func;
+            obj.fwd_kinematics_func = fwd_kinematics_func;
+        end
+
         function [sol, elapsed_time] = solve_aghf(obj, sel_mode)
             % sel_mode: 'symbolic'  -> uses symbolic version
             %       'analytic' -> uses analytic version
@@ -96,6 +109,16 @@ classdef aghf_method < handle
                     obj.s,...
                     obj.opts_pde);
                 elapsed_time = toc;
+            elseif sel_mode == "analytic_pino"
+                tic;
+                sol = pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
+                    @(t, s, y, DyDt) obj.pde_GHF_analytic_pino(t, s, y, DyDt), ...
+                    @(t) obj.pde_ic(t, obj.Y0, obj.Yf, obj.T),...
+                    @(tl, xl, tr, xr, s) obj.pde_bc(tl, xl, tr, xr, s), ...
+                    obj.tstack,...
+                    obj.s,...
+                    obj.opts_pde);
+                elapsed_time = toc;       
             end
         end
 
@@ -149,6 +172,25 @@ classdef aghf_method < handle
             a = -pL_py;
         end
 
+        function [c, f, a] = pde_GHF_analytic_pino(obj, t, s, y, DyDt)
+            q = y(1 : obj.NB);
+            qd = y(obj.NB+1 : 2*obj.NB);
+            u = y(2*obj.NB+1 : end);
+            ud = DyDt(2*obj.NB + 1 : end);
+            y_dot = DyDt;
+
+            [qdd, p_qdd_p_q, p_qdd_p_qd, p_qdd_p_tau] = differentiate_FDab_mex(obj.urdf_fp, ...
+                q, qd, u);
+            F_d = [qd; qdd; zeros(obj.Nact, 1)];
+
+            pL_pyd = obj.G*(DyDt - F_d);
+            pL_py = obj.get_pL_py_pino(p_qdd_p_q, p_qdd_p_qd, p_qdd_p_tau, F_d, y_dot);
+
+            c = diag(obj.G);
+            f = pL_pyd;
+            a = -pL_py;
+        end
+
         function [pl, ql, pr, qr] = pde_bc(obj, tl, xl, tr, xr, s)
             pl = xl - obj.Y0;
             ql = zeros(obj.state_size,1);
@@ -157,6 +199,7 @@ classdef aghf_method < handle
         end
 
         function res = get_res(obj, sel_mode)
+            % SHOULD ALSO STORE THE MODEL PATH AT LEAST
             [sol, elapsed_time] = solve_aghf(obj, sel_mode);
             res = struct("Y0", obj.Y0, "Yf", obj.Yf, "T", obj.T, "N", obj.N, "Ns", obj.Ns, ...
                 "lambda", obj.lambda, "smax", obj.smax, "de_opts", obj.opts_pde,...
@@ -206,9 +249,11 @@ classdef aghf_method < handle
             elseif sel_mode == "analytic"
                 [M, C, ~, ~] = differentiate_FDcrb(obj.model, q, qd);
                 qdd = M \ (obj.B*u - C);
+            elseif sel_mode == "analytic_pino"
+                qdd = differentiate_FDab_mex(obj.urdf_fp, q, qd, u);
             end
 
-            dxdt = [qd; qdd];            
+            dxdt = [qd; qdd];
         end
 
         function [t, X_ode] = get_fwd_dyn(obj, sel_mode, Y_sol)
@@ -219,11 +264,37 @@ classdef aghf_method < handle
             else
                 [t, X_ode] = ode15s(@(t, x) obj.ode_func(t, x, sel_mode), obj.tstack, x0);
             end
-
         end
 
+        function [t, X_ode] = get_fwd_dyn_explicit_control(obj, sel_mode, U_sol)
+            % U_sol has to be (obj.N, obj.Nact)
+            x0 = obj.Y0( 1 : 2 * obj.NB);
+            if nargin > 2
+                [t, X_ode] = ode15s(@(t, x) obj.ode_func(t, x, sel_mode, U_sol), obj.tstack, x0);
+            else
+                [t, X_ode] = ode15s(@(t, x) obj.ode_func(t, x, sel_mode), obj.tstack, x0);
+            end
+        end
+
+        function pL_py = get_pL_py_pino(obj, p_qdd_p_q, p_qdd_p_qd, p_qdd_p_tau, F_d, y_dot)
+            n = obj.NB;
+            m_dim = obj.Nact;
+            pF_d_py = zeros(2*n + m_dim, 2*n+m_dim);
+            pF_d_py(1 : n, n + 1 : 2 * n) = eye(n);
+            Z = [p_qdd_p_q, p_qdd_p_qd, p_qdd_p_tau]; % or each element transposed
+            pF_d_py(n+1 : 2 * n, :) = Z;
+            
+
+            p1 = (pF_d_py.') * obj.G * F_d;
+            % p1 = p2.';
+            % p2 = (F_d.') * self.G * pF_d_py;
+            % p2 = p2.';
+            p3 = -2 * (pF_d_py.') * obj.G * y_dot;
+            pL_py = 2*p1 + p3;
+        end
+
+
         function pL_py = get_pL_py_ein(obj, M, C, dM_dq, dC_dx, n, m, B, qd, qdd, u, ud, G, y_dot)
-            % SOME PERFORMANCE BOOSTS MIGHT BE POSSIBLE!
             % same as get_pL_py but using einstein summation
         
             pF_d_py = zeros(2*n + m, 2*n+m);

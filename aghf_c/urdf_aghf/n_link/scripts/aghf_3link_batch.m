@@ -21,6 +21,7 @@ Nact = 3;
 T = 1.0;
 Y0 = [pi/2 0 pi/2 0 0 0 0 0 0]'; %initial value
 Yf = [0 -pi/2 0 -pi/2 0 0 0 0 0]'; %final value
+
 N = 200; % grids of x vs t (time)
 Ns = 200; % grids of x vs s (evolution of curve)
 mass = 1;
@@ -52,14 +53,11 @@ parfor ii = 1 : length(flattened_args)
     lambda = flattened_args(ii).lambda;
     aghf = aghf_method(NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, @pde_ic);
     aghf.init_analytic(model);
-    res_a = aghf.get_res("analytic");
+    res = aghf.get_res("analytic");
     fn_ckp = "analytic_smax=" + string(smax) + "_lambda=" + string(lambda) + ".mat";
     fp_ckp = FOLDER_CKP + "/" + fn_ckp;
-    parsave(fp_ckp, fp_ckp);
+    parsave(fp_ckp, res);
 end
-
-
-
 
 function parsave(fp, x)
     save(fp, "x");

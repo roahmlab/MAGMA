@@ -41,10 +41,10 @@ parfor ii = 1 : length(flattened_args)
     lambda = flattened_args(ii).lambda;
     aghf = aghf_method(NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, @pde_ic);
     aghf.init_symb(mass, l, folder_sym, mass_fn, cor_fn, gravity_fn, partial_lagr_fn);
-    res_a = aghf.get_res("symbolic");
+    res = aghf.get_res("symbolic");
     fn_ckp = "symbolic_smax=" + string(smax) + "_lambda=" + string(lambda) + ".mat";
     fp_ckp = FOLDER_CKP + "/" + fn_ckp;
-    parsave(fp_ckp, fp_ckp);
+    parsave(fp_ckp, res);
 end
 
 function parsave(fp, x)
