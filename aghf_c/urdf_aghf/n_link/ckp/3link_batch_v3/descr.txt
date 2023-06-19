@@ -1,0 +1,1 @@
+3 link, the initial and final velocities are zero, only positions are changed.

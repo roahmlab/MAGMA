@@ -4,7 +4,8 @@
 close all; clc; clear;
 
 % constants
-FP_BASE = "/home/cesarramos/repos/AGHF"; % change this when running from the server
+% FP_BASE = "/home/cesarramos/repos/AGHF"; % change this when running from the server
+FP_BASE = "/home/cesarch/repos/AGHF";
 FOLDER_CKP = "ckp/2link_batch_v2";
 
 % parameters for the run
@@ -38,16 +39,16 @@ for ii = 1 : length(smax_list)
     end
 end
 
-parpool('Processes', 50);
+parpool('Processes', 60);
 parfor ii = 1 : length(flattened_args)
     smax = flattened_args(ii).smax;
     lambda = flattened_args(ii).lambda;
     aghf = aghf_method(NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, @pde_ic);
     aghf.init_symb(mass, l, folder_sym, mass_fn, cor_fn, gravity_fn, partial_lagr_fn);
-    res_a = aghf.get_res("symbolic");
+    res = aghf.get_res("symbolic");
     fn_ckp = "symbolic_smax=" + string(smax) + "_lambda=" + string(lambda) + ".mat";
     fp_ckp = FOLDER_CKP + "/" + fn_ckp;
-    parsave(fp_ckp, fp_ckp);
+    parsave(fp_ckp, res);
 end
 
 %% helper
