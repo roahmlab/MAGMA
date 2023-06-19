@@ -4,7 +4,8 @@
 close all; clc; clear;
 
 % constants
-FP_BASE = "/home/cesarramos/repos/AGHF"; % change this when running from the server
+% FP_BASE = "/home/cesarramos/repos/AGHF"; % change this when running from the server
+FP_BASE = "/home/cesarch/repos/AGHF";
 FOLDER_CKP = "ckp/2link_batch_v2";
 
 % parameters for the run
@@ -38,7 +39,7 @@ for ii = 1 : length(smax_list)
     end
 end
 
-parpool('Processes', 50);
+parpool('Processes', 60);
 parfor ii = 1 : length(flattened_args)
     smax = flattened_args(ii).smax;
     lambda = flattened_args(ii).lambda;

@@ -1,8 +1,9 @@
 close all; clc; clear;
 
 % constants
-FP_BASE = "/home/cesarramos/repos/AGHF"; % change this in the server
-FOLDER_CKP = "ckp/3link_batch_v2";
+% FP_BASE = "/home/cesarramos/repos/AGHF"; % change this in the server
+FP_BASE = "/home/cesarch/repos/AGHF";
+FOLDER_CKP = "ckp/3link_batch_v3";
 
 % parameters for the run
 smax_list = [1, 10, 100, 200, 300, 400, 500, 1000, 2000, 5000, 10000]; % 11
@@ -12,7 +13,7 @@ NB = 3;
 Nact = 3;
 T = 1.0;
 Y0 = [pi/2 0 pi/2 0 0 0 0 0 0]'; %initial value
-Yf = [0 -pi/2 0 -pi/2 0 0 0 0 0]'; %final value
+Yf = [0 -pi/2 0 0.0 0 0 0 0 0]'; %final value
 N = 200; % grids of x vs t (time)
 Ns = 200; % grids of x vs s (evolution of curve)
 mass = 1;
@@ -35,7 +36,7 @@ for ii = 1 : length(smax_list)
     end
 end
 
-parpool('Processes', 50);
+parpool('Processes', 40);
 parfor ii = 1 : length(flattened_args)
     smax = flattened_args(ii).smax;
     lambda = flattened_args(ii).lambda;
