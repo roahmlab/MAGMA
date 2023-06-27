@@ -2,7 +2,7 @@ close all; clc; clear;
 
 % constants
 % FP_BASE = "/home/cesarramos/repos/AGHF"; % change this in the server
-FP_BASE = "/home/cesarch/repos/AGHF";
+FP_BASE = "/home/cesarramos/repos/AGHF";
 FOLDER_CKP = "ckp/4link_batch_pino_v1";
 N_PROCESSES = 9
 NAME_RUN = "pino"
@@ -41,8 +41,8 @@ parfor ii = 1 : length(flattened_args)
     smax = flattened_args(ii).smax;
     lambda = flattened_args(ii).lambda;
     aghf = aghf_method(NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, @pde_ic);
-    aghf.init_analytic(model);
-    res = aghf.get_res("analytic");
+    aghf.init_analytic_pino(convertStringsToChars(urdf_filename));
+    res = aghf.get_res("analytic_pino");
     fn_ckp = NAME_RUN + "_smax=" + string(smax) + "_lambda=" + string(lambda) + ".mat";
     fp_ckp = FOLDER_CKP + "/" + fn_ckp;
     parsave(fp_ckp, res);
