@@ -9,8 +9,8 @@ close all; clear; clc;
 % FP_BASE_CKP = "ckp/3link_batch_v2/";
 % FP_FOLDER = "ckp/3link_batch_v2/*.mat";
 
-FP_BASE_CKP = "ckp/3link_batch_analytic_v1/"
-FP_FOLDER = "ckp/3link_batch_analytic_v1/*.mat"
+FP_BASE_CKP = "ckp/3link_batch_pino_v1/"
+FP_FOLDER = "ckp/3link_batch_pino_v1/*.mat"
 
 % FP_BASE_CKP = "ckp/4link_batch_analytic_v1/"
 % FP_FOLDER = "ckp/4link_batch_analytic_v1/*.mat"
@@ -65,7 +65,8 @@ plot_heatmap(data, "smax", "lambda", "elapsed_time", 2)
 
 %%
 
-fp = string(fns(ii).folder) + "/" + "symbolic_smax=100_lambda=1000";
+% fp = string(fns(ii).folder) + "/" + "symbolic_smax=100_lambda=1000";
+fp = string(FP_BASE_CKP) + "/" + "pino_smax=10_lambda=50000"
 loaded_struct = load(fp);
 res = loaded_struct.x;
 

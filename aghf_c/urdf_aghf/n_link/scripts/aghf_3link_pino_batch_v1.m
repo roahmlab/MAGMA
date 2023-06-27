@@ -6,9 +6,9 @@ FP_BASE = "/home/cesarch/repos/AGHF";
 FOLDER_CKP = "ckp/3link_batch_pino_v1";
 
 
-smax_list = [100, 500]; % 2
-lambda_list = [50000, 200000]; % 2
-N_PROCESSES = 4;
+smax_list = [10, 100, 200]; % 3
+lambda_list = [50000, 200000, 1000000]; % 3
+N_PROCESSES = 9;
 NAME_RUN = "pino";
 
 NB = 3;
@@ -40,8 +40,8 @@ parfor ii = 1 : length(flattened_args)
     smax = flattened_args(ii).smax;
     lambda = flattened_args(ii).lambda;
     aghf = aghf_method(NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, @pde_ic);
-    aghf.init_analytic(model);
-    res = aghf.get_res("analytic");
+    aghf.init_analytic_pino(convertStringToChars(urdf_filename));
+    res = aghf.get_res("analytic_pino");
     fn_ckp = string(NAME_RUN) + "_smax=" + string(smax) + "_lambda=" + string(lambda) + ".mat";
     fp_ckp = FOLDER_CKP + "/" + fn_ckp;
     parsave(fp_ckp, res);
