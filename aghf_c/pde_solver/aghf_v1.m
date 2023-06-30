@@ -30,10 +30,28 @@ abstol = 1e-4;
 options = odeset('RelTol', reltol, 'AbsTol', abstol);
 [t, u] = ode15s(@pde_aghf, tout, u0, options);
 
+function get_pL_pu(u)
+    dL_dy = obj.get_pL_py(q, qd, v, yd, obj.lambda, obj.l, obj.mass);
+end
+
+function get_Fd(u)
+    M = obj.mass_func(obj.mass, obj.l, q);
+    C = obj.cor_func(obj.mass, obj.l, q, qd);
+    g = obj.gravity_func(obj.mass, obj.l, q); %gravity vector
+    
+    qdd = M \ (obj.B*v - C*qd -g);
+    
+    Fd = [qd;
+          qdd;
+          zeros(obj.Nact,1)];
+end
+
+
 function dudt = pde_aghf(t, u)
     Nx = size(u, 1); % number of space discretizations
     dudt = zeros(Nx, n_states);
-    
+    k = 50000;
+    G_inv = diag(1 / [k k 1]);
     for ii = 1 : Nx
         if (ii == 1) || (ii == n)
             dudt(ii, :) = zeros(1, 3);

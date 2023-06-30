@@ -12,7 +12,7 @@ Yf = [0 -pi/2 0 0 0 0]'; %final value
 N = 200; % grids of x vs t (time)
 Ns = 200; % grids of x vs s (evolution of curve)
 tol_pde = 1e-2;
-urdf_filename = FP_BASE + "/aghf_c/urdf_aghf/urdf/dpend_v5.urdf"; 
+urdf_filename = FP_BASE + "/aghf_c/urdf_aghf/urdf/dpend_v6.urdf"; 
 model = create_model_from_urdf(urdf_filename);
 
 aghf = aghf_method(NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, @pde_ic);
