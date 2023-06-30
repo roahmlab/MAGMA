@@ -20,7 +20,7 @@ N = 200; % grids of x vs t (time)
 Ns = 200; % grids of x vs s (evolution of curve)
 tol_pde = 1e-2;
 
-urdf_filename = FP_BASE + "/aghf_c/urdf_aghf/urdf/triple_pend_v1.urdf"; 
+urdf_filename = FP_BASE + "/aghf_c/urdf_aghf/urdf/3link_pino_v1.urdf"; 
 % create the Matlab model in Roy Featherstone format
 model = create_model_from_urdf(urdf_filename);
 

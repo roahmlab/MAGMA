@@ -30,13 +30,14 @@ cor_fn = 'C_3link_Ac_sg';
 gravity_fn = 'G_3link_Ac_sg';
 partial_lagr_fn = 'dL_dy_3link_arm';
 
-urdf_filename = FP_BASE + "/aghf_c/urdf_aghf/urdf/triple_pend_v1.urdf"; 
+urdf_filename = FP_BASE + "/aghf_c/urdf_aghf/urdf/3link_pino_v1.urdf"; 
 % create the Matlab model in Roy Featherstone format
 model = create_model_from_urdf(urdf_filename);
 
 aghf = aghf_method(NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, @pde_ic);
 aghf.init_symb(mass, l, folder_sym, mass_fn, cor_fn, gravity_fn, partial_lagr_fn);
 aghf.init_analytic(model);
+aghf.init_analytic_pino(convertStringsToChars(urdf_filename));
 
 %%
 % compare dynamics
@@ -48,8 +49,8 @@ aghf.init_analytic(model);
 U_sol = zeros(aghf.Nact, aghf.N);
 U_sol(1, :) = sin(2*pi*aghf.tstack);
 
-[t_a, X_ode_a] = aghf.get_fwd_dyn_explicit_control("analytic", U_sol);
-[t_s, X_ode_s] = aghf.get_fwd_dyn_explicit_control("symbolic", U_sol);
+[t_a, X_ode_a] = aghf.get_fwd_dyn_explicit_control("analytic_pino", U_sol);
+[t_s, X_ode_s] = aghf.get_fwd_dyn_explicit_control("analytic", U_sol);
 
 %%
 figure(1)
