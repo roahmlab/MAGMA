@@ -85,6 +85,18 @@ classdef aghf_method < handle
             obj.fwd_kinematics_func = fwd_kinematics_func;
         end
 
+        function q = get_q(obj, y)
+            q = y(1 : obj.NB);
+        end
+
+        function qd = get_qd(obj, y)
+            qd = y(obj.NB + 1 : 2 * obj.NB);
+        end
+
+        function u = get_u(obj, y)
+            u = y(2*obj.NB + 1 : 2 * obj.NB + obj.Nact);
+        end
+
         function [sol, elapsed_time] = solve_aghf(obj, sel_mode)
             % sel_mode: 'symbolic'  -> uses symbolic version
             %       'analytic' -> uses analytic version
@@ -147,6 +159,8 @@ classdef aghf_method < handle
             f = dL_dyd;
             a = -dL_dy;            
         end
+
+        % function dL_dy = get_pL_py_symbolic_
 
         % corresponds to the analytic version
         function [c, f, a] = pde_GHF_analytic(obj, t, s, y, DyDt)
