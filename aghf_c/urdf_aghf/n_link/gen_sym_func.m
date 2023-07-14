@@ -1,8 +1,8 @@
 close all; clear; clc;
 
 G = 9.81;
-min_link_no = 2;
-max_link_no = 2;
+min_link_no = 1;
+max_link_no = 1;
 mass_pos = 0.5;
 folder_store = 'sym_generated';
 

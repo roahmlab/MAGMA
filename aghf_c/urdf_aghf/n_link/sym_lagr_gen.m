@@ -34,7 +34,7 @@ Fd = [qd;
 L = (yd - Fd)'*G*(yd - Fd);
 dL_dy = simplify(jacobian(L,[q; qd; u])');
 
-fp = string(folder_sym) + "/" + "dL_dy_" + string(Nact) + "link_arm";
+fp = string(folder_sym) + "/" + "dL_dy_" + string(Nact) + "link_arm_sg";
 matlabFunction(dL_dy,'File',fp, 'Vars',{q,qd,u,yd,k,l,m});
 
 end

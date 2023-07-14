@@ -20,7 +20,7 @@ ncall = 0;
 
 % ODE integration
 mf = 1; % chooses which ode to solve
-reltol = 1.0e-4;
+reltol = 1e-4;
 abstol = 1e-4;
 options = odeset('RelTol', reltol, 'AbsTol', abstol);
 if (mf == 1) % explicit FD, forward euler

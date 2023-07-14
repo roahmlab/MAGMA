@@ -84,6 +84,12 @@ classdef aghf_method < handle
             obj.barrier_func = barrier_func;
             obj.fwd_kinematics_func = fwd_kinematics_func;
         end
+        
+        function [q, qd, u] = get_aug_states(obj, y)
+            q = obj.get_q(y);
+            qd = obj.get_qd(y);
+            u = obj.get_u(y);
+        end
 
         function q = get_q(obj, y)
             q = y(1 : obj.NB);
@@ -103,14 +109,23 @@ classdef aghf_method < handle
 
             if sel_mode == "symbolic"
                 tic;
-                sol = pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
+                fprintf("Using my pdepe solver!! \n");
+                % sol = pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
+                %     @(t, s, y, DyDt) obj.pde_GHF(t, s, y, DyDt), ...
+                %     @(t) obj.pde_ic(t, obj.Y0, obj.Yf, obj.T),...
+                %     @(tl, xl, tr, xr, s) obj.pde_bc(tl, xl, tr, xr, s), ...
+                %     obj.tstack,...
+                %     obj.s,...
+                %     obj.opts_pde);
+                % elapsed_time = toc;
+                sol = my_pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
                     @(t, s, y, DyDt) obj.pde_GHF(t, s, y, DyDt), ...
                     @(t) obj.pde_ic(t, obj.Y0, obj.Yf, obj.T),...
                     @(tl, xl, tr, xr, s) obj.pde_bc(tl, xl, tr, xr, s), ...
                     obj.tstack,...
                     obj.s,...
                     obj.opts_pde);
-                elapsed_time = toc;
+                elapsed_time = toc;                
             elseif sel_mode == "analytic"
                 tic;
                 sol = pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
@@ -160,7 +175,21 @@ classdef aghf_method < handle
             a = -dL_dy;            
         end
 
-        % function dL_dy = get_pL_py_symbolic_
+        function dL_dy = get_pL_py_symbolic_wrapped(obj, y, yd)
+            [q, qd, u] = obj.get_aug_states(y);
+            dL_dy = obj.get_pL_py(q, qd, u, yd, obj.lambda, obj.l, obj.mass);
+        end
+
+        function Fd = get_Fd_symbolic(obj, y)
+            [q, qd, u] = obj.get_aug_states(y);
+            M = obj.mass_func(obj.mass, obj.l, q);
+            C = obj.cor_func(obj.mass, obj.l, q, qd);
+            g = obj.gravity_func(obj.mass, obj.l, q); %gravity vector
+            qdd = M \ (obj.B*u - C*qd -g);
+            Fd = [qd;
+                  qdd;
+                  zeros(obj.Nact,1)];            
+        end
 
         % corresponds to the analytic version
         function [c, f, a] = pde_GHF_analytic(obj, t, s, y, DyDt)
@@ -207,9 +236,10 @@ classdef aghf_method < handle
 
         function [pl, ql, pr, qr] = pde_bc(obj, tl, xl, tr, xr, s)
             pl = xl - obj.Y0;
-            ql = zeros(obj.state_size,1);
+            ql = zeros(obj.state_size, 1);
+            
             pr = xr - obj.Yf;
-            qr = zeros(obj.state_size,1);
+            qr = zeros(obj.state_size, 1);
         end
 
         function res = get_res(obj, sel_mode)
