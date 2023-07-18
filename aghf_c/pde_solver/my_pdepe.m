@@ -1,5 +1,5 @@
 % mostly copied and modified from matlab's pdepe
-function varargout = pdepe_ces(m, pde, ic, bc, xmesh, t, options, varargin)
+function varargout = my_pdepe(m, pde, ic, bc, xmesh, t, options, varargin)
     nt = length(t); % number of discrete time points for time
     xmesh = xmesh(:); % mesh for space
     nx = length(xmesh); % number of discrete points for space
@@ -30,7 +30,7 @@ function varargout = pdepe_ces(m, pde, ic, bc, xmesh, t, options, varargin)
     % obtain diagonal mass matrix
     [pL, qL, pR, qR] = feval(bc, xmesh(1), y0(:, 1), xmesh(nx), y0(:, nx), t(1), varargin{:});
     [U,Ux] = pdentrp_ces(m,xmesh(1),y0(:,1),xmesh(2),y0(:,2),xi(1));
-    [c,f,s] = feval(pde,xi(1),t(1),U,Ux,varargin{:});
+    [c,f,s] = feval(pde, xi(1), t(1), U, Ux, varargin{:});
     D = ones(npde, nx);
     D(c == 0, 2:nx-1) = 0;
     D( qL == 0, 1) = 0;
@@ -105,7 +105,8 @@ function varargout = pdepe_ces(m, pde, ic, bc, xmesh, t, options, varargin)
             fL = fR;
             sL = sR;
         end
-
+        
+        
         % right boundary
         up(:, nx) = pR;
         dudt = up(:);
