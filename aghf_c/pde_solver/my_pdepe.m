@@ -99,14 +99,14 @@ function varargout = my_pdepe(m, pde, ic, bc, xmesh, t, options, varargin)
                           (zxmp1(ii) * sR + xzmp1(ii-1) * sL)) ./ denom;
 
             % up(1, ii) = 0.0;
-            % up(2, ii) = 0.0;
+            up(2, ii) = up(2, ii);
 
             cL = cR;
             fL = fR;
             sL = sR;
         end
         
-        
+
         % right boundary
         up(:, nx) = pR;
         dudt = up(:);

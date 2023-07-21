@@ -3,7 +3,7 @@ close all; clc; clear all;
 
 
 m = 0;
-T = 1;
+T = 8;
 N = 200;
 Ns = 200;
 smax = 100;
@@ -46,7 +46,7 @@ function [c, f, a] = get_pde_v2(t, s, y, DyDt)
     a = [0; 0; 2 * k * (yd_1 - y_3)];
     % a = [0; 0; sign(yd_1 - y_3)*10];
 
-    % fprintf("time: %f a value: %f\n", t, a(3));
+    % fprintf("time: %f a value: %f\n", t, f(2));
 
 end
 
@@ -67,6 +67,9 @@ end
 
 function yt_0 = get_ic(t, Y0, Yf, T)
     yt_0 = Y0 + t * ( Yf - Y0 ) / T;
+    yt_0(2) = Y0(2) + sin(pi * (t/T)); 
+    % what happens if you start with
+    % an unfeasible trajectory?
     yt_0(3) = Y0(3) + sin(pi * (t/T));
 end
 
