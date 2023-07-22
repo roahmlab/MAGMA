@@ -11,7 +11,7 @@ tspan = (0 : 1 : N-1) * h;
 
 [A_1, b_1] = get_A_b(Y0, Yf, N, T);
 % fprintf("N: %d, T: %f, cond(A): %f\n", N, T, cond(A));
-[A_2, b_2] = get_A_b(Y0, Yf, N*5, T*5);
+[A_2, b_2] = get_A_b(Y0, Yf, N, T/5);
 
 % y_vec = A\b; % does this make sense?
 % err_inv = norm(A*y_vec - b);
@@ -20,7 +20,8 @@ tspan = (0 : 1 : N-1) * h;
 
 err_inv_1
 err_inv_2
-
+cond(A_1)
+cond(A_2)
 % fprintf("Error by the best vector approximation %f \n", err_inv)
 
 
