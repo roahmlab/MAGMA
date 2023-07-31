@@ -2,11 +2,10 @@ clear; close all;
 
 Y0 = [0; 0; 0];
 Yf = [1; 0; 0];
-N = 200;
+N = 200; % number of discretization points in t
 T = 5;
 
 h = T / (N - 1); % delta_t in my notes
-n_cols = 2 * (N - 2);
 tspan = (0 : 1 : N-1) * h;
 
 [A_1, b_1] = get_A_b(Y0, Yf, N, T);
@@ -27,16 +26,14 @@ cond(A_2)
 
 %%
 % extract states
-y1_sol = [Y0(1); y_vec(1:2:length(y_vec), :); Yf(1)];
-y3_sol = [Y0(3); y_vec(2:2:length(y_vec), :); Yf(3)];
-% y3_sol = y_vec(2:2:length(y_vec), :);
+[y1_sol, y3_sol] = extract_states(Y0, Yf, y_vec_2);
 
 figure(2);
 plot(tspan, y3_sol);
 title("control u")
 
 figure(4);
-plot(tspan, y1_sol);
+plot(tspan, y1_sol);    
 title("x1 pde solution");
 
 
@@ -141,6 +138,11 @@ function u = get_interp_control(t_all, u_all, t)
     u = interp1(t_all, u_all, t);
 end
 
+% this is hard-coded for this specific case
+function [x1_traj, u_traj] = extract_states(y0, yf, y_vec)
+    x1_traj = [y0(1); y_vec(1:2:length(y_vec), :); yf(1)];
+    u_traj = [y0(3); y_vec(2:2:length(y_vec), :); yf(3)];
+end
 
 
 

@@ -2,11 +2,10 @@ clear; close all;
 
 Y0 = [0; 0; 0];
 Yf = [1; 0; 0];
-N = 200;
+N = 200; % number of discretization points in t
 T = 5;
 
 h = T / (N - 1); % delta_t in my notes
-n_cols = 2 * (N - 2);
 tspan = (0 : 1 : N-1) * h;
 
 [A_1, b_1] = get_A_b(Y0, Yf, N, T);
@@ -27,8 +26,16 @@ cond(A_2)
 
 %%
 % extract states
-y1_sol = [Y0(1); y_vec(1:2:length(y_vec), :); Yf(1)];
-y3_sol = [Y0(3); y_vec(2:2:length(y_vec), :); Yf(3)];
+
+% this is hard-coded for this specific case
+function [x1_traj, u_traj] = extract_states(y0, yf, y_vec)
+    x1_traj = [y0(1); y_vec(1:2:length(y_vec), :); yf(1)];
+    u_traj = [y0(3); y_vec(2:2:length(y_vec), :); yf(3)];
+end
+
+[y1_sol, y3_s = extract_states(Y0, Yf, y_vec_1);
+% y3_sol = [Y0(3); y_vec_1(2:2:length(y_vec_1), :); Yf(3)];
+
 % y3_sol = y_vec(2:2:length(y_vec), :);
 
 figure(2);
