@@ -1,0 +1,13 @@
+# Ignore everything in repository root 
+/*
+
+# Files to not ignore
+!/.gitignore
+
+# Folder to not ignore
+!/legged_robot_examples/
+!/3D_unicycle_example/
+!/diver_robot_example/
+
+/**/*.asv
+**/generated_files/
