@@ -269,6 +269,25 @@ classdef aghf_method < handle
             Ud_sol = Yd_sol(2*obj.NB+1 : end, :);
         end
 
+        function [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = get_result_Y_indexed(obj, sol, index)
+            % Extracting out inputs and forward simulating dynamics
+            % The state is extracted at `index` of the deformation, if index=end then we
+            % are extracting the final solution
+            Y_sol = zeros(2*obj.NB + obj.Nact, obj.N);
+            Yd_sol = zeros(2*obj.NB + obj.Nact, obj.N);
+
+            for ii = 1 : (2*obj.NB + obj.Nact)
+                [qi, dqi] = pdeval(obj.m, obj.tstack, sol(index, :, ii), obj.tstack);
+                Y_sol(ii, :) = qi;
+                Yd_sol(ii, :) = dqi;
+            end
+
+            X_sol = Y_sol(1 : 2*obj.NB, :);
+            Xd_sol = Yd_sol(1 : 2*obj.NB, :);
+            U_sol = Y_sol(2*obj.NB+1 : end, :);
+            Ud_sol = Yd_sol(2*obj.NB+1 : end, :);
+        end
+
         function dxdt = ode_func(obj, t, x, sel_mode, U_sol)
             q = x(1 : obj.NB);
             qd = x(obj.NB + 1 : 2 * obj.NB);

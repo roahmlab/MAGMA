@@ -1,4 +1,6 @@
 % try to apply the lambda method to an arbitrary linear system
+% FOR NOW only works for A that is 2x2 and B that is 2x2.
+
 close all; clear; clc;
 % MODIFY HERE
 nx = 2;
@@ -98,7 +100,7 @@ for ii = 2 : size(y_matrix, 2) - 1 % skip boundary conditions
         p_lambda = jacobian(part, k); % scalar
         p_not_lambda = simplify(part - k * p_lambda);
 
-        mat_rhs = [jacobian(p_lambda, y_vec_aligned); ...S
+        mat_rhs = [jacobian(p_lambda, y_vec_aligned); ...
                    jacobian(p_not_lambda, y_vec_aligned)];
         mat_lhs = [...
             jacobian(p_lambda, y0_s_aligned) * y0_s_aligned - ...

@@ -64,16 +64,26 @@ res = aghf.get_res(sel_mode);
 toc
 % plotting
 f_plot = makefuns_plot();
-[Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = aghf.get_result_Y(res.sol);
+% [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = aghf.get_result_Y(res.sol);
+[Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] =  aghf.get_result_Y_indexed(res.sol, 2);
 X_sol = X_sol.';
 [t, X_ode] = aghf.get_fwd_dyn(sel_mode, Y_sol);
 f_plot.plot_trajectory(Y_sol, X_ode, [], [], 1, 1, res, []);
 f_plot.plot_trajectory(Y_sol, X_ode, [], [], 2, 2, res, []);
 
+%% get all the solutions along the way
+N = Nt;
+
+Y_sol_cont = cell(Ns, 1);
+for ii = 1 : Ns 
+    Y_sol_cont{ii, 1} = aghf.get_result_Y_indexed(res.sol, ii);
+end
+
+
 %% now the lambda method
 nx = 2;
 nu = 1;
-N = 40;
+
 [f_vec, A_vec] = get_main_symbolics(nx, nu, aghf);
 % for f_vec {y, ydot}
 % for A_vec  {y, ydot, k}
@@ -152,9 +162,36 @@ Z_num_full = double(subs(Z_2, y_matrix, Y_sol));
 % Z_sol_pdepe = subs(Z_2, y_matrix(:), Y_sol(:));
 % extract the m terms...
 Z_lambda_num = subs(Z_lambda, vec_symbolics, [h_num; Y0; Yf]);
-Z_lambda_num = double(subs(Z_lambda_num, y_matrix(:), Y_sol(:)));
+% Z_lambda_num = double(subs(Z_lambda_num, y_matrix(:), Y_sol(:)));
 
-Z_not_lambda_num = double(subs(Z_not_lambda, [vec_symbolics; y_matrix(:)], [h_num; Y0; Yf; Y_sol(:)]));
+% Z_not_lambda_num = double(subs(Z_not_lambda, [vec_symbolics; y_matrix(:)], [h_num; Y0; Yf; Y_sol(:)]));
+
+
+
+%% DOING IT FOR ALL THE s values along the homotopy of pdepe
+M_norm = [];
+N_norm = [];
+for ii = 1 : Ns
+    fprintf("deformation ii : %d \n", ii)
+    curr_y_sol = Y_sol_cont{ii};
+    Z_lambda_num_curr = double(subs(Z_lambda_num, y_matrix(:), curr_y_sol(:)));
+    M_norm = [M_norm; norm(Z_lambda_num_curr)];
+end
+
+%%
+figure(10);
+plot(aghf.s, M_norm)
+ylabel('norm of M');
+xlabel('s value');
+
+figure(11);
+plot(aghf.s(2: end), M_norm(2:end))
+ylabel('norm of M');
+xlabel('s value');
+set(gca, 'YScale', 'log')
+
+
+%%
 pause
 %% solving
 y_vec_unk = y_matrix_unk(:);
