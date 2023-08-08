@@ -3,7 +3,7 @@ close all; clc; clear all;
 
 
 m = 0;
-T = 8;
+T = 1;
 N = 200;
 Ns = 200;
 smax = 100;
@@ -24,16 +24,40 @@ sol = my_pdepe(m, ...
     opts_pde);
 end_time = toc;
 figure(1);
-plot(sol(end, :, 1)); hold on; 
-plot(sol(end, :, 2)); hold on; 
-plot(sol(end, :, 3));
-legend('x1', 'x2', 'u');
+% plot(sol(end, :, 1)); hold on; 
+% plot(sol(end, :, 2)); hold on; 
+plot(sol(end, :, 1));
+% legend('x1', 'x2', 'u');
 fprintf("Elapsed time %f \n", end_time);
+
+%% now forward simulated with the controls
+u_sol = sol(end, :, 3);
+% tstack, the tspan
+x0 = Y0(1);
+
+[t_sim, x_sim] = ode45( ...
+    @(t, y) get_interp_control(tstack, u_sol, t), ...
+    tstack, x0);
+
+%%
+figure(1)
+plot(tstack, sol(end, :, 1)); hold on;
+plot(tstack, x_sim);
+title("x1 pde solution");
+legend("pdepe solution", "pdepe forward simulated");
+title("PDEPE SOLUTION: state x1, T = 1s, k=1000");
+ylabel('state x1');
+
+
 %% helper functions
+
+function u = get_interp_control(t_all, u_all, t)
+    u = interp1(t_all, u_all, t);
+end
 
 function [c, f, a] = get_pde_v2(t, s, y, DyDt)
     % hard coded
-    k = 100;
+    k = 1000;
     y_1 = y(1);
     y_2 = y(2);
     y_3 = y(3);

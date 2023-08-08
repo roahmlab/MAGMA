@@ -27,12 +27,12 @@ opts = odeset('AbsTol',1e-2);
 % opts = odeset('AbsTol',1e-2,'RelTol',1e-3);
 m = 0;
 tic
-profile on
+% profile on
 sol = pdepe(m, @(t,s,x,DxDt) func_2linkarm_GHF(t,s,x,DxDt,k,mass,l,pos_states),...
     @(t) pdexic_2linkarm(t,X0,Xf,T), ...
     @(tl,xl,tr,xr,s) pdexbc_2linkarm(tl,xl,tr,xr,s,X0,Xf),...
     tstack, s, opts);
-profile viewer
+% profile viewer
 toc
 
 % profile viewer
