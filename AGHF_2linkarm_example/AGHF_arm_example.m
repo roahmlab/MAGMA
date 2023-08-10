@@ -9,8 +9,8 @@ X0 = [pi/2 0 0 0 0 0]'; %initial value
 Xf = [0 0 0 0 0 0]'; %final value
 T = 1; %total time
 
-N = 100; % grids of x vs t (time)
-Ns = 50; % grids of x vs s (evolution of curve)
+N = 200; % grids of x vs t (time)
+Ns = 200; % grids of x vs s (evolution of curve)
 smax = 100; % max value of s
 % smax = 0.1;
 tstack = linspace(0,T,N);          

@@ -1,17 +1,17 @@
-clear all; clc; close all;
+clear; clc; close all;
 % lambda method for a robotics system without contacts
 % M(q) * qdd + C(q, qd) = B * u
 
-%% First I will make sure the AGHF pdepe works well for the single pendulum
+% First I will make sure the AGHF pdepe works well for the single pendulum
 % NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, pde_ic
 FP_BASE = '/home/cesarramos/repos/AGHF';
 NB = 2;
 Nact = 2;
 T = 1.0;
 Y0 = [pi/2 0 0 0 0 0]'; %initial value
-Yf = [0 0.0 0 0 0 0]'; %final value
+Yf = [0 -pi/2 0 0 0 0]'; %final value
 % Yf = [0 0 0 0 0 0]'; %final value
-Nt = 200;
+Nt = 20;
 Ns = 200;
 mass = 1;
 l = 1;
@@ -25,7 +25,7 @@ gravity_fn = 'G_2link_Ac_sg';
 partial_lagr_fn = 'dL_dy_2link_arm_sg';
 sel_mode = "symbolic";
 smax = 100;
-k = 50000;
+k = 500000;
 
 
 aghf = aghf_method(NB, Nact, T, Y0, Yf, Nt, Ns, smax, k, tol_pde, @pde_ic);
