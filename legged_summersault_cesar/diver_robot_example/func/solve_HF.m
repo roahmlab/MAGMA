@@ -44,7 +44,7 @@ bufull = zeros(N,xpoints_new);
 xnew = linspace(0,T,xpoints_new);
 p = zeros(N,xpoints_new);
 for i = 1:N
-    p(i,:) = spline(x,real(sol(end,:,i)),xnew);
+    p(i,:) = spline(x, real(sol(end,:,i)), xnew);
 end
 
 t0 = 0;
@@ -155,10 +155,10 @@ Xf = zeros(N,xpoints); % integreated path using full control
 Xint = zeros(N,xpoints); % integreated path using admissible control
 U = zeros(N,xpoints); % full control
 for i = 1:N
-    Xs(i,:) = interp1(xnew,p(i,:),x);
-    Xf(i,:) = interp1(xnew,xfull(i,:),x);
-    Xint(i,:) = interp1(xnew,xdrift(i,:),x);
-    U(i,:) = interp1(xnew,bufull(i,:),x);
+    Xs(i,:) = interp1(xnew, p(i,:), x);
+    Xf(i,:) = interp1(xnew, xfull(i,:), x);
+    Xint(i,:) = interp1(xnew, xdrift(i,:), x);
+    U(i,:) = interp1(xnew, bufull(i,:), x);
 end
 
 toc;

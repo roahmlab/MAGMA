@@ -12,7 +12,7 @@ Y0 = [pi/2 0 0 0 0 0]'; %initial value
 Yf = [0 -pi/2 0 0 0 0]'; %final value
 % Yf = [0 0 0 0 0 0]'; %final value
 Nt = 20;
-Ns = 200;
+Ns = 50;
 mass = 1;
 l = 1;
 

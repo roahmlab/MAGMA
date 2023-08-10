@@ -7,7 +7,9 @@ addpath('HF_models');
 addpath('generated_files_double_pend');
 addpath('generated_files');
 addpath('plot_double_pend');
-addpath('symbolic_dynamics');
+
+% addpath('symbolic_dynamics');
+addpath('/home/cesarramos/repos/AGHF/aghf_c/urdf_aghf/n_link/sym_generated')
 
 m = 1;
 l = 1;
