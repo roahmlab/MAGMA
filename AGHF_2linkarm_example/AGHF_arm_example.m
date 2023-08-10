@@ -2,14 +2,15 @@
 
 %% Problem setup and solve AGHF
 
-clear; clc; %close all;
+clear all; clc; close all;
 % profile on
 X0 = [pi/2 0 0 0 0 0]'; %initial value
-Xf = [0 -pi/2 0 0 0 0]'; %final value
+% Xf = [0 -pi/2 0 0 0 0]'; %final value
+Xf = [0 0 0 0 0 0]'; %final value
 T = 1; %total time
 
-N = 200; % grids of x vs t (time)
-Ns = 200; % grids of x vs s (evolution of curve)
+N = 100; % grids of x vs t (time)
+Ns = 50; % grids of x vs s (evolution of curve)
 smax = 100; % max value of s
 % smax = 0.1;
 tstack = linspace(0,T,N);          
@@ -27,12 +28,12 @@ opts = odeset('AbsTol',1e-2);
 % opts = odeset('AbsTol',1e-2,'RelTol',1e-3);
 m = 0;
 tic
-profile on
+% profile on
 sol = pdepe(m, @(t,s,x,DxDt) func_2linkarm_GHF(t,s,x,DxDt,k,mass,l,pos_states),...
     @(t) pdexic_2linkarm(t,X0,Xf,T), ...
     @(tl,xl,tr,xr,s) pdexbc_2linkarm(tl,xl,tr,xr,s,X0,Xf),...
     tstack, s, opts);
-profile viewer
+% profile viewer
 toc
 
 % profile viewer
