@@ -9,13 +9,15 @@ NB = 2;
 Nact = 2;
 T = 1.0;
 Y0 = [pi/2 0 0 0 0 0]'; %initial value
-% Yf = [0 -pi/2 0 0 0 0]'; %final value
-Yf = [0 0 0 0 0 0]'; %final value
+Yf = [0 0.0 0 0 0 0]'; %final value
+% Yf = [0 0 0 0 0 0]'; %final value
 Nt = 200;
 Ns = 200;
 mass = 1;
 l = 1;
-tol_pde = 1e-2;
+
+tol_pde = 1e-2; % this value is not being used
+
 folder_sym = 'sym_generated';
 mass_fn = 'D_2link_Ac_sg';
 cor_fn = 'C_2link_Ac_sg';   
@@ -25,9 +27,10 @@ sel_mode = "symbolic";
 smax = 100;
 k = 50000;
 
-tic;
+
 aghf = aghf_method(NB, Nact, T, Y0, Yf, Nt, Ns, smax, k, tol_pde, @pde_ic);
 aghf.init_symb(mass, l, folder_sym, mass_fn, cor_fn, gravity_fn, partial_lagr_fn);
+tic;
 res = aghf.get_res(sel_mode);   
 toc
 % plotting
@@ -177,8 +180,8 @@ set(gca, 'YScale', 'log')
 function xt_0 = pde_ic(t, X0, Xf, T)
     
     xt_0 = X0 + t*(Xf-X0)/T; % straight line connecting initial point to end point
-    xt_0(3) = X0(3) + sin(pi*(t/T));
-    xt_0(4) = X0(4) + sin(pi*(t/T));
+    xt_0(5) = X0(5) + sin(pi*(t/T));
+    xt_0(6) = X0(6) + sin(pi*(t/T));
     
 end
 

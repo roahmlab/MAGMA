@@ -96,7 +96,7 @@ for i =1: xpoints_new-1
     %xfull(:,i+1) = xfull(:,i) + ( drift_full + cBfull*bufull(:,i) )*(xnew(i+1)-xnew(i));
     xdrift(ind_nonSO3,i+1) = xdrift(ind_nonSO3,i) + ( drift(ind_nonSO3) + cBdrift(ind_nonSO3,:)*budrift(:,i) )*(xnew(i+1)-xnew(i));
     xfull(:,i+1) = xfull(:,i) + ( drift_full + cBfull*bufull(:,i) )*(xnew(i+1)-xnew(i));
-    
+
     if (isKey(extra_params,'Rotm_ind0'))
         Rtemp = reshape(xdrift(ind_SO3,i),3,3);
         xdrift(ind_SO3,i+1) = ToColVec( Rtemp*expm((xnew(i+1)-xnew(i))*skew(xdrift(ind_w,i))) );

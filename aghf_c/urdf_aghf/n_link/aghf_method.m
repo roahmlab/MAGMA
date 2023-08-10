@@ -47,7 +47,9 @@ classdef aghf_method < handle
 
             obj.tstack = linspace(0, obj.T, obj.N);
             obj.s = [0 logspace(-4, log10(obj.smax), obj.Ns-1)];
+
             obj.opts_pde = odeset('AbsTol', tol_pde);
+            % obj.opts_pde = odeset('AbsTol', 1, 'RelTol', 0.1);
 
 
             obj.pde_ic = pde_ic;
