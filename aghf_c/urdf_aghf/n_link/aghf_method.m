@@ -109,23 +109,23 @@ classdef aghf_method < handle
 
             if sel_mode == "symbolic"
                 tic;
-                fprintf("Using my pdepe solver!! \n");
-                % sol = pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
-                %     @(t, s, y, DyDt) obj.pde_GHF(t, s, y, DyDt), ...
-                %     @(t) obj.pde_ic(t, obj.Y0, obj.Yf, obj.T),...
-                %     @(tl, xl, tr, xr, s) obj.pde_bc(tl, xl, tr, xr, s), ...
-                %     obj.tstack,...
-                %     obj.s,...
-                %     obj.opts_pde);
-                % elapsed_time = toc;
-                sol = my_pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
+                % fprintf("Using my pdepe solver!! \n");
+                sol = pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
                     @(t, s, y, DyDt) obj.pde_GHF(t, s, y, DyDt), ...
                     @(t) obj.pde_ic(t, obj.Y0, obj.Yf, obj.T),...
                     @(tl, xl, tr, xr, s) obj.pde_bc(tl, xl, tr, xr, s), ...
                     obj.tstack,...
                     obj.s,...
                     obj.opts_pde);
-                elapsed_time = toc;                
+                elapsed_time = toc;
+                % sol = my_pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
+                %     @(t, s, y, DyDt) obj.pde_GHF(t, s, y, DyDt), ...
+                %     @(t) obj.pde_ic(t, obj.Y0, obj.Yf, obj.T),...
+                %     @(tl, xl, tr, xr, s) obj.pde_bc(tl, xl, tr, xr, s), ...
+                %     obj.tstack,...
+                %     obj.s,...
+                %     obj.opts_pde);
+                % elapsed_time = toc;                
             elseif sel_mode == "analytic"
                 tic;
                 sol = pdepe(obj.m, ...% part of the PDE formulation, unrelated to the number of controls
@@ -269,6 +269,25 @@ classdef aghf_method < handle
             Ud_sol = Yd_sol(2*obj.NB+1 : end, :);
         end
 
+        function [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = get_result_Y_indexed(obj, sol, index)
+            % Extracting out inputs and forward simulating dynamics
+            % The state is extracted at `index` of the deformation, if index=end then we
+            % are extracting the final solution
+            Y_sol = zeros(2*obj.NB + obj.Nact, obj.N);
+            Yd_sol = zeros(2*obj.NB + obj.Nact, obj.N);
+
+            for ii = 1 : (2*obj.NB + obj.Nact)
+                [qi, dqi] = pdeval(obj.m, obj.tstack, sol(index, :, ii), obj.tstack);
+                Y_sol(ii, :) = qi;
+                Yd_sol(ii, :) = dqi;
+            end
+
+            X_sol = Y_sol(1 : 2*obj.NB, :);
+            Xd_sol = Yd_sol(1 : 2*obj.NB, :);
+            U_sol = Y_sol(2*obj.NB+1 : end, :);
+            Ud_sol = Yd_sol(2*obj.NB+1 : end, :);
+        end
+
         function dxdt = ode_func(obj, t, x, sel_mode, U_sol)
             q = x(1 : obj.NB);
             qd = x(obj.NB + 1 : 2 * obj.NB);
@@ -390,7 +409,23 @@ classdef aghf_method < handle
             p2 = p2.';
             p3 = -2 * (pF_d_py.') * G * y_dot;
             
-            pL_py = p1 + p2 + p3; % check why p2 is requiring a transpose     
+            % alternative way to compute p1, after simplifying k by hand
+            % k = G(1, 1);
+            % G_fl = inv(G) .* k;
+            % G_full = diag(ones(2*n+m, 1) * k);
+            % alt_p1 = zeros(2*n+m, 1);
+            % pF_d_py_transp = pF_d_py';
+            % for ii = 1 : 2 * n 
+                % alt_p1 = alt_p1 +  F_d(ii) * G_fl * pF_d_py_transp(:, ii);
+                % alt_p1 = alt_p1 +  F_d(ii) * G_full * pF_d_py_transp(:, ii);
+            % alt_p1 = k * pF_d_py_transp(:, 1 : 2*n) * F_d(1 : 2 * n);
+
+            % end
+            % alt_p1(1 : 2 *n) = alt_p1(1 : 2 *n) * k;
+            % p1
+            % alt_p1
+
+            pL_py = p1 + p2 + p3; % check why p2 is requiring a transpose  
         end
 
 

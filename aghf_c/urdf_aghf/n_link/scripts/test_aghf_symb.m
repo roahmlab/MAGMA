@@ -30,19 +30,19 @@ partial_lagr_fn = 'dL_dy_2link_arm';
 
 urdf_filename = FP_BASE + "/aghf_c/urdf_aghf/urdf/dpend_v5.urdf"; 
 % create the Matlab model in Roy Featherstone format
-model = create_model_from_urdf(urdf_filename);
+model = create_model_from_urdf(urdf_filename);  
 
 aghf = aghf_method(NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, @pde_ic);
 aghf.init_symb(mass, l, folder_sym, mass_fn, cor_fn, gravity_fn, partial_lagr_fn);
 aghf.init_analytic(model);
 
 %%
-fprintf("Running analytic \n");
-res_a = aghf.get_res("analytic");
-fprintf("Took %d \n", res_a.elapsed_time)
-[Y_sol_a, Yd_sol_a, X_sol_a, Xd_sol_a, U_sol_a, Ud_sol_a] =...
-    aghf.get_result_Y(res_a.sol);
-[t_a, X_ode_a] = aghf.get_fwd_dyn(Y_sol_a);
+% fprintf("Running analytic \n");
+% res_a = aghf.get_res("analytic");
+% fprintf("Took %d \n", res_a.elapsed_time)
+% [Y_sol_a, Yd_sol_a, X_sol_a, Xd_sol_a, U_sol_a, Ud_sol_a] =...
+%     aghf.get_result_Y(res_a.sol);
+% [t_a, X_ode_a] = aghf.get_fwd_dyn(Y_sol_a);
 
 %%
 fprintf("Running symbolic \n");

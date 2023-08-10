@@ -22,8 +22,8 @@ T = 1.0;
 N = 200;
 Ns = 200;
 
-smax = 200;
-lambda = 5000000;
+smax = 1;
+lambda = 5000;
 
 tstack = linspace(0,T,N);          
 s = [0 logspace(-4,log10(smax),Ns-1)];

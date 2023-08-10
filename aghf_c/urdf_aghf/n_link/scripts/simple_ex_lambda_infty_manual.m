@@ -1,9 +1,9 @@
-clear; close all;
+clear; close all; clc;
 
 Y0 = [0; 0; 0];
 Yf = [1; 0; 0];
 N = 200; % number of discretization points in t
-T = 5;
+T = 1;
 
 h = T / (N - 1); % delta_t in my notes
 tspan = (0 : 1 : N-1) * h;
@@ -26,15 +26,15 @@ cond(A_2)
 
 %%
 % extract states
-[y1_sol, y3_sol] = extract_states(Y0, Yf, y_vec_2);
+[y1_sol, y3_sol] = extract_states(Y0, Yf, y_vec_1);
 
-figure(2);
-plot(tspan, y3_sol);
-title("control u")
-
-figure(4);
-plot(tspan, y1_sol);    
-title("x1 pde solution");
+% figure(2);
+% plot(tspan, y3_sol);
+% title("control u")
+% 
+% figure(4);
+% plot(tspan, y1_sol);    
+% title("x1 pde solution");
 
 
 %%
@@ -52,25 +52,27 @@ figure(1)
 plot(tspan, y1_sol); hold on;
 plot(tspan, x_sim);
 title("x1 pde solution");
-legend("pde solution", "forward simulated");
-title("state x1");
-
-figure(2);
-plot(tspan, y3_sol);
-title("control u")
-
-figure(4);
-plot(tspan, y1_sol);
-title("x1 pde solution");
-
-figure(3);
-plot(t_sim, x_sim);
-title("x1 forward simulated");
+legend("lambda solution", "lambda forward simulated");
+title("Lambda solution: state x1");
+% 
+% figure(2);
+% plot(tspan, y3_sol);
+% title("control u")
+% 
+% figure(4);
+% plot(tspan, y1_sol);
+% title("x1 pde solution");
+% 
+% figure(3);
+% plot(t_sim, x_sim);
+% title("x1 forward simulated");
 
 %% helper functions
 
 function [y_vec, err] = get_y_err(A, b)
+    tic;
     y_vec = A\b; % does this make sense?
+    toc
     err = norm(A*y_vec - b);
 end
 
@@ -85,6 +87,10 @@ function [A, b] = get_A_b(Y0, Yf, N, T)
         -Y0(1)/h^2 - Y0(3)/(2*h);
     ];
 
+    % fix
+    lhs_b_left(2) = 2 * lhs_b_left(2);
+    lhs_b_left(3) = 2 * lhs_b_left(3);
+
     rhs_b_left = zeros(3, n_cols);
     rhs_b_left(1 : 3, 1 : 4) = [
         0, -1, 1/h, -1/2;
@@ -92,6 +98,10 @@ function [A, b] = get_A_b(Y0, Yf, N, T)
         % -2/h^2, 0, 1/h^2, -1/(2*h^2);
         -2/h^2, 0, 1/h^2, -1/(2*h);
     ];
+
+    % fix
+    rhs_b_left(2, 1 : 4) = 2 * rhs_b_left(2, 1 : 4);
+    rhs_b_left(3, 1 : 4) = 2 * rhs_b_left(3, 1 : 4);
 
     % middle points
     lhs_b_mid = zeros(3 * (N - 4), 1);
@@ -102,6 +112,11 @@ function [A, b] = get_A_b(Y0, Yf, N, T)
         0, 1/h^2, 0, -2/h^2, 0, 1/h^2;
         1/h^2, 1/(2*h), -2/h^2, 0, 1/h^2, -1/(2*h);
     ];
+
+    % fix
+    mask(2, :) = 0.01 * mask(2, :); % If I replace 2 by 0.01 it works...
+    mask(3, :) = 2 * mask(3, :);
+    
 
     for i = 1 : N - 4
         v_ini = (i-1)*3 + 1;
@@ -119,6 +134,8 @@ function [A, b] = get_A_b(Y0, Yf, N, T)
         -Yf(3)/h^2;
         -Yf(1)/h^2 + Yf(3)/(2*h);
     ];
+    lhs_b_right(2) = 2 * lhs_b_right(2);
+    lhs_b_right(3) = 2 * lhs_b_right(3);
 
     rhs_b_right = zeros(3, n_cols);
     rhs_b_right(1 : 3, n_cols-3 : n_cols) = [
@@ -126,6 +143,7 @@ function [A, b] = get_A_b(Y0, Yf, N, T)
         0, 1/h^2, 0, -2/h^2;
         1/h^2, 1/(2*h), -2/h^2, 0;
     ];
+    rhs_b_right(2 : 3, n_cols-3 : n_cols) = 2 * rhs_b_right(2 : 3, n_cols-3 : n_cols);
 
     % putting everything together
     % A = zeros(3 * (N-2), (N-2)*2);
