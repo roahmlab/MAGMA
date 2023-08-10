@@ -409,7 +409,23 @@ classdef aghf_method < handle
             p2 = p2.';
             p3 = -2 * (pF_d_py.') * G * y_dot;
             
-            pL_py = p1 + p2 + p3; % check why p2 is requiring a transpose     
+            % alternative way to compute p1, after simplifying k by hand
+            % k = G(1, 1);
+            % G_fl = inv(G) .* k;
+            % G_full = diag(ones(2*n+m, 1) * k);
+            % alt_p1 = zeros(2*n+m, 1);
+            % pF_d_py_transp = pF_d_py';
+            % for ii = 1 : 2 * n 
+                % alt_p1 = alt_p1 +  F_d(ii) * G_fl * pF_d_py_transp(:, ii);
+                % alt_p1 = alt_p1 +  F_d(ii) * G_full * pF_d_py_transp(:, ii);
+            % alt_p1 = k * pF_d_py_transp(:, 1 : 2*n) * F_d(1 : 2 * n);
+
+            % end
+            % alt_p1(1 : 2 *n) = alt_p1(1 : 2 *n) * k;
+            % p1
+            % alt_p1
+
+            pL_py = p1 + p2 + p3; % check why p2 is requiring a transpose  
         end
 
 

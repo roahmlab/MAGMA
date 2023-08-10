@@ -1,8 +1,8 @@
-clear; clc; close all;
+clear all; clc; close all;
 % lambda method for a robotics system without contacts
 % M(q) * qdd + C(q, qd) = B * u
 
-%% validate dynamics 
+%% validate dynamics
 % first we want to make sure that the dynamics of the single pendulum symbolic version
 % is the same one as the analytic one (s_aghf = makefuns_aghf();)
 
@@ -44,7 +44,12 @@ Nact = 1;
 T = 1.0;
 Y0 = [-pi/2; 0; 0];
 Yf = [0; 0; 0];
-Nt = 40;
+% NB = 2;
+% Nact = 2;
+% T = 1.0;
+% Y0 = [pi/2 0 0 0 0 0]'; %initial value
+% Yf = [0 -pi/2 0 0 0 0]'; %final value
+Nt = 20;
 Ns = 200;
 mass = 1;
 l = 1;
@@ -54,18 +59,24 @@ mass_fn = 'D_1link_Ac_sg';
 cor_fn = 'C_1link_Ac_sg';   
 gravity_fn = 'G_1link_Ac_sg';
 partial_lagr_fn = 'dL_dy_1link_arm';
+% mass_fn = 'D_2link_Ac_sg';
+% cor_fn = 'C_2link_Ac_sg';   
+% gravity_fn = 'G_2link_Ac_sg';
+% partial_lagr_fn = 'dL_dy_2link_arm';
 sel_mode = "symbolic";
 smax = 1000;
 k = 50000;
+% smax = 100;
+% k = 50000;
 tic;
 aghf = aghf_method(NB, Nact, T, Y0, Yf, Nt, Ns, smax, k, tol_pde, @pde_ic);
 aghf.init_symb(mass, l, folder_sym, mass_fn, cor_fn, gravity_fn, partial_lagr_fn);
-res = aghf.get_res(sel_mode);
+res = aghf.get_res(sel_mode);   
 toc
 % plotting
 f_plot = makefuns_plot();
-% [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = aghf.get_result_Y(res.sol);
-[Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] =  aghf.get_result_Y_indexed(res.sol, 2);
+[Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = aghf.get_result_Y(res.sol);
+% [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] =  aghf.get_result_Y_indexed(res.sol, end);
 X_sol = X_sol.';
 [t, X_ode] = aghf.get_fwd_dyn(sel_mode, Y_sol);
 f_plot.plot_trajectory(Y_sol, X_ode, [], [], 1, 1, res, []);
@@ -81,8 +92,10 @@ end
 
 
 %% now the lambda method
-nx = 2;
-nu = 1;
+% nx = 2;
+% nu = 1;
+nx = 2 * NB;
+nu = Nact;
 
 [f_vec, A_vec] = get_main_symbolics(nx, nu, aghf);
 % for f_vec {y, ydot}
@@ -129,15 +142,27 @@ for ii = 2 : size(y_matrix, 2) - 1
     num_p1 = f_plus_half - f_minus_half;
     num_p2 = (A_plus_half + A_minus_half) * (h / 2);
     dy_ds_matrix(:, ii) = (num_p1 + num_p2) / h;
+    dy_ds_matrix(:, ii) = dy_ds_matrix(:, ii);
 end
 
-% get the vector of algebraic equations
+%% I asserted that k comes in linearly in all the elements of dy_ds_matrix
+% now I want to verify it
+% clc;
+% test_expr = dy_ds_matrix(1, 2);
+% symvar(test_expr)
+% symvar(jacobian(test_expr, k))
+% symvar(simplify(jacobian(simplify(test_expr), k)))
+% simplify(jacobian(test_expr, k))
+% symvar(simplify(jacobian(test_expr, k)))
+
+%%
+% symvar(jacobian(simplify(test_expr), k))
+%% get the vector of algebraic equations
 y_vec_aligned = y_matrix(:, 2 : end - 1);
 y_vec_aligned = y_vec_aligned(:); % ordered by time in ascending order
 y0_s_aligned = Y0_s(:);
 yf_s_aligned = Yf_s(:);
 Z = []; % not sure of the shape
-
 Z_lambda = [];
 Z_not_lambda = [];
 for ii = 2 : size(y_matrix, 2) - 1
@@ -146,18 +171,18 @@ for ii = 2 : size(y_matrix, 2) - 1
         % iterate through the equations
         part = dy_ds_matrix(jj, ii);
         p_lambda = jacobian(part, k);
-        p_not_lambda = simplify(part - k * p_lambda);
-        Z = [Z; p_lambda; p_not_lambda];
+        % p_not_lambda = simplify(part - k * p_lambda);
+        % Z = [Z; p_lambda; p_not_lambda];
         Z_lambda = [Z_lambda; p_lambda];
-        Z_not_lambda = [Z_not_lambda; p_not_lambda];
+        % Z_not_lambda = [Z_not_lambda; p_not_lambda];
     end
 end
 
 %% replacing symbols by values
 vec_symbolics = [h; y0_s_aligned; yf_s_aligned];
 h_num = T / (N - 1);
-Z_2 = subs(Z, vec_symbolics, [h_num; Y0; Yf]);
-Z_num_full = double(subs(Z_2, y_matrix, Y_sol));
+% Z_2 = subs(Z, vec_symbolics, [h_num; Y0; Yf]);
+% Z_num_full = double(subs(Z_2, y_matrix, Y_sol));
 %% replacing with the pdepe zolution
 % Z_sol_pdepe = subs(Z_2, y_matrix(:), Y_sol(:));
 % extract the m terms...
@@ -191,39 +216,37 @@ xlabel('s value');
 set(gca, 'YScale', 'log')
 
 
-%%
-pause
-%% solving
-y_vec_unk = y_matrix_unk(:);
-Z_2_func = matlabFunction(Z_2, "Vars", {y_vec_unk});
 
-% Y_sol
-tspan_l = (0 : 1 : N-1) * h_num;
-tspan_l = tspan_l(1, 2 : end - 1);
-tspan_aghf = (0 : 1 : Nt-1) * ( T / (Nt - 1) );
-
-y_init_improved = interp1(tspan_aghf, Y_sol', tspan_l);
-y_init_improved = y_init_improved';
-y_init = y_init_improved(:);
-% y_init = rand(size(y_vec_unk));
-
-%%
-options = optimoptions('fsolve', 'Display', 'iter-detailed', ...
-    'FunctionTOlerance', 1e-12, 'MaxFunctionEvaluations', 1e10, ...
-    'MaxIterations', 1e5);
-% options = optimoptions('fsolve','Display','none','PlotFcn',@optimplotfirstorderopt);
-
-
-soln = fsolve(Z_2_func, y_init,options );
-[x_traj, u_traj] = extract_states(Y0, Yf, soln, nx, nu);
-
-% BUG HERE: THE DIMENSION OF X_TRAJ DOES NOT MATCH WITH TSPAN_L
-% THERE IS SOMETHING WRONG WITH THE EXTRACT_STATES FUNCTION
-%% plotting
-figure(3);
-plot(tspan_l, [Y0(1), x_traj(1, :), Yf(1)]);
-% figure(4);
-% plot(tspan_l, u_traj(1, :))
+%% solving the nonlinear system of equations
+% y_vec_unk = y_matrix_unk(:);
+% Z_2_func = matlabFunction(Z_2, "Vars", {y_vec_unk});
+% 
+% % Y_sol
+% tspan_l = (0 : 1 : N-1) * h_num;
+% tspan_l = tspan_l(1, 2 : end - 1);
+% tspan_aghf = (0 : 1 : Nt-1) * ( T / (Nt - 1) );
+% 
+% y_init_improved = interp1(tspan_aghf, Y_sol', tspan_l);
+% y_init_improved = y_init_improved';
+% y_init = y_init_improved(:);
+% % y_init = rand(size(y_vec_unk));
+% 
+% options = optimoptions('fsolve', 'Display', 'iter-detailed', ...
+%     'FunctionTOlerance', 1e-12, 'MaxFunctionEvaluations', 1e10, ...
+%     'MaxIterations', 1e5);
+% % options = optimoptions('fsolve','Display','none','PlotFcn',@optimplotfirstorderopt);
+% 
+% 
+% soln = fsolve(Z_2_func, y_init,options );
+% [x_traj, u_traj] = extract_states(Y0, Yf, soln, nx, nu);
+% 
+% % BUG HERE: THE DIMENSION OF X_TRAJ DOES NOT MATCH WITH TSPAN_L
+% % THERE IS SOMETHING WRONG WITH THE EXTRACT_STATES FUNCTION
+% % plotting
+% figure(3);
+% plot(tspan_l, [Y0(1), x_traj(1, :), Yf(1)]);
+% % figure(4);
+% % plot(tspan_l, u_traj(1, :))
 %% helper
 
 function [x_traj, u_traj] = extract_states(y0, yf, y_vec, nx, nu)
@@ -254,11 +277,24 @@ function [f_vec, A_vec] = get_main_symbolics(nx, nu, aghf)
     G = diag([k * ones(1, nx), ones(1, nu)]);
     G_inv = diag([(1/k) * ones(1, nx), ones(1, nu)]);
 
-    dL_dy = aghf.get_pL_py(q, qd, u, ydot, k, aghf.l, aghf.mass);
     Fd = aghf.get_Fd_symbolic(y);
-    dL_dyd = G * (ydot - Fd);
+    dL_dy = aghf.get_pL_py(q, qd, u, ydot, k, aghf.l, aghf.mass);
+    L = (ydot - Fd)' * G * (ydot - Fd);
+    % dL_dy_alt = simplify(jacobian(L, y));
+
+    
+    % dL_dyd = G * (ydot - Fd);
+    
+    % attempting the simplification, i.e, simplified way to compute dL_dy
+    pF_d_py = jacobian(Fd, y);
+    pF_d_py_transp = pF_d_py';
+    P_Z_mat = pF_d_py_transp(:, 1 : nx);
+    G_fl = diag([1 * ones(1, nx), k * ones(1, nu)]);
+    A_vec_alt = - 2 * G_fl * P_Z_mat * (2 * Fd(1 : nx) - ydot(1 : nx));
+
     % get output
-    f_vec = simplify(G_inv * dL_dyd);
+    % f_vec = simplify(G_inv * dL_dyd);
+    f_vec = simplify(ydot - Fd);
     A_vec = simplify(-G_inv * dL_dy);
     % get functions
     f_vec = matlabFunction(f_vec, "Vars", {y, ydot});
@@ -300,7 +336,7 @@ end
 function xt_0 = pde_ic(t, X0, Xf, T)
     
     xt_0 = X0 + t*(Xf-X0)/T; % straight line connecting initial point to end point
-    xt_0(2) = X0(2) + sin(pi*(t/T));
+    xt_0(3) = X0(3) + sin(pi*(t/T));
     
 end
 
