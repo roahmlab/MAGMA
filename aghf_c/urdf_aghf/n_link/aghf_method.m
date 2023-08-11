@@ -3,8 +3,8 @@ classdef aghf_method < handle
         NB = 2; % number of links of the system
         Nact = 2; % number of acutated joints
         T = 1.0; % total time for the simulation
-        Y0 = [];
-        Yf = [];
+        Y0 = []; % Used both by the augmented and the G_i formulation
+        Yf = []; % Used both by the augmented and the G_i formulation
         N = 200; % grids of x vs t (time)
         Ns = 200; % grids of x vs s (evolution of curve)
         smax = 100; % max value of s
@@ -29,6 +29,12 @@ classdef aghf_method < handle
         urdf_fp = [];
         barrier_func = [];
         fwd_kinematics_func = [];
+        K = [];
+        nx = [];
+        nu = [];
+        pL_px_G_i_func = []; % for the G_i method
+        pL_pxd_G_i_func = []; % for the G_i method
+
     end
    
     methods
@@ -60,6 +66,11 @@ classdef aghf_method < handle
             obj.G(1:2*obj.NB, 1:2*obj.NB) = obj.G(1:2*obj.NB, 1:2*obj.NB) * obj.lambda;
             obj.m = 0;
             obj.B = eye(obj.Nact); % THIS WON'T WORK WHEN UNDERACTUATED
+
+            % K matrix for the construction of the Riemmanian metric for the G_i method
+            obj.nx = NB * 2;
+            obj.nu = Nact;
+            obj.K = diag([obj.lambda * ones(obj.nx - obj.nu, 1); ones(obj.nu, 1)]);
         end
 
         function init_symb(obj, mass, l, folder_sym, mass_fn, cor_fn, gravity_fn, partial_lagr_fn)
@@ -78,6 +89,11 @@ classdef aghf_method < handle
 
         function init_analytic_pino(obj, urdf_fp)
             obj.urdf_fp = urdf_fp;
+        end
+
+        function init_symb_G_i(obj, pL_px_fn, pL_pd_fn)
+            obj.pL_px_G_i_func = str2func(string(pL_px_fn));
+            obj.pL_pxd_G_i_func = str2func(string(pL_pxd_fn));
         end
 
         function init_obstacles(obj, barrier_func, fwd_kinematics_func)
@@ -105,9 +121,45 @@ classdef aghf_method < handle
             u = y(2*obj.NB + 1 : 2 * obj.NB + obj.Nact);
         end
 
+        function G_1 = get_G_1_matrix(obj)
+            % G_1 matrix for the G_i formulation
+            % For now it is the identity, based on the summersault
+            % paper's code
+            G_1 = eye(obj.nx);
+        end
+
+        function G_2 = get_G_2_matrix(obj, x)
+            % FOR NOW: this will only work with the symbolic versions
+            % but extending it should be easy.
+            % x = [q, qdot], a single vector. Later batch version.
+            n = length(x) / 2;
+            M = obj.mass_func(obj.mass, obj.l, q);
+            F_bar_inv = diag( [eye(n), M] );
+            G_2 = F_bar_inv * (obj.K * F_bar_inv);            
+        end
+
+        function [sol, elapsed_time] = solve_aghf_G_i(obj, sel_mode)
+            % sel_mode: 'symbolic'  -> uses symbolic version (fastest, if you manage to get the symbolics)
+            if sel_mode == "symbolic"
+                tic;
+                sol = pdepe(obj.m, ...
+                    @(t, s, y, DyDt) obj.pde_GHF_G_i(t, s, y, DyDt), ...
+                    @(t) obj.pde_ic(t, obj.Y0, obj.Yf, obj.T), ...
+                    @(tl, xl, tr, xr, s) obj.pde_bc(tl xl tr, xr, s), ...
+                    obj.tstack, ...
+                    obj.s, ...
+                    obj.opts_pde);
+                elapsed_time = toc;
+            else
+                error('Currently we only support the symbolic version. See `solve_aghf_G_i`.')
+            end
+
+        end
+
         function [sol, elapsed_time] = solve_aghf(obj, sel_mode)
-            % sel_mode: 'symbolic'  -> uses symbolic version
-            %       'analytic' -> uses analytic version
+            % sel_mode: 'symbolic'  -> uses symbolic version (fastest, if you manage to get the symbolics)
+            %       'analytic' -> uses analytic version(eigen summation of tensors)
+            % 'analytic_pino' -> uses pinocchio to compute matrices of gradients(second fastest)
 
             if sel_mode == "symbolic"
                 tic;
@@ -149,6 +201,17 @@ classdef aghf_method < handle
                     obj.opts_pde);
                 elapsed_time = toc;       
             end
+        end
+
+        function [c, f, a] = pde_GHF_G_i(obj, t, s, y, DyDt)
+            q = y(1 : obj.NB);
+            qd = y(obj.NB+1 : 2*obj.NB);
+            x = [q; qdd];
+            yd = DyDt;
+            
+            c = obj.get_G_1_matrix();
+            f = obj.pL_pxd_G_i_func(q, qd, yd, obj.lambda);
+            a = obj.pL_px_G_i_func(q, qd, yd, obj.lambda);
         end
 
         function [c, f, a] = pde_GHF(obj, t, s, y, DyDt)
