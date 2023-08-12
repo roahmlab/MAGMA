@@ -34,11 +34,12 @@ classdef aghf_method < handle
         nu = [];
         pL_px_G_i_func = []; % for the G_i method
         pL_pxd_G_i_func = []; % for the G_i method
+        name = []; % the name of the method either "state_aug" or "G_i"
 
     end
    
     methods
-        function obj = aghf_method(NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, pde_ic)
+        function obj = aghf_method(NB, Nact, T, Y0, Yf, N, Ns, smax, lambda, tol_pde, pde_ic, name)
             obj.NB = NB;
             obj.Nact = Nact;
             obj.T = T;
@@ -59,7 +60,6 @@ classdef aghf_method < handle
 
 
             obj.pde_ic = pde_ic;
-            obj.state_size = 2*obj.NB + obj.Nact;       
 
             % Riemmanian metric
             obj.G = eye(2*obj.NB + obj.Nact, 2 * obj.NB + obj.Nact);
@@ -71,6 +71,12 @@ classdef aghf_method < handle
             obj.nx = NB * 2;
             obj.nu = Nact;
             obj.K = diag([obj.lambda * ones(obj.nx - obj.nu, 1); ones(obj.nu, 1)]);
+
+            if nargin <= 11
+                obj.name = 'state_aug';
+            else
+                obj.name = name;
+            end
         end
 
         function init_symb(obj, mass, l, folder_sym, mass_fn, cor_fn, gravity_fn, partial_lagr_fn)
@@ -91,7 +97,7 @@ classdef aghf_method < handle
             obj.urdf_fp = urdf_fp;
         end
 
-        function init_symb_G_i(obj, pL_px_fn, pL_pd_fn)
+        function init_symb_G_i(obj, pL_px_fn, pL_pxd_fn)
             obj.pL_px_G_i_func = str2func(string(pL_px_fn));
             obj.pL_pxd_G_i_func = str2func(string(pL_pxd_fn));
         end
@@ -145,7 +151,7 @@ classdef aghf_method < handle
                 sol = pdepe(obj.m, ...
                     @(t, s, y, DyDt) obj.pde_GHF_G_i(t, s, y, DyDt), ...
                     @(t) obj.pde_ic(t, obj.Y0, obj.Yf, obj.T), ...
-                    @(tl, xl, tr, xr, s) obj.pde_bc(tl xl tr, xr, s), ...
+                    @(tl, xl, tr, xr, s) obj.pde_bc(tl, xl, tr, xr, s), ...
                     obj.tstack, ...
                     obj.s, ...
                     obj.opts_pde);
@@ -206,12 +212,12 @@ classdef aghf_method < handle
         function [c, f, a] = pde_GHF_G_i(obj, t, s, y, DyDt)
             q = y(1 : obj.NB);
             qd = y(obj.NB+1 : 2*obj.NB);
-            x = [q; qdd];
+            % x = [q; qd];
             yd = DyDt;
             
-            c = obj.get_G_1_matrix();
-            f = obj.pL_pxd_G_i_func(q, qd, yd, obj.lambda);
-            a = obj.pL_px_G_i_func(q, qd, yd, obj.lambda);
+            c = diag(obj.get_G_1_matrix());
+            f = obj.pL_pxd_G_i_func(q, qd, yd, obj.lambda, obj.l, obj.m);
+            a = -obj.pL_px_G_i_func(q, qd, yd, obj.lambda, obj.l, obj.m);
         end
 
         function [c, f, a] = pde_GHF(obj, t, s, y, DyDt)
@@ -301,15 +307,21 @@ classdef aghf_method < handle
 
         function [pl, ql, pr, qr] = pde_bc(obj, tl, xl, tr, xr, s)
             pl = xl - obj.Y0;
-            ql = zeros(obj.state_size, 1);
+            ql = zeros(length(obj.Y0), 1);
             
             pr = xr - obj.Yf;
-            qr = zeros(obj.state_size, 1);
+            qr = zeros(length(obj.Y0), 1);
         end
 
         function res = get_res(obj, sel_mode)
             % SHOULD ALSO STORE THE MODEL PATH AT LEAST
-            [sol, elapsed_time] = solve_aghf(obj, sel_mode);
+            if obj.name == "state_aug"
+                [sol, elapsed_time] = solve_aghf(obj, sel_mode);
+            elseif obj.name == "G_i"
+                [sol, elapsed_time] = solve_aghf_G_i(obj, sel_mode);
+            else
+                error("Only `state_aug` and `G_i` are obj.name valid names.");
+            end
             res = struct("Y0", obj.Y0, "Yf", obj.Yf, "T", obj.T, "N", obj.N, "Ns", obj.Ns, ...
                 "lambda", obj.lambda, "smax", obj.smax, "de_opts", obj.opts_pde,...
                 "m", obj.m, "n", obj.NB, "m_dim", obj.Nact, "tstack", obj.tstack, "G", obj.G,...
@@ -317,12 +329,15 @@ classdef aghf_method < handle
                 elapsed_time);            
         end
 
-        function [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = get_result_Y(obj, sol)
-            % Extracting out inputs and forward simulating dynamics
-            Y_sol = zeros(2*obj.NB + obj.Nact, obj.N);
-            Yd_sol = zeros(2*obj.NB + obj.Nact, obj.N);
+        function [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = get_result_Y(obj, sol, intgrids)
+            % `intgrids` is only used in the AGHF G_i version
+            sz_y = length(obj.Y0);
 
-            for ii = 1 : (2*obj.NB + obj.Nact)
+            % Extracting out inputs and forward simulating dynamics
+            Y_sol = zeros(sz_y, obj.N);
+            Yd_sol = zeros(sz_y, obj.N);
+
+            for ii = 1 : (sz_y)
                 [qi, dqi] = pdeval(obj.m, obj.tstack, sol(end, :, ii), obj.tstack);
                 Y_sol(ii, :) = qi;
                 Yd_sol(ii, :) = dqi;
@@ -330,28 +345,113 @@ classdef aghf_method < handle
 
             X_sol = Y_sol(1 : 2*obj.NB, :);
             Xd_sol = Yd_sol(1 : 2*obj.NB, :);
-            U_sol = Y_sol(2*obj.NB+1 : end, :);
-            Ud_sol = Yd_sol(2*obj.NB+1 : end, :);
-        end
 
-        function [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = get_result_Y_indexed(obj, sol, index)
-            % Extracting out inputs and forward simulating dynamics
-            % The state is extracted at `index` of the deformation, if index=end then we
-            % are extracting the final solution
-            Y_sol = zeros(2*obj.NB + obj.Nact, obj.N);
-            Yd_sol = zeros(2*obj.NB + obj.Nact, obj.N);
+            if obj.name == "state_aug"
+                U_sol = Y_sol(2*obj.NB+1 : end, :);
+                Ud_sol = Yd_sol(2*obj.NB+1 : end, :);
+            elseif obj.name == "G_i"
+                % we will obtain control signals at `obj.tstack` points
+                % U_sol = zeros(obj.Nact, obj.N);
+                % Ud_sol = zeros(obj.Nact, obj.N);
+                % 
+                % for ii = 1 : obj.N
+                %     x = Y_sol(:, ii);
+                %     xd = Yd_sol(:, ii);
+                %     q = x(1 : obj.Nact);
+                %     qd = x(obj.Nact + 1 : end);R
+                %     [F_bar_inv, F_d] = obj.get_F_bar_inv_F_d(q, qd);
+                % 
+                %     temp = F_bar_inv * (xd - F_d);
+                %     U_sol(:, ii) =  temp(1 : obj.Nact);
+                % end
+                % ADD THIS HERE
 
-            for ii = 1 : (2*obj.NB + obj.Nact)
-                [qi, dqi] = pdeval(obj.m, obj.tstack, sol(index, :, ii), obj.tstack);
-                Y_sol(ii, :) = qi;
-                Yd_sol(ii, :) = dqi;
+                % display('solution found, generatating path and other outputs...');
+                tpoints_new = intgrids; 
+                budrift = zeros(obj.Nact, tpoints_new);
+                bufull = zeros(2 * obj.NB, tpoints_new);
+                tnew = linspace(0, obj.T, tpoints_new);
+                p = zeros(2 * obj.NB, tpoints_new);
+
+                for i = 1 : 2 * obj.NB
+                    p(i, :) = spline(obj.tstack, real(sol(end, :, i)), tnew);
+                end
+                
+                t0 = 0;
+                x_state_init = p(:, 1);
+                q_0 = x_state_init(1 : obj.Nact);
+                qd_0 = x_state_init(obj.Nact + 1 : end);
+                [~, drift0] = obj.get_F_bar_inv_F_d(q_0, qd_0);
+
+                dp = [drift0 diff(p.') .'/ (obj.T / (tpoints_new - 1))];
+                
+                for i = 1 : tpoints_new
+                    % tt = t0 + (i-1)*(T/(tpoints_new-1));
+                    q = p(1 : obj.Nact, i);
+                    qd = p(obj.Nact + 1 : end, i);
+                    [F_bar_inv, drift] = obj.get_F_bar_inv_F_d(q, qd);
+                    bufull(:, i) = F_bar_inv * ( dp(:, i) - drift );
+                    budrift(:, i) = bufull( obj.Nact + 1 : end, i); % this might not work for underactuated
+                end
+                
+                % now a draft of the forward simulation
+
             end
-
-            X_sol = Y_sol(1 : 2*obj.NB, :);
-            Xd_sol = Yd_sol(1 : 2*obj.NB, :);
-            U_sol = Y_sol(2*obj.NB+1 : end, :);
-            Ud_sol = Yd_sol(2*obj.NB+1 : end, :);
         end
+
+        % function [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = get_result_Y_indexed(obj, sol, index)
+        %     % Extracting out inputs and forward simulating dynamics
+        %     % The state is extracted at `index` of the deformation, if index=end then we
+        %     % are extracting the final solution
+        %     % NOTE: This and `get_result_Y` should be merged into one function.
+        % 
+        %     sz_y = length(obj.Y0);
+        % 
+        %     Y_sol = zeros(sz_y, obj.N);
+        %     Yd_sol = zeros(sz_y, obj.N);
+        % 
+        %     for ii = 1 : (sz_y)
+        %         [qi, dqi] = pdeval(obj.m, obj.tstack, sol(index, :, ii), obj.tstack);
+        %         Y_sol(ii, :) = qi;
+        %         Yd_sol(ii, :) = dqi;
+        %     end
+        % 
+        %     X_sol = Y_sol(1 : 2*obj.NB, :);
+        %     Xd_sol = Yd_sol(1 : 2*obj.NB, :);
+        % 
+        %     if obj.name == "state_aug"
+        %         U_sol = Y_sol(2*obj.NB+1 : end, :);
+        %         Ud_sol = Yd_sol(2*obj.NB+1 : end, :);
+        %     elseif obj.name == "G_i"
+        %         % we will obtain control signals at `obj.tstack` points
+        %         U_sol = zeros(obj.Nact, obj.N);
+        %         Ud_sol = zeros(obj.Nact, obj.N);
+        % 
+        %         for ii = 1 : obj.N
+        %             x = Y_sol(:, ii);
+        %             xd = Yd_sol(:, ii);
+        %             q = x(1 : obj.Nact);
+        %             qd = x(obj.Nact + 1 : end);
+        %             [F_bar_inv, F_d] = obj.get_F_bar_inv_F_d(q, qd);
+        % 
+        %             U_sol(:, ii) =  F_bar_inv(obj.NB + 1 : end, obj.NB + 1 : end) * (xd - F_d);
+        %         end
+        % 
+        %     end
+        % end
+
+        function [F_bar_inv, F_d] = get_F_bar_inv_F_d(obj, q, qd)
+            % This function is only used by the G_i aghf implementation
+            M = obj.mass_func(obj.mass, obj.l, q);
+            C = obj.cor_func(obj.mass, obj.l, q, qd);
+            g = obj.gravity_func(obj.mass, obj.l, q); %gravity vector
+            Dinv = M^(-1);
+            F_bar_inv = blkdiag(eye(obj.NB), M);
+            F_d = [qd; -Dinv*(C*qd + g)];
+        end
+
+
+
 
         function dxdt = ode_func(obj, t, x, sel_mode, U_sol)
             q = x(1 : obj.NB);

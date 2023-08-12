@@ -56,6 +56,9 @@ for i = 1 : 2*NB
     pLxd(i) = diff(L_Gi, xd(i));
 end
 
+pLx = simplify(pLx);
+pLxd = simplify(pLxd);
+
 fp = string(folder_sym) + "/" + "dL_dx_" + string(Nact) + "link_arm_sg_G_i";
 matlabFunction(pLx,'File',fp, 'Vars',{q, qd, xd, k, l, m});
 
