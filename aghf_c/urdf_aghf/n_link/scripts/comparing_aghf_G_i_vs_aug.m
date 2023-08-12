@@ -56,8 +56,8 @@ T = 1.0;
 Y0 = [pi/2 0 0 0 0 0]'; %initial value
 Yf = [0 -pi/2 0 0 0 0]'; %final value
 % Yf = [0 0 0 0 0 0]'; %final value
-Nt = 200;
-Ns = 200;
+Nt = 20;
+Ns = 50;
 mass = 1;
 l = 1;
 
@@ -69,8 +69,10 @@ cor_fn = 'C_2link_Ac_sg';
 gravity_fn = 'G_2link_Ac_sg';
 partial_lagr_fn = 'dL_dy_2link_arm_sg';
 sel_mode = "symbolic";
-smax = 0.05;
-k = 1000;
+% smax = 0.05;
+% k = 1000;
+smax = 100;
+k = 500000;
 
 X0 = Y0(1 : 2 * NB);
 Xf = Yf(1 : 2 * NB);

@@ -523,10 +523,9 @@ classdef aghf_method < handle
             end
             index = index_stack(1) - 1;
             bu = bufull(:, index);
-            u_fict = bu(1 : obj.Nact);
+            % u_fict = bu(1 : obj.Nact); this fixed the state
             u = bu(obj.Nact + 1 : end);
             
-            qd = qd + u_fict;
             if sel_mode == "symbolic"
                 M = obj.mass_func(obj.mass, obj.l, q);
                 C = obj.cor_func(obj.mass, obj.l, q, qd);
@@ -540,7 +539,9 @@ classdef aghf_method < handle
         % for the G_i method
         function [t, X_ode] = get_fwd_dyn_G_i(obj, sel_mode, bufull, tnew)
             x0 = obj.Y0( 1 : 2 * obj.NB);
+
             [t, X_ode] = ode15s(@(t, x) obj.ode_func_G_i(t, x, sel_mode, bufull, tnew), obj.tstack, x0);
+
             % tt = t0 + i*(T/(xpoints_new-1));
             % cBfull = get_F(tt,xfull(:,i));
             % cBdrift_full = get_F(tt,xdrift(:,i));
