@@ -329,9 +329,27 @@ classdef aghf_method < handle
                 elapsed_time);            
         end
 
-        function [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = get_result_Y(obj, sol, intgrids)
+        function [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol, U_full, bufull, tnew] = get_result_Y(obj, sol, intgrids)
+            
+            % U_full is only used by the G_i method.
+            % U_full will be of dimension(size(obj.Y0), size(obj.tstack))
+            % The first dimension, obj.Y0, is due to a matrix inversion trick to extract
+            % the control inputs. Thus, the first obj.NB * 2 inputs in each column of U_full
+            % correspond to fictitious controls(product of the method) and the last obj.Nact
+            % are the actual controls.
+            % When forward simulating only consider the real controls, the other ones are being stored
+            % as a way to remember to existence of this effect.
+            
             % `intgrids` is only used in the AGHF G_i version
             sz_y = length(obj.Y0);
+            
+            U_full = zeros(sz_y, length(obj.tstack));
+            U_sol = [];
+            Ud_sol = [];
+
+            % ugly hack to encompass for the other method
+            bufull = [];
+            tnew = [];
 
             % Extracting out inputs and forward simulating dynamics
             Y_sol = zeros(sz_y, obj.N);
@@ -386,7 +404,6 @@ classdef aghf_method < handle
                 dp = [drift0 diff(p.') .'/ (obj.T / (tpoints_new - 1))];
                 
                 for i = 1 : tpoints_new
-                    % tt = t0 + (i-1)*(T/(tpoints_new-1));
                     q = p(1 : obj.Nact, i);
                     qd = p(obj.Nact + 1 : end, i);
                     [F_bar_inv, drift] = obj.get_F_bar_inv_F_d(q, qd);
@@ -394,7 +411,9 @@ classdef aghf_method < handle
                     budrift(:, i) = bufull( obj.Nact + 1 : end, i); % this might not work for underactuated
                 end
                 
-                % now a draft of the forward simulation
+                U_full = interp1(tnew, bufull', obj.tstack);
+                U_full = U_full';
+
 
             end
         end
@@ -451,8 +470,6 @@ classdef aghf_method < handle
         end
 
 
-
-
         function dxdt = ode_func(obj, t, x, sel_mode, U_sol)
             q = x(1 : obj.NB);
             qd = x(obj.NB + 1 : 2 * obj.NB);
@@ -464,7 +481,7 @@ classdef aghf_method < handle
                     index_stack = find(obj.tstack>t);
                 end
                 index = index_stack(1) - 1;
-                u = U_sol(:,index);
+                u = U_sol(:, index);
             else
                 u = zeros(obj.Nact, 1);
             end
@@ -492,6 +509,46 @@ classdef aghf_method < handle
             else
                 [t, X_ode] = ode15s(@(t, x) obj.ode_func(t, x, sel_mode), obj.tstack, x0);
             end
+        end
+
+        function dxdt = ode_func_G_i(obj, t, x, sel_mode, bufull, tnew)
+            q = x(1 : obj.NB);
+            qd = x(obj.NB + 1 : 2 * obj.NB);
+            
+
+            if t == tnew(end)
+                index_stack = find(tnew >= t);
+            else
+                index_stack = find(tnew > t);
+            end
+            index = index_stack(1) - 1;
+            bu = bufull(:, index);
+            u_fict = bu(1 : obj.Nact);
+            u = bu(obj.Nact + 1 : end);
+            
+            qd = qd + u_fict;
+            if sel_mode == "symbolic"
+                M = obj.mass_func(obj.mass, obj.l, q);
+                C = obj.cor_func(obj.mass, obj.l, q, qd);
+                g = obj.gravity_func(obj.mass, obj.l, q); %gravity vector
+                qdd = M \ (obj.B*u - C*qd -g);
+            end
+
+            dxdt = [qd ; qdd];
+        end
+
+        % for the G_i method
+        function [t, X_ode] = get_fwd_dyn_G_i(obj, sel_mode, bufull, tnew)
+            x0 = obj.Y0( 1 : 2 * obj.NB);
+            [t, X_ode] = ode15s(@(t, x) obj.ode_func_G_i(t, x, sel_mode, bufull, tnew), obj.tstack, x0);
+            % tt = t0 + i*(T/(xpoints_new-1));
+            % cBfull = get_F(tt,xfull(:,i));
+            % cBdrift_full = get_F(tt,xdrift(:,i));
+            % cBdrift = cBdrift_full(:,(end-M+1):end);
+            % drift = get_f(tt,xdrift(:,i));
+            % drift_full = get_f(tt,xfull(:,i));
+            %xdrift(:,i+1) = xdrift(:,i) + ( drift + cBdrift*budrift(:,i) )*(xnew(i+1)-xnew(i));
+            %xfull(:,i+1) = xfull(:,i) + ( drift_full + cBfull*bufull(:,i) )*(xnew(i+1)-xnew(i))            
         end
 
         function [t, X_ode] = get_fwd_dyn_explicit_control(obj, sel_mode, U_sol)

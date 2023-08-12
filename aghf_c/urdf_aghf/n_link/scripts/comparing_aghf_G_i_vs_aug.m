@@ -56,8 +56,8 @@ T = 1.0;
 Y0 = [pi/2 0 0 0 0 0]'; %initial value
 Yf = [0 -pi/2 0 0 0 0]'; %final value
 % Yf = [0 0 0 0 0 0]'; %final value
-Nt = 20;
-Ns = 50;
+Nt = 200;
+Ns = 200;
 mass = 1;
 l = 1;
 
@@ -69,8 +69,8 @@ cor_fn = 'C_2link_Ac_sg';
 gravity_fn = 'G_2link_Ac_sg';
 partial_lagr_fn = 'dL_dy_2link_arm_sg';
 sel_mode = "symbolic";
-smax = 100;
-k = 500000;
+smax = 0.05;
+k = 1000;
 
 X0 = Y0(1 : 2 * NB);
 Xf = Yf(1 : 2 * NB);
@@ -86,11 +86,11 @@ res_G_i.elapsed_time
 %% plotting
 f_plot = makefuns_plot();
 intgrids = 10000;
-[Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = aghf_G_i.get_result_Y(res_G_i.sol, intgrids);
+[Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol, U_full, bufull, tnew] = aghf_G_i.get_result_Y(res_G_i.sol, intgrids);
 %%
 % [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] =  aghf.get_result_Y_indexed(res.sol, end);
-X_sol = X_sol.';
-[t, X_ode] = aghf_G_i.get_fwd_dyn(sel_mode, Y_sol);
+% X_sol = X_sol.';
+[t, X_ode] = aghf_G_i.get_fwd_dyn_G_i(sel_mode, bufull, tnew);
 
 f_plot.plot_trajectory(Y_sol, X_ode, [], [], 1, 1, res_G_i, []);
 f_plot.plot_trajectory(Y_sol, X_ode, [], [], 2, 2, res_G_i, []);

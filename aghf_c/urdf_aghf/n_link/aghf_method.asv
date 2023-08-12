@@ -329,9 +329,23 @@ classdef aghf_method < handle
                 elapsed_time);            
         end
 
-        function [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol] = get_result_Y(obj, sol, intgrids)
+        function [Y_sol, Yd_sol, X_sol, Xd_sol, U_sol, Ud_sol, U_full] = get_result_Y(obj, sol, intgrids)
+            
+            % U_full is only used by the G_i method.
+            % U_full will be of dimension(size(obj.Y0), size(obj.tstack))
+            % The first dimension, obj.Y0, is due to a matrix inversion trick to extract
+            % the control inputs. Thus, the first obj.NB * 2 inputs in each column of U_full
+            % correspond to fictitious controls(product of the method) and the last obj.Nact
+            % are the actual controls.
+            % When forward simulating only consider the real controls, the other ones are being stored
+            % as a way to remember to existence of this effect.
+            
             % `intgrids` is only used in the AGHF G_i version
             sz_y = length(obj.Y0);
+            
+            U_full = zeros(sz_y, length(obj.tstack));
+            U_sol = [];
+            Ud_sol = [];
 
             % Extracting out inputs and forward simulating dynamics
             Y_sol = zeros(sz_y, obj.N);
@@ -364,28 +378,38 @@ classdef aghf_method < handle
                 %     temp = F_bar_inv * (xd - F_d);
                 %     U_sol(:, ii) =  temp(1 : obj.Nact);
                 % end
-tic;
-display('solution found, generatating path and other outputs...');
-xpoints_new = intgrids;
-budrift = zeros(M,xpoints_new);
-bufull = zeros(N,xpoints_new);
-xnew = linspace(0,T,xpoints_new);
-p = zeros(N,xpoints_new);
-for i = 1:N
-    p(i,:) = spline(x, real(sol(end,:,i)), xnew);
-end
+                % ADD THIS HERE
 
-t0 = 0;
-drift0 = get_f(t0,p(:,1));
-dp = [drift0 diff(p.').'/(T/(xpoints_new-1))];
+                % display('solution found, generatating path and other outputs...');
+                tpoints_new = intgrids; 
+                budrift = zeros(obj.Nact, tpoints_new);
+                bufull = zeros(2 * obj.NB, tpoints_new);
+                tnew = linspace(0, obj.T, tpoints_new);
+                p = zeros(2 * obj.NB, tpoints_new);
 
-for i = 1 : xpoints_new
-    tt = t0 + (i-1)*(T/(xpoints_new-1));
-    drift = get_f(tt,p(:,i));
-    F = get_F(tt,p(:,i));
-    bufull(:,i) = F^(-1) * ( dp(:,i) - drift );
-    budrift(:,i)= bufull((end-M+1):end,i);
-end
+                for i = 1 : 2 * obj.NB
+                    p(i, :) = spline(obj.tstack, real(sol(end, :, i)), tnew);
+                end
+                
+                t0 = 0;
+                x_state_init = p(:, 1);
+                q_0 = x_state_init(1 : obj.Nact);
+                qd_0 = x_state_init(obj.Nact + 1 : end);
+                [~, drift0] = obj.get_F_bar_inv_F_d(q_0, qd_0);
+
+                dp = [drift0 diff(p.') .'/ (obj.T / (tpoints_new - 1))];
+                
+                for i = 1 : tpoints_new
+                    q = p(1 : obj.Nact, i);
+                    qd = p(obj.Nact + 1 : end, i);
+                    [F_bar_inv, drift] = obj.get_F_bar_inv_F_d(q, qd);
+                    bufull(:, i) = F_bar_inv * ( dp(:, i) - drift );
+                    budrift(:, i) = bufull( obj.Nact + 1 : end, i); % this might not work for underactuated
+                end
+                
+                U_full = interp1(tnew, bufull, obj.tstack);
+
+
             end
         end
 
