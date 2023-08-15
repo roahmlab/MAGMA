@@ -48,6 +48,6 @@ extra_params('RelTol') = 0.1;
 %-------------------------------------------------------------------------%
 
 % plotting
-run("double_pend_plot.m");
+% run("double_pend_plot.m");
 
 

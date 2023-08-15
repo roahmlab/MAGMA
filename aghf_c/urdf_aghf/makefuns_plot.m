@@ -72,9 +72,9 @@ end
 function plot_trajectory(Y_sol_1, X_ode_1, Y_sol_2, X_ode_2, idx_state, fig_num, res_1, res_2)
     figure(fig_num);
 
-    plot(Y_sol_1(idx_state, :), 'Linewidth' , 2); 
+    plot(res_1.tstack, Y_sol_1(idx_state, :), 'Linewidth' , 2); 
     hold on;
-    plot(X_ode_1(:, idx_state), 'Linewidth' , 2);
+    plot(res_1.tstack, X_ode_1(:, idx_state), 'Linewidth' , 2);
     hold on;
 
     if ~ isempty(Y_sol_2)

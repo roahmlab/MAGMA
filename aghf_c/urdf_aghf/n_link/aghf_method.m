@@ -216,8 +216,8 @@ classdef aghf_method < handle
             yd = DyDt;
             
             c = diag(obj.get_G_1_matrix());
-            f = obj.pL_pxd_G_i_func(q, qd, yd, obj.lambda, obj.l, obj.m);
-            a = -obj.pL_px_G_i_func(q, qd, yd, obj.lambda, obj.l, obj.m);
+            f = obj.pL_pxd_G_i_func(q, qd, yd, obj.lambda, obj.l, obj.mass);
+            a = -obj.pL_px_G_i_func(q, qd, yd, obj.lambda, obj.l, obj.mass);
         end
 
         function [c, f, a] = pde_GHF(obj, t, s, y, DyDt)
