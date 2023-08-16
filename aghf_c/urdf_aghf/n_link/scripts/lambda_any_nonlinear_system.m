@@ -19,7 +19,7 @@ n = model.NB;
 m_dim = n; % I assumed this
 B = eye(n, m_dim);
 
-% used in challens code
+% used in Challen's code
 mass = 1;
 l = 1;
 
