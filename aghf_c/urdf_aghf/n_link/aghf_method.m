@@ -579,6 +579,53 @@ classdef aghf_method < handle
             pL_py = 2*p1 + p3;
         end
 
+        % method implemented while validate M(.) and N(.)
+        function [Z, F_d] = get_Z_F_d(obj, M, C, dM_dq, dC_dx, n, m, B, qd, u, g_value)
+            % m here is the dimensionality of the control signal
+
+            % based on get_pL_py_ein
+            pF_d_py = zeros(2*n + m, 2*n+m);
+            pF_d_py(1 : n, n + 1 : 2 * n) = eye(n);
+        
+            % Block Z
+            dC_dy = zeros(n, 2*n + m);
+            
+            dC_dy(:, 1 : 2*n) = dC_dx;
+            Minv = inv(M);
+        
+            % Z_2
+        
+            % z2_2
+            z2_2 = Minv * dC_dy;
+        
+            % z2_1
+            pMinv_pq = einsum(-Minv, einsum(dM_dq, Minv, 'ijk,jl->ilk'), 'li,ijk->ljk');
+            pMinv_py = zeros(n, n, 2*n+m);
+            pMinv_py(:, :, 1 : n) = pMinv_pq;
+            z2_1 = einsum(pMinv_py, C, 'ijk,il->jkl');
+        
+            % z2    
+            z2 = z2_1 + z2_2;
+        
+            % Z_1
+            z1_1 = einsum(pMinv_py, B*u, 'ijk,il->jkl');
+        
+            pu_py = zeros(m, 2*n + m);
+            pu_py(:, 2*n+1: 2*n +m) = eye(m);
+            % z1_2 = M \ (B * pu_py);
+            z1_2 = Minv * (B * pu_py);
+            
+        
+            % Z
+            z1 = z1_1 + z1_2;
+            Z = z1 - z2;
+        
+            % now the other components to obtain pL_py, L the lagrangian
+            F_d = zeros(2*n + m, 1);
+            F_d(1 : n) = qd;
+            F_d(n+1 : 2 * n) = Minv * (B*u - C - g_value);
+        end
+
 
         function pL_py = get_pL_py_ein(obj, M, C, dM_dq, dC_dx, n, m, B, qd, qdd, u, ud, G, y_dot)
             % same as get_pL_py but using einstein summation
