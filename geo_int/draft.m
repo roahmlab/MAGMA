@@ -306,9 +306,7 @@ legend('pde solution', 'forward simulation');
 %% Helper functions
 
 % -------- Functions for the projection method --------------------%
-function delta_lambda = ...
-    get_delta_lambda(jacobian_g, y_tilde, curr_lambda, g)
-
+function delta_lambda = get_delta_lambda(jacobian_g, y_tilde, curr_lambda, g)
     jac_val = jacobian_g(y_tilde);
     % p1 = -inv(jac_val * jac_val');
     % p1 = -pinv(jac_val * jac_val');
@@ -320,6 +318,7 @@ function delta_lambda = ...
     p2 = g(y_tilde + jac_val' * curr_lambda);
     delta_lambda = p1 * p2;%
 end
+
 %
 function [x_next] = fwd_euler(x_now, f, h)
     x_dot = f(x_now);
