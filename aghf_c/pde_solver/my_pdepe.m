@@ -1,5 +1,6 @@
 % mostly copied and modified from matlab's pdepe
-function varargout = my_pdepe(m, pde, ic, bc, xmesh, t, options, varargin)
+% RIGHT NOW I HARD-CODED THINGS FOR THE SINGLE PENDULUM
+function varargout = my_pdepe(m, pde, ic, bc, xmesh, t, options, k, varargin)
     nt = length(t); % number of discrete time points for time
     xmesh = xmesh(:); % mesh for space
     nx = length(xmesh); % number of discrete points for space
@@ -49,6 +50,11 @@ function varargout = my_pdepe(m, pde, ic, bc, xmesh, t, options, varargin)
     opts = odeset('RelTol', reltol, 'AbsTol', abstol, ...
                   'NormControl',normcontrol, 'InitialStep', initialstep, ...
                   'MaxStep', maxstep, 'Mass', M, 'JPattern', S);
+    
+    % I added this for a test
+    % y_sym = sym('y_sym', [1000, 1], 'real');
+    % dy_ds_1 = pdeodes(0, y_sym);
+    % dy_ds_2 = pdeodes(0.5, y_sym);
 
     % Call the solver
     [t, y] = ode15s(@pdeodes, t, y0(:), opts);
@@ -68,6 +74,12 @@ function varargout = my_pdepe(m, pde, ic, bc, xmesh, t, options, varargin)
 
         u = reshape(y, npde, nx);
         up = zeros(npde, nx); % where we will store du / dt
+        
+        % up = k * mich() + nate() + 1/k * troy()
+        mich = zeros(npde, nx);
+        nate = zeros(npde, nx);
+        troy = zeros(npde, nx);
+
 
         % first point in space
         [U, Ux] = pdentrp_ces(m, xmesh(1), u(:, 1), xmesh(2), u(:, 2), xi(1));
@@ -77,6 +89,11 @@ function varargout = my_pdepe(m, pde, ic, bc, xmesh, t, options, varargin)
 
         % Left boundary
         up(:, 1) = pL;
+        mich(:, 1) = pL;
+        nate(:, 1) = pL;
+        troy(:, 1) = pL;
+
+
         % idx = (qL ~= 0 );
         % denom = (qL(idx)/xmesh(1)^m) .* (zxmp1(1)*cL(idx));
         % denom(denom == 0) = 1;
@@ -98,8 +115,10 @@ function varargout = my_pdepe(m, pde, ic, bc, xmesh, t, options, varargin)
             up(:, ii) = ((xim(ii) * fR - xim(ii-1) * fL) + ...
                           (zxmp1(ii) * sR + xzmp1(ii-1) * sL)) ./ denom;
 
-            % up(1, ii) = 0.0;
-            up(2, ii) = up(2, ii);
+            nate(:, ii) = (xim(ii) * fR - xim(ii-1) * fL) ./ denom;
+            both_mich_troy = (zxmp1(ii) * sR + xzmp1(ii-1) * sL) ./ denom;
+            mich(:, ii) = [0; both_mich_troy(2)] ./ k;
+            troy(:, ii) = [both_mich_troy(1); 0] .* k;
 
             cL = cR;
             fL = fR;
@@ -109,7 +128,33 @@ function varargout = my_pdepe(m, pde, ic, bc, xmesh, t, options, varargin)
 
         % right boundary
         up(:, nx) = pR;
+        mich(:, nx) = pR;
+        nate(:, nx) = pR;
+        troy(:, nx) = pR;
+
+        dudt_reconstructed = mich .* k + nate + troy ./k;
+
         dudt = up(:);
+        rhs_1 = sum(up(1, :).^2);
+        rhs_2 = sum(up(2, :).^2);
+
+        n_g_n = sum(sum(nate .* (eye(2) * nate)));
+        m_g_m = sum(sum(mich .* (eye(2) * mich)));
+        t_g_t = sum(sum(troy .* (eye(2) * troy)));
+
+        % if (mod(tnow, 1) == 0)
+        fprintf("time: %d rhs 1st: %f -- rhs 2nd : %f \n", tnow, rhs_1, rhs_2);
+        fprintf("time: %d n_g_n: %f | m_g_m: %f | t_g_t: %f \n", tnow,...
+            n_g_n, m_g_m, t_g_t);
+        fprintf("time: %d | norm(dxds): %f | norm(dxds_reconstructed) : %f\n", tnow, ...
+            norm(up), norm(dudt_reconstructed));
+        % fprintf("time: %d | Actional/ds: %f", );
+        
+        % end
+        if tnow == 100000
+            absc=1;
+        end
+        
     end
 
     function [U, Ux] = pdentrp_ces(m, xL, uL, xR, uR, xout)

@@ -1,0 +1,31 @@
+% 1. We use the analytical expressions of M and N to form a system of 
+% odes that satisfy the (IFF) extremal requirement.
+% 2. Extract the controls
+% 3. Forward simulate
+
+close all; clc; clear all;
+
+y0 = [-pi/2; 1; 0.0];
+T = 10.0;
+N_t = 200;
+t_span = linspace(0, T, N_t);
+g_v = 9.81;
+l_v = 1;
+ode_fun = @(t, y) m_n_dynamics(t, y, g_v, l_v);
+
+[t_sol, y_sol] = ode45(ode_fun, t_span, y0);
+ plot(y_sol(:, 1)); hold on; plot(y_sol(:, 2));%hold on; plot(y_sol(:, 3));
+
+ %% extracting states
+ x_sol = [y_sol(:, 1)'; y_sol(:, 2)'];
+ xd_sol = [y_sol(:, 1)'; y_sol(:, 2)'];
+
+%% Helper functions
+function [dydt] = m_n_dynamics(t, y, g_v, l_v)
+    % hard-coded for the single pendulum
+    dydt = [
+        y(2);
+        y(3);
+        (g_v / l_v) * sin(y(1)) * y(2);
+        ];
+end
