@@ -12,7 +12,7 @@ g_v = 9.81;
 X0 = [-pi/2; 0.0];
 Xf = [pi/2; 0.0];
 T = 1.0;
-N_t = 50;
+N_t = 30;
 t_stack = linspace(0, T, N_t);
 nx = 2;
 k_sym = sym('k_sym', [1, 1], 'real');
@@ -24,7 +24,6 @@ ic_fun = @(t) icfun_single_pendulum(t, X0, Xf, T);
 bc_fun = @(tl, xl, tr, xr, s) bcfun_single_pendulum(tl, xl, tr, xr, s, X0, Xf);
 opts_pde = odeset('AbsTol', 1e-2);
 x_matrix = sym('x_mat', [nx, N_t], 'real');
-
 
 [M_d, N_d] = get_M_N_discrete_pdepe(m_pdepe, x_matrix, pde_fun, ...
     ic_fun, bc_fun, t_stack, k_sym);
@@ -49,23 +48,22 @@ init_traj = pde_ic_vec(t_stack, X0, Xf, T);
 delta_s = 1e-5;
 tol = 1e-5;
 % M_deform = 1e6;
-M_deform = 1e5;
+M_deform = 100000;
 
 G_mat = [1, 0; 0, m_v^2 * l_v^4];
 x_curr = init_traj(:);
 int_grids = 1000; % to extract the controls
-print_step = 1000;
+print_step = 1;
 store_step = 500;
 plot_step = 10000;
 diag_mode = true; % false: will avoid all the functions that are 
 % not related to performance
 
-% profile on
 [progress_cont] = run_projection_method(delta_s, tol, M_deform, G_mat, ...
     init_traj(:), int_grids, store_step, print_step, ...
     N_d_func, M_d_func, jac_M_func, nx, N_t, ...
     t_stack, m_v, l_v, g_v, X0, plot_step, diag_mode);
-% profile viewer
+
 %% Helper functions
 
 % functions to plot
@@ -107,7 +105,7 @@ function make_plots(progress_cont, idx, nx, N_t, init_traj, int_grids, t_stack, 
     
     % Plot ngn evolution
     figure(2);
-    plot(progress_cont.ngn_cont(:, 1 : idx));
+    plot( progress_cont.s_value_cont(:, 1:idx), progress_cont.ngn_cont(:, 1 : idx));
     set(gca, 'YScale', 'log');
     title("ngn evolution | smax=" + num2str(s_value, 3));
 
@@ -351,11 +349,20 @@ function [M_d, N_d] = ...
             denom(denom == 0) = 1; % to avoid dividing by zero?
             up(:, ii) = ((xim(ii) * fR - xim(ii-1) * fL) + ...
                           (zxmp1(ii) * sR + xzmp1(ii-1) * sL)) ./ denom;
+            
+            f_part = (xim(ii) * fR - xim(ii-1) * fL) ./ denom;
+            s_part = (zxmp1(ii) * sR + xzmp1(ii-1) * sL) ./ denom;
+            nate(1, ii) = s_part(1);
+            nate(2, ii) = f_part(2);
+            
+            mich(1, ii) = f_part(1);
+            mich(2, ii) = s_part(2);
+            mich(:, ii) = simplify(mich(:, ii)./ k, 'Steps', 10);
 
-            nate(:, ii) = (xim(ii) * fR - xim(ii-1) * fL) ./ denom;
-            both_mich_troy = (zxmp1(ii) * sR + xzmp1(ii-1) * sL) ./ denom;
-            mich(:, ii) = simplify([0; both_mich_troy(2)] ./ k, 'Steps', 10);
-            troy(:, ii) = simplify([both_mich_troy(1); 0] .* k, 'Steps', 10);
+            % nate(:, ii) = (xim(ii) * fR - xim(ii-1) * fL) ./ denom;
+            % both_mich_troy = (zxmp1(ii) * sR + xzmp1(ii-1) * sL) ./ denom;
+            % mich(:, ii) = simplify([0; both_mich_troy(2)] ./ k, 'Steps', 10);
+            % troy(:, ii) = simplify([both_mich_troy(1); 0] .* k, 'Steps', 10);
 
             cL = cR;
             fL = fR;
@@ -403,10 +410,10 @@ function [c, f, a] = pdefun_single_pendulum(t, s, x, DxDt, k, m_v, l_v, g_v)
     % hard coded for single pendulum
     c = [1; 1];
     % f = [k * (DxDt(1) - x(2)); m_v^2 * l_v^4 * (DxDt(2) + (g_v/l_v) * cos(x(1))) ];
-    f = [ (DxDt(1) - x(2)); (DxDt(2) + (g_v/l_v) * cos(x(1))) ];
+    f = [ k * (DxDt(1) - x(2)); m_v^2 * l_v^4 * (DxDt(2) + (g_v/l_v) * cos(x(1))) ];
     a = [ 
-        (g_v/k) * (sin(x(1)) * m_v^2 * l_v^3 * (DxDt(2) + (g_v/l_v) * cos(x(1)) ) );
-        (k/(m_v^2 * l_v^4)) * (DxDt(1) - x(2))
+        (g_v) * (sin(x(1)) * m_v^2 * l_v^3 * (DxDt(2) + (g_v/l_v) * cos(x(1)) ) );
+        (k) * (DxDt(1) - x(2))
     ];
 end
 

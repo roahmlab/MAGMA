@@ -12,7 +12,7 @@ g_v = 9.81;
 X0 = [-pi/2; 0.0];
 Xf = [pi/2; 0.0];
 T = 1.0;
-N_t = 50;
+N_t = 10;
 t_stack = linspace(0, T, N_t);
 nx = 2;
 k_sym = sym('k_sym', [1, 1], 'real');
@@ -54,18 +54,17 @@ M_deform = 100000;
 G_mat = [1, 0; 0, m_v^2 * l_v^4];
 x_curr = init_traj(:);
 int_grids = 1000; % to extract the controls
-print_step = 1000;
+print_step = 1;
 store_step = 500;
 plot_step = 10000;
 diag_mode = true; % false: will avoid all the functions that are 
 % not related to performance
 
-% profile on
 [progress_cont] = run_projection_method(delta_s, tol, M_deform, G_mat, ...
     init_traj(:), int_grids, store_step, print_step, ...
     N_d_func, M_d_func, jac_M_func, nx, N_t, ...
     t_stack, m_v, l_v, g_v, X0, plot_step, diag_mode);
-% profile viewer
+
 %% Helper functions
 
 % functions to plot
@@ -472,3 +471,39 @@ function [F_bar_inv, F_d] = get_F_bar_inv_F_d(q, qd, m_v, l_v, g_v)
     F_d = [x2; (-g_v / l_v) * cos(x1)];
 end
 
+% function [U_full] = extract_controls(sol, int_grids, t_stack, m_v, l_v, g_v)
+%     % hard coded for single pendulum
+%     tpoints_new = int_grids;
+%     T = t_stack(end);
+%     % budrift = zeros(1, tpoints_new);
+%     bufull = zeros(2, tpoints_new);
+%     tnew = linspace(0, T, tpoints_new);
+%     p = zeros(2, tpoints_new);
+
+%     for ii = 1 : 2
+%         p(ii, :) = spline(t_stack, sol(ii, :), tnew);
+%     end
+    
+%     t0 = 0;
+%     x_state_init = p(:, 1);
+%     q_0 = x_state_init(1);
+%     qd_0 = x_state_init(2);
+%     [~, drift0] = get_F_bar_inv_F_d(q_0, qd_0, m_v, l_v, g_v);
+%     dp = [drift0 diff(p.') .'/ (T / (tpoints_new - 1))];
+
+%     for ii = 1 : tpoints_new
+%         q = p(1, ii);
+%         qd = p(2, ii);
+%         [F_bar_inv, drift] = get_F_bar_inv_F_d(q, qd, m_v, l_v, g_v);
+%         bufull(:, ii) = F_bar_inv * ( dp(:, ii) - drift );
+%     end
+%     U_full = interp1(tnew, bufull', t_stack);
+%     U_full = U_full';
+% end
+
+% function [F_bar_inv, F_d] = get_F_bar_inv_F_d(q, qd, m_v, l_v, g_v)
+%     F_bar_inv = diag([1, m_v*l_v^2]);
+%     x2 = qd;
+%     x1 = q;
+%     F_d = [x2; (-g_v / l_v) * cos(x1)];
+% end
