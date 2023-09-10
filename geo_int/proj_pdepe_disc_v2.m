@@ -12,7 +12,7 @@ g_v = 9.81;
 X0 = [-pi/2; 0.0];
 Xf = [pi/2; 0.0];
 T = 1.0;
-N_t = 10;
+N_t = 100;
 t_stack = linspace(0, T, N_t);
 nx = 2;
 k_sym = sym('k_sym', [1, 1], 'real');
@@ -49,22 +49,24 @@ init_traj = pde_ic_vec(t_stack, X0, Xf, T);
 delta_s = 1e-5;
 tol = 1e-5;
 % M_deform = 1e6;
-M_deform = 100000;
+M_deform = 7000;
 
 G_mat = [1, 0; 0, m_v^2 * l_v^4];
 x_curr = init_traj(:);
 int_grids = 1000; % to extract the controls
-print_step = 1;
-store_step = 500;
-plot_step = 10000;
+print_step = 1000;
+store_step = 7000;
+plot_step = 7000;
 diag_mode = true; % false: will avoid all the functions that are 
 % not related to performance
 
+tic;
 [progress_cont] = run_projection_method(delta_s, tol, M_deform, G_mat, ...
     init_traj(:), int_grids, store_step, print_step, ...
     N_d_func, M_d_func, jac_M_func, nx, N_t, ...
     t_stack, m_v, l_v, g_v, X0, plot_step, diag_mode);
-
+t_fin = toc;
+t_fin
 %% Helper functions
 
 % functions to plot
@@ -167,7 +169,7 @@ function [progress_cont] = run_projection_method(delta_s, tol, M_deform, G_mat, 
                 if mod(ii, plot_step) == 0
                     make_plots(progress_cont, idx_container, nx, N_t, init_traj, ...
                         int_grids, t_stack, m_v, l_v, g_v, X0)
-                    pause
+                    % pause
                 end
                 idx_container = idx_container + 1;    
             end

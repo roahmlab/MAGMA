@@ -8,24 +8,24 @@ clc;
 close all;
 
 % Boundary conditions
-% X0 = [-pi/2; 0.0];
-% Xf = [pi/2; 0.0];
-X0 = [-pi/2; 0.0; 0.0; 0.0];
-Xf = [pi/2; 0.0; 0.0; 0.0];
+X0 = [-pi/2; 0.0];
+Xf = [pi/2; 0.0];
+% X0 = [-pi/2; 0.0; 0.0; 0.0];
+% Xf = [pi/2; 0.0; 0.0; 0.0];
 
 % Dynamics
-% mass_fn = 'D_1link_Ac_sg';
-% cor_fn = 'C_1link_Ac_sg';   
-% gravity_fn = 'G_1link_Ac_sg';
-mass_fn = 'D_2link_Ac_sg';
-cor_fn = 'C_2link_Ac_sg';   
-gravity_fn = 'G_2link_Ac_sg';
+mass_fn = 'D_1link_Ac_sg';
+cor_fn = 'C_1link_Ac_sg';   
+gravity_fn = 'G_1link_Ac_sg';
+% mass_fn = 'D_2link_Ac_sg';
+% cor_fn = 'C_2link_Ac_sg';   
+% gravity_fn = 'G_2link_Ac_sg';
 
 
-% NB = 1;
-NB = 2;
-% Nact = 1;
-Nact = 2;
+NB = 1;
+% NB = 2;
+Nact = 1;
+% Nact = 2;
 m_v = 1;
 l_v = 1;
 g_v = 9.8;
@@ -33,7 +33,7 @@ nx = NB * 2;
 
 % Pdepe
 m_pde = 0;
-N_t = 200;
+N_t = 100;
 T = 1.0;
 t_stack = linspace(0, T, N_t);
 
@@ -67,19 +67,27 @@ init_traj = pde_ic_vec(t_stack, X0, Xf, T);
 
 %% Run the projection method
 % delta_s = 1e-5;
-delta_s = 1e-7;
-% tol = 1e-5;
-tol = 1e-3;
+% delta_s = 1e-7;
+% % tol = 1e-5;
+% tol = 1e-3;
+% % M_deform = 1e6;
+% M_deform = 1e7;
+delta_s = 1e-5;
+tol = 1e-5;
 % M_deform = 1e6;
-M_deform = 1e7;
+M_deform = 7000;
+
 
 % G_mat = [1, 0; 0, m_v^2 * l_v^4];
 G_mat = eye(nx);
 x_curr = init_traj(:);
 int_grids = 1000; % to extract the controls
 print_step = 1000;
-store_step = 100000;
-plot_step = 1e7;
+% store_step = 100000;
+% plot_step = 1e7;
+store_step = 7000;
+plot_step = 7000;
+
 diag_mode = true; % false: will avoid all the functions that are 
 % not related to performance
 
@@ -87,12 +95,14 @@ mass_func = str2func(string(mass_fn));
 cor_func = str2func(string(cor_fn)); % has to be multiplied by qdot
 gravity_func = str2func(string(gravity_fn));
 
+tic;
 [progress_cont] = run_projection_method(delta_s, tol, M_deform, G_mat, ...
     init_traj(:), int_grids, store_step, print_step, ...
     N_d_func, M_d_func, jac_M_func, nx, N_t, ...
     t_stack, m_v, l_v, g_v, X0, plot_step, diag_mode, ...
     mass_func, cor_func, gravity_func);
-
+t_fin = toc;
+t_fin
 
 %% Helper functions
 function [part_k, part_inv, part_free] = get_linear_coefficient(expr, w)
@@ -455,7 +465,7 @@ function [progress_cont] = run_projection_method(delta_s, tol, M_deform, G_mat, 
                     make_plots(progress_cont, idx_container, nx, N_t, init_traj, ...
                         int_grids, t_stack, m_v, l_v, g_v, X0, ...
                         mass_func, cor_func, gravity_func)
-                    pause
+                    % pause
                 end
                 idx_container = idx_container + 1;    
             end
