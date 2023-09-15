@@ -104,7 +104,7 @@ ode_fun_N = @(s, y) N_d_func(y);
 % ode_fun_N = @(s, y) new_N_d_func(y);
 
 Ns = 201;
-s_max = 1e-2;
+s_max = 1e-3;
 t_start = 0.0;
 t_fin = 1.0;
 
@@ -173,7 +173,7 @@ end
 
 t_fin = toc;
 t_fin
-% extract controls and plot
+%% extract controls and plot
 % y_sol = y(end, :);
 y_sol = y_projected(:);
 int_grids = 1000; % to extract the controls
