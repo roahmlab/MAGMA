@@ -1,6 +1,9 @@
 % We expect a linear realtionship between {q1dot, q2dot} and {q1, q2}
 % in M(.). This allows for a simplification.
 % dx/ds = k * M(x, xdot) + N(x, xdot) + 1/k * T(x, xdot)
+clc;
+clear all;
+close all;
 
 NB = 2;
 Nact = 2;
@@ -148,7 +151,7 @@ xdd_new = [qdd; qddd];
 N = subs(N, [x, xd, xdd], [x_new, xd_new, xdd_new]);
 N = simplify(N, 'Steps', 100);
 %%
-N = reshape(N, [1, 2]); % so I will be easier to manage the function
+N = reshape(N, [1, 2]); % so I will be easier to handle the function
 % when the inputs are vectors
 % N_func = matlabFunction(N, "Vars", {q, qd, qdd, qddd});
 N1 = N(1);

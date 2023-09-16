@@ -1,41 +1,37 @@
-% We expect a linear realtionship between {q1dot, q2dot} and {q1, q2}
-% in M(.). This allows for a simplification.
+% We "showed" that the RHS of aghf can be expressed as follows:
 % dx/ds = k * M(x, xdot) + N(x, xdot) + 1/k * T(x, xdot)
+% in this script we obtain N
 
-NB = 2;
-Nact = 2;
-m_v = 1;
-g_v = 9.8;
-l_v = 1;
-k_sym = sym('k_sym', [1, 1], 'real');
+NB = 2; % Number of bodies, for the double pendulum it is 2
+Nact = 2; % Number of actuators, 2 for the fully actuated double pendulum
+m_v = 1; % mass
+g_v = 9.8; % gravity constant
+l_v = 1; % length of the pendulums
+k_sym = sym('k_sym', [1, 1], 'real'); % k of the riemmanian metric
 
-% symbolics
-% q = sym('q', [NB, 1], 'real');
-% qd = sym('qd', [NB, 1], 'real');
-% x = [q; qd];
-
+% symbols
 x = sym('x', [2*NB, 1], 'real');
 xd = sym('xd', [2*NB, 1], 'real');
 xdd = sym('xdd', [2*NB, 1], 'real');
 xddd = sym('xddd', [2*NB, 1], 'real');
-
 q = x(1 : NB);
 qd = x(NB + 1 : 2 * NB); 
+
+% symbolic dynamics
 M = mass_func(m_v, l_v, q);
 C = cor_func(m_v, l_v, q, qd);
 g = gravity_func(m_v, l_v, q);
-
-% Matrices for the unaugmented version
 F_bar_inv = blkdiag(eye(NB), M);
 D = diag([k_sym * ones(2*NB - Nact, 1); ones(Nact, 1)]);
 G = F_bar_inv * D * F_bar_inv;
-
+% compute inverse of inertia matrix
 if isa(M, 'sym')
-    D_inv = simplify(inv(M));
+    D_inv = simplify(inv(M), 'Steps', 100);
 else
     D_inv = inv(M);
 end
 
+% Lagrangian
 F_d = [qd; -D_inv * (C * qd + g)];
 L = (xd - F_d)' * G * (xd - F_d) * 0.5;
 
@@ -49,23 +45,15 @@ end
 pL_px = simplify(pL_px);
 pL_pxd = simplify(pL_pxd);
 
-%%
-% replace symbols by functions (hard coded for the double pendulum)
-
-% syms q1(t) q2(t);
-% syms qd1(t) qd2(t);
-% syms qdd1(t) qdd2(t);
-% syms qddd1(t) qddd2(t);
+% now we want to d/dt of pL_pxd
+% for that we replace the symbols by functions of time
 syms t 'real';
 syms x1(t) x2(t) x3(t) x4(t);
 syms xd1(t) xd2(t) xd3(t) xd4(t);
 syms xdd1(t) xdd2(t) xdd3(t) xdd4(t);
- 
-
 x_f = [x1(t); x2(t); x3(t); x4(t)];
 xd_f = [xd1(t); xd2(t); xd3(t); xd4(t)];
 xdd_f = [xdd1(t); xdd2(t); xdd3(t); xdd4(t)];
-
 
 diff_vars = [ 
     diff(x1(t), t);
@@ -98,24 +86,24 @@ new_vars = [
 % replace the vars with in pL_pxd since we will be taking a d/dt of it
 pL_pxd_f = subs(pL_pxd, [x; xd], [x_f; xd_f]);
 dt_pL_pxd_f = diff(pL_pxd_f); % derivative with respect to time
+% replace back with the symbols that corresponds to the diff(.)
 dt_pL_pxd = subs(dt_pL_pxd_f, diff_vars, new_vars );
 
 
-%% now for the rhs of the aghf equation without any d/dt
+% now we form the rhs of the AGHF
+G_inv = simplify(inv(G), 'Steps', 100);
+% rhs = simplify(G_inv * dt_pL_pxd - (G_inv * pL_px), 'Steps', 100);
+p1 = simplify(G_inv * dt_pL_pxd, 'Steps', 100);
+p2 = simplify(- (G_inv * pL_px), 'Steps', 100);
 
-G_inv = simplify(inv(G));
-rhs = G_inv * dt_pL_pxd - (G_inv * pL_px);
-p1 = G_inv * dt_pL_pxd;
-p2 = - (G_inv * pL_px);
-rhs = simplify(rhs, 'Steps', 100);
+%% Now we obtain M, N in a "smart" way
 
-%% now we obtain M, N and T
 
 % here I make some assumptions based on the math I did by hand
 % 1. p1 will be a 100% nate, which is verified by noting that
 % p1_k, p1_inv are all zeros.
 [p1_k, p1_inv, p1_free] = get_linear_coefficient(p1, k_sym);
-% 2. The first two components of - (G_inv * pL_px)
+% 2. The first 2*NB - Nact components of - (G_inv * pL_px) 
 % do not involve k_sym at all. Thus, when multiplied by G_inv
 % (whose first two diagonal components are 1/k) become a pure T(troy).
 % Thus, we ignore these first two components.
@@ -127,6 +115,7 @@ rhs = simplify(rhs, 'Steps', 100);
 %          0    0,   v3 v4
 % Thus, we can set the first two components of - (G_inv * pL_px) 
 % to 0 because they would become a T(.).
+
 p2_simpl = p2;
 p2_simpl(1 : 2) = 0.0;
 [p2_k, p2_inv, p2_free] = get_linear_coefficient(p2_simpl, k_sym);
@@ -135,7 +124,6 @@ p2_simpl(1 : 2) = 0.0;
 M = p1_k + p2_k;
 N = p1_free + p2_free;
 N = simplify(N(3:4), 'Steps', 100);
-% make symbolic substitutions to make things simpler
 
 % generate a simplified N(.)
 q = sym('q', [NB, 1], 'real');
@@ -147,11 +135,12 @@ xd_new = [qd; qdd];
 xdd_new = [qdd; qddd];
 N = subs(N, [x, xd, xdd], [x_new, xd_new, xdd_new]);
 N = simplify(N, 'Steps', 100);
+
+N = reshape(N, [1, 2]); % so I will be easier to handle the function
 %%
-N = reshape(N, [1, 2]); % so I will be easier to manage the function
-% when the inputs are vectors
-N_func = matlabFunction(N, "Vars", {q, qd, qdd, qdd})
-%% helper functions
+N_func = matlabFunction(N, "Vars", {q(1), q(2), qd(1), qd(2), ...
+    qdd(1), qdd(2), qddd(1), qddd(2)}, "File", "N_func.m");
+%%
 function [part_k, part_inv, part_free] = get_linear_coefficient(expr, w)
     % This fails when the symbolic expression is too complicated and has
     % terms of the form 1/w.
@@ -185,6 +174,54 @@ function [part_k, part_inv, part_free] = get_linear_coefficient(expr, w)
     end    
 
 end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
