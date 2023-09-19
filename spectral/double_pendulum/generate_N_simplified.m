@@ -139,8 +139,13 @@ rhs = simplify(rhs, 'Steps', 100);
 %% Form M and N
 M = p1_k + p2_k;
 N = p1_free + p2_free;
+% hard coded replacement using M(.)
+N = subs(N, [xdd(1), xdd(2), xd(1), xd(2)], [xd(3), xd(4), x(3), x(4)]);
 N = simplify(N, 'Steps', 100);
 % make symbolic substitutions to make things simpler
+
+%%
+
 
 %% generate a simplified N(.)
 q = sym('q', [NB, 1], 'real');

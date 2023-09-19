@@ -51,10 +51,11 @@ init_coeffs = zeros(N*NB, 1); % first N coefficients correspond to q1, last N to
 
 % ODE System
 tic;
+profile on
 [ tau, sol] = ode15s(@(s, x) odec(s, x, t, dt, x0, xf, dntt, dnt, Int_optcoeffs, ...
     x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all, @N_func, NB), ...
     s_span, init_coeffs, options);
-
+t_fin = toc;
 %% Plotting solutions
 [ coeffs_q1, q1 ] = chebcoeffint( sol(end, 1 : N)', x0_q1, xf_q1, t, Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all );
 [ coeffs_q2, q2 ] = chebcoeffint( sol(end, N+1 : 2*N)', x0_q2, xf_q2, t, Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all );

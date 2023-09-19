@@ -15,12 +15,16 @@ function [ coeffs_xint, val_xint ] = chebcoeffint( coeffs, x0, xf, t, Int_optcoe
     
     % solving for coefficients that are fixed becasue x1(-1), x1(1) and x2(-1)
     % and x2(1) are given by x0 and xf
-    b = zeros( 4, 1 );  A = zeros( 4 );
+    b = zeros( 4, 1 );  
+    A = zeros( 4 );
+
     b( 1 ) = -Int_optcoeffs( -1, coeffs_x ) + x0(1);  
-    A( 1, 1 ) = 1;  A( 1, 2:4 ) = Int_bccoeffs( -1 );
+    A( 1, 1 ) = 1;  
+    A( 1, 2:4 ) = Int_bccoeffs( -1 );
     
     b( 2 ) = -Int_optcoeffs( 1, coeffs_x ) + xf(1);
-    A( 2, 1 ) = 1; A( 2, 2:4 ) = Int_bccoeffs( 1 );
+    A( 2, 1 ) = 1; 
+    A( 2, 2:4 ) = Int_bccoeffs( 1 );
     
     b( 3 ) = -x_optcoeffs( -1, coeffs_x ) + x0(2);
     A( 3, 2:4 ) = x_bccoeffs( -1 );
