@@ -140,12 +140,42 @@ rhs = simplify(rhs, 'Steps', 100);
 M = p1_k + p2_k;
 N = p1_free + p2_free;
 % hard coded replacement using M(.)
-N = subs(N, [xdd(1), xdd(2), xd(1), xd(2)], [xd(3), xd(4), x(3), x(4)]);
+
+%%
+N = subs(N, [xd(3), xd(4), x(3), x(4), xdd(3), xdd(4)], [xdd(1), xdd(2), xd(1), xd(2), xddd(1), xddd(2)]);
 N = simplify(N, 'Steps', 100);
-% make symbolic substitutions to make things simpler
+%% testing N
+% generate an open loop trajectory
+tstep = 0.01;
+x0 = [0; 0; 0; 0]; % initial angle and velocity at t = -1
+t = 0:tstep:1;
+ode_func = @(tau, x) pendulum_dynamics(tau, x, [], t, 1, 1, @mass_func, @cor_func, @gravity_func);
+[t_sol, x_fwd] = ode45(ode_func, t, x0);
+x1_val = x_fwd(:, 1);
+x2_val = x_fwd(:, 2);
+x1_d_val = x_fwd(:, 3);
+x2_d_val = x_fwd(:, 4);
+x1_dd_val = zeros(length(t_sol), 1);
+x2_dd_val = zeros(length(t_sol), 1);
+% because my dynamic vector is not vectorized
+for ii = 1 : length(x1_val)
+    res = pendulum_dynamics(t, [x1_val(ii); x2_val(ii); x1_d_val(ii); x2_d_val(ii)], [], t, 1, 1, @mass_func, @cor_func, @gravity_func);
+    x1_dd_val(ii) = res(3);
+    x2_dd_val(ii) = res(4);
+end
+% numerical difference
+x1_ddd_val = diff(x1_dd_val) / tstep;
+x2_ddd_val = diff(x2_dd_val) / tstep;
+% derivative of the first point
+x1_ddd_val = [x1_ddd_val(1); x1_ddd_val ];
+x2_ddd_val = [x2_ddd_val(1); x2_ddd_val ];
 
 %%
 
+N_func_new = matlabFunction(N', "Vars", {x(1), x(2), xd(1), xd(2), xdd(1), xdd(2), xddd(1), xddd(2)});
+res = N_func_new(x1_val, x2_val, x1_d_val, x2_d_val, x1_dd_val, x2_dd_val, x1_ddd_val, x2_ddd_val);
+plot(res)
+% plot(res)
 
 %% generate a simplified N(.)
 q = sym('q', [NB, 1], 'real');

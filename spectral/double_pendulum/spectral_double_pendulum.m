@@ -50,12 +50,12 @@ Int_all = matlabFunction( simplify( int( cos( acos(r) * [ 0:(N_qd-1) ] ), r ), '
 init_coeffs = zeros(N*NB, 1); % first N coefficients correspond to q1, last N to q2
 
 % ODE System
-tic;
+% tic;
 profile on
 [ tau, sol] = ode15s(@(s, x) odec(s, x, t, dt, x0, xf, dntt, dnt, Int_optcoeffs, ...
     x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all, @N_func, NB), ...
     s_span, init_coeffs, options);
-t_fin = toc;
+% t_fin = toc;
 %% Plotting solutions
 [ coeffs_q1, q1 ] = chebcoeffint( sol(end, 1 : N)', x0_q1, xf_q1, t, Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all );
 [ coeffs_q2, q2 ] = chebcoeffint( sol(end, N+1 : 2*N)', x0_q2, xf_q2, t, Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all );
@@ -142,19 +142,5 @@ cout_p2 = ( cos( acos(t( 2:end-1 )) * [3:N_qd-1] ) )' * ( partial_int_p2( 2:end-
 cout = [cout_p1; cout_p2];
     
 fprintf('Time step = %f, S topping Criterion = %f \n', s,  norm( cout ) );
-
-end
-
-function dxdt = pendulum_dynamics(tau, x, u, time_u, m_v, l_v, mass_func, cor_func, gravity_func)
-    n = length(x) / 2;
-    q = x(1 : n);
-    qd = x(n+1 : 2*n);
-    M = mass_func(m_v, l_v, q);
-    C = cor_func(m_v, l_v, q, qd);
-    g = gravity_func(m_v, l_v, q); %gravity vector
-    u_curr = interp1(time_u, u', tau)';
-
-    qdd = M \ (u_curr - C*qd -g);
-    dxdt = [qd; qdd];
 
 end
