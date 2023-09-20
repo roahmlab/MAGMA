@@ -130,7 +130,8 @@ q2_ddd = dntt(t, coeffs_q2_dot);
 
 % computing integrand except for T_i
 % each of the arguments to N_func is a vector, first entry corresponds to t=0
-n_value = N_func(q1, q1_d, q1_dd, q1_ddd, q2, q2_d, q2_dd, q2_ddd);
+% n_value = N_func(q1, q1_d, q1_dd, q1_ddd, q2, q2_d, q2_dd, q2_ddd);
+n_value = N_func(q1, q2, q1_d, q2_d, q1_dd, q2_dd, q1_ddd, q2_ddd);
 
 partial_int_p1 = 2/pi * ( n_value(:, 1) ) .* sqrt( 1 - t.^2 ).^(-1);
 partial_int_p2 = 2/pi * ( n_value(:, 2) ) .* sqrt( 1 - t.^2 ).^(-1);
