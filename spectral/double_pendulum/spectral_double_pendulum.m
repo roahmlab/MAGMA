@@ -141,6 +141,6 @@ cout_p2 = ( cos( acos(t( 2:end-1 )) * [3:N_qd-1] ) )' * ( partial_int_p2( 2:end-
 
 cout = [cout_p1; cout_p2];
     
-fprintf('Time step = %f, S topping Criterion = %f \n', s,  norm( cout ) );
+fprintf('Time step = %f, Stopping Criterion = %f \n', s,  norm( cout ) );
 
 end

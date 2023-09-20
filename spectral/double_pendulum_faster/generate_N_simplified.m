@@ -174,6 +174,7 @@ x2_ddd_val = [x2_ddd_val(1); x2_ddd_val ];
 N_func_new = matlabFunction(N', "Vars", {x(1), x(2), xd(1), xd(2), xdd(1), xdd(2), xddd(1), xddd(2)});
 res = N_func_new(x1_val, x2_val, x1_d_val, x2_d_val, x1_dd_val, x2_dd_val, x1_ddd_val, x2_ddd_val);
 plot(res)
+legend("N1", "N2", "N3", "N4");
 % plot(res)
 pause
 %% generate a simplified N(.)
@@ -202,18 +203,18 @@ N_func = matlabFunction(N_relevant, "Vars", {q(1), q(2), qd(1), qd(2), ...
     qdd(1), qdd(2), qddd(1), qddd(2)}, "File", "double_pendulum_faster/N_func_simpified.m");
 %%
 % testing that N_func works as I expect
-N_samples = 10;
-q1 = rand(N_samples, 1);
-q2 = rand(N_samples, 1);
-qd1 = rand(N_samples, 1);
-qd2 = rand(N_samples, 1);
-qdd1 = rand(N_samples, 1);
-qdd2 = rand(N_samples, 1);
-qddd1 = rand(N_samples, 1);
-qddd2 = rand(N_samples, 1);
-
-res = N1_func(q1, q2, qd1, qd2, qdd1, qdd2, qddd1, qddd2);
-res_all = N_func(q1, q2, qd1, qd2, qdd1, qdd2, qddd1, qddd2);
+% N_samples = 10;
+% q1 = rand(N_samples, 1);
+% q2 = rand(N_samples, 1);
+% qd1 = rand(N_samples, 1);
+% qd2 = rand(N_samples, 1);
+% qdd1 = rand(N_samples, 1);
+% qdd2 = rand(N_samples, 1);
+% qddd1 = rand(N_samples, 1);
+% qddd2 = rand(N_samples, 1);
+% 
+% res = N1_func(q1, q2, qd1, qd2, qdd1, qdd2, qddd1, qddd2);
+% res_all = N_func(q1, q2, qd1, qd2, qdd1, qdd2, qddd1, qddd2);
 %% helper functions
 function [part_k, part_inv, part_free] = get_linear_coefficient(expr, w)
     % This fails when the symbolic expression is too complicated and has
