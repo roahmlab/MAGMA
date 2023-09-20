@@ -2,7 +2,7 @@ clear all;
 close all;
 clc;
 
-N = 15; % number of chebyshev coeficcients that we have to solve for during integration for both q1 and q2
+N = 25; % number of chebyshev coeficcients that we have to solve for during integration for both q1 and q2
 % notice that these are the 3 thru (2+Nth) coefficients of q_i, coefficients -1 thru 2 are fixed by the boundary conditions
 N_qd = N + 3; % number of chebyshev coefficients in x3 and x4 that are q1dot and q2dot
 N_q = N + 4; % number of chebyshev coefficients in x1 and x2 which are q1 and q2
@@ -48,9 +48,17 @@ x_bccoeffs = matlabFunction( simplify( cos( acos(r) * [ 0:2 ] ), 'Steps', 100 ),
 
 init_coeffs = zeros(N*NB, 1); % first N coefficients correspond to q1, last N to q2
 profile on;
+% using the correct G_inv
+% [ tau, sol] = ode15s(@(s, x) odec(s, x, t, dt, x0, xf, dntt_mat, dnt_mat, Int_optcoeffs, ...
+%     x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all_mat, @N_func, NB), ...
+%     s_span, init_coeffs, options);
+
+% using G_inv as identity
 [ tau, sol] = ode15s(@(s, x) odec(s, x, t, dt, x0, xf, dntt_mat, dnt_mat, Int_optcoeffs, ...
-    x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all_mat, @N_func, NB), ...
+    x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all_mat, @N_func_simpified, NB), ...
     s_span, init_coeffs, options);
+
+
 profile viewer
 
 %% plotting

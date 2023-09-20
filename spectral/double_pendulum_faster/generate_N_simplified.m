@@ -181,21 +181,25 @@ q = sym('q', [NB, 1], 'real');
 qd = sym('qd', [NB, 1], 'real');
 qdd = sym('qdd', [NB, 1], 'real');
 qddd = sym('qddd', [NB, 1], 'real');
+qdddd = sym('qdddd', [NB, 1], 'real');
 x_new = [q; qd];
 xd_new = [qd; qdd];
 xdd_new = [qdd; qddd];
-N = subs(N, [x, xd, xdd], [x_new, xd_new, xdd_new]);
-N = simplify(N, 'Steps', 100);
+xddd_new = [qddd; qdddd];
+
+N_relevant = N(3:4, :);
+N_relevant = subs(N_relevant, [x, xd, xdd, xddd], [x_new, xd_new, xdd_new, xddd_new]);
+N_relevant = simplify(N_relevant, 'Steps', 100);
 %%
-N = reshape(N, [1, 4]); % so I will be easier to handle the function
+N_relevant = reshape(N_relevant, [1, 2]); % so I will be easier to handle the function
 % when the inputs are vectors
 % N_func = matlabFunction(N, "Vars", {q, qd, qdd, qddd});
 % N1 = N(1);
 % N2 = N(2);
 % N1_func = matlabFunction(N1, "Vars", {q(1), q(2), qd(1), qd(2), ...
 %     qdd(1), qdd(2), qddd(1), qddd(2)});
-N_func = matlabFunction(N, "Vars", {q(1), q(2), qd(1), qd(2), ...
-    qdd(1), qdd(2), qddd(1), qddd(2)}, "File", "N_func_simpified.m");
+N_func = matlabFunction(N_relevant, "Vars", {q(1), q(2), qd(1), qd(2), ...
+    qdd(1), qdd(2), qddd(1), qddd(2)}, "File", "double_pendulum_faster/N_func_simpified.m");
 %%
 % testing that N_func works as I expect
 N_samples = 10;
