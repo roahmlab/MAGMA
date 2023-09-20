@@ -24,8 +24,10 @@ Int_all = matlabFunction( simplify( int( cos( acos(r) * [ 0:(Nx2-1) ] ), r ), 'S
 init_coeffs = zeros(N,1);
 s_span = [0, 1];
 options = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
+tic;
 [ tau, sol] = ode15s(@(s, x) odec(s, x, t, dt, g, l, x0, xf, dntt, Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all), s_span, init_coeffs, options);
-
+t_fin = toc;
+t_fin
 
 % plotting solutions
 [ coeffs_x1, x1 ] = chebcoeffint( sol(end,:)', x0, xf, t, Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all );
