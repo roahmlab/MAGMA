@@ -3,12 +3,12 @@ close all
 clc
 
 %% Define the number of links you want dynamics for (2-5link)
-linkno=10;
+linkno=2;
 
 %% Define Symbolic Terms
 
-syms l m
-syms th1 th2 th3 th4 th5
+syms l m real
+syms th1 th2 th3 th4 th5 real
 % syms dth1 dth2 dth3
 q= sym('th',[linkno,1],'real');
 dq=sym('dth',[linkno,1],'real');

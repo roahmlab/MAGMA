@@ -21,9 +21,28 @@ C_e_func = @(q, qd) cor_func_2p(m_v, l_v, q, qd);
 G_func = @(q) gravity_func_2p(m_v, l_v, q);
 
 D_qd = D_func(q_s) * qd_s;
-p_Dqd_pq_sym = jacobian(D_qd, q_s);
+p_Dqd_pq_sym = simplify(jacobian(D_qd, q_s))
 p_Dqd_pq_func = matlabFunction(p_Dqd_pq_sym, "Vars", {q_s, qd_s});
 
+%% to verify if D_dot' = (D')_dot ==> FALSE
+
+DT_qd = D_func(q_s)' * qd_s;
+p_DT_qd_pq_sym = simplify(jacobian(DT_qd, q_s))
+
+%% to evaluate d/dt(D'*D)
+%symbolic
+DT_D_qd = (D_func(q_s)'*D_func(q_s)) * qd_s;
+p_DT_Dqd_pq_sym = simplify(jacobian(DT_D_qd, q_s))
+p_DT_Dqd_pq_func = matlabFunction(p_DT_Dqd_pq_sym, "Vars", {q_s, qd_s});
+
+%analytic
+p_DT_Dqd_pq_ana = simplify((p_DT_qd_pq_sym'*D_func(q_s))' + D_func(q_s)'*p_Dqd_pq_sym) %THIS WORKS BUT UNCLEAR WHY
+% p_DT_Dqd_pq_ana = simplify(p_DT_qd_pq_sym*D_func(q_s) + D_func(q_s)'*p_Dqd_pq_sym)
+p_DT_Dqd_pq_ana_func = matlabFunction(p_DT_Dqd_pq_ana, "Vars", {q_s, qd_s});
+
+
+
+%%
 Ce_qd = C_e_func(q_s, qd_s) * qd_s;
 p_Ce_qd_pq_sym = jacobian(Ce_qd, q_s);
 p_Ce_qd_pq_func = matlabFunction(p_Ce_qd_pq_sym, "Vars", {q_s, qd_s});
@@ -46,6 +65,7 @@ p_D_inv_qd_pq_func = matlabFunction(p_D_inv_qd_pq_sym, "Vars", {q_s, qd_s});
     p_Ce_qd_pqd_func, ...
     p_G_pq_func, ...
     p_D_inv_qd_pq_func, ...
+    p_DT_Dqd_pq_func, ...
     q_s, qd_s, qdd_s, qddd_s);
 N_sym = simplify(N_sym, 'Steps', 100);
 
@@ -78,12 +98,19 @@ for ii = 1 : N_values
     qd_v = [qd1; qd2];
     qdd_v = [qdd1; qdd2];
     qddd_v = [qddd1; qddd2];
+
+    %% Evaluate smaller subcomponents of N
+    p_DT_Dqd_pq_func(q_v,qd_v)
+    p_DT_Dqd_pq_ana_func(q_v,qd_v)
+
+    %% Evaluate larger components of N
     [N, p1_analytic, p2, p3, p4, pL_pxd_analytic] = N_analytic(D_func, C_e_func, G_func, ...
         p_Dqd_pq_func, ...
         p_Ce_qd_pq_func, ...
         p_Ce_qd_pqd_func, ...
         p_G_pq_func, ...
         p_D_inv_qd_pq_func, ...
+        p_DT_Dqd_pq_func, ...
         q_v, qd_v, qdd_v, qddd_v);
     % pL_pxd_symbolic = pL_pxd_func(q1, q2, qd1, qd2, qdd1, qdd2, qddd1, qddd2);
     p1_symbolic = p1_N_func(q1, q2, qd1, qd2, qdd1, qdd2, qddd1, qddd2);
