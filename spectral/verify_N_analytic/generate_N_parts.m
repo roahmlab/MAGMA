@@ -12,8 +12,7 @@
 % First component, p1, will be G^{-1} * d/dt (dL/dxd)
 
 function [p1_N, p1_N_func, pL_pxd_sym, pL_pxd_func, ...
-    dt_pL_pxd_func, p2_N_M_func, p4_N_func, p5_N_M_func, ...
-    p6_N_M_func, p7_N_M_func] = ...
+    dt_pL_pxd_func, p2_N_M_func, p4_N_func, pFd_px_func] = ...
     generate_N_parts(mass_func, cor_func, gravity_func)
 
 
@@ -171,6 +170,11 @@ p7_N_M_sym = subs(p7_N_M_sym, [x, xd, xdd], [x_new, xd_new, xdd_new]);
 p7_N_M_func = matlabFunction(p7_N_M_sym, "Vars", {k_sym, q(1), q(2), qd(1), qd(2), ...
     qdd(1), qdd(2), qddd(1), qddd(2)});
 
+% C_v = C * [x(3); x(4)]; % for double pendulum only
+pFd_px_sym = simplify(jacobian(F_d, x));
+pFd_px_sym = subs(pFd_px_sym, [x, xd, xdd], [x_new, xd_new, xdd_new]);
+pFd_px_func = matlabFunction(pFd_px_sym, "Vars", {k_sym, q(1), q(2), qd(1), qd(2), ...
+    qdd(1), qdd(2), qddd(1), qddd(2)});
 end
 
 function [part_k, part_inv, part_free] = get_linear_coefficient(expr, w)

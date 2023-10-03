@@ -64,12 +64,16 @@ qd = [qd1; qd2];
 qdd = [qdd1; qdd2];
 qddd = [qddd1; qddd2];
 
+[p1_N, p1_N_func, pL_pxd_sym, pL_pxd_func, dt_pL_pxd_func_symbolic,...
+    p2_N_M_func, p4_N_func, pFd_px_func] = generate_N_parts(@mass_func_2p, @cor_func_2p, @gravity_func_2p);
+
+%%
 [N, p1_ana, p2_ana, p3_ana, p4_ana] = N_analytic_v2(D_func, C_func, ...
-    dM_dt_func, dC_dt_func, p_Ce_qd_pqd_func, ...
+    dM_dt_func, dC_dt_func, p_Ce_qd_pqd_func, pFd_px_func, ...
     q, qd, qdd, qddd);
 
-[p1_N, p1_N_func, pL_pxd_sym, pL_pxd_func, dt_pL_pxd_func_symbolic,...
-    p2_N_M_func, p4_N_func] = generate_N_parts(@mass_func_2p, @cor_func_2p, @gravity_func_2p);
+%%
+size(pFd_px_func(1, q1, q2, qd1, qd2, qdd1, qdd2, qddd1, qddd2))
 %% p1
 p1_symbolic = p1_N_func(q1, q2, qd1, qd2, qdd1, qdd2, qddd1, qddd2);
 norm(p1_ana-p1_symbolic)
@@ -82,7 +86,7 @@ norm(p2_ana - p2_N_symbolic)
 p4_N_symbolic = p4_N_func(0, q1, q2, qd1, qd2, qdd1, qdd2, qddd1, qddd2);
 p4_N_symbolic_sym = p4_N_func(0, q_s(1), q_s(2), qd_s(1), qd_s(2), qdd_s(1), qdd_s(2), qddd_s(1), qddd_s(2));
 [~, ~, ~, ~, p4_ana_sym] = N_analytic_v2(D_func, C_func, ...
-    dM_dt_func, dC_dt_func, p_Ce_qd_pqd_func, ...
+    dM_dt_func, dC_dt_func, p_Ce_qd_pqd_func, pFd_px_func, ...
     q_s, qd_s, qdd_s, qddd_s);
 p4_N_symbolic = p4_N_symbolic(3:4);
 norm(p4_ana - p4_N_symbolic)
