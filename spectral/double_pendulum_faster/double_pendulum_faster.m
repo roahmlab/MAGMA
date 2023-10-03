@@ -2,7 +2,7 @@ clear all;
 close all;
 clc;
 
-N = 35; % number of chebyshev coeficcients that we have to solve for during integration for both q1 and q2
+N = 65; % number of chebyshev coeficcients that we have to solve for during integration for both q1 and q2
 % notice that these are the 3 thru (2+Nth) coefficients of q_i, coefficients -1 thru 2 are fixed by the boundary conditions
 N_qd = N + 3; % number of chebyshev coefficients in x3 and x4 that are q1dot and q2dot
 N_q = N + 4; % number of chebyshev coefficients in x1 and x2 which are q1 and q2
@@ -13,14 +13,13 @@ g_v = 9.81; % gravity
 l_v = 1.0; % length of the pendulum
 m_v = 1.0; % mass of the pendulum
 NB = 2; % number of bodies, 2 since we have two links in the double pendulum
-x0 = [-pi/2; 0; 0; 0]; % initial angle and velocity at t = -1
-xf = [pi/2; 0; 0; 0]; % final angle at t = 1;
-x0_q1 = x0(1 : 2 : end);
-xf_q1 = xf(1 : 2 : end);
-x0_q2 = x0(2 : 2 : end);
-xf_q2 = xf(2 : 2 : end);
+% x0 = [-pi/2; 0; 0; 0]; % initial angle and velocity at t = -1
+% xf = [pi/2; 0; 0; 0]; % final angle at t = 1;
+% x0_q1 = x0(1 : 2 : end);
+% xf_q1 = xf(1 : 2 : end);
+% x0_q2 = x0(2 : 2 : end);
+% xf_q2 = xf(2 : 2 : end);
 
-s_span = [0, 1]; % for the integration of the coefficients on the s domain
 options = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
 
 % helper functions
@@ -48,6 +47,19 @@ x_bccoeffs = matlabFunction( simplify( cos( acos(r) * [ 0:2 ] ), 'Steps', 100 ),
 
 init_coeffs = zeros(N*NB, 1); % first N coefficients correspond to q1, last N to q2
 profile on;
+
+%%
+% x0 = rand(4, 1);
+% xf = rand(4, 1);
+x0 = [pi; pi; 5; -5]; % initial angle and velocity at t = -1
+xf = [pi/2; 0; 0; 0]; % final angle at t = 1;
+x0_q1 = x0(1 : 2 : end);
+xf_q1 = xf(1 : 2 : end);
+x0_q2 = x0(2 : 2 : end);
+xf_q2 = xf(2 : 2 : end);
+s_span = [0, 10]; % for the integration of the coefficients on the s domain
+
+
 % using the correct G_inv
 [ tau, sol] = ode15s(@(s, x) odec(s, x, t, dt, x0, xf, dntt_mat, dnt_mat, Int_optcoeffs, ...
     x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all_mat, @N_func, NB), ...
@@ -59,9 +71,15 @@ profile on;
 %     s_span, init_coeffs, options);
 
 
-profile viewer
+% profile viewer
 
-%% plotting
+% plotting
+% x0 = [0; 0; 0; 0]; % initial angle and velocity at t = -1
+% xf = [pi/2; 0; 0; 0]; % final angle at t = 1;
+
+x0
+xf
+
 [ coeffs_q1, q1 ] = chebcoeffint( sol(end, 1 : N)', x0_q1, xf_q1, t, Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all );
 [ coeffs_q2, q2 ] = chebcoeffint( sol(end, N+1 : 2*N)', x0_q2, xf_q2, t, Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all );
 coeffs_q1_d = coeffs_q1(2:end);
