@@ -33,7 +33,7 @@ end
 
 % Lagrangian
 F_d = [qd; -D_inv * (C * qd + g)];
-L = (xd - F_d)' * G * (xd - F_d) * 0.5;
+L = (xd - F_d)' * G * (xd - F_d);
 
 % Partials of the lagrangian
 pL_px = sym('pL_px', [2*NB, 1], 'real');
@@ -141,6 +141,7 @@ N = reshape(N, [1, 2]); % so I will be easier to handle the function
 N_func = matlabFunction(N, "Vars", {q(1), q(2), qd(1), qd(2), ...
     qdd(1), qdd(2), qddd(1), qddd(2)}, "File", "N_func.m");
 %%
+
 function [part_k, part_inv, part_free] = get_linear_coefficient(expr, w)
     % This fails when the symbolic expression is too complicated and has
     % terms of the form 1/w.

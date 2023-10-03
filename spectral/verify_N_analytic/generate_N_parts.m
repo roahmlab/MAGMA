@@ -1,4 +1,4 @@
-% Everything here is only for the double pendulum
+% Everything here is ONLY for the double pendulum
 % We "showed" that the RHS of aghf can be expressed as follows:
 % dx/ds = k * M(x, xdot) + N(x, xdot) + 1/k * T(x, xdot)
 % in this script we obtain N by parts
@@ -11,8 +11,13 @@
 
 % First component, p1, will be G^{-1} * d/dt (dL/dxd)
 
-function [p1_N, p1_N_func, pL_pxd_sym, pL_pxd_func...
-    ] = generate_N_parts(mass_func, cor_func, gravity_func)
+function [p1_N, p1_N_func, pL_pxd_sym, pL_pxd_func, ...
+    dt_pL_pxd_func, p2_N_M_func, p4_N_func, p5_N_M_func, ...
+    p6_N_M_func, p7_N_M_func] = ...
+    generate_N_parts(mass_func, cor_func, gravity_func)
+
+
+
 NB = 2; % Number of bodies, for the double pendulum it is 2
 Nact = 2; % Number of actuators, 2 for the fully actuated double pendulum
 m_v = 1; % mass
@@ -44,7 +49,9 @@ end
 
 % Lagrangian
 F_d = [qd; -D_inv * (C * qd + g)];
-L = (xd - F_d)' * G * (xd - F_d) * 0.5;
+% L = (xd - F_d)' * G * (xd - F_d) * 0.5;
+L = (xd - F_d)' * G * (xd - F_d);
+
 
 % Partials of the lagrangian
 pL_px = sym('pL_px', [2*NB, 1], 'real');
@@ -99,6 +106,7 @@ pL_pxd_f = subs(pL_pxd, [x; xd], [x_f; xd_f]);
 dt_pL_pxd_f = diff(pL_pxd_f); % derivative with respect to time
 % replace back with the symbols that corresponds to the diff(.)
 dt_pL_pxd = subs(dt_pL_pxd_f, diff_vars, new_vars );
+dt_pL_pxd_func = matlabFunction(dt_pL_pxd, "Vars", {k_sym, x, xd, xdd});
 
 % now we form the rhs of the AGHF
 G_inv = simplify(inv(G), 'Steps', 100);
@@ -129,6 +137,40 @@ p1_N_func = matlabFunction(p1_N, "Vars", {q(1), q(2), qd(1), qd(2), ...
 pL_pxd_sym = subs(pL_pxd, [x, xd, xdd], [x_new, xd_new, xdd_new]);
 pL_pxd_func = matlabFunction(pL_pxd_sym, "Vars", {q(1), q(2), qd(1), qd(2), ...
     qdd(1), qdd(2), qddd(1), qddd(2)});
+
+% p2_N_M_func
+p2_N_M_sym = -G_inv * jacobian(F_d, x).' * G * F_d;
+p2_N_M_sym = simplify(p2_N_M_sym);
+p2_N_M_sym = subs(p2_N_M_sym, [x, xd, xdd], [x_new, xd_new, xdd_new]);
+p2_N_M_func = matlabFunction(p2_N_M_sym, "Vars", {k_sym, q(1), q(2), qd(1), qd(2), ...
+    qdd(1), qdd(2), qddd(1), qddd(2)});
+
+p4_N_sym = 2 * G_inv * jacobian(F_d, x).' * G * xd;
+p4_N_sym = simplify(p4_N_sym);
+p4_N_sym = subs(p4_N_sym, [x, xd, xdd], [x_new, xd_new, xdd_new]);
+p4_N_func = matlabFunction(p4_N_sym, "Vars", {k_sym, q(1), q(2), qd(1), qd(2), ...
+    qdd(1), qdd(2), qddd(1), qddd(2)});
+
+% THIS IS HARD CODED FOR THE DOUBLE PENDULUM 
+dG_dx_times_xd_sym = diff(G, x(2)) * xd(2);
+pre_p5 = (xd.' * dG_dx_times_xd_sym).';
+p5_N_M_sym = -G_inv * pre_p5;
+p5_N_M_sym = subs(p5_N_M_sym, [x, xd, xdd], [x_new, xd_new, xdd_new]);
+p5_N_M_func = matlabFunction(p5_N_M_sym, "Vars", {k_sym, q(1), q(2), qd(1), qd(2), ...
+    qdd(1), qdd(2), qddd(1), qddd(2)});
+
+pre_p6 = (F_d.' * dG_dx_times_xd_sym).';
+p6_N_M_sym = 2 * G_inv * pre_p6;
+p6_N_M_sym = subs(p6_N_M_sym, [x, xd, xdd], [x_new, xd_new, xdd_new]);
+p6_N_M_func = matlabFunction(p6_N_M_sym, "Vars", {k_sym, q(1), q(2), qd(1), qd(2), ...
+    qdd(1), qdd(2), qddd(1), qddd(2)});
+
+dG_dx_times_Fd_sym = diff(G, x(2)) * F_d(2);
+p7_N_M_sym = (F_d .' * dG_dx_times_Fd_sym).';
+p7_N_M_sym = subs(p7_N_M_sym, [x, xd, xdd], [x_new, xd_new, xdd_new]);
+p7_N_M_func = matlabFunction(p7_N_M_sym, "Vars", {k_sym, q(1), q(2), qd(1), qd(2), ...
+    qdd(1), qdd(2), qddd(1), qddd(2)});
+
 end
 
 function [part_k, part_inv, part_free] = get_linear_coefficient(expr, w)
