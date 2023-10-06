@@ -33,9 +33,12 @@ C_func = matlabFunction(C_s, "Vars", {q_s, qd_s, qdd_s, qddd_s});
 % computing dM/dt, hard coded for the double pendulum
 dM_dt = diff(D_s, q_s(1)) * qd_s(1) + diff(D_s, q_s(2)) * qd_s(2);
 dM_dt = simplify(dM_dt, 'Steps', 20);
+
 dCe_dt = diff(Ce_s, q_s(1)) * qd_s(1) + diff(Ce_s, q_s(2)) * qd_s(2) + ...
    diff(Ce_s, qd_s(1)) * qdd_s(1) + diff(Ce_s, qd_s(2)) * qdd_s(2);
+
 dG_dt = jacobian(G_s, q_s) * qd_s; % check if a transpose is required
+
 dC_dt = dCe_dt * qd_s + Ce_s * qdd_s + dG_dt;
 dC_dt = simplify(dC_dt, 'Steps', 20);
 
