@@ -2,12 +2,12 @@ clear all;
 close all;
 clc;
 
-N = 100; % number of chebyshev coeficcients that we have to solve for during integration for both q1 and q2
+N = 2; % number of chebyshev coefficients that we have to solve for during integration for both q1 and q2
 % notice that these are the 3 thru (2+Nth) coefficients of q_i, coefficients -1 thru 2 are fixed by the boundary conditions
 N_qd = N + 3; % number of chebyshev coefficients in x3 and x4 that are q1dot and q2dot
 N_q = N + 4; % number of chebyshev coefficients in x1 and x2 which are q1 and q2
 % +4 is due to the 4 boundary conditions q0 qf qd_0 qd_f
-dt = 1e-3;
+dt = 1e-2;
 t = (-1 : dt : 1)';
 g_v = 9.81; % gravity
 l_v = 1.0; % length of the pendulum
@@ -26,18 +26,22 @@ dntt_ex = matlabFunction( simplify( diff( cos( acos(r) * [ 0:(N_qd-1) ] ), r, 2 
                           'Vars', { r } );
 fprintf("Finished dntt_ex \n");
 dntt_mat = apply_func_to_vector(dntt_ex, t);
+fprintf("Finished apply funct to vector \n");
 
 % dnt = matlabFunction( simplify( diff( cos( acos(r) * [ 0:(N_qd-1) ] ) * c, r, 1 ), 'Steps', 100 ), 'Vars', { r c } );
 % fprintf("Finished dnt \n");
-dnt_ex = matlabFunction( simplify( diff( cos( acos(r) * [ 0:(N_qd-1) ] ), r, 1 ), 'Steps', 100 ),...
+% BEFORE I WAS TAKING 100 steps to simplify
+dnt_ex = matlabFunction( simplify( diff( cos( acos(r) * [ 0:(N_qd-1) ] ), r, 1 ), 'Steps', 1 ),...
                          'Vars', { r c } );
 fprintf("Finished dnt_ex \n");
 dnt_mat = apply_func_to_vector(dnt_ex, t);
+fprintf("Finished apply funct to vector \n");
 
 Int_all = matlabFunction( simplify( int( cos( acos(r) * [ 0:(N_qd-1) ] ), r ), 'Steps', 100 ), ...
                           'Vars', r );
 fprintf("Finished Int_all \n");
 Int_all_mat = apply_func_to_vector(Int_all, t);
+fprintf("Finished apply funct to vector \n");
 
 Int_optcoeffs = matlabFunction( simplify( int( cos( acos(r) * [ 3:(N_qd-1) ] ) * c(4:(N_qd)), r ), 'Steps', 100 ), 'Vars', { r c } );
 fprintf("Finished Int_optcoeffs \n");
@@ -60,14 +64,17 @@ xf_q2 = xf(2 : 2 : end);
 x0_q3 = x0(3 : 3 : end);
 xf_q3 = xf(3 : 3 : end);
 
-s_span = [0, 1]; % for the integration of the coefficients on the s domain
+s_span = [0, 10]; % for the integration of the coefficients on the s domain
 
 % using the correct G_inv
+tic;
 [ tau, sol] = ode15s(@(s, x) odec(s, x, t, dt, x0, xf, dntt_mat, dnt_mat, Int_optcoeffs, ...
     x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all_mat, @N_func, NB), ...
     s_span, init_coeffs, options);
-
+t_fin = toc;
+toc
 %% plotting
+s_span
 x0
 xf
 
