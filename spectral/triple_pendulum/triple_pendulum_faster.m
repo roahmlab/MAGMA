@@ -2,12 +2,12 @@ clear all;
 close all;
 clc;
 
-N = 2; % number of chebyshev coefficients that we have to solve for during integration for both q1 and q2
+N = 15; % number of chebyshev coefficients that we have to solve for during integration for both q1 and q2
 % notice that these are the 3 thru (2+Nth) coefficients of q_i, coefficients -1 thru 2 are fixed by the boundary conditions
 N_qd = N + 3; % number of chebyshev coefficients in x3 and x4 that are q1dot and q2dot
 N_q = N + 4; % number of chebyshev coefficients in x1 and x2 which are q1 and q2
 % +4 is due to the 4 boundary conditions q0 qf qd_0 qd_f
-dt = 1e-2;
+dt = 1e-3   ;
 t = (-1 : dt : 1)';
 g_v = 9.81; % gravity
 l_v = 1.0; % length of the pendulum
@@ -64,7 +64,7 @@ xf_q2 = xf(2 : 2 : end);
 x0_q3 = x0(3 : 3 : end);
 xf_q3 = xf(3 : 3 : end);
 
-s_span = [0, 10]; % for the integration of the coefficients on the s domain
+s_span = [0, 1]; % for the integration of the coefficients on the s domain
 
 % using the correct G_inv
 tic;
