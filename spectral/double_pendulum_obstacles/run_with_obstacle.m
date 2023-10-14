@@ -1,5 +1,5 @@
 % We run the AGHF for the double pendulum with a single obstacle
-
+clear; clc; close all;
 % c_obs = [-0.5; 0.25];
 % r_obs = 0.1;
 % R_obs = 0.3;
@@ -13,6 +13,7 @@ xf = [pi/2; 0; 0; 0]; % final angle at t = 1;
 g_v = 9.81;
 m_v = 1;
 l_v = 1;
+NB = 2;
 
 s_max = 1.0;
 chebnodes = 10;
