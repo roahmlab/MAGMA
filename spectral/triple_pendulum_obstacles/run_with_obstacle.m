@@ -15,12 +15,12 @@ m_v = 1;
 l_v = 1;
 NB = 3;
 
-s_max = 1.0;
-chebnodes = 10;
+s_max = 1;
+chebnodes = 20;
 s_span = [0, s_max];
-N = 5;
+N = 10;
 curr_coeffs = zeros(N*NB, 1); % first N coefficients correspond to q1, last N to q2
-c_obs = [-0.5; 0.25];
+c_obs = [5; 5];
 r_obs = 0.1;
 R_obs = 0.3;
 options = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);

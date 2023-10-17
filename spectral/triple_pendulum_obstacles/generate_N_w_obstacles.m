@@ -111,11 +111,14 @@ p2 = - (G_inv * pL_px);
 
 [p1_k, p1_inv, p1_free] = get_linear_coefficient(p1, k_sym);
 
+%%
 p2_simpl = p2;
 p2_simpl(1 : 3) = 0.0;
 
 %%
 [p2_k, p2_inv, p2_free] = get_linear_coefficient(p2_simpl, k_sym);
+
+%%
 p2_free = subs(p2_free, k_sym, 0);
 
 %%
@@ -129,6 +132,7 @@ xdd_new = [qdd; qddd];
 
 %%
 N = p1_free(4:6) + p2_free(4:6);
+%%
 N = subs(N, [x, xd, xdd], [x_new, xd_new, xdd_new]);
 %%
 N = reshape(N, [1, 3]); % so I will be easier to handle the function
@@ -137,7 +141,7 @@ N_func = matlabFunction(N, "Vars", {q(1), q(2), q(3), qd(1), qd(2), qd(3), ...
     qdd(1), qdd(2), qdd(3), qddd(1), qddd(2), qddd(3), c_obs(1), ...
     c_obs(2), r_obs(1), R_obs(1)}, "File", "N_w_obs.m");
 
-
+%%
 function [part_k, part_inv, part_free] = get_linear_coefficient(expr, w)
     % This fails when the symbolic expression is too complicated and has
     % terms of the form 1/w.

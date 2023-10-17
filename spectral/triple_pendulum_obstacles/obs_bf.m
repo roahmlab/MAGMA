@@ -9,5 +9,5 @@ function res = obs_bf(q, c, r, R, l)
     % f = f_num / f_den;
     % res = 1 + 0.5 * (f - abs(f)) ^ 2;
     f = log( (x_ee - c).' * (x_ee - c) - r^2 );
-    res = 1 + 0.5 * (f - abs(f)) ^ 2;    
+    res = 1 +  ( 0.5 * (f - abs(f)) ) ^ 2;    
 end

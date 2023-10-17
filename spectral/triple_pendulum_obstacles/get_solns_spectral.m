@@ -27,7 +27,7 @@ coeffs_q3_d = coeffs_q3(2 : end);
     q2_d = cos( acos(t) * [0:N_qd-1] ) * coeffs_q2_d;
     q3_d = cos( acos(t) * [0:N_qd-1] ) * coeffs_q3_d;
 
-    nx = 2*NB;
+    nx = 2 * NB;
     U_full = extract_controls( [q1 q2 q3 q1_d q2_d q3_d]', round( 2/dt ) + 1, t, 1, 1, 9.8, nx, ...
         @mass_func, @cor_func, @gravity_func);
         u = U_full(NB+1 : end, :);

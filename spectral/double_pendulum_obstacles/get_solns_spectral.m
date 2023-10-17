@@ -24,9 +24,9 @@ function [t_sol, x_fwd, x_spe, U_full] = get_solns_spectral(dt, x0, xf, sol, Int
     nx = 2*NB;
     U_full = extract_controls( [q1 q2 q1_d q2_d]', round( 2/dt ) + 1, t, 1, 1, 9.8, nx, ...
         @mass_func, @cor_func, @gravity_func);
-        u = U_full(NB+1 : end, :);
+    u = U_full(NB+1 : end, :);
     ode_func = @(tau, x) pendulum_dynamics(tau, x, u, t, 1, 1, @mass_func, @cor_func, @gravity_func);
-    [t_sol, x_fwd] = ode15s(ode_func, t, x0, options);
+    [t_sol, x_fwd] = ode15s(ode_func, t, x0, options); % change this to ODE45?
 
     x_spe = [q1, q2, q1_d, q2_d];
 end
