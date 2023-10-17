@@ -73,7 +73,7 @@ R = R_obs(1);
 % final position of the end effector
 final_pos_ee = fk_double_pendulum(xf(1), xf(2), l_v); 
 % trajectory from aghf with obstacles
-x_ee_aghf = fk_double_pendulum(x_spe(:, 1), x_spe(:, 2), l_v);
+x_ee_aghf = fk_double_pendulum(x_fwd(:, 1), x_fwd(:, 2), l_v);
 figure(5);
 title('end effector solution vs initial trajectory')
 scatter(x_ee_aghf(:, 1), x_ee_aghf(:, 2), 1, t_sol, 'filled', ...

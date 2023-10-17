@@ -8,7 +8,7 @@ l_v = 1; % length of the pendulums
 k_sym = sym('k_sym', [1, 1], 'real'); % k of the riemmanian metric
 
 % the obstacles will be symbols
-c_obs = sym('c_obs', [NB, 1], 'real');
+c_obs = sym('c_obs', [2, 1], 'real');
 r_obs = sym('r_obs', [1, 1], 'real');
 R_obs = sym('R_obs', [1, 1], 'real');
 % c_obs = [-0.5; 0.25];
