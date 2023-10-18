@@ -1,14 +1,11 @@
 clear; close all; clc;
 
-NB = 2; % Number of bodies, for the double pendulum it is 2
-Nact = 2; % Number of actuators, 2 for the fully actuated double pendulum
+NB = 1; % Number of bodies, for the double pendulum it is 2
+Nact = 1; % Number of actuators, 2 for the fully actuated double pendulum
 m_v = 1; % mass
-g_v = 9.8; % gravity constant
+g_v = 9.81; % gravity constant
 l_v = 1; % length of the pendulums
 k_sym = sym('k_sym', [1, 1], 'real'); % k of the riemmanian metric
-
-% the obstacles will be symbols
-u_max_mag = sym('u_max', [Nact, 1], 'real');
 
 % symbols
 x = sym('x', [2*NB, 1], 'real');
@@ -16,13 +13,9 @@ xd = sym('xd', [2*NB, 1], 'real');
 xdd = sym('xdd', [2*NB, 1], 'real');
 xddd = sym('xddd', [2*NB, 1], 'real');
 q = x(1 : NB);
-qd = x(NB + 1 : 2 * NB); 
+qd = x(NB + 1 : 2 * NB);
 
-% symbolic barrier for control
-[~, u_real] = extract_point_control(x, xd, NB, @mass_func, @cor_func, @gravity_func, l_v, m_v);
-barr = control_constraint_bf(u_max_mag, u_real); % the barrier function
-
-% symbolic dynamics
+%% symbolic dynamics
 M = mass_func(m_v, l_v, q);
 C = cor_func(m_v, l_v, q, qd);
 g = gravity_func(m_v, l_v, q);
@@ -38,7 +31,7 @@ end
 
 % Lagrangian
 F_d = [qd; -D_inv * (C * qd + g)];
-L = barr * (xd - F_d)' * G * (xd - F_d);
+L = 0.5 .* (xd - F_d)' * G * (xd - F_d);
 
 % Partials of the lagrangian
 pL_px = sym('pL_px', [2*NB, 1], 'real');
@@ -47,35 +40,27 @@ for ii = 1 : 2 * NB
     pL_px(ii) = diff(L, x(ii));
     pL_pxd(ii) = diff(L, xd(ii));
 end
-% pL_px = simplify(pL_px);
-% pL_pxd = simplify(pL_pxd);
 
-%
 % now we want to d/dt of pL_pxd
 % for that we replace the symbols by functions of time
 syms t 'real';
-syms x1(t) x2(t) x3(t) x4(t);
-syms xd1(t) xd2(t) xd3(t) xd4(t);
-syms xdd1(t) xdd2(t) xdd3(t) xdd4(t);
+syms x1(t) x2(t);
+syms xd1(t) xd2(t);
+syms xdd1(t) xdd2(t);
 
-assumeAlso([x1(t) x2(t) x3(t) x4(t)], 'real')
-assumeAlso([xd1(t) xd2(t) xd3(t) xd4(t)], 'real')
-assumeAlso([xdd1(t) xdd2(t) xdd3(t) xdd4(t)], 'real')
+assumeAlso([x1(t) x2(t)], 'real')
+assumeAlso([xd1(t) xd2(t)], 'real')
+assumeAlso([xdd1(t) xdd2(t)], 'real')
 
-
-x_f = [x1(t); x2(t); x3(t); x4(t)];
-xd_f = [xd1(t); xd2(t); xd3(t); xd4(t)];
-xdd_f = [xdd1(t); xdd2(t); xdd3(t); xdd4(t)];
+x_f = [x1(t); x2(t)];
+xd_f = [xd1(t); xd2(t)];
+xdd_f = [xdd1(t); xdd2(t)];
 
 diff_vars = [ 
     diff(x1(t), t);
     diff(x2(t), t);
-    diff(x3(t), t);
-    diff(x4(t), t);
     diff(xd1(t), t);
     diff(xd2(t), t);
-    diff(xd3(t), t);
-    diff(xd4(t), t);
     x_f;
     xd_f;
     xdd_f;
@@ -84,12 +69,8 @@ diff_vars = [
 new_vars = [
     xd(1);
     xd(2);
-    xd(3);
-    xd(4);
     xdd(1);
     xdd(2);
-    xdd(3);
-    xdd(4);
     x;
     xd;
     xdd;
@@ -110,8 +91,7 @@ G_inv = simplify(inv(G), 'Steps', 100);
 p1 = G_inv * dt_pL_pxd;
 p2 = - (G_inv * pL_px);
 
-%%  Obtaining N and M
-
+%% Obtaining M and N
 [p1_k, p1_inv, p1_free] = get_linear_coefficient(p1, k_sym);
 % I checked manually that p1_k is M(.) [michael], so I can safely ignore it
 % p1_inv is all 0
@@ -122,17 +102,18 @@ p2 = - (G_inv * pL_px);
 % the terms that are multiplied by k go to zero
 % due to M(.). Thus, I can safely substitue k with 0
 % for p1_free(3: 4);
-p1_free( 3 : 4 ) = subs(p1_free( 3 : 4), k_sym, 0);
+p1_free(2) = subs(p1_free(2), k_sym, 0);
+
 %%
 p2_simpl = p2;
-p2_simpl(1 : 2) = 0.0;
+p2_simpl(1) = 0.0;
 [p2_k, p2_inv, p2_free] = get_linear_coefficient(p2_simpl, k_sym);
 % p2_k(3), p2_k(4) are M(ichael)
 % p2_inv are all zeros
 %
 %%
 % with p2_free the same as p1_free happens
-% so i
+% so it is safe to replace k with 0.
 p2_free = subs(p2_free, k_sym, 0);
 
 %%
@@ -143,13 +124,11 @@ qddd = sym('qddd', [NB, 1], 'real');
 x_new = [q; qd];
 xd_new = [qd; qdd];
 xdd_new = [qdd; qddd];
-N = p1_free(3:4) + p2_free(3:4);
+N = p1_free(2) + p2_free(2);
 N = subs(N, [x, xd, xdd], [x_new, xd_new, xdd_new]);
+N_func = matlabFunction(N, "Vars", {q(1), qd(1), qdd(1), qddd(1)},...
+    "File", "N_func.m");
 
-%%
-N = reshape(N, [1, 2]); % so I will be easier to handle the function
-N_func = matlabFunction(N, "Vars", {q(1), q(2), qd(1), qd(2),...
-    qdd(1), qdd(2), qddd(1), qddd(2), u_max_mag(1), u_max_mag(2)}, "File", "N_w_control.m");
 %%
 function [part_k, part_inv, part_free] = get_linear_coefficient(expr, w)
     % This fails when the symbolic expression is too complicated and has
@@ -182,50 +161,4 @@ function [part_k, part_inv, part_free] = get_linear_coefficient(expr, w)
     % part_free = expand(part_free);
     fprintf("a6\n");
     
-    % make sure things went as planned: i.e, all the parts
-    % do not have w. If this goes wrong then w is not linear or 1/w
-    % if any(has(part_k, w))
-    %     error('Error: The variable %s is present in the part_k.', char(w));
-    % end
-    % 
-    % if any(has(part_inv, w))
-    %     error('Error: The variable %s is present in the part_inv.', char(w));
-    % end
-    % 
-    % if any(has(part_free, w))
-    %     error('Error: The variable %s is present in the part_free.', char(w));
-    % end    
-
 end
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

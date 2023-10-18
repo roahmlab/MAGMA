@@ -1,5 +1,6 @@
 % We will precompute the time depending functions into a big a matrix
 % with the aim of computing things faster.
+close; clear; clc;
 
 N = 10; % number of chebyshev coefficients
 Nx2 = N + 3; % number of chebishev coefficients in x2
