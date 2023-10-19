@@ -21,14 +21,14 @@ options = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
 t_solve
 
 %% simpler way to extract the controls
-dt = 1e-5;
+dt = 1e-2;
 t = -1 : dt : 1;
 dnt_mat = apply_func_to_vector(dnt_ex, t);
 
 [t_sol, x_fwd, x_spe, u] = get_solns_spectral_new(dt, x0, xf, sol, ...
     Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all,...
     N, NB, @mass_func, @cor_func, @gravity_func, options, dnt_mat, Nact, ...
-    l_v, m_v);
+    l_v, m_v, @get_u_real);
 
 
 % generate q1, q1d, q1dd using the chebyshev coeff and the basis

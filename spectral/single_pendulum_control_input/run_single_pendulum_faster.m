@@ -90,10 +90,10 @@ partial_int_p1 = 2/pi * ( n_value(:, 1) ) .* sqrt( 1 - t.^2 ).^(-1);
 cout_p1 = ( cos( acos(t) * [3:N_qd-1] ) )' * ( partial_int_p1 ) .* dt;
 cout = cout_p1;
 if ~isempty(u_max)
-    bf_value = barr_func(q1, q1_d, q1_dd, u_max(1));
+    bf_value = barr_func(q1, q1_d, q1_dd, q1_ddd, u_max(1));
     u_real = get_u_real(q1, q1_d, q1_dd);
     fprintf('Time step = %f, Stopping Criterion = %f, norm(bf_value): %f,  max u: (%f) \n', ...
-        s,  norm( cout ), norm( bf_value ), max(u_real(:, 1)) );    
+        s,  norm( cout ), norm( bf_value ), max(abs(u_real(:, 1)) ));    
 else
     fprintf('Time step = %f, Stopping Criterion = %f \n', s, norm( cout ));
 end
