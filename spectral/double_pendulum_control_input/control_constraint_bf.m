@@ -7,6 +7,8 @@ function res = control_constraint_bf(u_max, u)
     % u: (Nact, 1) : current control for each joint
     
     % verify that the vectorized math makes sense
-    res = 1 + 1 / ( (u_max - u).' * (u_max - u) );
-    % res = 1 + sum( 1 ./ ( u_max.^2 - u.^2 ));
+    % res = 1 + 1 / ( (u_max - u).' * (u_max - u) );
+    res = 1 + exp(-(u_max - u)/1e-1) + exp(-(u_max + u)/1e-1); % 1e-1 was chosen with great care
+    res = sum(res);
+
 end

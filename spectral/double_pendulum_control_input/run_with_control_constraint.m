@@ -14,16 +14,18 @@ g_v = 9.81;
 m_v = 1;
 l_v = 1;
 NB = 2;
-
-s_max = 1.0;
-chebnodes = 10;
+Nact = 2;
+s_max = 0.2;
+n_nodes = 6;
+chebnodes = n_nodes;
 s_span = [0, s_max];
-N = 5;
+N = n_nodes;
 curr_coeffs = zeros(N*NB, 1); % first N coefficients correspond to q1, last N to q2
 u_max = [100; 100];
 options = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
 [sol, coeffs, t, Int_optcoeffs, Int_all, ...
-    x_optcoeffs, Int_bccoeffs, x_bccoeffs, t_solve] = ...
+    x_optcoeffs, Int_bccoeffs, x_bccoeffs, t_solve, ...
+    dnt_ex, dntt_ex] = ...
     run_double_pendulum_faster(N, chebnodes, g_v, l_v, NB, x0, xf, ...
     s_span, curr_coeffs, options, @N_w_control, u_max, @barr_func, @get_u_real);
 t_solve
@@ -31,8 +33,12 @@ t_solve
 %% get the solution
 dt_soln = 1e-5;
 options_soln = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
-[t_sol, x_fwd, x_spe, U_full] = get_solns_spectral(dt_soln, x0, xf, sol, Int_optcoeffs, x_optcoeffs,...
-    Int_bccoeffs, x_bccoeffs, Int_all, N, NB, @mass_func, @cor_func, @gravity_func, options_soln);
+
+[t_sol, x_fwd, x_spe, u, u_extracted_sym] = ...
+    get_solns_spectral_new(dt_soln, x0, xf, sol, Int_optcoeffs, x_optcoeffs,...
+    Int_bccoeffs, x_bccoeffs, Int_all, N, NB, @mass_func, @cor_func, @gravity_func, options_soln, ...
+    dnt_ex, dntt_ex, Nact, l_v, m_v, @get_u_real);
+
 %% Plot the aghf solution for each joint
 figure();
 subplot(2, 2, 1);
@@ -61,6 +67,22 @@ legend('fwd solution', 'pde simulation');
 
 
 %% Controls
-figure();
-plot(U_full');
+norm(u.'-u_extracted_sym)
+
+figure()
+plot(t_sol, u(1, :));
+hold on;
+plot(t_sol, u(2, :));
+legend('u1', 'u2');
+dt_ch = pi / chebnodes;
+t_ch = cos( ( 2 * (1:chebnodes)' - 1)/(2*chebnodes)* pi);
+xline(t_ch);
+grid on;
+
+
+
+
+
+
+
 

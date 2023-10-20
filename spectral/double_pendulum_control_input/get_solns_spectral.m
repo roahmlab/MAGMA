@@ -5,7 +5,6 @@ function [t_sol, x_fwd, x_spe, U_full] = get_solns_spectral(dt, x0, xf, sol, Int
     % x_fwd(:, 1) joint 1 for all time t_sol, obtained by forward simulating
     % x_spe(:, 1) joint 1 for all time t_sol, obtained by solving the system of odes
     N_qd = N + 3; % number of chebyshev coefficients in x3 and x4 that are q1dot and q2dot
-    N_q = N + 4; % number of chebyshev coefficients in x1 and x2 which are q1 and q2
     t = (-1 : dt : 1)';
     x0_q1 = x0(1 : 2 : end);
     xf_q1 = xf(1 : 2 : end);

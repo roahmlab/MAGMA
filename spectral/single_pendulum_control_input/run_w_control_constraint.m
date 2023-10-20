@@ -9,8 +9,8 @@ l_v = 1;
 NB = 1;
 Nact = 1;
 
-s_max = 0.07;
-n_nodes = 3;
+s_max = 0.7;
+n_nodes = 8;
 chebnodes = n_nodes;
 s_span = [0, s_max];
 N = n_nodes;

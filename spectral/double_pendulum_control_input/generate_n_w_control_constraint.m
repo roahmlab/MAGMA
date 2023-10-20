@@ -20,6 +20,7 @@ qd = x(NB + 1 : 2 * NB);
 
 % symbolic barrier for control
 [~, u_real] = extract_point_control(x, xd, NB, @mass_func, @cor_func, @gravity_func, l_v, m_v);
+
 barr = control_constraint_bf(u_max_mag, u_real); % the barrier function
 
 %% symbolic dynamics
