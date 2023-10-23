@@ -1,4 +1,4 @@
-clear; clc; close all;
+clear all; clc; close all;
 
 x0 = [ -pi/2; 0]; % Initial state at t = -1;
 % xf = [ pi/2; 0]; % Final state at t = 1;
@@ -9,7 +9,7 @@ l_v = 1;
 NB = 1;
 Nact = 1;
 
-s_max = 0.7;
+s_max =1;
 n_nodes = 8;
 chebnodes = n_nodes;
 s_span = [0, s_max];
