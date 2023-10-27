@@ -19,10 +19,11 @@ q = x(1 : NB);
 qd = x(NB + 1 : 2 * NB);
 
 % symbolic barrier for control
-[~, u_real] = extract_point_control(x, xd, NB, @mass_func, @cor_func, @gravity_func, l_v, m_v);
+[~, u_real] = extract_point_control(x, xd, NB, @mass_func, @cor_func, ...
+    @gravity_func, l_v, m_v);
 barr = control_constraint_bf(u_max_mag, u_real); % the barrier function
 
-%% symbolic dynamics
+% symbolic dynamics
 M = mass_func(m_v, l_v, q);
 C = cor_func(m_v, l_v, q, qd);
 g = gravity_func(m_v, l_v, q);
@@ -85,7 +86,7 @@ new_vars = [
 
 % replace the vars with in pL_pxd since we will be taking a d/dt of it
 pL_pxd_f = subs(pL_pxd, [x; xd], [x_f; xd_f]);
-dt_pL_pxd_f = diff(pL_pxd_f); % derivative with respect to time
+dt_pL_pxd_f = diff(pL_pxd_f, t); % derivative with respect to time
 % replace back with the symbols that corresponds to the diff(.)
 dt_pL_pxd = subs(dt_pL_pxd_f, diff_vars, new_vars );
 

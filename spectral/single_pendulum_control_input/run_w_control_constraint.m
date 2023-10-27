@@ -10,14 +10,14 @@ NB = 1;
 Nact = 1;
 
 s_max =1;
-n_nodes = 8;
+n_nodes = 5;
 chebnodes = n_nodes;
 s_span = [0, s_max];
 N = n_nodes;
 
 curr_coeffs = zeros(N*NB, 1); % first N coefficients correspond to q1, last N to q2
 options = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
-u_max = 10;
+u_max = 100;
 
 [sol, coeffs, t, Int_optcoeffs, Int_all, ...
     x_optcoeffs, Int_bccoeffs, x_bccoeffs, t_solve, dnt_ex] = ...

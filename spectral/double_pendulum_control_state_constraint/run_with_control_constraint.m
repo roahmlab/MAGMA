@@ -9,7 +9,8 @@ clear; clc; close all;
 % N_w_control(q1,q2,qd1,qd2,qdd1,qdd2,qddd1,qddd2,u_max1,u_max2)
 
 x0 = [pi; 0; 0; 0]; % initial angle and velocity at t = -1
-xf = [5.6987; 0.1849; 4.2089; -1.7886];
+% xf = [5.6987; 0.1849; 4.2089; -1.7886];
+xf = [    5.2346    0.7520   -3.6478    1.9769];
 g_v = 9.81;
 m_v = 1;
 l_v = 1;
@@ -21,9 +22,9 @@ chebnodes = n_nodes;
 s_span = [0, s_max];
 N = n_nodes;
 curr_coeffs = zeros(N*NB, 1); % first N coefficients correspond to q1, last N to q2
-u_max_mag = 100;
+u_max_mag = 50;
 u_max = [u_max_mag; u_max_mag];
-x_max_mag = 10;
+x_max_mag = 5;
 x_max = x_max_mag * ones(2*NB, 1);
 options = odeset('RelTol', 1e-8, 'AbsTol', 1e-8);
 [sol, coeffs, t, Int_optcoeffs, Int_all, ...

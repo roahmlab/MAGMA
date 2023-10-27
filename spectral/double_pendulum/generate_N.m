@@ -56,7 +56,7 @@ xd_f = [xd1(t); xd2(t); xd3(t); xd4(t)];
 xdd_f = [xdd1(t); xdd2(t); xdd3(t); xdd4(t)];
 
 diff_vars = [ 
-    diff(x1(t), t);
+    diff(pL_pxd_fx1(t), t);
     diff(x2(t), t);
     diff(x3(t), t);
     diff(x4(t), t);
@@ -85,7 +85,7 @@ new_vars = [
 
 % replace the vars with in pL_pxd since we will be taking a d/dt of it
 pL_pxd_f = subs(pL_pxd, [x; xd], [x_f; xd_f]);
-dt_pL_pxd_f = diff(pL_pxd_f); % derivative with respect to time
+dt_pL_pxd_f = diff(pL_pxd_f, t); % derivative with respect to time
 % replace back with the symbols that corresponds to the diff(.)
 dt_pL_pxd = subs(dt_pL_pxd_f, diff_vars, new_vars );
 

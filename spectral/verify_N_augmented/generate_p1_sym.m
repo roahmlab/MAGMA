@@ -95,7 +95,7 @@ new_vars = [
 
 % replace the vars with in pL_pxd since we will be taking a d/dt of it
 pL_pxd_f = subs(pL_pxd, [x; xd], [x_f; xd_f]);
-dt_pL_pxd_f = diff(pL_pxd_f); % derivative with respect to time
+dt_pL_pxd_f = diff(pL_pxd_f, t); % derivative with respect to time
 % replace back with the symbols that corresponds to the diff(.)
 dt_pL_pxd = subs(dt_pL_pxd_f, diff_vars, new_vars );
 dt_pL_pxd_func = matlabFunction(dt_pL_pxd, "Vars", {k_sym, x, xd, xdd, xddd});

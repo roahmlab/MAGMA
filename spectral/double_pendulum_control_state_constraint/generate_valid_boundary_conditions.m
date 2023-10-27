@@ -11,7 +11,7 @@ g_v = 9.81;
 m_v = 1;
 l_v = 1;
 NB = 2;
-t_ini = 0.0;
+t_ini = -1.0;
 t_fin = 1.0; % final time for the simulation
 % these two constraints are both for controls and q, qdot
 MIN_VALUE = -10.0;
@@ -21,7 +21,7 @@ dt_u = 1e-3;
 time_u = t_ini : dt_u : t_fin;
 % hard coded control
 w = 1.0; % rad/s
-A = 10; % amplitude
+A = 1; % amplitude
 u1 = A .* sin(w .* time_u);
 u2 = A .* sin(w .* time_u);
 u = [u1; u2];
