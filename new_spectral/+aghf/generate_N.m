@@ -1,6 +1,6 @@
 % Generates and stores analytic N for a pendulum
 function generate_N(NB, Nact, m_v, l_v, mass_func, cor_func, gravity_func, fp_store)
-    % This was designed for when NB=Nact. Not sure what will happen otherwise.
+% This was designed for when NB=Nact. Not sure what will happen otherwise.
 
 % Generate symbolically the functions required by N_analytic_proto
 q_s = sym('q_s', [NB, 1], 'real');
