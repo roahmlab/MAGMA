@@ -1,6 +1,6 @@
 % Symbolically generates and stores N (when there are control and state constraints), 
 % two barrier functions, and a function to extract controls from a trajectory.
-function generate_N(NB, Nact, m_v, l_v, g_v, mass_func, cor_func, gravity_func, ...
+function generate_N_w_control_state_constraint(NB, Nact, m_v, l_v, g_v, mass_func, cor_func, gravity_func, ...
     fn_N, fn_u_real, fn_barr_control, fn_barr_states, fn_barr)
 % This was designed for when NB=Nact. Not sure what will happen otherwise.
 % THIS ASSUMES FULLY ACTUATED
