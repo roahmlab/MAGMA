@@ -1,7 +1,8 @@
 % Uses the spectral method to solve the AGHF
-function [t_solve, sol, coeffs_mat] = solve_pendulum(N, chebnodes, NB, x0, xf, N_func, u_max, ...
-    barr_func, get_u_real, barr_func_control, barr_func_states, x_max, s_span, ...
-    options_int)
+function [t_solve, sol, coeffs_mat] = solve_pendulum(N, chebnodes, ...
+    NB, x0, xf, N_func, u_max, barr_func, get_u_real, ...
+    barr_func_control, barr_func_states, x_max, s_span, ...
+    options_int, init_coeffs)
     % 
     % Inputs:
     % ------
@@ -22,6 +23,7 @@ function [t_solve, sol, coeffs_mat] = solve_pendulum(N, chebnodes, NB, x0, xf, N
     % s_span : () : s domain points over which ode15s will evolve
     % options_int: options for ode15s that solves the system of ODEs
     % coeffs_mat: all coefficients for q, each column corresponds to a joint
+    % init_coeffs:
 
     % Outputs:
     % --------
@@ -82,26 +84,30 @@ function [t_solve, sol, coeffs_mat] = solve_pendulum(N, chebnodes, NB, x0, xf, N
     % code...
     Int_bccoeffs = matlabFunction( simplify( int( cos( acos(r) * [ 0:2 ] ), r ), ...
         'Steps', 100 ), 'Vars', { r } );
-    x_bccoeffs = matlabFunction( simplify( cos( acos(r) * [ 0:2 ] ), 'Steps', 100 ), 'Vars', { r } );
+    x_bccoeffs = matlabFunction( simplify( cos( acos(r) * [ 0:2 ] ), ...
+        'Steps', 100 ), 'Vars', { r } );
     fprintf("Done precomputing. \n");
 
     % Now solving the system
     tic;
-    [ ~, sol ] = ode15s(@(s, x) ode_spectral_pendulum(s, x, t, int_opt_coeffs_func, ...
-        poly_opt_func, Int_bccoeffs, x_bccoeffs, int_cheby_mat, ...
-        cheby_basis_mat, u_max, x_max, w_cheby) );
+    [ ~, sol ] = ode15s(@(s, x) ode_spectral_pendulum(s, x, N, NB, t, ...
+        int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
+        int_cheby_mat, cheby_basis_mat, u_max, x_max, w_cheby, x0, xf, ...
+        dt_cheby_mat, dtt_cheby_mat, N_func, barr_func, get_u_real), ...
+        s_span, init_coeffs, options_int);
     t_solve = toc;
 
-    coeffs_mat = get_coeffs(sol, x0, xf, t, int_opt_coeffs_func, poly_opt_func, ...
-        Int_bccoeffs, x_bccoeffs, int_cheby_func, N, NB);
+    coeffs_mat = get_coeffs(sol, x0, xf, t, int_opt_coeffs_func, ...
+        poly_opt_func, Int_bccoeffs, x_bccoeffs, int_cheby_func, N, NB);
 
 end
 
 
 % might move this function elsewhere later
 function cout = ode_spectral_pendulum(s, opt_coeffs, N, NB, t, ...
-    int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, int_cheby_mat, ...
-    cheby_basis_mat, u_max, x_max, w_cheby)
+    int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
+    int_cheby_mat, cheby_basis_mat, u_max, x_max, w_cheby, x0, xf, ...
+    dt_cheby_mat, dtt_cheby_mat, N_func, barr_func, get_u_real)
     %
     % Inputs:
     % -------
@@ -115,6 +121,13 @@ function cout = ode_spectral_pendulum(s, opt_coeffs, N, NB, t, ...
     % u_max : (NB ,1) : maximum magnitude for controls
     % x_max : (2*NB, 1) : maximum magnitude for states
     % w_cheby : (numel(t), 1) : weight for each time point for cheby-gauss quadrature
+    % x0
+    % xf
+    % dnt_mat
+    % dntt_mat
+    % N_func
+    % barr_func
+    % get_u_real
     
     X_0 = extract_joint_from_states(x0, NB); % each column is a joint
     X_f = extract_joint_from_states(xf, NB); % each column is a joint
@@ -122,15 +135,16 @@ function cout = ode_spectral_pendulum(s, opt_coeffs, N, NB, t, ...
 
     [Q_mat, Qd_mat, Qdd_mat, Qddd_mat] = get_joint_derivatives(NB, X_0, X_f, ...    
         opt_coeffs_mat, int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
-        int_cheby_mat, cheby_basis_mat, t);
+        int_cheby_mat, cheby_basis_mat, t, dt_cheby_mat, dtt_cheby_mat);
     
-    n_value = call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, u_max, x_max);
-    cout = compute_derivative_opt_coeff(n_value, N, NB, t, w_cheby)
-    bf_value = call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, u_max, x_max);
-    u_real = call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat);
+    n_value = call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
+        u_max, x_max, NB);
+    cout = compute_derivative_opt_coeff(n_value, N, NB, t, w_cheby);
+    bf_value = call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, u_max, x_max, NB);
+    u_real = call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat, NB);
 
     % Print for debugging
-    fprintf("S-step=%f * norm(dc/ds)=%f * max(bf_value)=%f * max(u)=%f\n", ...
+    fprintf("S-step=%f -- norm(dc/ds)=%f -- max(bf_value)=%f -- max(u)=%f\n", ...
         s, norm(cout), max(bf_value), max(u_real, [], "all") );
 end
 
@@ -174,7 +188,7 @@ function [d_opt_coeff_ds] = compute_derivative_opt_coeff(n_value, N, NB, t, w_ch
 
 end
 
-function [u_real] = call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat)
+function [u_real] = call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat, NB)
     cell_args = cell(3 * NB, 1);
     idx = 1;
     for ii = 1 : NB
@@ -192,7 +206,8 @@ function [u_real] = call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat)
     u_real = get_u_real(cell_args{ : });
 end
 
-function [bf_value] = call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, u_max, x_max)
+function [bf_value] = call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, ...
+    u_max, x_max, NB)
     % this will only make sense if we have both barrier function for states
     % and for control inputs.
     if isempty(u_max)
@@ -224,7 +239,8 @@ function [bf_value] = call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, u_max, x
     end
 end
 
-function [n_value] = call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, u_max, x_max)
+function [n_value] = call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
+    u_max, x_max, NB)
     if isempty(u_max)
         cell_args = cell(NB * 4, 1);
         idx = 1;
@@ -278,7 +294,7 @@ end
 
 function [Q_mat, Qd_mat, Qdd_mat, Qddd_mat] = get_joint_derivatives(NB, X_0, X_f, ...
     opt_coeffs_mat, int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
-    int_cheby_mat, cheby_basis_mat, t)
+    int_cheby_mat, cheby_basis_mat, t, dt_cheby_mat, dtt_cheby_mat)
     % X_0, X_f, opt_coeffs_mat: EACH COLUMN corresponds to a joint
 
     n_t = numel(t);
@@ -293,7 +309,7 @@ function [Q_mat, Qd_mat, Qdd_mat, Qddd_mat] = get_joint_derivatives(NB, X_0, X_f
         xf = X_f(:, ii);
         [q, qd, qdd, qddd] = get_coeff_joint_dynamics(opt_coeffs, x0, xf, t, ...
             int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
-            int_cheby_mat, cheby_basis_mat);
+            int_cheby_mat, cheby_basis_mat, dt_cheby_mat, dtt_cheby_mat);
         Q_mat(:, ii) = q;
         Qd_mat(:, ii) = qd;
         Qdd_mat(:, ii) = qdd;
@@ -302,16 +318,16 @@ function [Q_mat, Qd_mat, Qdd_mat, Qddd_mat] = get_joint_derivatives(NB, X_0, X_f
 
 end
 
-function [q, qd, qdd, qddd] = get_coeff_joint_dynamics(opt_coeffs, x0, xf, t, ...
-    int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, int_cheby_mat, ...
-    cheby_basis_mat)
+function [q, qd, qdd, qddd] = get_coeff_joint_dynamics(opt_coeffs, ...
+    x0, xf, t, int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, ...
+    x_bccoeffs, int_cheby_mat, cheby_basis_mat, dt_cheby_mat, dtt_cheby_mat)
 
     [coeffs_q, q] = spectral.chebcoeffint_faster(opt_coeffs, x0, xf, t, ...
-        int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, int_cheb_mat);
+        int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, int_cheby_mat);
     coeffs_qd = coeffs_q(2 : end);
     qd = cheby_basis_mat * coeffs_qd;
-    qdd = dnt_mat * coeffs_qd;
-    qdd = dntt_mat * coeffs_qd;
+    qdd = dt_cheby_mat * coeffs_qd;
+    qddd = dtt_cheby_mat * coeffs_qd;
 end
 
 function coeff_mat = get_coeff_mat(opt_coeffs, N, NB)
@@ -321,7 +337,7 @@ function coeff_mat = get_coeff_mat(opt_coeffs, N, NB)
     end
 end
 
-function Q = extract_joint_from_states(x, NB);
+function Q = extract_joint_from_states(x, NB)
     % x = [q; qd], dim(q) = NB
     % Q = [q1;q1d, q2; q2d, ..., q_nb; q_NB_d]    
     Q = zeros(2, NB);
