@@ -25,7 +25,7 @@ dntt_mat = apply_func_to_vector(dntt_ex, t);
 
 % dnt = matlabFunction( simplify( diff( cos( acos(r) * [ 0:(N_qd-1) ] ) * c, r, 1 ), 'Steps', 100 ), 'Vars', { r c } );
 dnt_ex = matlabFunction( simplify( diff( cos( acos(r) * [ 0:(N_qd-1) ] ), r, 1 ), 'Steps', 100 ),...
-                         'Vars', { r c } );
+                         'Vars', { r } );
 fprintf("a\n");
 dnt_mat = apply_func_to_vector(dnt_ex, t);
 
@@ -34,11 +34,16 @@ Int_all = matlabFunction( simplify( int( cos( acos(r) * [ 0:(N_qd-1) ] ), r ), '
 fprintf("a\n");
 Int_all_mat = apply_func_to_vector(Int_all, t);
 
-Int_optcoeffs = matlabFunction( simplify( int( cos( acos(r) * [ 3:(N_qd-1) ] ) * c(4:(N_qd)), r ), 'Steps', 100 ), 'Vars', { r c } );
+Int_optcoeffs = matlabFunction( simplify( int( cos( acos(r) * [ 3:(N_qd-1) ] ) * c(4:(N_qd)), r ), ...
+    'Steps', 100 ), 'Vars', { r c } );
 fprintf("a\n");
-x_optcoeffs = matlabFunction( simplify( cos( acos(r) * [ 3:(N_qd-1) ] ) * c(4:(N_qd)), 'Steps', 100 ), 'Vars', { r c } );
+
+x_optcoeffs = matlabFunction( simplify( cos( acos(r) * [ 3:(N_qd-1) ] ) * c(4:(N_qd)), 'Steps', 100 ), ...
+    'Vars', { r c } );
 fprintf("a\n");
-Int_bccoeffs = matlabFunction( simplify( int( cos( acos(r) * [ 0:2 ] ), r ), 'Steps', 100 ), 'Vars', { r } );
+
+Int_bccoeffs = matlabFunction( simplify( int( cos( acos(r) * [ 0:2 ] ), r ), ...
+    'Steps', 100 ), 'Vars', { r } );
 fprintf("a\n");
 x_bccoeffs = matlabFunction( simplify( cos( acos(r) * [ 0:2 ] ), 'Steps', 100 ), 'Vars', { r } );
 
@@ -56,8 +61,10 @@ tic;
     barr_func_control, barr_func_states, x_max), ...
     s_span, init_coeffs, options);
 t_solve = toc;
-[ coeffs_q1, q1 ] = chebcoeffint( sol(end, 1 : N)', x0_q1, xf_q1, t, Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all );
-[ coeffs_q2, q2 ] = chebcoeffint( sol(end, N+1 : 2*N)', x0_q2, xf_q2, t, Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all );
+[ coeffs_q1, q1 ] = chebcoeffint( sol(end, 1 : N)', x0_q1, xf_q1, t, Int_optcoeffs, ...
+    x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all );
+[ coeffs_q2, q2 ] = chebcoeffint( sol(end, N+1 : 2*N)', x0_q2, xf_q2, t, Int_optcoeffs, ...
+    x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all );
 
 coeffs = [coeffs_q1; coeffs_q2];
 
