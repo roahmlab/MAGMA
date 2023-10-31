@@ -139,6 +139,8 @@ function cout = ode_spectral_pendulum(s, opt_coeffs, N, NB, t, ...
     
     n_value = call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
         u_max, x_max, NB);
+    %--- I think the following line is not necessary, might be a mistake --- %
+    % ---- %
     cout = compute_derivative_opt_coeff(n_value, N, NB, t, w_cheby);
     bf_value = call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, u_max, x_max, NB);
     u_real = call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat, NB);
