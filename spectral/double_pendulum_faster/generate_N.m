@@ -137,9 +137,15 @@ N = subs(N, [x, xd, xdd], [x_new, xd_new, xdd_new]);
 N = simplify(N, 'Steps', 100);
 
 N = reshape(N, [1, 2]); % so I will be easier to handle the function
+
 %%
 N_func = matlabFunction(N, "Vars", {q(1), q(2), qd(1), qd(2), ...
     qdd(1), qdd(2), qddd(1), qddd(2)}, "File", "N_func.m");
+
+%% matrix to enforce the constraint on qdd, qddd
+A = jacobian(reshape(N, [2, 1]), [qdd; qddd]);
+A_cons = matlabFunction(A, "Vars", {q(1), q(2), qd(1), qd(2)}, "File", ...
+    "A_cons.m");
 %%
 
 function [part_k, part_inv, part_free] = get_linear_coefficient(expr, w)
