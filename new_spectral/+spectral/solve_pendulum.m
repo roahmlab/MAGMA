@@ -34,6 +34,7 @@ function [t_solve, sol, coeffs_mat] = solve_pendulum(N, chebnodes, ...
     N_q = N + 4; % +4 is due to the 4 boundary conditions q0 qf qd_0 qd_f
     N_qd = N + 3;
 
+    % Make sure the quadrature points were computed correctly
     t = cos( ( 2 * (1:chebnodes)' - 1)/(2*chebnodes)* pi); % quadrature points
     w_cheby = pi / chebnodes; % weights the quadrature points
 
@@ -137,121 +138,19 @@ function cout = ode_spectral_pendulum(s, opt_coeffs, N, NB, t, ...
         opt_coeffs_mat, int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
         int_cheby_mat, cheby_basis_mat, t, dt_cheby_mat, dtt_cheby_mat);
     
-    n_value = (2/pi) .* call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
+    n_value = (2/pi) .* spectral.call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
         u_max, x_max, NB); % is this missing 2/pi?
     %--- I think the following line is not necessary, might be a mistake --- %
     % n_value = (2/pi) .* ( n_value ) .* ( sqrt( 1 - t.^2 ).^(-1) );
     % n_value = ( n_value ) .* ( sqrt( 1 - t.^2 ).^(-1) );
     % ---- %
     cout = spectral.compute_derivative_opt_coeff(n_value, N, NB, t, w_cheby);
-    bf_value = call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, u_max, x_max, NB);
-    u_real = call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat, NB);
+    bf_value = spectral.call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, u_max, x_max, NB);
+    u_real = spectral.call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat, NB);
 
     % Print for debugging
     fprintf("S-step=%f -- norm(dc/ds)=%f -- max(bf_value)=%f -- max(u)=%f\n", ...
         s, norm(cout), max(bf_value), max(u_real, [], "all") );
 end
 
-function [u_real] = call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat, NB)
-    cell_args = cell(3 * NB, 1);
-    idx = 1;
-    for ii = 1 : NB
-        cell_args{idx, 1} = Q_mat(:, ii);
-        idx = idx + 1;
-    end
-    for ii = 1 : NB
-        cell_args{idx, 1} = Qd_mat(:, ii);
-        idx = idx + 1;
-    end
-    for ii = 1 : NB
-        cell_args{idx, 1} = Qdd_mat(:, ii);
-        idx = idx + 1;
-    end
-    u_real = get_u_real(cell_args{ : });
-end
 
-function [bf_value] = call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, ...
-    u_max, x_max, NB)
-    % this will only make sense if we have both barrier function for states
-    % and for control inputs.
-    if isempty(u_max)
-        bf_value = [];
-    else
-        cell_args = cell(NB * 4 + 2 * NB, 1);
-        idx = 1;
-        for ii = 1 : NB
-            cell_args{idx, 1} = Q_mat(:, ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : NB
-            cell_args{idx, 1} = Qd_mat(:, ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : NB
-            cell_args{idx, 1} = Qdd_mat(:, ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : NB
-            cell_args{idx, 1} = u_max(ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : 2*NB
-            cell_args{idx, 1} = x_max(ii);
-            idx = idx + 1;
-        end
-        bf_value = barr_func(cell_args{ : }); 
-    end
-end
-
-function [n_value] = call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
-    u_max, x_max, NB)
-    if isempty(u_max)
-        cell_args = cell(NB * 4, 1);
-        idx = 1;
-        for ii = 1 : NB
-            cell_args{idx, 1} = Q_mat(:, ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : NB
-            cell_args{idx, 1} = Qd_mat(:, ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : NB
-            cell_args{idx, 1} = Qdd_mat(:, ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : NB
-            cell_args{idx, 1} = Qddd_mat(:, ii);
-            idx = idx + 1;
-        end
-    else
-        cell_args = cell(NB * 5 + 2 * NB, 1);
-        idx = 1;
-        for ii = 1 : NB
-            cell_args{idx, 1} = Q_mat(:, ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : NB
-            cell_args{idx, 1} = Qd_mat(:, ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : NB
-            cell_args{idx, 1} = Qdd_mat(:, ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : NB
-            cell_args{idx, 1} = Qddd_mat(:, ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : NB
-            cell_args{idx, 1} = u_max(ii);
-            idx = idx + 1;
-        end
-        for ii = 1 : 2*NB
-            cell_args{idx, 1} = x_max(ii);
-            idx = idx + 1;
-        end             
-    end
-
-    n_value = N_func(cell_args{:});
-end

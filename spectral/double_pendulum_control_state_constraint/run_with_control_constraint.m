@@ -22,9 +22,9 @@ chebnodes = n_nodes;
 s_span = [0, s_max];
 N = n_nodes;
 curr_coeffs = zeros(N*NB, 1); % first N coefficients correspond to q1, last N to q2
-u_max_mag = 50;
+u_max_mag = inf;
 u_max = [u_max_mag; u_max_mag];
-x_max_mag = 5;
+x_max_mag = inf;
 x_max = x_max_mag * ones(2*NB, 1);
 options = odeset('RelTol', 1e-8, 'AbsTol', 1e-8);
 [sol, coeffs, t, Int_optcoeffs, Int_all, ...
