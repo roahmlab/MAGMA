@@ -1,4 +1,4 @@
-function N = N_w_control_state_2p(q1,q2,qd1,qd2,qdd1,qdd2,qddd1,qddd2,u_max1,u_max2,x_max1,x_max2,x_max3,x_max4)
+function N = N_w_control_state(q1,q2,qd1,qd2,qdd1,qdd2,qddd1,qddd2,u_max1,u_max2,x_max1,x_max2,x_max3,x_max4)
 %N_w_control_state
 %    N = N_w_control_state(Q1,Q2,QD1,QD2,QDD1,QDD2,QDDD1,QDDD2,U_MAX1,U_MAX2,X_MAX1,X_MAX2,X_MAX3,X_MAX4)
 

@@ -97,7 +97,7 @@ function [t_solve, sol, coeffs_mat] = solve_pendulum(N, chebnodes, ...
         s_span, init_coeffs, options_int);
     t_solve = toc;
 
-    coeffs_mat = get_coeffs(sol, x0, xf, t, int_opt_coeffs_func, ...
+    coeffs_mat = spectral.get_coeffs_from_sol(sol, x0, xf, t, int_opt_coeffs_func, ...
         poly_opt_func, Int_bccoeffs, x_bccoeffs, int_cheby_func, N, NB);
 
 end
@@ -129,65 +129,27 @@ function cout = ode_spectral_pendulum(s, opt_coeffs, N, NB, t, ...
     % barr_func
     % get_u_real
     
-    X_0 = extract_joint_from_states(x0, NB); % each column is a joint
-    X_f = extract_joint_from_states(xf, NB); % each column is a joint
-    opt_coeffs_mat = get_coeff_mat(opt_coeffs, N, NB); % each column corresponds to a joint
+    X_0 = utils.extract_joint_from_states(x0, NB); % each column is a joint
+    X_f = utils.extract_joint_from_states(xf, NB); % each column is a joint
+    opt_coeffs_mat = spectral.get_opt_coeffs_mat(opt_coeffs, N, NB); % each column corresponds to a joint
 
-    [Q_mat, Qd_mat, Qdd_mat, Qddd_mat] = get_joint_derivatives(NB, X_0, X_f, ...    
+    [Q_mat, Qd_mat, Qdd_mat, Qddd_mat] = spectral.get_joint_derivatives(NB, X_0, X_f, ...    
         opt_coeffs_mat, int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
         int_cheby_mat, cheby_basis_mat, t, dt_cheby_mat, dtt_cheby_mat);
     
-    n_value = call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
-        u_max, x_max, NB);
+    n_value = (2/pi) .* call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
+        u_max, x_max, NB); % is this missing 2/pi?
     %--- I think the following line is not necessary, might be a mistake --- %
+    % n_value = (2/pi) .* ( n_value ) .* ( sqrt( 1 - t.^2 ).^(-1) );
+    % n_value = ( n_value ) .* ( sqrt( 1 - t.^2 ).^(-1) );
     % ---- %
-    cout = compute_derivative_opt_coeff(n_value, N, NB, t, w_cheby);
+    cout = spectral.compute_derivative_opt_coeff(n_value, N, NB, t, w_cheby);
     bf_value = call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, u_max, x_max, NB);
     u_real = call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat, NB);
 
     % Print for debugging
     fprintf("S-step=%f -- norm(dc/ds)=%f -- max(bf_value)=%f -- max(u)=%f\n", ...
         s, norm(cout), max(bf_value), max(u_real, [], "all") );
-end
-
-function [coeffs_mat] = get_coeffs(ode_sol, x0, xf, t, int_opt_coeffs_func, poly_opt_func, ...
-    Int_bccoeffs, x_bccoeffs, int_cheby_func, N, NB)
-    % Input:
-    % -----
-    % x0: (2*NB, 1) : initial conditions, x0 = [q_0; qd_0]
-    % xf: (2*NB, 1) : final   conditions, x0 = [qf_0; qfd_0]
-    % % Ouptut:
-    % ------
-    % coeffs_mat: all the coefficients, not just the ones we are optimizing over
-    %   each column corresponds to a joint.
-
-    X_0 = extract_joint_from_states(x0, NB); % each column is a joint
-    X_f = extract_joint_from_states(xf, NB); % each column is a joint
-
-    coeffs_mat = zeros((N+4), NB); % each column corresponds to a joint
-    opt_coeffs = ode_sol(end, :).';
-    opt_coeffs_mat = get_coeff_mat(opt_coeffs, N, NB); % each column corresponds to a joint
-
-    for ii = 1 : NB
-        opt_coeffs = opt_coeffs_mat(:, ii);
-        x0 = X_0(:, ii);
-        xf = X_f(:, ii);
-        coeffs_mat(:, ii) = spectral.chebcoeffint(opt_coeffs, x0, xf, t, int_opt_coeffs_func, ...
-            poly_opt_func, Int_bccoeffs, x_bccoeffs, int_cheby_func);
-    end
-        
-end
-
-function [d_opt_coeff_ds] = compute_derivative_opt_coeff(n_value, N, NB, t, w_cheby)
-    d_opt_coeff_ds = zeros(NB*N, 1);
-    N_qd = N + 3;
-    % each row corresponds to a coeff
-    cheby_opt_mat = ( cos( acos(t) * [3:N_qd-1] ) ).';
-
-    for ii = 1 : NB
-        d_opt_coeff_ds( (ii-1)*N + 1 : ii * N ) = (2 / pi) * n_value(:, ii) .* w_cheby;
-    end   
-
 end
 
 function [u_real] = call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat, NB)
@@ -292,58 +254,4 @@ function [n_value] = call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
     end
 
     n_value = N_func(cell_args{:});
-end
-
-function [Q_mat, Qd_mat, Qdd_mat, Qddd_mat] = get_joint_derivatives(NB, X_0, X_f, ...
-    opt_coeffs_mat, int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
-    int_cheby_mat, cheby_basis_mat, t, dt_cheby_mat, dtt_cheby_mat)
-    % X_0, X_f, opt_coeffs_mat: EACH COLUMN corresponds to a joint
-
-    n_t = numel(t);
-    Q_mat = zeros(n_t, NB); % each column corresponds to a joint q1 to q_NB
-    Qd_mat = zeros(n_t, NB);
-    Qdd_mat = zeros(n_t, NB);
-    Qddd_mat = zeros(n_t, NB);
-
-    for ii = 1 : NB
-        opt_coeffs = opt_coeffs_mat(:, ii);
-        x0 = X_0(:, ii);
-        xf = X_f(:, ii);
-        [q, qd, qdd, qddd] = get_coeff_joint_dynamics(opt_coeffs, x0, xf, t, ...
-            int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
-            int_cheby_mat, cheby_basis_mat, dt_cheby_mat, dtt_cheby_mat);
-        Q_mat(:, ii) = q;
-        Qd_mat(:, ii) = qd;
-        Qdd_mat(:, ii) = qdd;
-        Qddd_mat(:, ii) = qddd;
-    end
-
-end
-
-function [q, qd, qdd, qddd] = get_coeff_joint_dynamics(opt_coeffs, ...
-    x0, xf, t, int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, ...
-    x_bccoeffs, int_cheby_mat, cheby_basis_mat, dt_cheby_mat, dtt_cheby_mat)
-
-    [coeffs_q, q] = spectral.chebcoeffint_faster(opt_coeffs, x0, xf, t, ...
-        int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, int_cheby_mat);
-    coeffs_qd = coeffs_q(2 : end);
-    qd = cheby_basis_mat * coeffs_qd;
-    qdd = dt_cheby_mat * coeffs_qd;
-    qddd = dtt_cheby_mat * coeffs_qd;
-end
-
-function coeff_mat = get_coeff_mat(opt_coeffs, N, NB)
-    coeff_mat = zeros(N, NB); % each column corresponds to a joint
-    for ii = 1 : NB
-        coeff_mat(:, ii) = opt_coeffs( (ii-1)*N + 1 : ii * N);
-    end
-end
-
-function Q = extract_joint_from_states(x, NB)
-    % x = [q; qd], dim(q) = NB
-    % Q = [q1;q1d, q2; q2d, ..., q_nb; q_NB_d]    
-    Q = zeros(2, NB);
-    Q(1, :) = x( 1 : NB );
-    Q(2, :) = x( NB + 1 : 2 * NB);
-
 end
