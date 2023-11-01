@@ -65,8 +65,14 @@ options_soln = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
 [t_sol, x_fwd] = ode15s(ode_func, t_int, x0, options_soln);
 
 %% plotting
+figure();
 plot(t_sol, x_fwd(:, 1:2)); hold on;
 plot(t_sol, Q_mat);
+title("q");
+figure();
+plot(t_sol, x_fwd(:, 3:4)); hold on;
+plot(t_sol, Qd_mat);
+title("qd")
 
 
 
