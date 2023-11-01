@@ -75,8 +75,9 @@ plot(t_sol, Qd_mat);
 title("qd")
 
 
-
-
+%%
+n_eval = spectral.call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
+    u_max, x_max, NB);
 
 
 
