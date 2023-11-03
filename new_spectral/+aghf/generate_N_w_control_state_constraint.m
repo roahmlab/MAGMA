@@ -21,10 +21,24 @@ qd = x(NB + 1 : 2 * NB);
 % symbolic control signal
 [~, u_real] = aghf.extract_point_control(x, xd, mass_func, cor_func, ...
     gravity_func, l_v, m_v);
-% symbolic for the barrier functions
-barr_control = aghf.control_constraint_bf(u_max_mag, u_real);
-barr_states = aghf.state_constraint_bf(x_max_mag, x);
-barr = barr_control + barr_states;
+
+if isempty(fn_barr_control)
+    barr_control = 1;
+else
+    barr_control = aghf.control_constraint_bf(u_max_mag, u_real);
+end
+
+if isempty(fn_barr_states)
+    barr_states = 1;
+else
+    barr_states = aghf.state_constraint_bf(x_max_mag, x);
+end
+
+if isempty(fn_barr_control) && isempty(fn_barr_states)
+    barr = 1;
+else
+    barr = barr_control + barr_states;
+end
 
 % Symbolic dynamics
 M = mass_func(m_v, l_v, q);
@@ -204,14 +218,15 @@ fp_barr = pwd + "/+aghf/+sym_generated/" + fn_barr;
 
 matlabFunction(N, "Vars", vars_N, "File", fp_N);
 
-% make a function of barrier function(sum of multiple barriers)
-barr = subs(barr, [x, xd, xdd], [x_new, xd_new, xdd_new]);
-matlabFunction(barr, "Vars", vars_barr, "File", fp_barr);
-
 % make a function to extract the control signal
 u_real = subs(u_real, [x, xd, xdd], [x_new, xd_new, xdd_new]);
 u_real = reshape(u_real, [1, Nact]); % so that it can be vectorized
 matlabFunction(u_real, "Vars", vars_u_real, 'File', fp_u_real);
+
+% make a function of barrier function(sum of multiple barriers)
+barr = subs(barr, [x, xd, xdd], [x_new, xd_new, xdd_new]);
+matlabFunction(barr, "Vars", vars_barr, "File", fp_barr);
+
 
 % make a function for the barrier of the control signal
 barr_control = subs(barr_control, [x, xd, xdd], [x_new, xd_new, xdd_new]);

@@ -1,24 +1,26 @@
-function [ coeffs_xint, val_xint ] = chebcoeffint( coeffs, x0, xf, t, Int_optcoeffs, x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all )
+function [ coeffs_xint, val_xint ] = chebcoeffint( coeffs, x0, xf, t, Int_optcoeffs, ...
+    x_optcoeffs, Int_bccoeffs, x_bccoeffs, Int_all )
 
     % this function computes the coefficients of the integral of the chebyshev polynomial described
     % by coeffs while ensuring it satisfies the boundary conditions of x0 at -1
     % and xf at 1 and evaluates that new function at t
     
-    N = length( coeffs ); % note this doesn't include c0 thru c3 in coeffs and doesn't include the integration constant
+    N = length( coeffs ); % note this doesn't include c0 thru c3 in coeffs and doesn't include 
+                          % the integration constant
     
     % computing coefficients of x1
     coeffs_xint = zeros( N + 4, 1 );
     coeffs_xint( 5:end )  = coeffs;
     
-    % computing coefficients of x2
-    coeffs_x = coeffs_xint(2:end);
+    % computing coefficients of x2, x2 is the time derivative of x1
+    coeffs_x = coeffs_xint( 2 : end );
     
     % solving for coefficients that are fixed becasue x1(-1), x1(1) and x2(-1)
     % and x2(1) are given by x0 and xf
-    b = zeros( 4, 1 );  
+    b = zeros( 4, 1 );
     A = zeros( 4 );
 
-    b( 1 ) = -Int_optcoeffs( -1, coeffs_x ) + x0(1);  
+    b( 1 ) = -Int_optcoeffs( -1, coeffs_x ) + x0(1);
     A( 1, 1 ) = 1;  
     A( 1, 2:4 ) = Int_bccoeffs( -1 );
     

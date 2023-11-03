@@ -205,7 +205,7 @@ end
     denom(denom == 0) = 1;
     up(idx,nx) = ( pR(idx) + (qR(idx)/xmesh(nx)^m) .* ...
                    (xim(nx-1)*fL(idx) - xzmp1(nx-1)*sL(idx))) ./ denom;
-
+    
     dudt = up(:);
   end  % pdeodes
 
