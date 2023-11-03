@@ -1,7 +1,9 @@
 % Symbolically generates and stores N (when there are control and state constraints), 
 % two barrier functions, and a function to extract controls from a trajectory.
-function generate_N_w_control_state_constraint(NB, Nact, m_v, l_v, g_v, mass_func, cor_func, gravity_func, ...
-    fn_N, fn_u_real, fn_barr_control, fn_barr_states, fn_barr)
+function generate_N_w_control_state_constraint(NB, Nact, m_v, l_v, g_v, ...
+    mass_func, cor_func, gravity_func, ...
+    fn_N, fn_u_real, fn_barr_control, fn_barr_states, fn_barr, ...
+    fn_solve_jerk)
 % This was designed for when NB=Nact. Not sure what will happen otherwise.
 % THIS ASSUMES FULLY ACTUATED
 
@@ -144,8 +146,33 @@ xd_new = [qd; qdd];
 xdd_new = [qdd; qddd];
 % Using M(.)
 N = subs(N, [x, xd, xdd], [x_new, xd_new, xdd_new]);
+
+% This block is related to enforcing dxds = 0 on the borders.
+% Create a function that allows us
+% to compute qdd, qddd given q, qd, N and the constraint
+% that N(.) = 0
+fprintf("Solving system to obtain qdd, qddd eqns. \n");
+soln_sys = solve(N, { qdd(:), qddd(:) });
+f_vec_sym = sym(zeros(2*NB, 1));
+soln_names = fieldnames(soln_sys);
+for ii = 1 : 2 * NB
+    f_vec_sym(ii) = soln_sys.(soln_names{ii});
+end
+% make a function that solves for qdd, qddd given q, qd such that
+% N(q, qd, qdd, qddd) = 0
+% fn_solve_jerk
+fp_solve_jerk = pwd + "/+aghf/+sym_generated/" + fn_solve_jerk;
+matlabFunction(f_vec_sym, "Vars", {q, qd}, "File", fp_solve_jerk);
+
+% Make a variation using jacobian, probably only works when there are no
+% constraints
+J_N = jacobian(N, [qdd; qddd]);
+
 % Reshaping so vectorization is easier
 N = reshape(N, [1, NB]);
+
+
+
 
 
 % q(1), ... q(NB),
@@ -160,7 +187,6 @@ N = reshape(N, [1, NB]);
 % vars_u_real = cell(1, 3 * NB);
 % vars_barr_control = cell(1, 4*NB);
 % vars_barr_states = cell(1, 3*NB + 2*NB);
-
 vars_N = {};
 vars_barr = {};
 vars_u_real = {};

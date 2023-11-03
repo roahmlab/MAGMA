@@ -30,7 +30,7 @@ function [ coeffs_xint, val_xint ] = chebcoeffint( coeffs, x0, xf, t, Int_optcoe
     
     b( 3 ) = -x_optcoeffs( -1, coeffs_x ) + x0(2);
     A( 3, 2:4 ) = x_bccoeffs( -1 );
-    
+        
     b( 4 ) = -x_optcoeffs( 1, coeffs_x ) + xf(2);
     A( 4, 2:4 ) = x_bccoeffs( 1 );
     
