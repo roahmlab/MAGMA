@@ -3,7 +3,7 @@
 function generate_N_w_control_state_constraint(NB, Nact, m_v, l_v, g_v, ...
     mass_func, cor_func, gravity_func, ...
     fn_N, fn_u_real, fn_barr_control, fn_barr_states, fn_barr, ...
-    fn_solve_jerk)
+    fn_solve_jerk, fn_jerk_A, fn_jerk_f)
 % This was designed for when NB=Nact. Not sure what will happen otherwise.
 % THIS ASSUMES FULLY ACTUATED
 
@@ -131,7 +131,8 @@ p1_free( NB + 1 : 2 * NB ) = subs( p1_free( NB + 1 : 2 * NB ), k_sym , 0);
 % We obtain N(.) from p2
 p2_simpl = p2;
 p2_simpl( 1 : NB ) = 0.0;
-[p2_k, p2_inv, p2_free] = aghf.get_linear_coefficient_cheat(p2_simpl, k_sym);
+[p2_k, p2_inv, p2_free] = aghf.get_linear_coefficient_cheat(p2_simpl, ...
+    k_sym);
 p2_free = subs(p2_free, k_sym, 0);
 
 N = p1_free( NB + 1 : 2 * NB ) + p2_free( NB + 1 : 2 * NB );
@@ -164,9 +165,19 @@ end
 fp_solve_jerk = pwd + "/+aghf/+sym_generated/" + fn_solve_jerk;
 matlabFunction(f_vec_sym, "Vars", {q, qd}, "File", fp_solve_jerk);
 
-% Make a variation using jacobian, probably only works when there are no
-% constraints
-J_N = jacobian(N, [qdd; qddd]);
+if ~isempty(fn_jerk_A) && ~isempty(fn_jerk_f)
+    % Make a variation using jacobian, probably only works when there are 
+    % no constraints
+    % f_jerk = A_cons * [qdd; qddd]
+    % fn_jerk_A, fn_jerk_f
+    A_cons = jacobian(N, [qdd; qddd]);
+    f_jerk = subs(N, [qdd; qddd], zeros(2*NB, 1));
+    fp_jerk_A = pwd + "/+aghf/+sym_generated/" + fn_jerk_A;
+    fp_jerk_f = pwd + "/+aghf/+sym_generated/" + fn_jerk_f;
+    matlabFunction(A_cons, "Vars", {q, qd}, "File", fp_jerk_A);
+    matlabFunction(f_jerk, "Vars", {q, qd}, "File", fp_jerk_f);
+end
+
 
 % Reshaping so vectorization is easier
 N = reshape(N, [1, NB]);
