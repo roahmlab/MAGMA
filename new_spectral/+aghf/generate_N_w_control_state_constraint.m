@@ -163,7 +163,8 @@ end
 % N(q, qd, qdd, qddd) = 0
 % fn_solve_jerk
 fp_solve_jerk = pwd + "/+aghf/+sym_generated/" + fn_solve_jerk;
-matlabFunction(f_vec_sym, "Vars", {q, qd}, "File", fp_solve_jerk);
+matlabFunction(f_vec_sym, "Vars", {q, qd, u_max_mag, x_max_mag}, ...
+    "File", fp_solve_jerk);
 
 if ~isempty(fn_jerk_A) && ~isempty(fn_jerk_f)
     % Make a variation using jacobian, probably only works when there are 

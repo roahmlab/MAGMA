@@ -27,17 +27,17 @@ m_v = 1;
 l_v = 1;
 g_v = 9.81;
 
-% fn_N = "N_2p_control_state_cons.m";
-% fn_u_real = "get_u_real_2p.m";
-% fn_barr_control = "barr_control_2p.m";
-% fn_barr_states = "barr_states_2p.m";
-% fn_barr = "barr_2p.m";
-
-fn_N = "N_2p.m";
+fn_N = "N_2p_control_state_cons.m";
 fn_u_real = "get_u_real_2p.m";
-fn_barr_control = [];
-fn_barr_states = [];
-fn_barr = [];
+fn_barr_control = "barr_control_2p.m";
+fn_barr_states = "barr_states_2p.m";
+fn_barr = "barr_2p.m";
+
+% fn_N = "N_2p.m";
+% fn_u_real = "get_u_real_2p.m";
+% fn_barr_control = [];
+% fn_barr_states = [];
+% fn_barr = [];
 
 generate_N_w_control_state_constraint(NB, Nact, m_v, l_v, g_v, ...
     mass_func, cor_func, gravity_func, fn_N, fn_u_real, ...
