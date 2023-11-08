@@ -9,8 +9,12 @@ function res = state_constraint_bf(x_max, x)
 
 % verify that the vectorized math makes sense
 % res = 1 + 1 / ( (x_max - x).' * (x_max - x) );
-res = 1 + exp(-(x_max - x)/1e-1) + exp(-(x_max + x)/1e-1); % 1e-1 was chosen with great care
-res = sum(res);
 
+% res = 1 + exp(-(x_max - x)/1e-1) + exp(-(x_max + x)/1e-1); % 1e-1 was chosen with great care
+% res = sum(res);
+tau = 1e-2;
+f = exp((abs(x) - x_max)/tau);
+% res = 1 + sum(f);
+res = 1 + sum( 0.5 * (f + abs(f)));
 end
-    
+        

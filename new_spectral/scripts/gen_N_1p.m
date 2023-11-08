@@ -24,6 +24,12 @@ fn_barr_control = [];
 fn_barr_states = [];
 fn_barr = [];
 
+fn_solve_jerk = 'nonl_jerk_1p.m';
+fn_jerk_A = 'get_A_cons_1p.m';
+fn_jerk_f = 'get_f_cons_1p.m';
+
+
 generate_N_w_control_state_constraint(NB, Nact, m_v, l_v, g_v, ...
     mass_func, cor_func, gravity_func, fn_N, fn_u_real, ...
-    fn_barr_control, fn_barr_states, fn_barr)
+    fn_barr_control, fn_barr_states, fn_barr, ...
+    fn_solve_jerk, fn_jerk_A, fn_jerk_f);

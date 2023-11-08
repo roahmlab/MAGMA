@@ -9,7 +9,10 @@ function res = control_constraint_bf(u_max, u)
 
 % verify that the vectorized math makes sense
 % res = 1 + 1 / ( (u_max - u).' * (u_max - u) );
-res = 1 + exp(-(u_max - u)/1e-1) + exp(-(u_max + u)/1e-1); % 1e-1 was chosen with great care
-res = sum(res);
 
+% res = 1 + exp(-(u_max - u)/1e-1) + exp(-(u_max + u)/1e-1); % 1e-1 was chosen with great care
+% res = sum(res);
+tau = 1e-2;
+f = exp((abs(u) - u_max)/tau);
+res = 1 + sum( 0.5 * (f + abs(f)));
 end

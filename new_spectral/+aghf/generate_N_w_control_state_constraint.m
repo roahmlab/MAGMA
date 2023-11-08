@@ -4,6 +4,13 @@ function generate_N_w_control_state_constraint(NB, Nact, m_v, l_v, g_v, ...
     mass_func, cor_func, gravity_func, ...
     fn_N, fn_u_real, fn_barr_control, fn_barr_states, fn_barr, ...
     fn_solve_jerk, fn_jerk_A, fn_jerk_f)
+
+if nargin < 14
+    fn_solve_jerk = [];
+    fn_jerk_A = [];
+    fn_jerk_f = [];
+end
+
 % This was designed for when NB=Nact. Not sure what will happen otherwise.
 % THIS ASSUMES FULLY ACTUATED
 
@@ -152,19 +159,21 @@ N = subs(N, [x, xd, xdd], [x_new, xd_new, xdd_new]);
 % Create a function that allows us
 % to compute qdd, qddd given q, qd, N and the constraint
 % that N(.) = 0
-fprintf("Solving system to obtain qdd, qddd eqns. \n");
-soln_sys = solve(N, { qdd(:), qddd(:) });
-f_vec_sym = sym(zeros(2*NB, 1));
-soln_names = fieldnames(soln_sys);
-for ii = 1 : 2 * NB
-    f_vec_sym(ii) = soln_sys.(soln_names{ii});
+if ~isempty(fn_jerk_f)
+    fprintf("Solving system to obtain qdd, qddd eqns. \n");
+    soln_sys = solve(N, { qdd(:), qddd(:) });
+    f_vec_sym = sym(zeros(2*NB, 1));
+    soln_names = fieldnames(soln_sys);
+    for ii = 1 : 2 * NB
+        f_vec_sym(ii) = soln_sys.(soln_names{ii});
+    end
+    % make a function that solves for qdd, qddd given q, qd such that
+    % N(q, qd, qdd, qddd) = 0
+    % fn_solve_jerk
+    fp_solve_jerk = pwd + "/+aghf/+sym_generated/" + fn_solve_jerk;
+    matlabFunction(f_vec_sym, "Vars", {q, qd, u_max_mag, x_max_mag}, ...
+        "File", fp_solve_jerk);
 end
-% make a function that solves for qdd, qddd given q, qd such that
-% N(q, qd, qdd, qddd) = 0
-% fn_solve_jerk
-fp_solve_jerk = pwd + "/+aghf/+sym_generated/" + fn_solve_jerk;
-matlabFunction(f_vec_sym, "Vars", {q, qd, u_max_mag, x_max_mag}, ...
-    "File", fp_solve_jerk);
 
 if ~isempty(fn_jerk_A) && ~isempty(fn_jerk_f)
     % Make a variation using jacobian, probably only works when there are 
