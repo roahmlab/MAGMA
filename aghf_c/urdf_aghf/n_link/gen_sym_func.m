@@ -6,7 +6,7 @@ max_link_no = 2;
 % mass_pos = 0.5; 
 mass_pos = 1.0; % using this for the single pendulum
 % folder_store = 'sym_generated';
-folder_store = '/home/cesarramos/repos/AGHF/aghf_c/urdf_aghf/n_link/sym_generated';
+folder_store = './sym_generated';
 
 % Careful, this will always overwrite
 for ii = min_link_no : 1 : max_link_no

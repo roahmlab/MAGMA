@@ -128,6 +128,7 @@ C=simplify(C);
 % matlabFunction(C,'File','C_compass','Vars',{a,b,q,dq});
 % matlabFunction(G,'File',  'G_compass','Vars',{a,b,th1,th3});
 
+
 switch linkno
     case 1
         matlabFunction(D,'File','D_1link_Ac_ch','Vars',{m,l,q});

@@ -207,6 +207,8 @@ end
                    (xim(nx-1)*fL(idx) - xzmp1(nx-1)*sL(idx))) ./ denom;
     fprintf("sum norm at boundaries: %f \n", norm(up(:, 1)) + norm(up(:, end)) );
     dudt = up(:);
+    
+    norm(dudt)
   end  % pdeodes
 
 % --------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 %% double pendulum
-% clear all;
+clear all;
 clc;
 restoredefaultpath;
 addpath('func');
