@@ -34,8 +34,8 @@ alpha = 1;
 params = [k alpha];
 T = 1; % total time
 
-X0 = [pi/2; 0]; % initial value
-Xf = [-pi/2; 0]; % final value
+X0 = [pi/2; 1]; % initial value
+Xf = [-pi/2; 1]; % final value
 Xinit = [X0 Xf]; % not sure how this matrix is being used
 % set free/fixed bc, 1 for free, 0 for fixed
 free_ind = [0 0;  %first column: initial value
@@ -48,7 +48,7 @@ extra_params('RelTol') = 1e-4;
     solve_HF(@single_pendulum_model,param_model,smax,tgrids,intgrids,sgrids,Xinit,T,params,flags,free_ind,extra_params);
 %-------------------------------------------------------------------------%
 
-[L_cell,L_stack] = generate_L_stack(sol,intgrids,get_L,T,params,tgrids,get_f,N); 
+[L_cell,L_stack] = generate_L_stack(sol,intgrids,get_L,T,params,tgrids,get_f,N/2); 
 
 S_vals = linspace(0,smax,sgrids);
 % plotting

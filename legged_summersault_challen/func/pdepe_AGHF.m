@@ -27,7 +27,9 @@ end
 % and as many coefficients in the difference formulas as possible.
 % For problems with coordinate singularity, use 'singular' formula
 % on all subintervals.
+
 singular = (xmesh(1) == 0 && m > 0);
+% singular = 1;
 xL = xmesh(1:end-1);
 xR = xmesh(2:end);
 xM = xL + 0.5*(xR-xL);
