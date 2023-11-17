@@ -43,8 +43,8 @@ else
   end
 end
 
-%force UX(1:N/2) = U(N/2+1:N) since that's how our state is defined
-N = length(U);
+% %force UX(1:N/2) = U(N/2+1:N) since that's how our state is defined
+% N = length(U);
 
 
 

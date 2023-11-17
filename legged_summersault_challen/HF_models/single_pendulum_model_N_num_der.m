@@ -91,25 +91,35 @@ function [get_f, get_F, get_H, get_L, N, M] = single_pendulum_model_N_num_der(fl
         end
 
 
-        syms X3 real
+%         syms X3 real
+% 
+%         %swap out all Xd's for X's
+%         pLx = subs(pLx,{Xd(1:N/2),Xd(N/2+1:end)} ,{X(N/2+1:end),X3});
+%         pLxd = subs(pLxd,{Xd(1:N/2),Xd(N/2+1:end)} ,{X(N/2+1:end),X3});
+%         L = subs(L,{Xd(1:N/2),Xd(N/2+1:end)} ,{X(N/2+1:end),X3});
+% 
+%         %Do state reduction here and only pass the N to PDEPE
+%         pLxd = pLxd(N/2+1:end);
+%         pLx = 0* pLx(2);
+%         X = [X;X3];
 
-        %swap out all Xd's for X's
-        pLx = subs(pLx,{Xd(1:N/2),Xd(N/2+1:end)} ,{X(N/2+1:end),X3});
-        pLxd = subs(pLxd,{Xd(1:N/2),Xd(N/2+1:end)} ,{X(N/2+1:end),X3});
-        L = subs(L,{Xd(1:N/2),Xd(N/2+1:end)} ,{X(N/2+1:end),X3});
 
-        %Do state reduction here and only pass the N to PDEPE
-        pLxd = pLxd(N/2+1:end);
-        pLx = 0* pLx(2);
-        X = [X;X3];
+        %reduce L, pLx and pLxd to the form with just N and the extra O in
+        %the dx1/ds position
+        L = subs(L,k,0);
+        pLx = 0*pLx;
+        
+        pLxd(1:N/2) = zeros(N/2,1);
+
+
         
         in2 = [X;in];
-        get_EL = matlabFunction([pLx, pLxd],'vars',[tt,X',in']);
+        get_EL = matlabFunction([pLx, pLxd],'vars',[tt,X',Xd',in']);
         get_G = matlabFunction(G,'vars', {tt,X,in});
         get_f = matlabFunction(f,'vars',{tt,X});
         get_F = @(tt,X)(zeros(2,2)*X*tt + F); %challen quick modified since for single pendulum F is not dependent on any (X)
         get_H = matlabFunction(H,'vars',{tt,in2});
-        get_L = matlabFunction(L,'vars',{tt,X,in});
+        get_L = matlabFunction(L,'vars',{tt,X,Xd,in});
         
         
         get_EL1 = get_EL;

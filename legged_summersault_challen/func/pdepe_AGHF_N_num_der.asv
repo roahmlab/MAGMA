@@ -72,7 +72,7 @@ for j = 2:nx
   y0(:,j) = mypdexic_generated(xmesh(j),X);
 end
 
-npde = length(temp)/2; %force pde dimension to be half of y0 dimension so we only need to eveolve velocity states
+% npde = length(temp)/2; %force pde dimension to be half of y0 dimension so we only need to eveolve velocity states
 
 % Classify the equations so that a constant, diagonal mass matrix
 % can be formed. The entries of c are to be identically zero or
@@ -80,7 +80,7 @@ npde = length(temp)/2; %force pde dimension to be half of y0 dimension so we onl
 % point not in the mesh.
 [U,Ux,Uxx] = pdentrp_AGHF_N_num_der(singular,m,xmesh(1),y0(:,1),xmesh(2),y0(:,2),xi(1));
 
-[c,f,s] = mypdexpde_generated(xi(1),t(1),U(1:npde),U(npde+1:end),Ux(npde+1:end),params);
+% [c,f,s] = mypdexpde_generated(xi(1),t(1),U(1:npde),U(npde+1:end),Ux(npde+1:end),params);
 
 %force y0 to only be the velocity terms so that only those evolve in pdepe
 ypos0 = y0(1:npde,:);
@@ -174,7 +174,7 @@ end
     u = reshape(y,npde,nx);
     up = zeros(npde,nx);
     [U,Ux,Uxx] = pdentrp_AGHF_N_num_der(singular,m,xmesh(1),[upos0(:,1);u(:,1)],xmesh(2),[upos0(:,2);u(:,2)],xi(1));
-    [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U,Ux,Uxx,params);
+    [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U(1:npde),U(npde+1:end),Ux(npde+1:end),params);
 
     %  Evaluate the boundary conditions
     [pL,qL,pR,qR] = mypdexbc_generated(xmesh(1),u(:,1),xmesh(nx),u(:,nx),tnow,X);
@@ -195,7 +195,7 @@ end
     %  Interior points
     for ii = 2:nx-1
       [U,Ux,Uxx] = pdentrp_AGHF_N_num_der(singular,m,xmesh(ii),[upos0(:,ii),u(:,ii)],xmesh(ii+1),[upos0(:,ii+1),u(:,ii+1)],xi(ii));
-      [cR,fR,sR] = mypdexpde_generated(xi(ii),tnow,U,Ux,Uxx,params);
+      [cR,fR,sR] = mypdexpde_generated(xi(ii),tnow,U(1:npde),U(npde+1:end),Ux(npde+1:end),params);
 
       denom = zxmp1(ii) * cR + xzmp1(ii-1) * cL;
       denom(denom == 0) = 1;

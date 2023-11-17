@@ -72,7 +72,7 @@ for j = 2:nx
   y0(:,j) = mypdexic_generated(xmesh(j),X);
 end
 
-npde = length(temp)/2; %force pde dimension to be half of y0 dimension so we only need to eveolve velocity states
+% npde = length(temp)/2; %force pde dimension to be half of y0 dimension so we only need to eveolve velocity states
 
 % Classify the equations so that a constant, diagonal mass matrix
 % can be formed. The entries of c are to be identically zero or
@@ -80,11 +80,12 @@ npde = length(temp)/2; %force pde dimension to be half of y0 dimension so we onl
 % point not in the mesh.
 [U,Ux,Uxx] = pdentrp_AGHF_N_num_der(singular,m,xmesh(1),y0(:,1),xmesh(2),y0(:,2),xi(1));
 
-[c,f,s] = mypdexpde_generated(xi(1),t(1),U(1:npde),U(npde+1:end),Ux(npde+1:end),params);
+% [c,f,s] = mypdexpde_generated(xi(1),t(1),U(1:npde),U(npde+1:end),Ux(npde+1:end),params);
+[c,f,s] = mypdexpde_generated(xi(1),t(1),U,Ux,params);
 
-%force y0 to only be the velocity terms so that only those evolve in pdepe
-ypos0 = y0(1:npde,:);
-y0 = y0(npde+1:end,:);
+% %force y0 to only be the velocity terms so that only those evolve in pdepe
+% ypos0 = y0(1:npde,:);
+% y0 = y0(npde+1:end,:);
 
 if any([size(c,1),size(f,1),size(s,1)]~=npde)
   error(message('MATLAB:pdepe:UnexpectedOutputPDEFUN',sprintf('%d',npde)))
@@ -125,11 +126,25 @@ opts = odeset('RelTol',reltol,'AbsTol',abstol,'NormControl',normcontrol,...
 
 % Call DAE solver
 tfinal = t(end);
+% try
+%   if hasEvents
+%     [t,y,te,ye,ie] = ode15s(@(t,y) pdeodes(t,y,ypos0),t,y0(:),opts);
+%   else
+%     [t,y] = ode15s(@(t,y) pdeodes(t,y,ypos0),t,y0(:),opts);
+%   end
+% catch ME
+%   if strcmp(ME.identifier,'MATLAB:daeic12:IndexGTOne')
+%     error(message('MATLAB:pdepe:SpatialDiscretizationFailed'))
+%   else
+%     rethrow(ME);
+%   end
+% end
+
 try
   if hasEvents
-    [t,y,te,ye,ie] = ode15s(@(t,y) pdeodes(t,y,ypos0),t,y0(:),opts);
+    [t,y,te,ye,ie] = ode15s(@pdeodes,t,y0(:),opts);
   else
-    [t,y] = ode15s(@(t,y) pdeodes(t,y,ypos0),t,y0(:),opts);
+    [t,y] = ode15s(@pdeodes,t,y0(:),opts);
   end
 catch ME
   if strcmp(ME.identifier,'MATLAB:daeic12:IndexGTOne')
@@ -138,6 +153,7 @@ catch ME
     rethrow(ME);
   end
 end
+
 
 % Verify and process the solution
 if t(end) ~= tfinal
@@ -166,15 +182,14 @@ end
 %---------------------------------------------------------------------------
 % Nested functions
 %---------------------------------------------------------------------------
-
-  function dudt = pdeodes(tnow,y,upos0)
+ function dudt = pdeodes(tnow,y)
   %PDEODES  Assemble the difference equations and evaluate the time derivative
   %   for the ODE system.
 
     u = reshape(y,npde,nx);
     up = zeros(npde,nx);
-    [U,Ux,Uxx] = pdentrp_AGHF_N_num_der(singular,m,xmesh(1),[upos0(:,1);u(:,1)],xmesh(2),[upos0(:,2);u(:,2)],xi(1));
-    [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U(1:npde),U(npde+1:end),Ux(npde+1:end),params);
+    [U,Ux] = pdentrp_AGHF_N_num_der(singular,m,xmesh(1),u(:,1),xmesh(2),u(:,2),xi(1));
+    [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U,Ux,params)
 
     %  Evaluate the boundary conditions
     [pL,qL,pR,qR] = mypdexbc_generated(xmesh(1),u(:,1),xmesh(nx),u(:,nx),tnow,X);
@@ -194,8 +209,8 @@ end
     end
     %  Interior points
     for ii = 2:nx-1
-      [U,Ux,Uxx] = pdentrp_AGHF_N_num_der(singular,m,xmesh(ii),[upos0(:,ii),u(:,ii)],xmesh(ii+1),[upos0(:,ii+1),u(:,ii+1)],xi(ii));
-      [cR,fR,sR] = mypdexpde_generated(xi(ii),tnow,U(1:npde),U(npde+1:end),Ux(npde+1:end),params);
+      [U,Ux] = pdentrp_AGHF_N_num_der(singular,m,xmesh(ii),u(:,ii),xmesh(ii+1),u(:,ii+1),xi(ii));
+      [cR,fR,sR] = mypdexpde_generated(xi(ii),tnow,U,Ux,params);
 
       denom = zxmp1(ii) * cR + xzmp1(ii-1) * cL;
       denom(denom == 0) = 1;
@@ -218,6 +233,60 @@ end
     
     norm(dudt)
   end  % pdeodes
+
+
+
+%   function dudt = pdeodes(tnow,y,upos0)
+%   %PDEODES  Assemble the difference equations and evaluate the time derivative
+%   %   for the ODE system.
+% 
+%     u = reshape(y,npde,nx);
+%     up = zeros(npde,nx);
+%     [U,Ux,Uxx] = pdentrp_AGHF_N_num_der(singular,m,xmesh(1),[upos0(:,1);u(:,1)],xmesh(2),[upos0(:,2);u(:,2)],xi(1));
+%     [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U(1:npde),U(npde+1:end),Ux(npde+1:end),params);
+% 
+%     %  Evaluate the boundary conditions
+%     [pL,qL,pR,qR] = mypdexbc_generated(xmesh(1),u(:,1),xmesh(nx),u(:,nx),tnow,X);
+% 
+%     %  Left boundary
+%     if singular
+%       denom = cL;
+%       denom(denom == 0) = 1;
+%       up(:,1) = (sL + (m+1) * fL / xi(1)) ./ denom;
+%     else
+%       up(:,1) = pL;
+%       idx = (qL ~= 0);
+%       denom = (qL(idx)/xmesh(1)^m) .* (zxmp1(1)*cL(idx));
+%       denom(denom == 0) = 1;
+%       up(idx,1) = ( pL(idx) + (qL(idx)/xmesh(1)^m) .* ...
+%                     (xim(1)*fL(idx) + zxmp1(1)*sL(idx))) ./ denom;
+%     end
+%     %  Interior points
+%     for ii = 2:nx-1
+%       [U,Ux,Uxx] = pdentrp_AGHF_N_num_der(singular,m,xmesh(ii),[upos0(:,ii),u(:,ii)],xmesh(ii+1),[upos0(:,ii+1),u(:,ii+1)],xi(ii));
+%       [cR,fR,sR] = mypdexpde_generated(xi(ii),tnow,U(1:npde),U(npde+1:end),Ux(npde+1:end),params);
+% 
+%       denom = zxmp1(ii) * cR + xzmp1(ii-1) * cL;
+%       denom(denom == 0) = 1;
+%       up(:,ii) = ((xim(ii) * fR - xim(ii-1) * fL) + ...
+%                   (zxmp1(ii) * sR + xzmp1(ii-1) * sL)) ./ denom;
+% 
+%       cL = cR;
+%       fL = fR;
+%       sL = sR;
+%     end
+%     %  Right boundary
+%     up(:,nx) = pR;
+%     idx = (qR ~= 0);
+%     denom = -(qR(idx)/xmesh(nx)^m) .* (xzmp1(nx-1)*cL(idx));
+%     denom(denom == 0) = 1;
+%     up(idx,nx) = ( pR(idx) + (qR(idx)/xmesh(nx)^m) .* ...
+%                    (xim(nx-1)*fL(idx) - xzmp1(nx-1)*sL(idx))) ./ denom;
+%     fprintf("sum norm at boundaries: %f \n", norm(up(:, 1)) + norm(up(:, end)) );
+%     dudt = up(:);
+%     
+%     norm(dudt)
+%   end  % pdeodes
 
 % --------------------------------------------------------------------------
 

@@ -55,7 +55,7 @@ Larr = zeros(1,xpoints_new);
 xnew = linspace(0,T,xpoints_new);
 p = zeros(N/2,xpoints_new);
 for i = 1:N/2
-    p(i,:) = spline(x, real(sol(end,:,i)), xnew); %these are jkust the velocities
+    p(i,:) = spline(x, real(sol(end,:,i)), xnew); %these are just the velocities
 end
 
 %since p only returns velocity integrate forward to get position states
