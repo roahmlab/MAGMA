@@ -56,16 +56,16 @@ hold on
 subplot(2,2,1)
 plot(t,q1s,'r', t,q1f,'*g', t,q1,'b');
 ylabel('$q_1$','Interpreter','latex')
-legend('AGHF solution','integrated path', 'integrated path with unadmissible control')
+legend('AGHF solution','integrated path', 'integrated path with admissible control')
 
 subplot(2,2,3)
 plot(t,q1ds,'r', t,q1df,'*g', t,q1d,'b');
 ylabel('$q_1d$','Interpreter','latex')
 
-figure;
-plot(sgrids,L)
-ylabel('L','Interpreter','latex')
-title(plot_title)
+% figure;
+% plot(sgrids,L)
+% ylabel('L','Interpreter','latex')
+% title(plot_title)
 
 
 

@@ -107,8 +107,8 @@ function [get_f, get_F, get_H, get_L, N, M] = single_pendulum_model_N_num_der(fl
         %reduce L, pLx and pLxd to the form with just N and the extra O in
         %the dx1/ds position
         L = subs(L,k,0);
-        pLx = 0*pLx;
-        
+        pLx(1:N/2) = pLxd(N/2+1:end);
+        pLx(N/2+1:end) = zeros(N/2,1);
         pLxd(1:N/2) = zeros(N/2,1);
 
 
