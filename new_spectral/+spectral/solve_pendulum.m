@@ -5,7 +5,7 @@ function [t_solve, sol, coeffs_mat,...
     solve_pendulum(N, chebnodes, ...
         NB, x0, xf, N_func, u_max, barr_func, get_u_real, ...
         barr_func_control, barr_func_states, x_max, s_span, ...
-        options_int, init_coeffs)
+        options_int, init_coeffs, lam_lagr)
     % 
     % Inputs:
     % ------
@@ -97,7 +97,8 @@ function [t_solve, sol, coeffs_mat,...
     [ ~, sol ] = ode15s(@(s, x) ode_spectral_pendulum(s, x, N, NB, t, ...
         int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
         int_cheby_mat, cheby_basis_mat, u_max, x_max, w_cheby, x0, xf, ...
-        dt_cheby_mat, dtt_cheby_mat, N_func, barr_func, get_u_real), ...
+        dt_cheby_mat, dtt_cheby_mat, N_func, barr_func, get_u_real, ...
+        lam_lagr), ...
         s_span, init_coeffs, options_int);
     t_solve = toc;
 
@@ -111,7 +112,8 @@ end
 function cout = ode_spectral_pendulum(s, opt_coeffs, N, NB, t, ...
     int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
     int_cheby_mat, cheby_basis_mat, u_max, x_max, w_cheby, x0, xf, ...
-    dt_cheby_mat, dtt_cheby_mat, N_func, barr_func, get_u_real)
+    dt_cheby_mat, dtt_cheby_mat, N_func, barr_func, get_u_real, ...
+    lam_lagr)
     %
     % Inputs:
     % -------
@@ -141,19 +143,48 @@ function cout = ode_spectral_pendulum(s, opt_coeffs, N, NB, t, ...
         opt_coeffs_mat, int_opt_coeffs_func, poly_opt_func, Int_bccoeffs, x_bccoeffs, ...
         int_cheby_mat, cheby_basis_mat, t, dt_cheby_mat, dtt_cheby_mat);
     
-    n_value = (2/pi) .* spectral.call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
+    % n_value = (2/pi) .* spectral.call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
+    %     u_max, x_max, NB); % is this missing 2/pi?
+    
+    % HERE I FLIPPED THE SIGN OF N!!!!!
+    n_value =  (2/pi) .* spectral.call_N_func(N_func, Q_mat, Qd_mat, Qdd_mat, Qddd_mat, ...
         u_max, x_max, NB); % is this missing 2/pi?
+
     %--- I think the following line is not necessary, might be a mistake --- %
     % n_value = (2/pi) .* ( n_value ) .* ( sqrt( 1 - t.^2 ).^(-1) );
     % n_value = ( n_value ) .* ( sqrt( 1 - t.^2 ).^(-1) );
     % ---- %
-    cout = spectral.compute_derivative_opt_coeff(n_value, N, NB, t, w_cheby);
-    bf_value = spectral.call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, u_max, x_max, NB);
-    u_real = spectral.call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat, NB);
+    cout = spectral.compute_derivative_opt_coeff(n_value, N, NB, ...
+        t, w_cheby);
+
+    if ~isempty(barr_func)
+        bf_value = spectral.call_barr_func(barr_func, Q_mat, Qd_mat, Qdd_mat, u_max, x_max, NB);
+    else
+        bf_value = 1;
+    end
+
+    if ~isempty(get_u_real)
+        u_real = spectral.call_get_u_real(get_u_real, Q_mat, Qd_mat, Qdd_mat, NB);
+    else
+        u_real = [];
+    end
+    
+    % Ugliest way to compute the lagrangian
+    n_samples = size(Q_mat, 1);
+    L = zeros(n_samples, 1);
+    for ii = 1 : n_samples
+        L(ii) = lam_lagr(Q_mat(ii, :).', Qd_mat(ii, :).', ...
+            Qdd_mat(ii, :).');
+    end
+    % integrating L using gauss-cheby
 
     % Print for debugging
-    fprintf("S-step=%f -- norm(dc/ds)=%f -- max(bf_value)=%f -- max(u)=%f\n", ...
-        s, norm(cout), max(bf_value), max(u_real, [], "all") );
+    fprintf("S-step=%f -- norm(dc/ds)=%0.5g -- max(bf_value)=%0.5g -- max(u)=%f -- sum(L)=%f -- norm(n_value)=%0.5g \n", ...
+        s, norm(cout), max(bf_value), max(u_real, [], "all"), sum(L), norm(n_value) );
+    
 end
+
+
+
 
 
