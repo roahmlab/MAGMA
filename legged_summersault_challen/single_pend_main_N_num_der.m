@@ -21,7 +21,7 @@ N=2; % # of states
 
 %-------------------heat flow parameters--------------------------------%
 smax = 0.05; % without G_inverse
-tgrids = 100; % number of grids for t
+tgrids = 10000; % number of grids for t
 sgrids = 50; % number of grids for s
 intgrids = 10000; % number of grids for integration using extracted control
 k_sym_flag = 1; % flag for making k a variable
@@ -34,8 +34,8 @@ alpha = 1;
 params = [k alpha];
 T = 1; % total time
 
-X0 = [pi/2; 1]; % initial value
-Xf = [-pi/2; -1]; % final value
+X0 = [pi/2; 0]; % initial value
+Xf = [-pi/2; 0]; % final value
 Xinit = [X0 Xf]; % not sure how this matrix is being used
 % set free/fixed bc, 1 for free, 0 for fixed
 free_ind = [0 0;  %first column: initial value
@@ -50,12 +50,13 @@ extra_params('RelTol') = 1e-4;
     solve_HF_N_num_der2(@single_pendulum_model_N_num_der,param_model,smax,tgrids,intgrids,sgrids,Xinit,T,params,flags,free_ind,extra_params);
 %-------------------------------------------------------------------------%
 
-[L_cell,L_stack] = generate_L_stack(sol,intgrids,get_L,T,params,tgrids,get_f,N,L); 
-
 S_vals = linspace(0,smax,sgrids);
 % plotting
 plot_title = "Single pendulum G with Mass Matrix inverse";
-single_pend_plot_func(t,tint,Xs,Xint,Xf,U,bufull,L_stack,plot_title,S_vals)
+single_pend_plot_func(t,tint,Xs,Xint,Xf,U,bufull,L,plot_title,S_vals)
+
+
+[L_cell,L_stack] = generate_L_stack(sol,intgrids,get_L,T,params,tgrids,get_f,N,L); 
 
 
 %% Testing with different G's

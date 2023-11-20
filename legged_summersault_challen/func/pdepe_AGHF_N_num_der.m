@@ -80,6 +80,8 @@ end
 % point not in the mesh.
 [U,Ux,Uxx] = pdentrp_AGHF_N_num_der(singular,m,xmesh(1),y0(:,1),xmesh(2),y0(:,2),xi(1));
 
+
+
 % [c,f,s] = mypdexpde_generated(xi(1),t(1),U(1:npde),U(npde+1:end),Ux(npde+1:end),params);
 [c,f,s] = mypdexpde_generated(xi(1),t(1),U,Ux,params);
 
@@ -188,8 +190,13 @@ end
 
     u = reshape(y,npde,nx);
     up = zeros(npde,nx);
+
+    %challen added for debugging
+    du = (diff(u')./(1/length(u)))';
+    vel_err = du(1,:)-u(2,2:end);
+
     [U,Ux] = pdentrp_AGHF_N_num_der(singular,m,xmesh(1),u(:,1),xmesh(2),u(:,2),xi(1));
-    [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U,Ux,params)
+    [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U,Ux,params);
 
     %  Evaluate the boundary conditions
     [pL,qL,pR,qR] = mypdexbc_generated(xmesh(1),u(:,1),xmesh(nx),u(:,nx),tnow,X);
@@ -216,6 +223,14 @@ end
       denom(denom == 0) = 1;
       up(:,ii) = ((xim(ii) * fR - xim(ii-1) * fL) + ...
                   (zxmp1(ii) * sR + xzmp1(ii-1) * sL)) ./ denom;
+
+%       fR = fR
+%       fL = fL
+%       sR = sR
+%       sL = sL
+%       (xim(ii) * fR - xim(ii-1) * fL)
+%       (zxmp1(ii) * sR + xzmp1(ii-1) * sL)
+%       denom
 
       cL = cR;
       fL = fR;
