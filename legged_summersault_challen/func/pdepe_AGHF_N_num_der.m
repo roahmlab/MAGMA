@@ -190,6 +190,11 @@ end
 
     u = reshape(y,npde,nx);
     up = zeros(npde,nx);
+
+    %challen added for debugging
+    du = (diff(u')./(1/length(u)))';
+    vel_err = du(1,:)-u(2,2:end);
+
     [U,Ux] = pdentrp_AGHF_N_num_der(singular,m,xmesh(1),u(:,1),xmesh(2),u(:,2),xi(1));
     [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U,Ux,params);
 
@@ -219,13 +224,13 @@ end
       up(:,ii) = ((xim(ii) * fR - xim(ii-1) * fL) + ...
                   (zxmp1(ii) * sR + xzmp1(ii-1) * sL)) ./ denom;
 
-      fR = fR
-      fL = fL
-      sR = sR
-      sL = sL
-      (xim(ii) * fR - xim(ii-1) * fL)
-      (zxmp1(ii) * sR + xzmp1(ii-1) * sL)
-      denom
+%       fR = fR
+%       fL = fL
+%       sR = sR
+%       sL = sL
+%       (xim(ii) * fR - xim(ii-1) * fL)
+%       (zxmp1(ii) * sR + xzmp1(ii-1) * sL)
+%       denom
 
       cL = cR;
       fL = fR;

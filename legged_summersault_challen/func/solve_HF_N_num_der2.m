@@ -228,7 +228,7 @@ st = [st sprintf('%s\n','u0 = zeros(n,1);')];
 
 st1 = ['T=' num2str(T) ';'];
 st = [st sprintf('%s\n',st1)];
-st = [st sprintf('%s\n','u0 = [X0(1)*cos(pi*x/T);-pi*sin(pi*x/T)/T];')];
+st = [st sprintf('%s\n','u0 = [X0(1)*cos(pi*x/T);(-pi^2*sin(pi*x/T))/(2*T)];')];
 
 
 % st = [st sprintf('%s\n','if ( N <= 2) % if only boundary condition are specified, use a stright line')];

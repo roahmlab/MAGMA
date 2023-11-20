@@ -6,4 +6,4 @@ N = length(X(1,:));
 n = length(X(:,1));
 u0 = zeros(n,1);
 T=1;
-u0 = [X0(1)*cos(pi*x/T);-pi*sin(pi*x/T)/T];
+u0 = [X0(1)*cos(pi*x/T);(-pi^2*sin(pi*x/T))/(2*T)];

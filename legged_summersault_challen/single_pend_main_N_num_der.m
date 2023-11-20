@@ -21,7 +21,7 @@ N=2; % # of states
 
 %-------------------heat flow parameters--------------------------------%
 smax = 0.05; % without G_inverse
-tgrids = 100; % number of grids for t
+tgrids = 10000; % number of grids for t
 sgrids = 50; % number of grids for s
 intgrids = 10000; % number of grids for integration using extracted control
 k_sym_flag = 1; % flag for making k a variable
