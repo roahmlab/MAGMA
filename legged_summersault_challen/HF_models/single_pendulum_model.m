@@ -46,7 +46,6 @@ function [get_f, get_F, get_H, get_L, N, M] = single_pendulum_model(flags, param
         Dinv = (D_dynamics^(-1));
         
         f = [qd; -Dinv*(C_dynamics*qd + G_dynamics)];
-        F = [eye(N/2) zeros(N/2, N/2); zeros(N/2, N/2) Dinv];
         F_inv = [eye(N/2) zeros(N/2, N/2); zeros(N/2, N/2) D_dynamics];
         
     
