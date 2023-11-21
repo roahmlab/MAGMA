@@ -48,6 +48,10 @@ extra_params('RelTol') = 1e-4;
     solve_HF(@single_pendulum_model,param_model,smax,tgrids,intgrids,sgrids,Xinit,T,params,flags,free_ind,extra_params);
 %-------------------------------------------------------------------------%
 
+simple_plot(Xs, Xint, Xf, U, bufull, t, tint)
+
+
+%%
 [L_cell,L_stack] = generate_L_stack(sol,intgrids,get_L,T,params,tgrids,get_f,N/2); 
 
 S_vals = linspace(0,smax,sgrids);

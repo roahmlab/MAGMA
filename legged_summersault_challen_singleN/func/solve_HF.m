@@ -178,7 +178,7 @@ function make_pde_functions(N,flags,T,free_ind)    % Define PDE; Evaluate right-
 %id_mypdexpde = fopen('mypdexpde_generated.m','w');
 %st = sprintf('%s\n','function [c,f,s] = mypdexpde_generated( x,t,u,DuDx,params,get_EL )');
 id_mypdexpde = fopen('generated_files/mypdexpde_generated.m','w');
-st = sprintf('%s\n','function [c,f,s] = mypdexpde_generated( x,t,u,DuDx,params)');
+st = sprintf('%s\n','function [c,f,s] = mypdexpde_generated( x,t,u,DuDx,params,X0,Xf,Xd0,Xdf)');
 st = [st sprintf('%s\n','%this function is automatically generated...')];
 st = [st sprintf('%s\n','global get_EL get_G')];
 st = [st sprintf('%s\n','N = length(u);')];
@@ -195,12 +195,25 @@ for i = 1:length(flags)
        st1 = [st1 ',params(' num2str(i) ')'];
    end
 end
+for i = 1:N
+    st1 = [st1 ',X0(' num2str(i) ')'];
+end
+for i = 1:N
+    st1 = [st1 ',Xf(' num2str(i) ')'];
+end
+for i = 1:N
+    st1 = [st1 ',Xd0(' num2str(i) ')'];
+end
+for i = 1:N
+    st1 = [st1 ',Xdf(' num2str(i) ')'];
+end
 st1 = [st1 ');'];
 st = [st sprintf('%s\n',st1)];
 
 st = [st sprintf('%s\n','pLx = EL(:,1);')];
 st = [st sprintf('%s\n','pLxd = EL(:,2);')];
 %st = [st sprintf('%s\n','G = get_G(x,u,transpose(params));')];
+% st = [st sprintf('%s\n','c = [params(1); 1 ];')]; % now c is the correct G(this is hard-coded for the single pendulum)
 st = [st sprintf('%s\n','c = ones(N,1);')];
 st = [st sprintf('%s\n','f = pLxd;')];
 st = [st sprintf('%s\n','s = -pLx;')];
@@ -220,19 +233,22 @@ st = [st sprintf('%s\n','X0 = X(:,1);')];
 st = [st sprintf('%s\n','Xf = X(:,end);')];
 st = [st sprintf('%s\n','N = length(X(1,:));')];
 st = [st sprintf('%s\n','n = length(X(:,1));')];
-st = [st sprintf('%s\n','u0 = zeros(n,1);')];
+% st = [st sprintf('%s\n','u0 = zeros(n,1);')];
 
 st1 = ['T=' num2str(T) ';'];
 st = [st sprintf('%s\n',st1)];
 
-st = [st sprintf('%s\n','if ( N <= 2) % if only boundary condition are specified, use a stright line')];
-st = [st sprintf('%s\n','    u0=X0+(Xf-X0)*(x/T) + 0.00*sin(x/T*2*pi)*ones(n,1);')];
-st = [st sprintf('%s\n','else % else if a initial guess curve is specified')];
-st = [st sprintf('%s\n','    for i=1:n')];
-st = [st sprintf('%s\n','        u0(i)=interp1( linspace(0,1,N), X(i,:), x/T);')];
-st = [st sprintf('%s\n','    end')];
-st = [st sprintf('%s\n','end')];
-st = [st sprintf('%s\n','end')];
+st = [st sprintf('%s\n','u0 = [X0(1)*cos(pi*x/T);(-pi^2*sin(pi*x/T))/(2*T)];' )];
+
+% 
+% st = [st sprintf('%s\n','if ( N <= 2) % if only boundary condition are specified, use a stright line')];
+% st = [st sprintf('%s\n','    u0=X0+(Xf-X0)*(x/T) + 0.00*sin(x/T*2*pi)*ones(n,1);')];
+% st = [st sprintf('%s\n','else % else if a initial guess curve is specified')];
+% st = [st sprintf('%s\n','    for i=1:n')];
+% st = [st sprintf('%s\n','        u0(i)=interp1( linspace(0,1,N), X(i,:), x/T);')];
+% st = [st sprintf('%s\n','    end')];
+% st = [st sprintf('%s\n','end')];
+% st = [st sprintf('%s\n','end')];
 
 fprintf(id_mypdexic,'%s', st);
 fclose(id_mypdexic);

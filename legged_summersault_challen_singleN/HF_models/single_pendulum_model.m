@@ -16,6 +16,10 @@ function [get_f, get_F, get_H, get_L, N, M] = single_pendulum_model(flags, param
         M = 1; % # of inputs
         X = sym('X', [N 1],'real');
         Xd = sym('Xd', [N 1],'real');
+        X0 = sym('X0', [N 1],'real');
+        Xf = sym('Xf', [N,1], 'real');
+        Xd0 = sym('Xd0', [N 1],'real');
+        Xdf = sym('Xdf', [N,1], 'real');
         k = params(1);
         alpha = params(2);
         
@@ -90,8 +94,32 @@ function [get_f, get_F, get_H, get_L, N, M] = single_pendulum_model(flags, param
             pLxd(i) = diff(L,Xd(i));
         end
         
+        % pdepe S experiment to enforce M(.) 
+        pLx(1) = -pLxd(2);
+        pLxd(1) = 0;
+        pLx(2) = 0;
+
+        temp = subs(pLxd(2),X,X0);
+        temp = subs(temp,Xd,Xd0);
+        temp2 = subs(pLxd(2),X,Xf);
+        temp2 = subs(temp2,Xd,Xdf);
+
+        % pLx(1) = -(temp2(1)-temp(1));
+        pLx(1) = -(pLxd(2)-temp(1));
+        % pLx(1) = 0;
+        % ----------
+
+        % -------
+        % pLxd(1) = 0;
+        % pLx(1) = 0;
+        % pLx(1) = 0;
+        
+        % ---- just evolve x2
+        % pLx(1) = 0;
+        % pLxd(1) = 0;
+
         in2 = [X;in];
-        get_EL = matlabFunction([pLx, pLxd],'vars',[tt,X',Xd',in']);
+        get_EL = matlabFunction([pLx, pLxd],'vars',[tt,X',Xd',in',X0',Xf',Xd0',Xdf']);
         get_G = matlabFunction(G,'vars', {tt,X,in});
         get_f = matlabFunction(f,'vars',{tt,X});
         get_F = @(tt,X)(zeros(2,2)*X*tt + F); %challen quick modified since for single pendulum F is not dependent on any (X)

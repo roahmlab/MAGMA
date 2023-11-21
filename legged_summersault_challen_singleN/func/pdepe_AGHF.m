@@ -78,8 +78,12 @@ end
 % can be formed. The entries of c are to be identically zero or
 % vanish only at the entries of xmesh, so need be checked only at one
 % point not in the mesh.
+
+%Calculate accelerations at the boundaries to use to compute Np(0) and Np(1)
 [U,Ux] = pdentrp_AGHF(singular,m,xmesh(1),y0(:,1),xmesh(2),y0(:,2),xi(1));
-[c,f,s] = mypdexpde_generated(xi(1),t(1),U,Ux,params);
+[Uend,Uxend] =  pdentrp_AGHF(singular,m,xmesh(end-1),y0(:,end-1),xmesh(end),y0(:,end),xi(end));
+
+[c,f,s] = mypdexpde_generated(xi(1),t(1),U,Ux,params,y0(:,1),y0(:,end),Ux,Uxend);
 if any([size(c,1),size(f,1),size(s,1)]~=npde)
   error(message('MATLAB:pdepe:UnexpectedOutputPDEFUN',sprintf('%d',npde)))
 end
@@ -166,13 +170,33 @@ end
   %   for the ODE system.
 
     u = reshape(y,npde,nx);
+    % ----- changing x1 to match x2
+    % if tnow > 0.025
+    %     vec_x2 = u(2, :);
+    %     % dummy integration
+    %     vec_x1 = zeros(nx, 1);
+    %     vec_x1(1) = pi/2; % hard-coded
+    %     for ii = 1 : length(vec_x2) - 1
+    %         vec_x1(ii+1) = vec_x1(ii) + vec_x2(ii) * 0.0100;
+    %     end
+    %     u(1, :) = vec_x1;
+    %     fprintf("Here\n");
+    % end
+    % ----- changing x1 to match x2
+    
+    
+
+
     up = zeros(npde,nx);
     [U,Ux] = pdentrp_AGHF(singular,m,xmesh(1),u(:,1),xmesh(2),u(:,2),xi(1));
-    [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U,Ux,params);
+    [Uend,Uxend] =  pdentrp_AGHF(singular,m,xmesh(end-1),u(:,end-1),xmesh(end),u(:,end),xi(end));
+
+    [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U,Ux,params,u(:,1),u(:,end),Uend,Uxend);
 
     %  Evaluate the boundary conditions
     [pL,qL,pR,qR] = mypdexbc_generated(xmesh(1),u(:,1),xmesh(nx),u(:,nx),tnow,X);
-
+    
+    M_manifold = zeros(nx-2, 1);
     %  Left boundary
     if singular
       denom = cL;
@@ -189,7 +213,8 @@ end
     %  Interior points
     for ii = 2:nx-1
       [U,Ux] = pdentrp_AGHF(singular,m,xmesh(ii),u(:,ii),xmesh(ii+1),u(:,ii+1),xi(ii));
-      [cR,fR,sR] = mypdexpde_generated(xi(ii),tnow,U,Ux,params);
+      M_manifold(ii-1) = U(2) - Ux(1);
+      [cR,fR,sR] = mypdexpde_generated(xi(ii),tnow,U,Ux,params,u(:,1),u(:,end),Uend,Uxend);
 
       denom = zxmp1(ii) * cR + xzmp1(ii-1) * cL;
       denom(denom == 0) = 1;
@@ -210,7 +235,9 @@ end
     fprintf("sum norm at boundaries: %f \n", norm(up(:, 1)) + norm(up(:, end)) );
     dudt = up(:);
     
-    norm(dudt)
+    % norm(dudt)
+    norm(M_manifold)
+    tnow
   end  % pdeodes
 
 % --------------------------------------------------------------------------

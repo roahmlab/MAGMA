@@ -90,12 +90,23 @@ function [get_f, get_F, get_H, get_L, N, M] = single_pendulum_model(flags, param
             pLxd(i) = diff(L,Xd(i));
         end
         
+        % pdepe S experiment to enforce M(.) 
+        % pLx(1) = -pLxd(2);
+        % pLxd(1) = 0;
+        % pLx(2) = 0;
+        % ----------
+
+        % -------
+        pLx(1) = 0;
+        
+
+
         in2 = [X;in];
         get_EL = matlabFunction([pLx, pLxd],'vars',[tt,X',Xd',in']);
         get_G = matlabFunction(G,'vars', {tt,X,in});
         get_f = matlabFunction(f,'vars',{tt,X});
-        get_F = @(tt,X)(zeros(2,2)*XT*tt + eye(2)); %challen quick modified since for single pendlum 
-        get_H = matlabFunction(H,'*vars',{tt,in2});
+        get_F = @(tt,X)(zeros(2,2)*X*tt + F); %challen quick modified since for single pendulum F is not dependent on any (X)
+        get_H = matlabFunction(H,'vars',{tt,in2});
         get_L = matlabFunction(L,'vars',{tt,X,Xd,in});
         
         
