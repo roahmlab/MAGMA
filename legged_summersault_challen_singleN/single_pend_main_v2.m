@@ -21,8 +21,9 @@ extra_params = containers.Map;
 N=2; % # of states
 
 %-------------------heat flow parameters--------------------------------%
-smax = 0.05; % without G_inverse
-tgrids = 1e4; % number of grids for t
+% smax = 0.05; % without G_inverse
+smax = 0.06;
+tgrids = 1e2; % number of grids for t
 sgrids = 50; % number of grids for s
 intgrids = 10000; % number of grids for integration using extracted control
 k_sym_flag = 1; % flag for making k a variable
@@ -35,8 +36,8 @@ alpha = 1;
 params = [k alpha];
 T = 1; % total time
 
-X0 = [pi/2; 0]; % initial value
-Xf = [-pi/2; 0]; % final value
+X0 = [-pi/2; 0]; % initial value
+Xf = [pi/2; 0]; % final value
 Xinit = [X0 Xf]; % not sure how this matrix is being used
 % set free/fixed bc, 1 for free, 0 for fixed
 free_ind = [0 0;  %first column: initial value

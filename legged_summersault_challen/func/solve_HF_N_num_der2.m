@@ -228,17 +228,17 @@ st = [st sprintf('%s\n','u0 = zeros(n,1);')];
 
 st1 = ['T=' num2str(T) ';'];
 st = [st sprintf('%s\n',st1)];
-st = [st sprintf('%s\n','u0 = [X0(1)*cos(pi*x/T);(-pi^2*sin(pi*x/T))/(2*T)];')];
+% st = [st sprintf('%s\n','u0 = [X0(1)*cos(pi*x/T);(-pi^2*sin(pi*x/T))/(2*T)];')];
 
 
-% st = [st sprintf('%s\n','if ( N <= 2) % if only boundary condition are specified, use a stright line')];
-% st = [st sprintf('%s\n','    u0=X0+(Xf-X0)*(x/T) + 0.00*sin(x/T*2*pi)*ones(n,1);')];
-% st = [st sprintf('%s\n','else % else if a initial guess curve is specified')];
-% st = [st sprintf('%s\n','    for i=1:n')];
-% st = [st sprintf('%s\n','        u0(i)=interp1( linspace(0,1,N), X(i,:), x/T);')];
-% st = [st sprintf('%s\n','    end')];
-% st = [st sprintf('%s\n','end')];
-% st = [st sprintf('%s\n','end')];
+st = [st sprintf('%s\n','if ( N <= 2) % if only boundary condition are specified, use a stright line')];
+st = [st sprintf('%s\n','    u0=X0+(Xf-X0)*(x/T) + 0.00*sin(x/T*2*pi)*ones(n,1);')];
+st = [st sprintf('%s\n','else % else if a initial guess curve is specified')];
+st = [st sprintf('%s\n','    for i=1:n')];
+st = [st sprintf('%s\n','        u0(i)=interp1( linspace(0,1,N), X(i,:), x/T);')];
+st = [st sprintf('%s\n','    end')];
+st = [st sprintf('%s\n','end')];
+st = [st sprintf('%s\n','end')];
 
 fprintf(id_mypdexic,'%s', st);
 fclose(id_mypdexic);

@@ -95,17 +95,17 @@ function [get_f, get_F, get_H, get_L, N, M] = single_pendulum_model(flags, param
         end
         
         % pdepe S experiment to enforce M(.) 
-        pLx(1) = -pLxd(2);
-        pLxd(1) = 0;
-        pLx(2) = 0;
-
-        temp = subs(pLxd(2),X,X0);
-        temp = subs(temp,Xd,Xd0);
-        temp2 = subs(pLxd(2),X,Xf);
-        temp2 = subs(temp2,Xd,Xdf);
+        % pLx(1) = -pLxd(2);
+        % pLxd(1) = 0;
+        % pLx(2) = 0;
+        % 
+        % temp = subs(pLxd(2),X,X0);
+        % temp = subs(temp,Xd,Xd0);
+        % temp2 = subs(pLxd(2),X,Xf);
+        % temp2 = subs(temp2,Xd,Xdf);
 
         % pLx(1) = -(temp2(1)-temp(1));
-        pLx(1) = -(pLxd(2)-temp(1));
+        % pLx(1) = -(pLxd(2)-temp(1));
         % pLx(1) = 0;
         % ----------
 
