@@ -51,6 +51,8 @@ extra_params('RelTol') = 1e-4;
 %-------------------------------------------------------------------------%
 
 simple_plot(Xs, Xint, Xf, U, bufull, t, tint)
+%%
+plot_qddd_traj(Xs, p, dp, U, bufull, t, tint)
 
 
 

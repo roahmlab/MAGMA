@@ -1,6 +1,6 @@
 % single pendulum
 clear all;
-close all;
+% close all;
 clc;
 restoredefaultpath;
 addpath('func');
@@ -23,7 +23,7 @@ N=2; % # of states
 %-------------------heat flow parameters--------------------------------%
 % smax = 0.05; % without G_inverse
 smax = 0.06;
-tgrids = 1e2; % number of grids for t
+tgrids = 1e4; % number of grids for t
 sgrids = 50; % number of grids for s
 intgrids = 10000; % number of grids for integration using extracted control
 k_sym_flag = 1; % flag for making k a variable
@@ -50,6 +50,55 @@ extra_params('RelTol') = 1e-4;
     solve_HF(@single_pendulum_model,param_model,smax,tgrids,intgrids,sgrids,Xinit,T,params,flags,free_ind,extra_params);
 %-------------------------------------------------------------------------%
 
+%% PDEPE SOlution
+%% get qddd numerically
+qddd = diff(dp(2, :)) / (t(2) - t(1));
+last_qddd = qddd(end);
+qddd = [qddd, last_qddd];
+%% just plot integrated path and full control
+figure();
+sgtitle("PDEPE solution");
+subplot(4, 1, 1);
+plot(t, p(1, :));
+title("q");
+
+subplot(4, 1, 2);
+plot(t, p(2, :));
+title("qd");
+
+subplot(4, 1, 3);
+plot(t, dp(2, :));
+title("qdd");
+
+subplot(4, 1, 4);
+plot(t, qddd);
+title("qddd");
+
+figure();
+
+plot(tint, U(2,:))
+title("Control input")
+% figure;
+% u1 = U(1, :);
+% u2 = U(2, :);
+% 
+% bu1 = bufull(1, :);
+% bu2 = bufull(2, :);
+
+% sgtitle("control")
+% subplot(2,1,1)
+% plot(t,u1,tint,bu1);
+% legend('u1', 'bu1');
+% 
+% hold on
+% subplot(2,1,2)
+% plot(t,u2,tint,bu2);
+% hold on
+% simple_plot(Xs, Xint, Xf, U, bufull, t, tint)
+
+
+
+%% Integrated solution
 %% get qddd numerically
 qddd = diff(Xdot_int(2, :)) / (t(2) - t(1));
 last_qddd = qddd(end);
@@ -94,8 +143,6 @@ title("Control input")
 % plot(t,u2,tint,bu2);
 % hold on
 % simple_plot(Xs, Xint, Xf, U, bufull, t, tint)
-
-
 
 
 

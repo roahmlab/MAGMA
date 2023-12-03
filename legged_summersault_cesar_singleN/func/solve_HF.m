@@ -69,7 +69,7 @@ xdrift   =   zeros(N,xpoints_new);
 xdrift(:,1)  =   p(:,1); %Initial state
 % Added this to store xdot = [qd, qdd]
 xdot_int = zeros(N, xpoints_new);
-xdot_int(:, 1) = p(:, 1);
+xdot_int(:, 1) = dp(:, 1);
 
 ind_nonSO3 = 1:N;
 ind_SO3 = [];
