@@ -302,6 +302,57 @@ st = [st sprintf('%s\n','end')];
 fprintf(id_mypdexbc,'%s', st);
 fclose(id_mypdexbc);
 
+%----------------generate N_terms of Pseudospectral comparison function-------------------------------%
+
+%id_mypdexpde = fopen('mypdexpde_generated.m','w');
+%st = sprintf('%s\n','function [c,f,s] = mypdexpde_generated( x,t,u,DuDx,params,get_EL )');
+id_mypdexpde = fopen('generated_files/get_N_terms_generated.m','w');
+st = sprintf('%s\n','function [c,f,s] = get_N_terms_generated( x,t,u,DuDx,params,X0,Xf,Xd0,Xdf)');
+st = [st sprintf('%s\n','%this function is automatically generated...')];
+st = [st sprintf('%s\n','global get_EL get_G get_N_terms')];
+st = [st sprintf('%s\n','N = length(u);')];
+
+st1 = 'EL_N = get_N_terms(x,u(1)';
+for i = 2:N
+    st1 = [st1 ',u(' num2str(i) ')'];
+end
+for i = 1:N
+    st1 = [st1 ',DuDx(' num2str(i) ')'];
+end
+for i = 1:length(flags)
+   if(flags(i)==1)
+       st1 = [st1 ',params(' num2str(i) ')'];
+   end
+end
+for i = 1:N
+    st1 = [st1 ',X0(' num2str(i) ')'];
+end
+for i = 1:N
+    st1 = [st1 ',Xf(' num2str(i) ')'];
+end
+for i = 1:N
+    st1 = [st1 ',Xd0(' num2str(i) ')'];
+end
+for i = 1:N
+    st1 = [st1 ',Xdf(' num2str(i) ')'];
+end
+st1 = [st1 ');'];
+st = [st sprintf('%s\n',st1)];
+
+st = [st sprintf('%s\n','pLx_N = EL_N(:,1);')];
+st = [st sprintf('%s\n','pLxd_N = EL_N(:,2);')];
+%st = [st sprintf('%s\n','G = get_G(x,u,transpose(params));')];
+% st = [st sprintf('%s\n','c = [params(1); 1 ];')]; % now c is the correct G(this is hard-coded for the single pendulum)
+st = [st sprintf('%s\n','c = ones(N,1);')];
+st = [st sprintf('%s\n','f = pLxd_N;')];
+st = [st sprintf('%s\n','s = -pLx_N;')];
+%st = [st sprintf('%s\n','f = G^(-1)*pLxd;')];
+%st = [st sprintf('%s\n','s = -G^(-1)*pLx;')];
+st = [st sprintf('%s\n','end')];
+
+fprintf(id_mypdexpde,'%s', st);
+fclose(id_mypdexpde);
+
 
 
 end

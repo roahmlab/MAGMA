@@ -15,6 +15,8 @@ addpath('../aghf_c/urdf_aghf/n_link/sym_generated')
 global M_manifold
 global NGN
 global dxds
+global dxds_G_dxds
+
 m = 1;
 l = 1;
 g = 9.8;
@@ -34,7 +36,7 @@ alpha_sym_flag = 1; % flag for making alpha a variable
 % if the flags are set to 0, when changing k or alpha, one has to "clear
 % all" and rerun the script.
 flags = [k_sym_flag, alpha_sym_flag];
-k = 5000;
+k = 50000;
 alpha = 1;
 params = [k alpha];
 T = 1; % total time
@@ -68,10 +70,16 @@ ylabel('\int L')
 
 % subplot(1,2,2)
 figure
-plot(NGN)
+plot(dxds_G_dxds)
 title("\int(dx/ds)^2")
 ylabel("\int(dx/ds)^2")
 
+
+% subplot(1,2,2)
+figure
+plot(NGN)
+title("\int(N)^2")
+ylabel("\int(N)^2")
 
 
 %% PDEPE SOlution

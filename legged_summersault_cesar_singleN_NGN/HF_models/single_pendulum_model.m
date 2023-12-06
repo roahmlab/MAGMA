@@ -1,7 +1,7 @@
 % 2-link pendulum, mostly copied from `diver_midair_model.m` and then modified with the 
 % dynamics of the 2 -link pendulum
 function [get_f, get_F, get_H, get_L, N, M] = single_pendulum_model(flags, params,  param_model, extra_params)
-    global get_EL get_G
+    global get_EL get_G get_N_terms
     persistent get_EL1 get_G1 get_f1 get_F1 get_H1 get_L1 N1 M1
     if( isempty(get_G1) )
         
@@ -118,6 +118,16 @@ function [get_f, get_F, get_H, get_L, N, M] = single_pendulum_model(flags, param
         % pLx(1) = 0;
         % pLxd(1) = 0;
 
+        %make pseudo pLx and pLxd to use to evaluate NGN in the way the
+        %pseudospectral method formulates it
+
+        pLxd_ps = pLxd;
+        pLx_ps = pLx;
+        pLxd_ps(N/2) = zeros(N/2,1);
+        pLx_ps  = zeros(length(pLx ),1);
+
+
+
         in2 = [X;in];
         get_EL = matlabFunction([pLx, pLxd],'vars',[tt,X',Xd',in',X0',Xf',Xd0',Xdf']);
         get_G = matlabFunction(G,'vars', {tt,X,in});
@@ -125,6 +135,7 @@ function [get_f, get_F, get_H, get_L, N, M] = single_pendulum_model(flags, param
         get_F = @(tt,X)(zeros(2,2)*X*tt + F); %challen quick modified since for single pendulum F is not dependent on any (X)
         get_H = matlabFunction(H,'vars',{tt,in2});
         get_L = matlabFunction(L,'vars',{tt,X,Xd,in});
+        get_N_terms = matlabFunction([pLx_ps, pLxd_ps],'vars',[tt,X',Xd',in',X0',Xf',Xd0',Xdf']);
         
         
         get_EL1 = get_EL;

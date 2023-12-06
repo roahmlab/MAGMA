@@ -1,7 +1,7 @@
 
 
 function [p, dp, xfull, xdrift, bufull, budrift, sol, Xs, Xf, Xint, U, t, x, xnew, cost, cost_all, cost_u, T_solve,varargout] = ...
-    solve_HF(model,param_model,tmax,xpoints,intgrids,tpoints,X,T,params,flags,free_ind,extra_params)
+    solve_HF_doublepend(model,param_model,tmax,xpoints,intgrids,tpoints,X,T,params,flags,free_ind,extra_params)
 global get_G
 m = 0;
 x = linspace(0,T,xpoints);                  % discretization of the curve

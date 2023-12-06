@@ -195,10 +195,14 @@ end
 
     
     up = zeros(npde,nx);
+    up_N = zeros(npde,nx);
     [U,Ux] = pdentrp_AGHF(singular,m,xmesh(1),u(:,1),xmesh(2),u(:,2),xi(1));
     [Uend,Uxend] =  pdentrp_AGHF(singular,m,xmesh(end-1),u(:,end-1),xmesh(end),u(:,end),xi(end));
 
     [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U,Ux,params,u(:,1),u(:,end),Uend,Uxend);
+
+    %evaluate c,f and s for the N used in PS method
+    [cL_N,fL_N,sL_N] = get_N_terms_generated(xi(1),tnow,U,Ux,params,u(:,1),u(:,end),Uend,Uxend);
 
     %  Evaluate the boundary conditions
     [pL,qL,pR,qR] = mypdexbc_generated(xmesh(1),u(:,1),xmesh(nx),u(:,nx),tnow,X);
@@ -209,6 +213,7 @@ end
       denom = cL;
       denom(denom == 0) = 1;
       up(:,1) = (sL + (m+1) * fL / xi(1)) ./ denom;
+      up_N(:,1) = (sL_N + (m+1) * fL_N / xi(1)) ./ denom;
     else
       up(:,1) = pL;
       idx = (qL ~= 0);
@@ -216,21 +221,36 @@ end
       denom(denom == 0) = 1;
       up(idx,1) = ( pL(idx) + (qL(idx)/xmesh(1)^m) .* ...
                     (xim(1)*fL(idx) + zxmp1(1)*sL(idx))) ./ denom;
+
+      %evaluate du/dt (up) using only the terms the PS method uses
+      up_N(idx,1) = ( pL(idx) + (qL(idx)/xmesh(1)^m) .* ...
+                    (xim(1)*fL_N(idx) + zxmp1(1)*sL_N(idx))) ./ denom;
     end
     %  Interior points
     for ii = 2:nx-1
       [U,Ux] = pdentrp_AGHF(singular,m,xmesh(ii),u(:,ii),xmesh(ii+1),u(:,ii+1),xi(ii));
       M_manifold(ii-1) = U(2) - Ux(1);
       [cR,fR,sR] = mypdexpde_generated(xi(ii),tnow,U,Ux,params,u(:,1),u(:,end),Uend,Uxend);
+      
+      %evaluate c,f and s for the N used in PS method
+      [cR_N,fR_N,sR_N] = get_N_terms_generated(xi(ii),tnow,U,Ux,params,u(:,1),u(:,end),Uend,Uxend);
 
       denom = zxmp1(ii) * cR + xzmp1(ii-1) * cL;
       denom(denom == 0) = 1;
       up(:,ii) = ((xim(ii) * fR - xim(ii-1) * fL) + ...
                   (zxmp1(ii) * sR + xzmp1(ii-1) * sL)) ./ denom;
 
+      %evaluate du/dt (up) using only the terms the PS method uses
+      up_N(:,ii) = ((xim(ii) * fR_N - xim(ii-1) * fL_N) + ...
+                  (zxmp1(ii) * sR_N + xzmp1(ii-1) * sL_N)) ./ denom;
+
       cL = cR;
       fL = fR;
       sL = sR;
+
+      cL_N = cR_N;
+      fL_N = fR_N;
+      sL_N = sR_N;
     end
     %  Right boundary
     up(:,nx) = pR;
@@ -239,6 +259,10 @@ end
     denom(denom == 0) = 1;
     up(idx,nx) = ( pR(idx) + (qR(idx)/xmesh(nx)^m) .* ...
                    (xim(nx-1)*fL(idx) - xzmp1(nx-1)*sL(idx))) ./ denom;
+
+    %evaluate du/dt (up) using only the terms the PS method uses
+    up_N(idx,nx) = ( pR(idx) + (qR(idx)/xmesh(nx)^m) .* ...
+                   (xim(nx-1)*fL_N(idx) - xzmp1(nx-1)*sL_N(idx))) ./ denom;
     % fprintf("sum norm at boundaries: %f \n", norm(up(:, 1)) + norm(up(:, end)) );
     if tnow > 0.05
         bb = 1;
@@ -246,8 +270,9 @@ end
     dudt = up(:);
     
     N_indices = size(up,1)/2;
-    dxds{end+1} = up(,:);
-    NGN = [NGN;up(2,:)*up(2,:)'];
+    up_N = up(N_indices+1:end,:);
+    dxds{end+1} = up(N_indices+1:end,:);
+    NGN = [NGN;up_N(:)'*up_N(:)];
     
 
     % norm(dudt)

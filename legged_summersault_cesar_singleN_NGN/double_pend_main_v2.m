@@ -37,8 +37,8 @@ alpha = 1;
 params = [k alpha];
 T = 2; % total time
 
-% X0 = [pi/2; 0; 1;0]; % initial value
-% Xf = [-pi/2;   0; 0;0 ]; % final value
+% X0 = [pi/2; 0; 1; 0]; % initial value
+% Xf = [-pi/2; 0; 0; 0]; % final value
 
 %%Ram init cond
 X0 = [-pi/2; 0; 0; 0]; % initial angle and velocity at t = -1
@@ -85,7 +85,7 @@ last_qddd = qddd(end,:);
 qddd = [qddd; last_qddd];
 %% just plot integrated path and full control
 figure();
-sgtitle(['PDEPE solution, t=',num2str(1/tgrids),'s']);
+sgtitle(['PDEPE solution, dt=',num2str(1/tgrids),'s']);
 subplot(4, 1, 1);
 plot(t, p(1, :),t, p(2, :));
 title("q");
@@ -109,7 +109,7 @@ legend('qdd1','qdd2')
 figure();
 
 plot(tint, U(3,:),tint, U(4,:))
-title(['Control input, t=',num2str(1/tgrids),'s'])
+title(['Control input, dt=',num2str(1/tgrids),'s'])
 
 % figure;
 % u1 = U(1, :);
