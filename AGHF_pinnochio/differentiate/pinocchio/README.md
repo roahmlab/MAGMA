@@ -29,7 +29,7 @@ and see if '/usr/local/lib' is in the paths.
 We assume that pinocchio has been installed here. 
 By specifying its path in Matlab's system environment, Matlab will be able to find this library.
 
-4. Start from the Step 0 to initialize the path and build all the needed mex files. Remember to add the mex_gen_scripts directory to your path before proceeding to step 2.
+4. Start from the Step 0 matlab script to initialize the path and build all the needed mex files. Remember to add the ```mex_gen_scripts``` directory to your path before proceeding to Step 1.
 5. Run Step 1 to run the test script for computing N.
 
 6. Some addditional test scripts for comparing computation times and verifying pinnochio output correctness are:
