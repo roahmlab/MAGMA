@@ -187,7 +187,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
         //Computing Cbar_dot
         computeRNEADerivatives(model, data, q, v, zeros_, dCbar_dq,rnea_partial_dv,rnea_partial_da); //To compute dCbar_dq = dC/dq*qd + dg/dq
-        Cbar_dot = dCbar_dq*v;
+        Cbar_dot = dCbar_dq*v + rnea_partial_dv*acc;
 
         ////// Extra computations for N_{Ginv*d/dt(dL/dxd)} to see if those are faster than matrix multiplication
         //Compute D'*D_dot*ddq

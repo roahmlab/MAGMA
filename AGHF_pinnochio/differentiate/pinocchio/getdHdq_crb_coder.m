@@ -1,5 +1,7 @@
-function [H,dHdq] = getdHdq_crb_coder_2pend(N, jtype, Xtree, parent, I, transmissionInertia, q, qd)
-
+function [H,dHdq] = getdHdq_crb_coder(N, jtype, Xtree, parent, I, transmissionInertia, q, qd)
+%A function to get the mass matrix and it's derivative based featherstone's
+%implementation of the Composite Rigid Body Algorithm. This function has
+%been modified to be able to be acccepted by matlab coder.
 
 SpaSize = 6;
 

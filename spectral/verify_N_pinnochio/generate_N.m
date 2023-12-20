@@ -174,16 +174,27 @@ for i = 1:NB
 end
 
 %generate Cbar_dot
-Cbar = C*qd + g;
+Cbar = C*x(3:4) + g;
+Cbar_an = Cbar;
 Cbar = subs(Cbar, [x; xd], [x_f; xd_f]);
 Cbar_dot = diff(Cbar,t)
 Cbar_dot = subs(Cbar_dot,diff_vars,new_vars)
 Cbar_dot = subs(Cbar_dot,[x(1:NB),x(NB+1:2*NB),xd(1:NB),xd(NB+1:2*NB)],[q,qd,qd,qdd])
 
+%%
+% Cbar_an_q = subs(Cbar_an,
+% dC_dq = diff(Cbar_an,t)
 
+%%
 
 D_dot_sym = matlabFunction(H_dot_sym, "Vars", {q,qd}, "File", "D_dot_sym_func.m");
 Cbar_dot_sym = matlabFunction(Cbar_dot, "Vars", {q,qd,qdd}, "File", "Cbar_dot_sym_func.m");
+
+%% verify that Cbar_dot obtained analytically matches the symbolic derivative
+
+% dCdq = 
+% Cbar_dot_an = 
+
 
 %%
 

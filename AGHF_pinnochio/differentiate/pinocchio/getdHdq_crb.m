@@ -1,5 +1,6 @@
 function [H,dHdq] = getdHdq_crb(model, q, qd)
-
+%A function to get the mass matrix and it's derivative based featherstone's
+%implementation of the Composite Rigid Body Algorithm
 
 ifjacobian = true;
 

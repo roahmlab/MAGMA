@@ -1,4 +1,5 @@
-# Pinocchio Differentiable Dynamics Matlab Interface
+# Pinocchio AGHF Matlab Interface
+# Built on the Differential Robot Dynamics repo by Bohao Zhang
 
 The code has been validated on Ubuntu 22.04, Matlab R2022b, gcc 12.1.0  
 
@@ -28,21 +29,13 @@ and see if '/usr/local/lib' is in the paths.
 We assume that pinocchio has been installed here. 
 By specifying its path in Matlab's system environment, Matlab will be able to find this library.
 
-4. Start from the step0-3 matlab scripts.
-Find out how to run all kinds of dynamics algorithm 'super fast' there!
+4. Start from the Step 0 to initialize the path and build all the needed mex files. Remember to add the mex_gen_scripts directory to your path before proceeding to step 2.
+5. Run Step 1 to run the test script for computing N.
 
-## Functions
+6. Some addditional test scripts for comparing computation times and verifying pinnochio output correctness are:
+   ```verify_pino_with_2link_sym.m``` and ```AGHF_pinnochio_verification_matlab.m```
 
-Right now we support two functions:
-
- - FDab: Forward Dynamics via Articulated-Body Algorithm
-Refer to Section 7.3 of Roy Featherstone's book.
-
- - rnea: Inverse dynamics via recursive Newton-Euler algorithm.
-
- - Centroidal dynamics: You can refer to this [paper](https://www.researchgate.net/publication/257523149_Centroidal_dynamics_of_a_humanoid_robot).
-
-## What's missing now
+## Note
 
  - pinocchio urdf parser does not support continuous joints right now. You have to manually switch it back to 'revolute'.
  - not sure how to enable floating base yet. You have to manually add 6 virtual revolute joints to add a floating base.

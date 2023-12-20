@@ -15,7 +15,7 @@ urdf_filename = which(urdf_filename);
 model = create_model_from_urdf(urdf_filename);
 
 % choose N random configurations
-Nt = 100;
+Nt = 1;
 q = rand(model.NB, Nt);
 qd = rand(model.NB, Nt);
 qdd = rand(model.NB, Nt);
@@ -24,10 +24,10 @@ tau = rand(model.NB, Nt);
 
 %% Compare mass and coriolis matrices to see if URDF model matches symbolic model
 tic
-[H_matlab,C_matlab] = HandC(model, q(:,1), qd(:,1))
+[D_matlab,C_matlab] = HandC(model, q(:,1), qd(:,1))
 toc
 
-H_sym = D_2link_Ac_cm(1,1,q(:,1))
+D_sym = D_2link_Ac_cm(1,1,q(:,1))
 C_qd = C_2link_Ac_cm(1, 1, q(:,1), qd(:,1))*qd(:,1);
 g = G_2link_Ac_cm(1, 1, q(:,1));
 C_sym = C_qd+g
@@ -42,12 +42,12 @@ I = model.I;
 transmissionInertia = repmat({0},1,N);
 
 tic
-[H,dHdq] = getdHdq_crb_coder_mex_2pend(N, jtype, Xtree, parent, I, transmissionInertia, q(:,1), qd(:,1));
+[D,dDdq] = getdHdq_crb_coder_mex(N, jtype, Xtree, parent, I, transmissionInertia, q(:,1), qd(:,1));
 toc
 
 D_dot_manual = zeros(model.NB,model.NB);
 for i = 1:model.NB
-    dHdq_q_i = dHdq(:,:,i)*qd(i,1);
+    dHdq_q_i = dDdq(:,:,i)*qd(i,1);
     D_dot_manual = D_dot_manual + dHdq_q_i;
 
 % %verifying that pinnochio is taking the tensor-vector 
@@ -59,22 +59,13 @@ end
 %% Compute D_dot for mulitple qs in mex file and compare speed vs regular matlab
 
 tic
-[H,H_dot] = getD_dot_crb_coder_2pend(N, jtype, Xtree, parent, I, transmissionInertia, q, qd);
+[D,D_dot] = getD_dot_crb_coder(N, jtype, Xtree, parent, I, transmissionInertia, q, qd);
 toc
 
 tic
-[H_mex,H_dot_mex] = getD_dot_crb_coder_mex(N, jtype, Xtree, parent, I, transmissionInertia, q, qd);
+[D_mex,D_dot_mex] = getD_dot_crb_coder_mex(N, jtype, Xtree, parent, I, transmissionInertia, q, qd);
 toc
 
-
-%% debug embed matlab coder dH/dq function into single mex
-
-%Using pinnochio to compute the needed quantities for each of the Nt
-%q,qd,qdd and qddd
-% [~,dFD_dq_2pend,dFD_dqd_2pend,dFD_dtau_2pend,C_bar_2pend,...
-%     D_2pend,Cbar_dot_2pend] = AGHF_pinnochio_2pend_mex(urdf_filename, q, qd, qdd, N);
-% 
-% AGHF_pinnochio_2pend_mex(urdf_filename, q, qd, qdd, N);
 
 %% Compare N
 i = 1;
@@ -90,10 +81,10 @@ D_dot_sym = D_dot_sym_func(q(:,i),qd(:,i));
 Cbar_dot_sym = Cbar_dot_sym_func(q(:,i),qd(:,i),qdd(:,i));
 
 
-%N Pinnochio
+%N Pinnochio.
 tic
 [~,dFD_dq_pino,dFD_dqd_pino,dFD_dtau_pino,C_bar_pino,...
-    D_pino,D_dot_pino,Cbar_dot_pino] = AGHF_pinnochio_mm_mex(urdf_filename, q, qd, qdd);
+    D_pino,~,Cbar_dot_pino] = AGHF_pinnochio_mm_mex(urdf_filename, q, qd, qdd);
 time_pino = toc
 
 
@@ -106,8 +97,13 @@ for i = 1:Nt
     
     %Computing N_{Ginv*d/dt(dL/dxd)}
     tic
-    N_Ginv_d_dt_dL_dxd_pino = dFD_dtau_pino(:,:,i)*dFD_dtau_pino(:,:,i)*...
-                            (D_dot_pino(:,:,i)*D_pino(:,:,i)*qdd(:,i) + D_dot_pino(:,:,i)*C_bar_pino(:,i) + ...
-                            D_pino(:,:,i)'*D_dot_pino(:,:,i)*qdd(:,i) + D_pino(:,:,i)'*D_pino(:,:,i)*qddd(:,i) + D_pino(:,:,i)'*Cbar_dot_pino(:,i));
+    N_Ginv_d_dt_dL_dxd_pino = 2*dFD_dtau_pino(:,:,i)*dFD_dtau_pino(:,:,i)*...
+                            (D_dot_mex(:,:,i)*D_pino(:,:,i)*qdd(:,i) + D_dot_mex(:,:,i)*C_bar_pino(:,i) + ...
+                            D_pino(:,:,i)'*D_dot_mex(:,:,i)*qdd(:,i) + D_pino(:,:,i)'*D_pino(:,:,i)*qddd(:,i) + D_pino(:,:,i)'*Cbar_dot_pino(:,i));
     time_N_Ginv_d_dt_dL_dxd_pino(i,1) = toc;
 end
+
+%% Compare pinnochio Cbar_dot with BZ Cbar_dot
+
+[D_BZ,C_BZ,dHdq_BZ,dCdx_BZ,~,~] = differentiate_FDcrb(model, q(:,1), qd(:,1));
+Cbar_dot_manual = dCdx_BZ*[qd(:,1);qdd(:,1)];

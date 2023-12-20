@@ -111,7 +111,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     Eigen::MatrixXd D_dot = Eigen::MatrixXd::Zero(model.nv, model.nv);
     Eigen::MatrixXd dCbar_dq = Eigen::MatrixXd::Zero(model.nv, model.nv);
     Eigen::VectorXd Cbar_dot = Eigen::VectorXd::Zero(model.nv);
-    Eigen::MatrixXd rnea_partial_dv = Eigen::MatrixXd::Zero(model.nv, model.nv);
+    Eigen::MatrixXd dCbar_dv = Eigen::MatrixXd::Zero(model.nv, model.nv);
     Eigen::MatrixXd rnea_partial_da = Eigen::MatrixXd::Zero(model.nv, model.nv);
     Eigen::MatrixXd D_dot_dg_dq = Eigen::MatrixXd::Zero(model.nv, model.nv);
     Eigen::MatrixXd dg_dq = Eigen::MatrixXd::Zero(model.nv, model.nv);
@@ -166,13 +166,13 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
         ////// Computing terms for N_{Ginv*d/dt(dL/dxd)} 
         // Computing D_dot
-        computeRNEADerivatives(model, data, q, zeros_, v, D_dot_dg_dq,rnea_partial_dv,rnea_partial_da); //To compute dD/dq*qd + dg/dq
-        computeRNEADerivatives(model, data, q, zeros_, zeros_, dg_dq,rnea_partial_dv,rnea_partial_da); //To compute dg/dq   
+        computeRNEADerivatives(model, data, q, zeros_, v, D_dot_dg_dq,dCbar_dv,rnea_partial_da); //To compute dD/dq*qd + dg/dq
+        computeRNEADerivatives(model, data, q, zeros_, zeros_, dg_dq,dCbar_dv,rnea_partial_da); //To compute dg/dq   
         D_dot = D_dot_dg_dq - dg_dq;
 
         //Computing Cbar_dot
-        computeRNEADerivatives(model, data, q, v, zeros_, dCbar_dq,rnea_partial_dv,rnea_partial_da); //To compute dCbar_dq = dC/dq*qd + dg/dq
-        Cbar_dot = dCbar_dq*v;
+        computeRNEADerivatives(model, data, q, v, zeros_, dCbar_dq,dCbar_dv,rnea_partial_da); //To compute dCbar_dq = dC/dq*qd + dg/dq and dCbar_dqd
+        Cbar_dot = dCbar_dq*v + dCbar_dv*acc;
 
 //         ////// Extra computations for N_{Ginv*d/dt(dL/dxd)} to see if those are faster than matrix multiplication
 //         //Compute D'*D_dot*ddq

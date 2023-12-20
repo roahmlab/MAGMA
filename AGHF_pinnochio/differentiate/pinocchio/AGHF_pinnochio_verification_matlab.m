@@ -48,7 +48,7 @@ for i = 1:Nt
     
     %Computing N_{Ginv*d/dt(dL/dxd)}
     tic
-    N_Ginv_d_dt_dL_dxd_mm = dFD_dtau_mm(:,:,i)*dFD_dtau_mm(:,:,i)*...
+    N_Ginv_d_dt_dL_dxd_mm = 2*dFD_dtau_mm(:,:,i)*dFD_dtau_mm(:,:,i)*...
                             (D_dot_mm(:,:,i)*D_mm(:,:,i)*qdd(:,i) + D_dot_mm(:,:,i)*C_bar_mm(:,i) + ...
                             D_mm(:,:,i)'*D_dot_mm(:,:,i)*qdd(:,i) + D_mm(:,:,i)'*D_mm(:,:,i)*qddd(:,i) + D_mm(:,:,i)'*Cbar_dot_mm(:,i));
     time_N_Ginv_d_dt_dL_dxd_mm(i,1) = toc;
@@ -84,7 +84,7 @@ for i = 1:Nt
 %                             (D_dot_mm(:,:,i)*D_mm(:,:,i)*qdd(:,i) + D_dot_mm(:,:,i)*C_bar_mm(:,i) + ...
 %                             D_mm(:,:,i)'*D_dot_mm(:,:,i)*qdd(:,i) + D_mm(:,:,i)'*D_mm(:,:,i)*qddd(:,i) + D_mm(:,:,i)'*Cbar_dot_mm(:,i));
 
-    N_Ginv_d_dt_dL_dxd = dFD_dtau(:,:,i)*dFD_dtau(:,:,i)*...
+    N_Ginv_d_dt_dL_dxd = 2*dFD_dtau(:,:,i)*dFD_dtau(:,:,i)*...
                             (D_dot(:,:,i)*D_ddq(:,i) + D_dot(:,:,i)*C_bar(:,i) + DTD_dot_dq(:,i) + DTD_dddq(:,i) + DT_Cbar_dot(:,i));
     time_N_Ginv_d_dt_dL_dxd(i,1) = toc;
 end
@@ -94,7 +94,7 @@ total_time = time_pino + sum(time_N_p2p3p4) + sum(time_N_Ginv_d_dt_dL_dxd)
 mean_time = total_time/Nt
 
 
-%%
+%% Test that getdHdq_crb returns correct values
 tic
 [~,~,dHdq_1,~] = differentiate_FDcrb(model, q(:,1), qd(:,1));
 toc
@@ -103,7 +103,7 @@ tic
 [~,dHdq_2] = getdHdq_crb(model, q(:,1), qd(:,1));
 toc
 
-%% matlab coder C++ version
+%% matlab coder C++ version timing comparison
 
 N = model.NB;
 jtype = model.jtype;
@@ -117,10 +117,8 @@ tic
 toc
 
 tic
-[H_mex,dHdq_mex] = getdHdq_crb_coder_mex_kinova(N, jtype, Xtree, parent, I, transmissionInertia, q, qd);
+[H_mex,dHdq_mex] = getdHdq_crb_coder_mex(N, jtype, Xtree, parent, I, transmissionInertia, q, qd);
 toc
-
-
 
 %% Verify RNEA results of matrix vector products
 

@@ -1,0 +1,5 @@
+# Ignore Matlab mex binaries
+**/*.mex*
+
+# Ignore .prj files
+**/*.prj
