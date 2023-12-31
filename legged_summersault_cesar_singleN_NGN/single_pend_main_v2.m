@@ -51,12 +51,13 @@ free_ind = [0 0;  %first column: initial value
 %-------------------solve heat flow pde without drift------------------------------%
 extra_params('AbsTol') = 1e-4;
 extra_params('RelTol') = 1e-4;
-[p, dp, xfull, xdrift, bufull, budrift, sol, Xs, Xf, Xint, U, s, t, tint, cost, cost_all, cost_u, T_solve,L,get_L,get_f, Xdot_int] = ...
+[p, dp, xfull, xdrift, bufull, budrift, sol, Xs, Xf, Xint, U, s, t, tint, cost, cost_all, cost_u, T_solve,L,get_L,get_f, Xdot_int, get_F] = ...
     solve_HF(@single_pendulum_model,param_model,smax,tgrids,intgrids,sgrids,Xinit,T,params,flags,free_ind,extra_params);
 %-------------------------------------------------------------------------%
 
 %% Compute L
-[L_cell, Lsum_arr] = generate_L_stack (sol,intgrids,get_L,T,params,tgrids,get_f,N);
+% [L_cell, Lsum_arr] = generate_L_stack (sol,intgrids,get_L,T,params,tgrids,get_f,N);
+[L_cell, Lsum_arr, U_cell, U_int] = generate_LandU_stack(sol,intgrids,get_L,T,params,tgrids,get_f,N,get_F);
 
 %% Compute dx/ds*N*dx/ds
 
@@ -67,6 +68,12 @@ figure
 plot(Lsum_arr)
 title('\int L')
 ylabel('\int L')
+
+figure
+plot(U_int)
+title('\int u^2')
+ylabel('\int u^2')
+
 
 % subplot(1,2,2)
 figure

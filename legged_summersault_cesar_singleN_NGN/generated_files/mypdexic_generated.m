@@ -4,7 +4,7 @@ X0 = X(:,1);
 Xf = X(:,end);
 N = length(X(1,:));
 n = length(X(:,1));
-T=2;
+T=1;
 if ( N <= 2) % if only boundary condition are specified, use a stright line
     u0=X0+(Xf-X0)*(x/T) + 0.00*sin(x/T*2*pi)*ones(n,1);
 else % else if a initial guess curve is specified
