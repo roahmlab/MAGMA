@@ -181,6 +181,7 @@ varargout{1} = Larr;
 varargout{2} = get_L;
 varargout{3} = get_f;
 varargout{4} = Xdot_int;
+varargout{5} = get_F;
 
 toc;
 end

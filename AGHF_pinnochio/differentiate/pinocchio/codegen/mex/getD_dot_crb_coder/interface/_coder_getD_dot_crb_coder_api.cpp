@@ -1,413 +1,432 @@
-//
-// Academic License - for use in teaching, academic research, and meeting
-// course requirements at degree granting institutions only.  Not for
-// government, commercial, or other organizational use.
-//
-// _coder_getD_dot_crb_coder_api.cpp
-//
-// Code generation for function '_coder_getD_dot_crb_coder_api'
-//
+/*
+ * Academic License - for use in teaching, academic research, and meeting
+ * course requirements at degree granting institutions only.  Not for
+ * government, commercial, or other organizational use.
+ *
+ * _coder_getD_dot_crb_coder_api.cpp
+ *
+ * Code generation for function '_coder_getD_dot_crb_coder_api'
+ *
+ */
 
-// Include files
-#include "_coder_getD_dot_crb_coder_api.h"
-#include "getD_dot_crb_coder.h"
-#include "getD_dot_crb_coder_data.h"
-#include "getD_dot_crb_coder_types.h"
+/* Include files */
 #include "rt_nonfinite.h"
-#include "coder_array.h"
-#include <algorithm>
+#include "getD_dot_crb_coder.h"
+#include "_coder_getD_dot_crb_coder_api.h"
+#include "getD_dot_crb_coder_emxutil.h"
+#include "getD_dot_crb_coder_data.h"
 
-// Function Declarations
-static void b_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src,
-                               const emlrtMsgIdentifier *msgId,
-                               coder::array<char_T, 2U> &ret);
+/* Variable Definitions */
+static emlrtRTEInfo y_emlrtRTEI = { 1, /* lineNo */
+  1,                                   /* colNo */
+  "_coder_getD_dot_crb_coder_api",     /* fName */
+  ""                                   /* pName */
+};
 
-static real_T b_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src,
-                                 const emlrtMsgIdentifier *msgId);
+/* Function Declarations */
+static real_T b_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId);
+static void c_emlrt_marshallIn(const emlrtStack *sp, const mxArray *jtype, const
+  char_T *identifier, emxArray_cell_wrap_0 *y);
+static void d_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_cell_wrap_0 *y);
+static void e_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_char_T *y);
+static real_T emlrt_marshallIn(const emlrtStack *sp, const mxArray *N, const
+  char_T *identifier);
+static const mxArray *emlrt_marshallOut(const emxArray_real_T *u);
+static void f_emlrt_marshallIn(const emlrtStack *sp, const mxArray *Xtree, const
+  char_T *identifier, emxArray_cell_wrap_1 *y);
+static void g_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_cell_wrap_1 *y);
+static void h_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, real_T y[36]);
+static void i_emlrt_marshallIn(const emlrtStack *sp, const mxArray *parent,
+  const char_T *identifier, emxArray_real_T *y);
+static void j_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_real_T *y);
+static void k_emlrt_marshallIn(const emlrtStack *sp, const mxArray
+  *transmissionInertia, const char_T *identifier, emxArray_real_T *y);
+static void l_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_real_T *y);
+static void m_emlrt_marshallIn(const emlrtStack *sp, const mxArray *q, const
+  char_T *identifier, emxArray_real_T *y);
+static void n_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_real_T *y);
+static real_T o_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src, const
+  emlrtMsgIdentifier *msgId);
+static void p_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src, const
+  emlrtMsgIdentifier *msgId, emxArray_char_T *ret);
+static void q_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src, const
+  emlrtMsgIdentifier *msgId, real_T ret[36]);
+static void r_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src, const
+  emlrtMsgIdentifier *msgId, emxArray_real_T *ret);
+static void s_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src, const
+  emlrtMsgIdentifier *msgId, emxArray_real_T *ret);
 
-static void b_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                               const emlrtMsgIdentifier *parentId,
-                               coder::array<real_T, 2U> &y);
-
-static void b_emlrt_marshallIn(const emlrtStack *sp,
-                               const mxArray *transmissionInertia,
-                               const char_T *identifier,
-                               coder::array<real_T, 2U> &y);
-
-static void b_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src,
-                               const emlrtMsgIdentifier *msgId, real_T ret[36]);
-
-static void c_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                               const emlrtMsgIdentifier *parentId,
-                               coder::array<real_T, 2U> &y);
-
-static void c_emlrt_marshallIn(const emlrtStack *sp, const mxArray *q,
-                               const char_T *identifier,
-                               coder::array<real_T, 2U> &y);
-
-static void d_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src,
-                               const emlrtMsgIdentifier *msgId,
-                               coder::array<real_T, 2U> &ret);
-
-static void e_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src,
-                               const emlrtMsgIdentifier *msgId,
-                               coder::array<real_T, 2U> &ret);
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                             const emlrtMsgIdentifier *parentId, real_T y[36]);
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                             const emlrtMsgIdentifier *parentId,
-                             coder::array<cell_wrap_1, 2U> &y);
-
-static real_T emlrt_marshallIn(const emlrtStack *sp, const mxArray *N,
-                               const char_T *identifier);
-
-static real_T emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                               const emlrtMsgIdentifier *parentId);
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *Xtree,
-                             const char_T *identifier,
-                             coder::array<cell_wrap_1, 2U> &y);
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *parent,
-                             const char_T *identifier,
-                             coder::array<real_T, 2U> &y);
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                             const emlrtMsgIdentifier *parentId,
-                             coder::array<real_T, 2U> &y);
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                             const emlrtMsgIdentifier *parentId,
-                             coder::array<char_T, 2U> &y);
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                             const emlrtMsgIdentifier *parentId,
-                             coder::array<cell_wrap_0, 2U> &y);
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *jtype,
-                             const char_T *identifier,
-                             coder::array<cell_wrap_0, 2U> &y);
-
-static const mxArray *emlrt_marshallOut(const coder::array<real_T, 3U> &u);
-
-// Function Definitions
-static real_T b_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src,
-                                 const emlrtMsgIdentifier *msgId)
+/* Function Definitions */
+static real_T b_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId)
 {
-  static const int32_T dims{0};
-  real_T ret;
-  emlrtCheckBuiltInR2012b((emlrtConstCTX)sp, msgId, src, "double", false, 0U,
-                          (const void *)&dims);
-  ret = *static_cast<real_T *>(emlrtMxGetData(src));
-  emlrtDestroyArray(&src);
-  return ret;
-}
-
-static void b_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src,
-                               const emlrtMsgIdentifier *msgId,
-                               coder::array<char_T, 2U> &ret)
-{
-  static const int32_T dims[2]{1, -1};
-  int32_T iv[2];
-  const boolean_T bv[2]{false, true};
-  emlrtCheckVsBuiltInR2012b((emlrtConstCTX)sp, msgId, src, "char", false, 2U,
-                            (const void *)&dims[0], &bv[0], &iv[0]);
-  ret.set_size(static_cast<emlrtRTEInfo *>(nullptr), sp, iv[0], iv[1]);
-  emlrtImportArrayR2015b((emlrtConstCTX)sp, src, &ret[0], 1, false);
-  emlrtDestroyArray(&src);
-}
-
-static void b_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                               const emlrtMsgIdentifier *parentId,
-                               coder::array<real_T, 2U> &y)
-{
-  static const boolean_T bv[2]{false, true};
-  emlrtMsgIdentifier thisId;
-  int32_T iv[2];
-  int32_T sizes[2];
-  char_T str[11];
-  thisId.fParent = parentId;
-  thisId.bParentIsCell = true;
-  iv[0] = 1;
-  iv[1] = -1;
-  emlrtCheckVsCell((emlrtCTX)sp, parentId, u, 2U, &iv[0], &bv[0], &sizes[0]);
-  y.set_size(static_cast<emlrtRTEInfo *>(nullptr), sp, sizes[0], sizes[1]);
-  for (int32_T i{0}; i < sizes[1]; i++) {
-    sprintf(&str[0], "%d", i + 1);
-    thisId.fIdentifier = &str[0];
-    y[i] = emlrt_marshallIn(
-        sp, emlrtAlias(emlrtGetCell((emlrtCTX)sp, parentId, u, i)), &thisId);
-  }
-  emlrtDestroyArray(&u);
-}
-
-static void b_emlrt_marshallIn(const emlrtStack *sp,
-                               const mxArray *transmissionInertia,
-                               const char_T *identifier,
-                               coder::array<real_T, 2U> &y)
-{
-  emlrtMsgIdentifier thisId;
-  thisId.fIdentifier = const_cast<const char_T *>(identifier);
-  thisId.fParent = nullptr;
-  thisId.bParentIsCell = false;
-  b_emlrt_marshallIn(sp, emlrtAlias(transmissionInertia), &thisId, y);
-  emlrtDestroyArray(&transmissionInertia);
-}
-
-static void b_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src,
-                               const emlrtMsgIdentifier *msgId, real_T ret[36])
-{
-  static const int32_T dims[2]{6, 6};
-  real_T(*r)[36];
-  emlrtCheckBuiltInR2012b((emlrtConstCTX)sp, msgId, src, "double", false, 2U,
-                          (const void *)&dims[0]);
-  r = (real_T(*)[36])emlrtMxGetData(src);
-  for (int32_T i{0}; i < 36; i++) {
-    ret[i] = (*r)[i];
-  }
-  emlrtDestroyArray(&src);
-}
-
-static void c_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                               const emlrtMsgIdentifier *parentId,
-                               coder::array<real_T, 2U> &y)
-{
-  e_emlrt_marshallIn(sp, emlrtAlias(u), parentId, y);
-  emlrtDestroyArray(&u);
-}
-
-static void c_emlrt_marshallIn(const emlrtStack *sp, const mxArray *q,
-                               const char_T *identifier,
-                               coder::array<real_T, 2U> &y)
-{
-  emlrtMsgIdentifier thisId;
-  thisId.fIdentifier = const_cast<const char_T *>(identifier);
-  thisId.fParent = nullptr;
-  thisId.bParentIsCell = false;
-  c_emlrt_marshallIn(sp, emlrtAlias(q), &thisId, y);
-  emlrtDestroyArray(&q);
-}
-
-static void d_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src,
-                               const emlrtMsgIdentifier *msgId,
-                               coder::array<real_T, 2U> &ret)
-{
-  static const int32_T dims[2]{1, -1};
-  int32_T iv[2];
-  const boolean_T bv[2]{false, true};
-  emlrtCheckVsBuiltInR2012b((emlrtConstCTX)sp, msgId, src, "double", false, 2U,
-                            (const void *)&dims[0], &bv[0], &iv[0]);
-  ret.prealloc(iv[0] * iv[1]);
-  ret.set_size(static_cast<emlrtRTEInfo *>(nullptr), sp, iv[0], iv[1]);
-  ret.set(static_cast<real_T *>(emlrtMxGetData(src)), ret.size(0), ret.size(1));
-  emlrtDestroyArray(&src);
-}
-
-static void e_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src,
-                               const emlrtMsgIdentifier *msgId,
-                               coder::array<real_T, 2U> &ret)
-{
-  static const int32_T dims[2]{-1, -1};
-  int32_T iv[2];
-  const boolean_T bv[2]{true, true};
-  emlrtCheckVsBuiltInR2012b((emlrtConstCTX)sp, msgId, src, "double", false, 2U,
-                            (const void *)&dims[0], &bv[0], &iv[0]);
-  ret.prealloc(iv[0] * iv[1]);
-  ret.set_size(static_cast<emlrtRTEInfo *>(nullptr), sp, iv[0], iv[1]);
-  ret.set(static_cast<real_T *>(emlrtMxGetData(src)), ret.size(0), ret.size(1));
-  emlrtDestroyArray(&src);
-}
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                             const emlrtMsgIdentifier *parentId, real_T y[36])
-{
-  b_emlrt_marshallIn(sp, emlrtAlias(u), parentId, y);
-  emlrtDestroyArray(&u);
-}
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                             const emlrtMsgIdentifier *parentId,
-                             coder::array<cell_wrap_1, 2U> &y)
-{
-  static const boolean_T bv[2]{false, true};
-  emlrtMsgIdentifier thisId;
-  real_T dv[36];
-  int32_T iv[2];
-  int32_T sizes[2];
-  char_T str[11];
-  thisId.fParent = parentId;
-  thisId.bParentIsCell = true;
-  iv[0] = 1;
-  iv[1] = -1;
-  emlrtCheckVsCell((emlrtCTX)sp, parentId, u, 2U, &iv[0], &bv[0], &sizes[0]);
-  y.set_size(static_cast<emlrtRTEInfo *>(nullptr), sp, sizes[0], sizes[1]);
-  for (int32_T i{0}; i < sizes[1]; i++) {
-    sprintf(&str[0], "%d", i + 1);
-    thisId.fIdentifier = &str[0];
-    emlrt_marshallIn(sp, emlrtAlias(emlrtGetCell((emlrtCTX)sp, parentId, u, i)),
-                     &thisId, dv);
-    std::copy(&dv[0], &dv[36], &y[i].f1[0]);
-  }
-  emlrtDestroyArray(&u);
-}
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *Xtree,
-                             const char_T *identifier,
-                             coder::array<cell_wrap_1, 2U> &y)
-{
-  emlrtMsgIdentifier thisId;
-  thisId.fIdentifier = const_cast<const char_T *>(identifier);
-  thisId.fParent = nullptr;
-  thisId.bParentIsCell = false;
-  emlrt_marshallIn(sp, emlrtAlias(Xtree), &thisId, y);
-  emlrtDestroyArray(&Xtree);
-}
-
-static real_T emlrt_marshallIn(const emlrtStack *sp, const mxArray *N,
-                               const char_T *identifier)
-{
-  emlrtMsgIdentifier thisId;
   real_T y;
-  thisId.fIdentifier = const_cast<const char_T *>(identifier);
-  thisId.fParent = nullptr;
+  y = o_emlrt_marshallIn(sp, emlrtAlias(u), parentId);
+  emlrtDestroyArray(&u);
+  return y;
+}
+
+static void c_emlrt_marshallIn(const emlrtStack *sp, const mxArray *jtype, const
+  char_T *identifier, emxArray_cell_wrap_0 *y)
+{
+  emlrtMsgIdentifier thisId;
+  thisId.fIdentifier = const_cast<const char *>(identifier);
+  thisId.fParent = NULL;
   thisId.bParentIsCell = false;
-  y = emlrt_marshallIn(sp, emlrtAlias(N), &thisId);
+  d_emlrt_marshallIn(sp, emlrtAlias(jtype), &thisId, y);
+  emlrtDestroyArray(&jtype);
+}
+
+static void d_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_cell_wrap_0 *y)
+{
+  emlrtMsgIdentifier thisId;
+  int32_T iv20[2];
+  static const boolean_T bv0[2] = { false, true };
+
+  int32_T sizes[2];
+  int32_T i10;
+  char_T str[11];
+  thisId.fParent = parentId;
+  thisId.bParentIsCell = true;
+  iv20[0] = 1;
+  iv20[1] = -1;
+  emlrtCheckVsCell(sp, parentId, u, 2U, iv20, *(boolean_T (*)[2])&bv0[0], sizes);
+  i10 = y->size[0] * y->size[1];
+  y->size[0] = sizes[0];
+  y->size[1] = sizes[1];
+  emxEnsureCapacity_cell_wrap_0(sp, y, i10, (emlrtRTEInfo *)NULL);
+  for (i10 = 0; i10 < sizes[1]; i10++) {
+    sprintf(&str[0], "%d", i10 + 1);
+    thisId.fIdentifier = &str[0];
+    e_emlrt_marshallIn(sp, emlrtAlias(emlrtGetCell(sp, parentId, u, i10)),
+                       &thisId, y->data[i10].f1);
+  }
+
+  emlrtDestroyArray(&u);
+}
+
+static void e_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_char_T *y)
+{
+  p_emlrt_marshallIn(sp, emlrtAlias(u), parentId, y);
+  emlrtDestroyArray(&u);
+}
+
+static real_T emlrt_marshallIn(const emlrtStack *sp, const mxArray *N, const
+  char_T *identifier)
+{
+  real_T y;
+  emlrtMsgIdentifier thisId;
+  thisId.fIdentifier = const_cast<const char *>(identifier);
+  thisId.fParent = NULL;
+  thisId.bParentIsCell = false;
+  y = b_emlrt_marshallIn(sp, emlrtAlias(N), &thisId);
   emlrtDestroyArray(&N);
   return y;
 }
 
-static real_T emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                               const emlrtMsgIdentifier *parentId)
+static const mxArray *emlrt_marshallOut(const emxArray_real_T *u)
 {
-  real_T y;
-  y = b_emlrt_marshallIn(sp, emlrtAlias(u), parentId);
-  emlrtDestroyArray(&u);
+  const mxArray *y;
+  const mxArray *m2;
+  static const int32_T iv23[3] = { 0, 0, 0 };
+
+  y = NULL;
+  m2 = emlrtCreateNumericArray(3, iv23, mxDOUBLE_CLASS, mxREAL);
+  emlrtMxSetData((mxArray *)m2, &u->data[0]);
+  emlrtSetDimensions((mxArray *)m2, u->size, 3);
+  emlrtAssign(&y, m2);
   return y;
 }
 
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                             const emlrtMsgIdentifier *parentId,
-                             coder::array<char_T, 2U> &y)
-{
-  b_emlrt_marshallIn(sp, emlrtAlias(u), parentId, y);
-  emlrtDestroyArray(&u);
-}
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *parent,
-                             const char_T *identifier,
-                             coder::array<real_T, 2U> &y)
+static void f_emlrt_marshallIn(const emlrtStack *sp, const mxArray *Xtree, const
+  char_T *identifier, emxArray_cell_wrap_1 *y)
 {
   emlrtMsgIdentifier thisId;
-  thisId.fIdentifier = const_cast<const char_T *>(identifier);
-  thisId.fParent = nullptr;
+  thisId.fIdentifier = const_cast<const char *>(identifier);
+  thisId.fParent = NULL;
   thisId.bParentIsCell = false;
-  emlrt_marshallIn(sp, emlrtAlias(parent), &thisId, y);
-  emlrtDestroyArray(&parent);
+  g_emlrt_marshallIn(sp, emlrtAlias(Xtree), &thisId, y);
+  emlrtDestroyArray(&Xtree);
 }
 
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                             const emlrtMsgIdentifier *parentId,
-                             coder::array<real_T, 2U> &y)
+static void g_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_cell_wrap_1 *y)
 {
-  d_emlrt_marshallIn(sp, emlrtAlias(u), parentId, y);
-  emlrtDestroyArray(&u);
-}
-
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *u,
-                             const emlrtMsgIdentifier *parentId,
-                             coder::array<cell_wrap_0, 2U> &y)
-{
-  static const boolean_T bv[2]{false, true};
   emlrtMsgIdentifier thisId;
-  int32_T iv[2];
+  int32_T iv21[2];
+  static const boolean_T bv1[2] = { false, true };
+
   int32_T sizes[2];
+  int32_T i11;
   char_T str[11];
   thisId.fParent = parentId;
   thisId.bParentIsCell = true;
-  iv[0] = 1;
-  iv[1] = -1;
-  emlrtCheckVsCell((emlrtCTX)sp, parentId, u, 2U, &iv[0], &bv[0], &sizes[0]);
-  y.set_size(static_cast<emlrtRTEInfo *>(nullptr), sp, sizes[0], sizes[1]);
-  for (int32_T i{0}; i < sizes[1]; i++) {
-    sprintf(&str[0], "%d", i + 1);
+  iv21[0] = 1;
+  iv21[1] = -1;
+  emlrtCheckVsCell(sp, parentId, u, 2U, iv21, *(boolean_T (*)[2])&bv1[0], sizes);
+  i11 = y->size[0] * y->size[1];
+  y->size[0] = sizes[0];
+  y->size[1] = sizes[1];
+  emxEnsureCapacity_cell_wrap_1(sp, y, i11, (emlrtRTEInfo *)NULL);
+  for (i11 = 0; i11 < sizes[1]; i11++) {
+    sprintf(&str[0], "%d", i11 + 1);
     thisId.fIdentifier = &str[0];
-    emlrt_marshallIn(sp, emlrtAlias(emlrtGetCell((emlrtCTX)sp, parentId, u, i)),
-                     &thisId, y[i].f1);
+    h_emlrt_marshallIn(sp, emlrtAlias(emlrtGetCell(sp, parentId, u, i11)),
+                       &thisId, y->data[i11].f1);
   }
+
   emlrtDestroyArray(&u);
 }
 
-static void emlrt_marshallIn(const emlrtStack *sp, const mxArray *jtype,
-                             const char_T *identifier,
-                             coder::array<cell_wrap_0, 2U> &y)
+static void h_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, real_T y[36])
+{
+  q_emlrt_marshallIn(sp, emlrtAlias(u), parentId, y);
+  emlrtDestroyArray(&u);
+}
+
+static void i_emlrt_marshallIn(const emlrtStack *sp, const mxArray *parent,
+  const char_T *identifier, emxArray_real_T *y)
 {
   emlrtMsgIdentifier thisId;
-  thisId.fIdentifier = const_cast<const char_T *>(identifier);
-  thisId.fParent = nullptr;
+  thisId.fIdentifier = const_cast<const char *>(identifier);
+  thisId.fParent = NULL;
   thisId.bParentIsCell = false;
-  emlrt_marshallIn(sp, emlrtAlias(jtype), &thisId, y);
-  emlrtDestroyArray(&jtype);
+  j_emlrt_marshallIn(sp, emlrtAlias(parent), &thisId, y);
+  emlrtDestroyArray(&parent);
 }
 
-static const mxArray *emlrt_marshallOut(const coder::array<real_T, 3U> &u)
+static void j_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_real_T *y)
 {
-  static const int32_T iv[3]{0, 0, 0};
-  const mxArray *m;
-  const mxArray *y;
-  y = nullptr;
-  m = emlrtCreateNumericArray(3, (const void *)&iv[0], mxDOUBLE_CLASS, mxREAL);
-  emlrtMxSetData((mxArray *)m, &(((coder::array<real_T, 3U> *)&u)->data())[0]);
-  emlrtSetDimensions((mxArray *)m, ((coder::array<real_T, 3U> *)&u)->size(), 3);
-  emlrtAssign(&y, m);
-  return y;
+  r_emlrt_marshallIn(sp, emlrtAlias(u), parentId, y);
+  emlrtDestroyArray(&u);
 }
 
-void getD_dot_crb_coder_api(const mxArray *const prhs[8], int32_T nlhs,
-                            const mxArray *plhs[2])
+static void k_emlrt_marshallIn(const emlrtStack *sp, const mxArray
+  *transmissionInertia, const char_T *identifier, emxArray_real_T *y)
 {
-  coder::array<cell_wrap_0, 2U> jtype;
-  coder::array<cell_wrap_1, 2U> Xtree;
-  coder::array<cell_wrap_1, 2U> b_I;
-  coder::array<real_T, 3U> H;
-  coder::array<real_T, 3U> H_dot;
-  coder::array<real_T, 2U> parent;
-  coder::array<real_T, 2U> q;
-  coder::array<real_T, 2U> qd;
-  coder::array<real_T, 2U> transmissionInertia;
-  emlrtStack st{
-      nullptr, // site
-      nullptr, // tls
-      nullptr  // prev
-  };
+  emlrtMsgIdentifier thisId;
+  thisId.fIdentifier = const_cast<const char *>(identifier);
+  thisId.fParent = NULL;
+  thisId.bParentIsCell = false;
+  l_emlrt_marshallIn(sp, emlrtAlias(transmissionInertia), &thisId, y);
+  emlrtDestroyArray(&transmissionInertia);
+}
+
+static void l_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_real_T *y)
+{
+  emlrtMsgIdentifier thisId;
+  int32_T iv22[2];
+  static const boolean_T bv2[2] = { false, true };
+
+  int32_T sizes[2];
+  int32_T i12;
+  char_T str[11];
+  thisId.fParent = parentId;
+  thisId.bParentIsCell = true;
+  iv22[0] = 1;
+  iv22[1] = -1;
+  emlrtCheckVsCell(sp, parentId, u, 2U, iv22, *(boolean_T (*)[2])&bv2[0], sizes);
+  i12 = y->size[0] * y->size[1];
+  y->size[0] = sizes[0];
+  y->size[1] = sizes[1];
+  emxEnsureCapacity_real_T(sp, y, i12, (emlrtRTEInfo *)NULL);
+  for (i12 = 0; i12 < sizes[1]; i12++) {
+    sprintf(&str[0], "%d", i12 + 1);
+    thisId.fIdentifier = &str[0];
+    y->data[i12] = b_emlrt_marshallIn(sp, emlrtAlias(emlrtGetCell(sp, parentId,
+      u, i12)), &thisId);
+  }
+
+  emlrtDestroyArray(&u);
+}
+
+static void m_emlrt_marshallIn(const emlrtStack *sp, const mxArray *q, const
+  char_T *identifier, emxArray_real_T *y)
+{
+  emlrtMsgIdentifier thisId;
+  thisId.fIdentifier = const_cast<const char *>(identifier);
+  thisId.fParent = NULL;
+  thisId.bParentIsCell = false;
+  n_emlrt_marshallIn(sp, emlrtAlias(q), &thisId, y);
+  emlrtDestroyArray(&q);
+}
+
+static void n_emlrt_marshallIn(const emlrtStack *sp, const mxArray *u, const
+  emlrtMsgIdentifier *parentId, emxArray_real_T *y)
+{
+  s_emlrt_marshallIn(sp, emlrtAlias(u), parentId, y);
+  emlrtDestroyArray(&u);
+}
+
+static real_T o_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src, const
+  emlrtMsgIdentifier *msgId)
+{
+  real_T ret;
+  static const int32_T dims = 0;
+  emlrtCheckBuiltInR2012b(sp, (const emlrtMsgIdentifier *)msgId, src, "double",
+    false, 0U, (int32_T *)&dims);
+  ret = *(real_T *)emlrtMxGetData(src);
+  emlrtDestroyArray(&src);
+  return ret;
+}
+
+static void p_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src, const
+  emlrtMsgIdentifier *msgId, emxArray_char_T *ret)
+{
+  static const int32_T dims[2] = { 1, -1 };
+
+  const boolean_T bv3[2] = { false, true };
+
+  int32_T iv24[2];
+  int32_T i13;
+  emlrtCheckVsBuiltInR2012b(sp, (const emlrtMsgIdentifier *)msgId, src, "char",
+    false, 2U, *(int32_T (*)[2])&dims[0], (boolean_T *)&bv3[0], iv24);
+  i13 = ret->size[0] * ret->size[1];
+  ret->size[0] = iv24[0];
+  ret->size[1] = iv24[1];
+  emxEnsureCapacity_char_T(sp, ret, i13, (emlrtRTEInfo *)NULL);
+  emlrtImportArrayR2015b(sp, src, ret->data, 1, false);
+  emlrtDestroyArray(&src);
+}
+
+static void q_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src, const
+  emlrtMsgIdentifier *msgId, real_T ret[36])
+{
+  static const int32_T dims[2] = { 6, 6 };
+
+  real_T (*r0)[36];
+  int32_T i14;
+  emlrtCheckBuiltInR2012b(sp, (const emlrtMsgIdentifier *)msgId, src, "double",
+    false, 2U, *(int32_T (*)[2])&dims[0]);
+  r0 = (real_T (*)[36])emlrtMxGetData(src);
+  for (i14 = 0; i14 < 36; i14++) {
+    ret[i14] = (*r0)[i14];
+  }
+
+  emlrtDestroyArray(&src);
+}
+
+static void r_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src, const
+  emlrtMsgIdentifier *msgId, emxArray_real_T *ret)
+{
+  static const int32_T dims[2] = { 1, -1 };
+
+  const boolean_T bv4[2] = { false, true };
+
+  int32_T iv25[2];
+  int32_T i15;
+  emlrtCheckVsBuiltInR2012b(sp, (const emlrtMsgIdentifier *)msgId, src, "double",
+    false, 2U, *(int32_T (*)[2])&dims[0], (boolean_T *)&bv4[0], iv25);
+  ret->allocatedSize = iv25[0] * iv25[1];
+  i15 = ret->size[0] * ret->size[1];
+  ret->size[0] = iv25[0];
+  ret->size[1] = iv25[1];
+  emxEnsureCapacity_real_T(sp, ret, i15, (emlrtRTEInfo *)NULL);
+  ret->data = (real_T *)emlrtMxGetData(src);
+  ret->canFreeData = false;
+  emlrtDestroyArray(&src);
+}
+
+static void s_emlrt_marshallIn(const emlrtStack *sp, const mxArray *src, const
+  emlrtMsgIdentifier *msgId, emxArray_real_T *ret)
+{
+  static const int32_T dims[2] = { -1, -1 };
+
+  const boolean_T bv5[2] = { true, true };
+
+  int32_T iv26[2];
+  int32_T i16;
+  emlrtCheckVsBuiltInR2012b(sp, (const emlrtMsgIdentifier *)msgId, src, "double",
+    false, 2U, *(int32_T (*)[2])&dims[0], (boolean_T *)&bv5[0], iv26);
+  ret->allocatedSize = iv26[0] * iv26[1];
+  i16 = ret->size[0] * ret->size[1];
+  ret->size[0] = iv26[0];
+  ret->size[1] = iv26[1];
+  emxEnsureCapacity_real_T(sp, ret, i16, (emlrtRTEInfo *)NULL);
+  ret->data = (real_T *)emlrtMxGetData(src);
+  ret->canFreeData = false;
+  emlrtDestroyArray(&src);
+}
+
+void getD_dot_crb_coder_api(const mxArray * const prhs[8], int32_T nlhs, const
+  mxArray *plhs[2])
+{
+  emxArray_cell_wrap_0 *jtype;
+  emxArray_cell_wrap_1 *Xtree;
+  emxArray_real_T *parent;
+  emxArray_cell_wrap_1 *b_I;
+  emxArray_real_T *transmissionInertia;
+  emxArray_real_T *q;
+  emxArray_real_T *qd;
+  emxArray_real_T *H;
+  emxArray_real_T *H_dot;
   real_T N;
+  emlrtStack st = { NULL,              /* site */
+    NULL,                              /* tls */
+    NULL                               /* prev */
+  };
+
   st.tls = emlrtRootTLSGlobal;
   emlrtHeapReferenceStackEnterFcnR2012b(&st);
-  // Marshall function inputs
+  emxInit_cell_wrap_0(&st, &jtype, 2, &y_emlrtRTEI, true);
+  emxInit_cell_wrap_1(&st, &Xtree, 2, &y_emlrtRTEI, true);
+  emxInit_real_T(&st, &parent, 2, &y_emlrtRTEI, true);
+  emxInit_cell_wrap_1(&st, &b_I, 2, &y_emlrtRTEI, true);
+  emxInit_real_T(&st, &transmissionInertia, 2, &y_emlrtRTEI, true);
+  emxInit_real_T(&st, &q, 2, &y_emlrtRTEI, true);
+  emxInit_real_T(&st, &qd, 2, &y_emlrtRTEI, true);
+  emxInit_real_T(&st, &H, 3, &y_emlrtRTEI, true);
+  emxInit_real_T(&st, &H_dot, 3, &y_emlrtRTEI, true);
+
+  /* Marshall function inputs */
   N = emlrt_marshallIn(&st, emlrtAliasP(prhs[0]), "N");
-  emlrt_marshallIn(&st, emlrtAliasP(prhs[1]), "jtype", jtype);
-  emlrt_marshallIn(&st, emlrtAliasP(prhs[2]), "Xtree", Xtree);
-  parent.no_free();
-  emlrt_marshallIn(&st, emlrtAlias(prhs[3]), "parent", parent);
-  emlrt_marshallIn(&st, emlrtAliasP(prhs[4]), "I", b_I);
-  b_emlrt_marshallIn(&st, emlrtAliasP(prhs[5]), "transmissionInertia",
+  c_emlrt_marshallIn(&st, emlrtAliasP(prhs[1]), "jtype", jtype);
+  f_emlrt_marshallIn(&st, emlrtAliasP(prhs[2]), "Xtree", Xtree);
+  parent->canFreeData = false;
+  i_emlrt_marshallIn(&st, emlrtAlias(prhs[3]), "parent", parent);
+  f_emlrt_marshallIn(&st, emlrtAliasP(prhs[4]), "I", b_I);
+  k_emlrt_marshallIn(&st, emlrtAliasP(prhs[5]), "transmissionInertia",
                      transmissionInertia);
-  q.no_free();
-  c_emlrt_marshallIn(&st, emlrtAlias(prhs[6]), "q", q);
-  qd.no_free();
-  c_emlrt_marshallIn(&st, emlrtAlias(prhs[7]), "qd", qd);
-  // Invoke the target function
+  q->canFreeData = false;
+  m_emlrt_marshallIn(&st, emlrtAlias(prhs[6]), "q", q);
+  qd->canFreeData = false;
+  m_emlrt_marshallIn(&st, emlrtAlias(prhs[7]), "qd", qd);
+
+  /* Invoke the target function */
   getD_dot_crb_coder(&st, N, jtype, Xtree, parent, b_I, transmissionInertia, q,
                      qd, H, H_dot);
-  // Marshall function outputs
-  H.no_free();
+
+  /* Marshall function outputs */
+  H->canFreeData = false;
   plhs[0] = emlrt_marshallOut(H);
+  emxFree_real_T(&H);
+  emxFree_real_T(&qd);
+  emxFree_real_T(&q);
+  emxFree_real_T(&transmissionInertia);
+  emxFree_cell_wrap_1(&b_I);
+  emxFree_real_T(&parent);
+  emxFree_cell_wrap_1(&Xtree);
+  emxFree_cell_wrap_0(&jtype);
   if (nlhs > 1) {
-    H_dot.no_free();
+    H_dot->canFreeData = false;
     plhs[1] = emlrt_marshallOut(H_dot);
   }
+
+  emxFree_real_T(&H_dot);
   emlrtHeapReferenceStackLeaveFcnR2012b(&st);
 }
 
-// End of code generation (_coder_getD_dot_crb_coder_api.cpp)
+/* End of code generation (_coder_getD_dot_crb_coder_api.cpp) */

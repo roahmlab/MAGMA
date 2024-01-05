@@ -1,7 +1,7 @@
 % 2-link pendulum, mostly copied from `diver_midair_model.m` and then modified with the 
 % dynamics of the 2 -link pendulum
 function [get_f, get_F, get_H, get_L, N, M] = single_pendulum_model(flags, params,  param_model, extra_params)
-    global get_EL get_G get_N_terms
+    global get_EL get_G get_N_terms get_F
     persistent get_EL1 get_G1 get_f1 get_F1 get_H1 get_L1 N1 M1
     if( isempty(get_G1) )
         
