@@ -1,0 +1,20 @@
+close all;
+clear all;
+clc;
+
+NB = 2;
+Nact = 2;
+% NB = 1;
+% Nact = 1;
+m_v = 1;
+l_v = 1;
+mass_func = @dynamics.sym_dynamics.sym_generated.D_2link_Ac_sg;
+cor_func = @dynamics.sym_dynamics.sym_generated.C_2link_Ac_sg;
+gravity_func = @dynamics.sym_dynamics.sym_generated.G_2link_Ac_sg;
+% mass_func = @dynamics.sym_dynamics.sym_generated.D_1link_Ac_sg;
+% cor_func = @dynamics.sym_dynamics.sym_generated.C_1link_Ac_sg;
+% gravity_func = @dynamics.sym_dynamics.sym_generated.G_1link_Ac_sg;
+
+fp_store = "NM_2p.m";
+
+res = aghf.generate_NM(NB, Nact, m_v, l_v, mass_func, cor_func, gravity_func, fp_store)
