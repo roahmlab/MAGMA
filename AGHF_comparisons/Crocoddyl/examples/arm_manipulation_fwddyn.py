@@ -9,8 +9,10 @@ import pinocchio
 
 import crocoddyl
 
-WITHDISPLAY = "display" in sys.argv or "CROCODDYL_DISPLAY" in os.environ
-WITHPLOT = "plot" in sys.argv or "CROCODDYL_PLOT" in os.environ
+# WITHDISPLAY = "display" in sys.argv or "CROCODDYL_DISPLAY" in os.environ
+# WITHPLOT = "plot" in sys.argv or "CROCODDYL_PLOT" in os.environ
+WITHDISPLAY = False
+WITHPLOT = True
 signal.signal(signal.SIGINT, signal.SIG_DFL)
 
 # In this example test, we will solve the reaching-goal task with the Kinova arm.
@@ -73,7 +75,7 @@ terminalModel = crocoddyl.IntegratedActionModelEuler(
 
 # For this optimal control problem, we define 100 knots (or running action
 # models) plus a terminal knot
-T = 100
+T = 100 
 problem = crocoddyl.ShootingProblem(x0, [runningModel] * T, terminalModel)
 
 # Creating the DDP solver for this OC problem, defining a logger
