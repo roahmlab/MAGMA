@@ -1,6 +1,7 @@
 % Generates and stores the analytic N(.) + k*M(.) for a pendulum.
+% Also stores L
 
-function NM_expr = generate_NM(NB, Nact, m_v, l_v, mass_func, cor_func, gravity_func, fp_store)
+function NM_expr = generate_NM(NB, Nact, m_v, l_v, mass_func, cor_func, gravity_func, fp_store, fp_L)
 
 % Design for when NB=Nact. Not sure what will happen otherwise.
 g_v = 9.81;
@@ -107,6 +108,40 @@ NM_expr = simplify(NM_expr, 'Steps', 100);
 % xdd = sym('xdd', [2*NB, 1], 'real');
 % k_sym = sym('k_sym', [1, 1], 'real'); % k of the riemmanian metric
 
-matlabFunction(NM_expr, "Vars", {x, xd, xdd, k_sym}, 'File', fp_store);
+% Simplify the expression we will store
+L = simplify(L, 'Steps', 100);
 
+% Create a cell array with the variables
+vars_NM = {};
+vars_L = {};
+
+% x
+for ii = 1 : 2 * NB
+    vars_NM{1, end + 1} = x(ii);
+    vars_L{1, end + 1} = x(ii);
 end
+
+% xd
+for ii = 1 : 2 * NB
+    vars_NM{1, end + 1} = xd(ii);
+    vars_L{1, end + 1} = xd(ii);
+end
+
+% xdd
+for ii = 1 : 2 * NB
+    vars_NM{1, end + 1} = xdd(ii);
+end
+
+% k
+vars_NM{1, end + 1} = k_sym;
+vars_L{1, end + 1}  = k_sym;
+
+matlabFunction(NM_expr, "Vars", vars_NM, 'File', fp_store);
+matlabFunction(L, "Vars", vars_L, 'File', fp_L);
+end
+
+
+
+
+
+

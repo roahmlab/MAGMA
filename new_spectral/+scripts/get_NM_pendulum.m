@@ -16,5 +16,9 @@ gravity_func = @dynamics.sym_dynamics.sym_generated.G_2link_Ac_sg;
 % gravity_func = @dynamics.sym_dynamics.sym_generated.G_1link_Ac_sg;
 
 fp_store = "NM_2p.m";
+fp_L = "L_2p.m";
 
-res = aghf.generate_NM(NB, Nact, m_v, l_v, mass_func, cor_func, gravity_func, fp_store)
+% fp_store = "NM_1p.m";
+% fp_L = "L_1p.m";
+
+res = aghf.generate_NM(NB, Nact, m_v, l_v, mass_func, cor_func, gravity_func, fp_store, fp_L);
