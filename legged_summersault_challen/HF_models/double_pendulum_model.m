@@ -99,7 +99,7 @@ function [get_f, get_F, get_H, get_L, N, M] = double_pendulum_model(flags, param
         get_f = matlabFunction(f,'vars',{tt,X});
         get_F = matlabFunction(F,'vars',{tt,X});
         get_H = matlabFunction(H,'vars',{tt,in2});
-        get_L = matlabFunction(L,'vars',{tt,X,Xd,in});
+        get_L = matlabFunction(b,'vars',{tt,X,Xd,in});
         
         
         get_EL1 = get_EL;

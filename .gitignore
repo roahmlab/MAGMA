@@ -3,3 +3,9 @@
 
 # Ignore .prj files
 **/*.prj
+
+# Ignore python virtual env
+/venve/*
+venve/*
+/venve/
+venve/
