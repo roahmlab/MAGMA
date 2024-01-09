@@ -21,11 +21,13 @@ g = gravity_func(m_v, l_v, q);
 F_bar_inv = blkdiag(eye(NB), M);
 D = diag([k_sym * ones(2*NB - Nact, 1); ones(Nact, 1)]);
 G = F_bar_inv * D * F_bar_inv;
-G_inv = simplify(inv(G), 'Steps', 100);
+% G_inv = simplify(inv(G), 'Steps', 100);
+G_inv = inv(G);
 
 % compute inverse of inertia matrix
 if isa(M, 'sym')
-    D_inv = simplify(inv(M), 'Steps', 100);
+    % D_inv = simplify(inv(M), 'Steps', 100);
+    D_inv = inv(M);
 else
     D_inv = inv(M);
 end
@@ -102,14 +104,16 @@ NM_expr = subs(aghf_rhs, 1/k_sym, 0);
 % We ignore T(.) because we are letting k->\infty
 
 NM_expr = reshape(NM_expr, [1, 2*NB]);
-NM_expr = simplify(NM_expr, 'Steps', 100);
+% Simplify the expression we will store
+% NM_expr = simplify(NM_expr, 'Steps', 1);
+
 % x = sym('x', [2*NB, 1], 'real');
 % xd = sym('xd', [2*NB, 1], 'real');
 % xdd = sym('xdd', [2*NB, 1], 'real');
 % k_sym = sym('k_sym', [1, 1], 'real'); % k of the riemmanian metric
 
 % Simplify the expression we will store
-L = simplify(L, 'Steps', 100);
+% L = simplify(L, 'Steps', 100);
 
 % Create a cell array with the variables
 vars_NM = {};
