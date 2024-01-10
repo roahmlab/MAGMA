@@ -15,7 +15,7 @@ init_guess = load(initguess_filename);
 linkno=2;
 
 %generate plots
-plot_flag = 1;
+plot_flag = 0;
 
 %% create folder for saving results
 
