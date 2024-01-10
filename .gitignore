@@ -9,3 +9,12 @@
 venve/*
 /venve/
 venve/
+
+# Ignore .mat files
+**/*.mat*
+
+# Ignore .asv files
+**/*.asv*
+
+# Ignore codegen files
+**/codegen/** 

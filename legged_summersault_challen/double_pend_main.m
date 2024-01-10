@@ -33,8 +33,8 @@ alpha = 1;
 params = [k alpha];
 T = 1; % total time
 
-X0 = [pi/2; 0; 1;0]; % initial value
-Xf = [-pi/2;   0; 0;0 ]; % final value
+X0 = [-pi/2; 0; 1;0]; % initial value
+Xf = [pi/2;   0; 0;0 ]; % final value
 Xinit = [X0 Xf]; % not sure how this matrix is being used
 % set free/fixed bc, 1 for free, 0 for fixed
 free_ind = [0 0 0 0;  %first column: initial value
@@ -43,8 +43,10 @@ free_ind = [0 0 0 0;  %first column: initial value
 %-------------------solve heat flow pde without drift------------------------------%
 extra_params('AbsTol') = 1e-4;
 extra_params('RelTol') = 1e-4;
+tic
 [p, dp, xfull, xdrift, bufull, budrift, sol, Xs, Xf, Xint, U, s, t, tint, cost, cost_all, cost_u, T_solve,L,get_L,get_f] = ...
     solve_HF(@double_pendulum_model,param_model,smax,tgrids,intgrids,sgrids,Xinit,T,params,flags,free_ind,extra_params);
+toc
 %-------------------------------------------------------------------------%
 
 [L_cell,L_stack] = generate_L_stack(sol,intgrids,get_L,T,params,tgrids,get_f); 

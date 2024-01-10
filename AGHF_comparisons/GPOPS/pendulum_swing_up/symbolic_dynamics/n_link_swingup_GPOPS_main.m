@@ -5,7 +5,7 @@
 clear all; clc
 
 %Set number of links you wnat the pendulum to have
-linkno=2;
+linkno=3;
 
 %Choose if you want to use pinnochio for dynamics or symbolic dynamics
 
@@ -52,8 +52,8 @@ bounds.phase.state.lower = xMin;
 bounds.phase.state.upper = xMax;
 bounds.phase.finalstate.lower = xf; 
 bounds.phase.finalstate.upper = xf;
-bounds.phase.control.lower = uMin; 
-bounds.phase.control.upper = uMax;
+bounds.phase.control.lower = -6 + 0*uMin; 
+bounds.phase.control.upper = 6 + 0*uMax;
 bounds.phase.integral.lower = 0;
 bounds.phase.integral.upper = inf;
 

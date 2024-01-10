@@ -207,10 +207,10 @@ end
     denom(denom == 0) = 1;
     up(idx,nx) = ( pR(idx) + (qR(idx)/xmesh(nx)^m) .* ...
                    (xim(nx-1)*fL(idx) - xzmp1(nx-1)*sL(idx))) ./ denom;
-    fprintf("sum norm at boundaries: %f \n", norm(up(:, 1)) + norm(up(:, end)) );
+%     fprintf("sum norm at boundaries: %f \n", norm(up(:, 1)) + norm(up(:, end)) );
     dudt = up(:);
     
-    norm(dudt)
+%     norm(dudt)
   end  % pdeodes
 
 % --------------------------------------------------------------------------

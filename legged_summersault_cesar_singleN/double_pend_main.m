@@ -33,8 +33,8 @@ alpha = 1;
 params = [k alpha];
 T = 1; % total time
 
-X0 = [pi/2; 0; 1;0]; % initial value
-Xf = [-pi/2;   0; 0;0 ]; % final value
+X0 = [-pi/2; 0; 0;0]; % initial value
+Xf = [pi/2;   0; 0;0 ]; % final value
 Xinit = [X0 Xf]; % not sure how this matrix is being used
 % set free/fixed bc, 1 for free, 0 for fixed
 free_ind = [0 0 0 0;  %first column: initial value

@@ -10,8 +10,17 @@ addpath(genpath('/home/enninful/Desktop/Mich_PhD/AGHF/AGHF_pinnochio'))
 %Set number of links you wnat the pendulum to have
 linkno=7;
 
-%Choose if you want to use pinnochio for dynamics or symbolic dynamics
+%generate plots
+plot_flag = 1;
+%% create folder for saving results
 
+folder = 'kinova_no_obs_AGHF_GPOPS_comp';
+if ~exist(folder, 'dir')
+    mkdir(folder);
+end
+
+
+%%
 %-------------------------------------------------------------------------%
 %------------------ Provide Auxiliary Data for Problem -------------------%
 %-------------------------------------------------------------------------%
@@ -24,7 +33,7 @@ auxdata.urdf_filename = urdf_filename;
 auxdata.linkno=linkno; %determine the number of links to be able to choose dynamics and bounds
 
 auxdata.desired_xf=[-4.66, -2.41, 2*pi, 1.68, 5.87, -2.23, -0.149,...
-                                -3.102, -0.854, -6.6, -1.06, 3.599, -3.55, 3.287]; %[th1,th2,..th7,dth1...,dth7]
+                    -3.102, -0.854, -6.6, -1.06, 3.599, -3.55, 3.287]; %[th1,th2,..th7,dth1...,dth7]
                             
 xtemp = -inf*ones(1,7);
 
@@ -32,9 +41,9 @@ xtemp = -inf*ones(1,7);
 %----------------- Provide All Bounds for Problem ------------------------%
 %-------------------------------------------------------------------------%
 t0 = 0;
-tf = 2;
+tf = 5;
 x0=[-1,-1,-1,-1,-1,-1,-1,...
-           -2.49, 0.17, 5.449, -10.67, 3.74, -1.465, 2.423]; %[th1,th2,..th7,dth1...,dth7]
+    -2.49, 0.17, 5.449, -10.67, 3.74, -1.465, 2.423]; %[th1,th2,..th7,dth1...,dth7]
 xf = auxdata.desired_xf;
 xMin = [-1e19, -2.41, -1e19, -2.66, -1e19,-2.23,-1.19,xtemp];
 xMax = -xMin;
@@ -104,6 +113,52 @@ setup.auxdata                         = auxdata;
 %-------------------------------------------------------------------------%
 %---------------------- Solve Problem Using GPOPS2 -----------------------%
 %-------------------------------------------------------------------------%
-tic
+
 output = gpops2(setup);
-toc
+
+%% Forward simulate dynamics
+t_int = output.result.solution.phase.time;
+u_arr = output.result.solution.phase.control;
+x_arr = output.result.solution.phase.state;
+ode_func = @(tau, x) pino_dynamics(tau, x, u_arr.',t_int,urdf_filename);
+options_soln = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
+[t_fwd, x_fwd] = ode15s(ode_func, t_int, x0, options_soln);
+
+%% Plot Optimization solution and forward simulated solution
+
+if plot_flag 
+    figure
+    for i = 1:2*linkno
+        if mod(i,2)
+            subplot(linkno,2,i)
+            plot(t_int,x_arr(:,i)); hold on; plot(t_fwd,x_fwd(:,i));
+            state_str = strcat('q',num2str(round(i/2)));
+            legend('Opt Solution','Forward Simulated'); xlabel('Time(s)'); ylabel(state_str)
+            title(state_str)
+        else
+            subplot(linkno,2,i)
+            plot(t_int,x_arr(:,i)); hold on; plot(t_fwd,x_fwd(:,i));
+            state_str = strcat('dq',num2str(round(i/2)));
+            legend('Opt Solution','Forward Simulated'); xlabel('Time(s)'); ylabel(state_str)
+            title(state_str)
+        end
+
+    end
+
+end
+
+%% Save result
+time_stamp = datestr(datetime('now'), 'yyyy-mm-dd_HH-MM-SS');
+
+%make sure year says 2024, in case we need to rewind time to make GPOPS work
+if ~isequal(time_stamp(1:4),'2024')
+    time_stamp(1:4) = '2024';
+end
+base_title = strcat('GPOPS_kinova_no_obs_',time_stamp);
+
+fn = sprintf('%s_IPOPTtol=%s_meshtol=%s.mat', ...
+        base_title, num2str(setup.nlp.ipoptoptions.tolerance), num2str(mesh.tolerance));
+fp = fullfile(folder, fn);
+save(fp,'output','bounds','setup','mesh','auxdata','guess','time_stamp')
+
+

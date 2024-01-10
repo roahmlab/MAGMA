@@ -107,3 +107,24 @@ end
 
 [D_BZ,C_BZ,dHdq_BZ,dCdx_BZ,~,~] = differentiate_FDcrb(model, q(:,1), qd(:,1));
 Cbar_dot_manual = dCdx_BZ*[qd(:,1);qdd(:,1)];
+
+%% Check forward dynamics computation with Pino
+
+% evaluate in Matlab
+qdd_matlab = zeros(model.NB, Nt);
+qdd_sym = zeros(model.NB, Nt);
+for i = 1:Nt
+    qdd_matlab(:,i) = FDab(model, q(:,i), qd(:,i), tau(:,i));
+end
+
+for i = 1:Nt
+    D_sym = D_2link_Ac_cm(1,1,q(:,i));
+    C_sym = C_2link_Ac_cm(1, 1, q(:,i), qd(:,i));
+    g_sym = G_2link_Ac_cm(1, 1, q(:,1));
+    qdd_sym(:,i) = D_sym \ (tau(:,i) - C_sym*qd(:,i) - g_sym);
+end
+
+% evaluate in pinocchio cpp
+tic;
+qdd_pinocchio = FD_ABA_mex(urdf_filename, q, qd, tau);
+pinocchio_run_time = toc;

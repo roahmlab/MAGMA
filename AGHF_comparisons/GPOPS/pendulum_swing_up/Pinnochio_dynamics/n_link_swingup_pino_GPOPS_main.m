@@ -7,11 +7,24 @@ clear all; clc
 %add path to pinnochio
 addpath(genpath('/home/enninful/Desktop/Mich_PhD/AGHF/AGHF_pinnochio'))
 
+%load initial guess from AGHF PS method
+initguess_filename = 'initial_guess_double_pend_PS_01-09-24_15-47.mat';
+init_guess = load(initguess_filename);
+
 %Set number of links you wnat the pendulum to have
 linkno=2;
 
-%Choose if you want to use pinnochio for dynamics or symbolic dynamics
+%generate plots
+plot_flag = 1;
 
+%% create folder for saving results
+
+folder = strcat(num2str(linkno),'_pend_AGHF_GPOPS_comp');
+if ~exist(folder, 'dir')
+    mkdir(folder);
+end
+
+%%
 %-------------------------------------------------------------------------%
 %------------------ Provide Auxiliary Data for Problem -------------------%
 %-------------------------------------------------------------------------%
@@ -26,14 +39,15 @@ auxdata.urdf_filename = urdf_filename;
 auxdata.linkno=linkno; %determine the number of links to be able to choose dynamics and bounds
 
 xftemp=zeros(1,2*linkno-1);
-auxdata.desired_xf=[pi/2,xftemp];
+auxdata.desired_xf = [init_guess.init_ps(end,:),init_guess.init_dps(end,:)];
 
 %-------------------------------------------------------------------------%
 %----------------- Provide All Bounds for Problem ------------------------%
 %-------------------------------------------------------------------------%
 t0 = 0;
 tf = 2;
-x0=[-pi/2,xftemp]; %[th1,th2,th...,dth1,dth2,dth...]
+% x0=[-pi/2,xftemp]; %[th1,th2,th...,dth1,dth2,dth...]
+x0 = [init_guess.init_ps(1,:),init_guess.init_dps(1,:)]; %[th1,th2,th...,dth1,dth2,dth...]
 xf = auxdata.desired_xf;
 xMin = -inf*ones(1,2*linkno);
 xMax = inf*ones(1,2*linkno);
@@ -62,9 +76,12 @@ bounds.phase.integral.upper = inf;
 %-------------------------------------------------------------------------%
 %---------------------- Provide Guess of Solution ------------------------%
 %-------------------------------------------------------------------------%
-guess.phase.time     = [t0; tf]; 
-guess.phase.state    = [x0; xf];
-guess.phase.control  = [uMin; uMax];
+
+N = length(init_guess.t_guess);
+steps = linspace(0,1,N);
+guess.phase.time = init_guess.t_guess; 
+guess.phase.state = [init_guess.init_ps,init_guess.init_dps];
+guess.phase.control = uMin + steps'.*(uMax-uMin);
 guess.phase.integral = 0;
 
 %-------------------------------------------------------------------------%
@@ -92,9 +109,9 @@ setup.bounds                         = bounds;
 setup.guess                          = guess;
 setup.mesh                           = mesh;
 setup.nlp.solver                     = 'ipopt';
-setup.nlp.snoptoptions.tolerance     = 1e-5;
+setup.nlp.snoptoptions.tolerance     = 1e-10;
 setup.nlp.ipoptoptions.linear_solver = 'ma57';
-setup.nlp.ipoptoptions.tolerance     = 1e-5;
+setup.nlp.ipoptoptions.tolerance     = 1e-10;
 setup.derivatives.supplier           = 'sparseCD';
 setup.derivatives.derivativelevel    = 'second';
 setup.method                         = 'RPM-Differentiation';
@@ -103,6 +120,52 @@ setup.auxdata                         = auxdata;
 %-------------------------------------------------------------------------%
 %---------------------- Solve Problem Using GPOPS2 -----------------------%
 %-------------------------------------------------------------------------%
-tic
+
 output = gpops2(setup);
-toc
+
+%% Forward simulate dynamics
+t_int = output.result.solution.phase.time;
+u_arr = output.result.solution.phase.control;
+x_arr = output.result.solution.phase.state;
+ode_func = @(tau, x) pino_dynamics(tau, x, u_arr.',t_int,urdf_filename);
+options_soln = odeset('RelTol', 1e-4, 'AbsTol', 1e-4);
+[t_fwd, x_fwd] = ode15s(ode_func, t_int, x0, options_soln);
+
+%% Plot Optimization solution and forward simulated solution
+
+if plot_flag 
+    figure
+
+    for i = 1:2*linkno
+        if mod(i,2)
+            subplot(linkno,2,i)
+            plot(t_int,x_arr(:,i)); hold on; plot(t_fwd,x_fwd(:,i));
+            state_str = strcat('q',num2str(round(i/2)));
+            legend('Opt Solution','Forward Simulated'); xlabel('Time(s)'); ylabel(state_str)
+            title(state_str)
+        else
+            subplot(linkno,2,i)
+            plot(t_int,x_arr(:,i)); hold on; plot(t_fwd,x_fwd(:,i));
+            state_str = strcat('dq',num2str(round(i/2)));
+            legend('Opt Solution','Forward Simulated'); xlabel('Time(s)'); ylabel(state_str)
+            title(state_str)
+        end
+
+    end
+
+end
+%% Save result
+time_stamp = datestr(datetime('now'), 'yyyy-mm-dd_HH-MM-SS');
+
+%make sure year says 2024, in case we need to rewind time to make GPOPS work
+if ~isequal(time_stamp(1:4),'2024')
+    time_stamp(1:4) = '2024';
+end
+base_title = strcat('GPOPS_',num2str(linkno),'_pend_swingup_',time_stamp);
+
+fn = sprintf('%s_IPOPTtol=%s_meshtol=%s.mat', ...
+        base_title, num2str(setup.nlp.ipoptoptions.tolerance), num2str(mesh.tolerance));
+fp = fullfile(folder, fn);
+save(fp,'output','bounds','setup','mesh','auxdata','guess','initguess_filename','time_stamp')
+
+
