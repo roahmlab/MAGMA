@@ -9,8 +9,8 @@ addpath('../../../aghf_c/urdf_aghf/n_link/sym_generated')
 addpath('../../../aghf_c/urdf_aghf/urdf')
 addpath('../../../spectral/verify_N_pinnochio')
 
-% urdf_filename = 'dpend_v6.urdf';
-urdf_filename = 'kinova.urdf';
+urdf_filename = 'dpend_v6.urdf';
+% urdf_filename = 'kinova.urdf';
 
 % make sure this is global path
 urdf_filename = which(urdf_filename);
@@ -19,7 +19,7 @@ urdf_filename = which(urdf_filename);
 model = create_model_from_urdf(urdf_filename);
 
 % choose Nt random configurations
-Nt = 11;
+Nt = 1;
 q = rand(model.NB, Nt);
 qd = rand(model.NB, Nt);
 qdd = rand(model.NB, Nt);
@@ -34,20 +34,22 @@ parent = model.parent;
 I = model.I;
 transmissionInertia = repmat({0},1,NB);
 
-%% Call get_N to get N from Pinnochio
+%% Compare symbolic N to Pinnochio N
 
-iters = 10;
-tic
-for i = 1:iters
-    tic
-    [N,N_Ginv_d_dt_dL_dxd, N_p2p3p4_pino] = get_N_pino(urdf_filename, q, qd, qdd, qddd,NB, jtype, Xtree, parent, I, transmissionInertia);
-    toc
-end
-toc
+%Call get_N to get N from Pinnochio
+[N,N_Ginv_d_dt_dL_dxd, N_p2p3p4_pino] = get_N_pino(urdf_filename, q, qd, qdd, qddd,NB, jtype, Xtree, parent, I, transmissionInertia);
 
-%% Time more accurately
 
-f = @() get_N_pino(urdf_filename, q, qd, qdd, qddd,NB, jtype, Xtree, parent, I, transmissionInertia);
-timeit(f)
+%Compute N from symbolic functions
+i=1;
+N_p2p3p4_sym = N_p2p3p4_func(q(1,i), q(2,i), qd(1,i), qd(2,i), ...
+    qdd(1,i), qdd(2,i), qddd(1,i), qddd(2,i));
+
+N_Ginv_d_dt_dL_dxd_sym = N_Ginv_d_dt_dL_dxd_func(q(1,i), q(2,i), qd(1,i), qd(2,i), ...
+    qdd(1,i), qdd(2,i), qddd(1,i), qddd(2,i));
+
+
+error_N_p2p3p4 = abs(N_p2p3p4_pino - N_p2p3p4_sym')
+error_N_Ginv_d_dt_dL_dxd = abs(N_Ginv_d_dt_dL_dxd-N_Ginv_d_dt_dL_dxd_sym')
 
 
