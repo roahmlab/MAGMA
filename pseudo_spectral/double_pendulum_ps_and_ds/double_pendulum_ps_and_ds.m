@@ -11,7 +11,7 @@ NB = 2; % number of bodies, 2 since we have two links in the double pendulum
 Nact = 2; 
 x0 = [-pi/2; 0; 0; 0]; % initial angle and velocity at t = -1
 xf = [pi/2; 0; 0; 0];
-s_span = [0 1000];
+s_span = [0 100];
 K = 1e5; %% this is the penalty term to ensure that x and xdot are related to one another
 output = 0; %% if this is 1 then we output the value of the action functional and dx/ds at each step
 
@@ -26,12 +26,18 @@ D = chebdiff(chebnodes,N); %% this is used to compute the first derivative
 D2 = D^2; %% use this to compute the second derivative
 
 %% solve for the initial condition
-init_ps_stacked = ic_construct_control_constraint(D,x0,xf,N,NB);
-init_ps = reshape(init_ps_stacked,N+1,NB); % now the initial state for each component is a column vector 
-init_dps = D * init_ps; %% computing the derivative of the initial condition
-init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; %% now we've arranged it so that init_aps = [ q1 q2 q1_dot q2_dot ] without the initial conditions
-init_aps = init_aps(:);
+% init_ps_stacked = ic_construct_control_constraint(D,x0,xf,N,NB);
+% init_ps = reshape(init_ps_stacked,N+1,NB); % now the initial state for each component is a column vector 
+% init_dps = D * init_ps; %% computing the derivative of the initial condition
+% init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; %% now we've arranged it so that init_aps = [ q1 q2 q1_dot q2_dot ] without the initial conditions
+% init_aps = init_aps(:);
+init_x1 = linspace(xf(1), x0(1), numel(chebnodes) ).';
+init_x2 = linspace(xf(2), x0(2), numel(chebnodes)).';
+init_ps = [init_x1, init_x2];
 
+init_dps = D * init_ps; % derivative of the initial condition
+init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; 
+init_aps = init_aps(:);
 %% helper functions for plotting and evaluating actional functional in chebyshev basis
 syms r % time
 syms c [N, 1] %
@@ -65,3 +71,14 @@ subplot(2,2,2); plot( t, q_mat * chebinterp(x(:,2)));
 subplot(2,2,3); plot( t, q_mat * chebinterp(x(:,3)));
 subplot(2,2,4); plot( t, q_mat * chebinterp(x(:,4)));
 
+%%
+init_ps = [];
+for ii = 1 : NB
+    curr_init_x = linspace(xf(ii), x0(ii), numel(chebnodes)).';
+    init_ps = [init_ps, curr_init_x];
+end
+
+init_dps = D * init_ps; % derivative of the initial condition
+init_aps = [ init_ps init_dps]; 
+D2 * init_aps
+% init_aps = init_aps(:);
