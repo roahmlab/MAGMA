@@ -1,5 +1,9 @@
 function [NM,varargout] = get_NM_pino(urdf_filename, x,xd,xdd,k,...
                     NB, jtype, Xtree, parent, I, transmissionInertia)
+    %Outputs
+    % NM -- N_x x N_t array of form [NM(t1),NM(t2),...NM(tf)]
+
+    %Inputs
     %x -- N_x x N_t array of form [x(t1),x(t2),...x(tf)]
     %note that x(t1) = [q_{1}(t1);...;q_{N_x/2}(t1);dq_{1}(t1);...;dq_{N_x/2}(t1)]
     %xd -- N_x x N_t array of form [xd(t1),xd(t2),...xd(tf)]
