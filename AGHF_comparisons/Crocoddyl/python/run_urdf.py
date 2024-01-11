@@ -8,7 +8,7 @@ from scipy.io import savemat
 import os
 import math
 import time
-
+import inspect
 def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
                        robot_name="custom_double_pendulum", dt=1e-2,
                        N=100):
@@ -77,7 +77,7 @@ def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
     # Set callbacks
     solver.setCallbacks(
         [
-            crocoddyl.CallbackVerbose(),
+            # crocoddyl.CallbackVerbose(),
             crocoddyl.CallbackLogger(),
         ]
     )
@@ -87,13 +87,31 @@ def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
     t_solve = time.time() - t_ini
 
     # Get solutions
-    log = solver.getCallbacks()[1]
+    log = solver.getCallbacks()[0]
     U = np.array(log.us)
     X = np.array(log.xs)
     return X, U, t_solve
 
 def store_result(dict_parameters, fp):
     savemat(fp, dict_parameters)
+
+def make_dict_storage(x0, xf, weight_x, weight_u, weight_xf, robot_name, dt,
+                       N, X, U, t_solve, cost_helper):
+    dict_parameters = {
+        'x0': x0,
+        'xf': xf,
+        'weight_x': weight_x,
+        'weight_u': weight_u,
+        'weight_xf': weight_xf,
+        'robot_name': robot_name,
+        'dt': dt,
+        'N': N,
+        'X': X,
+        'U': U,
+        't_solve': t_solve,
+        'cost_helper': cost_helper,
+    }
+    return dict_parameters
 
 def test_run_double_pendulum():
     fp = "storage/test_double_pendulum.mat"
@@ -111,19 +129,10 @@ def test_run_double_pendulum():
                               weight_xf=weight_xf, robot_name=robot_name,
                               dt=dt, N=N)
     print("t_solve: ", t_solve)
-    dict_parameters = {
-        'x0': x0,
-        'xf': xf,
-        'weight_x': weight_x,
-        'weight_u': weight_u,
-        'weight_xf': weight_xf,
-        'robot_name': robot_name,
-        'dt': dt,
-        'N': N,
-        'X': X,
-        'U': U,
-    }
-
+    cost_helper = inspect.getsource(run_croco)
+    dict_parameters = make_dict_storage(x0, xf, weight_x, weight_u, 
+                                         weight_xf, robot_name, dt,
+                                         N, X, U, t_solve, cost_helper)
     store_result(dict_parameters, fp)
 
 def test_run_kinova():
@@ -145,21 +154,12 @@ def test_run_kinova():
                               weight_xf=weight_xf, robot_name=robot_name,
                               dt=dt, N=N)
     print("t_solve: ", t_solve)
-    dict_parameters = {
-        'x0': x0,
-        'xf': xf,
-        'weight_x': weight_x,
-        'weight_u': weight_u,
-        'weight_xf': weight_xf,
-        'robot_name': robot_name,
-        'dt': dt,
-        'N': N,
-        'X': X,
-        'U': U,
-    }
-
-    store_result(dict_parameters, fp)    
+    cost_helper = inspect.getsource(run_croco)
+    dict_parameters = make_dict_storage(x0, xf, weight_x, weight_u, 
+                                         weight_xf, robot_name, dt,
+                                         N, X, U, t_solve, cost_helper)
+    store_result(dict_parameters, fp) 
 
 if __name__ == "__main__":
-    # test_run_double_pendulum()
-    test_run_kinova()
+    test_run_double_pendulum()
+    # test_run_kinova()
