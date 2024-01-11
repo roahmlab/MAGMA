@@ -1,4 +1,4 @@
-function [N,N_Ginv_d_dt_dL_dxd, N_p2p3p4_pino] = get_N_pino(urdf_filename, q, qd, qdd, qddd,...
+function [N,N_Ginv_d_dt_dL_dxd, N_p2p3p4_pino,varargout] = get_N_pino(urdf_filename, q, qd, qdd, qddd,...
                     NB, jtype, Xtree, parent, I, transmissionInertia)
 % This function that uses pinnochio to compute N for the AGHF PDE evaluation
     
@@ -22,9 +22,10 @@ function [N,N_Ginv_d_dt_dL_dxd, N_p2p3p4_pino] = get_N_pino(urdf_filename, q, qd
                                 (D_dot(:,:,i)*D(:,:,i)*qdd(:,i) + D_dot(:,:,i)*C_bar(:,i) + ...
                                 D(:,:,i)'*D_dot(:,:,i)*qdd(:,i) + D(:,:,i)'*D(:,:,i)*qddd(:,i) + D(:,:,i)'*Cbar_dot(:,i));
     
-        N(:,i) = N_Ginv_d_dt_dL_dxd(:,i) - N_p2p3p4_pino(:,i);
+        N(:,i) = N_Ginv_d_dt_dL_dxd(:,i) + N_p2p3p4_pino(:,i);
     end
 
+    varargout{1} = dFD_dtau;
 
 
 end
