@@ -90,7 +90,29 @@ dt_pL_pxd_f = diff(pL_pxd_f); % derivative with respect to time
 % replace back with the symbols that corresponds to the diff(.)
 dt_pL_pxd = subs(dt_pL_pxd_f, diff_vars, new_vars );
 
+%% Additional computations to verify new N&M formulation
 
+%compute D_dot to see which parts need x3, x4 and which parts need xd1, xd2
+H_t = subs(H,x,x_f);
+H_dot_t = diff(H_t,t);
+H_dot_sym = subs(H_dot_t,diff_vars,new_vars);
+H_dot_ana = diff(H,x(1))*xd(1) + diff(H,x(2))*xd(2);
+
+%compute C_dot to see which parts need x3, x4 and which parts need xd1, xd2
+Cbar = C*qd+g;
+C_t = subs(Cbar,x,x_f);
+C_dot_t = diff(C_t,t);
+C_dot_sym = subs(C_dot_t,diff_vars,new_vars);
+C_dot_ana = diff(Cbar,x(1))*xd(1) + diff(Cbar,x(2))*xd(2) +...
+            diff(Cbar,x(3))*xd(3) + diff(Cbar,x(4))*xd(4);
+
+C_dot_ana2 = jacobian(Cbar,x)*xd;
+
+
+
+
+
+%%
 % now we form the rhs of the AGHF
 G_inv = simplify(inv(G), 'Steps', 100);
 % rhs = simplify(G_inv * dt_pL_pxd - (G_inv * pL_px), 'Steps', 100);

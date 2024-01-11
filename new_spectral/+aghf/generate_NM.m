@@ -1,7 +1,7 @@
 % Generates and stores the analytic N(.) + k*M(.) for a pendulum.
 % Also stores L
 
-function NM_expr = generate_NM(NB, Nact, m_v, l_v, mass_func, cor_func, gravity_func, fp_store, fp_L)
+function NM_expr = generate_NM(NB, Nact, m_v, l_v, mass_func, cor_func, gravity_func, fp_store, fp_L, fp_N, fp_M, fp_Np1, fp_Np2)
 
 % Design for when NB=Nact. Not sure what will happen otherwise.
 g_v = 9.81;
@@ -103,6 +103,23 @@ NM_expr = subs(aghf_rhs, 1/k_sym, 0);
 % Obtain N(.) and M
 % We ignore T(.) because we are letting k->\infty
 
+%Also generate M for debugging
+% We obtain N(.) from p1
+[p1_k, p1_inv, p1_free] = aghf.get_linear_coefficient_cheat(p1, k_sym);
+p1_free( NB + 1 : 2 * NB ) = subs( p1_free( NB + 1 : 2 * NB ), k_sym , 0);
+
+% We obtain N(.) from p2
+p2_simpl = p2;
+p2_simpl( 1 : NB ) = 0.0;
+[p2_k, p2_inv, p2_free] = aghf.get_linear_coefficient_cheat(p2_simpl, ...
+    k_sym);
+p2_free = subs(p2_free, k_sym, 0);
+
+M_expr = p1_k + p2_k;
+N_expr = p1_free + p2_free;
+N_p1_expr = p1_free;
+N_p2_expr = p2_free;
+
 NM_expr = reshape(NM_expr, [1, 2*NB]);
 % Simplify the expression we will store
 % NM_expr = simplify(NM_expr, 'Steps', 1);
@@ -142,8 +159,11 @@ vars_L{1, end + 1}  = k_sym;
 
 matlabFunction(NM_expr, "Vars", vars_NM, 'File', fp_store);
 matlabFunction(L, "Vars", vars_L, 'File', fp_L);
+matlabFunction(M_expr, "Vars", vars_NM, 'File', fp_M);
+matlabFunction(N_expr, "Vars", vars_NM, 'File', fp_N);
+matlabFunction(N_p1_expr, "Vars", vars_NM, 'File', fp_Np1);
+matlabFunction(N_p2_expr, "Vars", vars_NM, 'File', fp_Np2);
 end
-
 
 
 

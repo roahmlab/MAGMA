@@ -11,7 +11,7 @@ addpath(genpath('/home/enninful/Desktop/Mich_PhD/AGHF/AGHF_pinnochio'))
 linkno=7;
 
 %generate plots
-plot_flag = 1;
+plot_flag = 0;
 %% create folder for saving results
 
 folder = 'kinova_no_obs_AGHF_GPOPS_comp';
@@ -41,7 +41,7 @@ xtemp = -inf*ones(1,7);
 %----------------- Provide All Bounds for Problem ------------------------%
 %-------------------------------------------------------------------------%
 t0 = 0;
-tf = 5;
+tf = 1;
 x0=[-1,-1,-1,-1,-1,-1,-1,...
     -2.49, 0.17, 5.449, -10.67, 3.74, -1.465, 2.423]; %[th1,th2,..th7,dth1...,dth7]
 xf = auxdata.desired_xf;

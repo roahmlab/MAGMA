@@ -104,7 +104,7 @@ Number of inequality constraint evaluations          = 164
 Number of equality constraint Jacobian evaluations   = 53
 Number of inequality constraint Jacobian evaluations = 53
 Number of Lagrangian Hessian evaluations             = 52
-Total CPU secs in IPOPT (w/o function evaluations)   =      0.247
-Total CPU secs in NLP function evaluations           =      0.980
+Total CPU secs in IPOPT (w/o function evaluations)   =      0.306
+Total CPU secs in NLP function evaluations           =      1.029
 
 EXIT: Solved To Acceptable Level.
