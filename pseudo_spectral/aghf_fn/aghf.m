@@ -1,4 +1,4 @@
-function cout = aghf(s, aps, D, D2, K, x0, xf, N,NB)
+function cout = aghf(s, aps, D, D2, K, x0, xf, N, NB)
 
 % aps is a column vector whose elements are q1, q2, q1dot, q2dot
 aps_helper = reshape( aps, N-1, NB * 2 );
