@@ -16,42 +16,43 @@
 #include "mwmathutil.h"
 
 // Variable Definitions
-static emlrtRSInfo b_emlrtRSI{
-    71,        // lineNo
-    "d_jcalc", // fcnName
-    "/home/enninful/Desktop/Mich_PhD/AGHF/AGHF_pinnochio/differentiate/matlab/"
-    "d_jcalc.m" // pathName
-};
+static emlrtRSInfo
+    b_emlrtRSI{
+        71,        // lineNo
+        "d_jcalc", // fcnName
+        "/home/cesarramos/repos/AGHF/AGHF_pinnochio/differentiate/matlab/"
+        "d_jcalc.m" // pathName
+    };
 
 static emlrtMCInfo emlrtMCI{
     27,                                                                // lineNo
     5,                                                                 // colNo
     "error",                                                           // fName
-    "/home/enninful/MATLAB/R2022b/toolbox/eml/lib/matlab/lang/error.m" // pName
+    "/home/cesarramos/matlab_insl/toolbox/eml/lib/matlab/lang/error.m" // pName
 };
 
 static emlrtRSInfo c_emlrtRSI{
     27,      // lineNo
     "error", // fcnName
-    "/home/enninful/MATLAB/R2022b/toolbox/eml/lib/matlab/lang/error.m" // pathName
+    "/home/cesarramos/matlab_insl/toolbox/eml/lib/matlab/lang/error.m" // pathName
 };
 
 // Function Declarations
-static void b_error(const emlrtStack *sp, const mxArray *m, const mxArray *m1,
-                    emlrtMCInfo *location);
+static void b_error(const emlrtStack &sp, const mxArray *m, const mxArray *m1,
+                    emlrtMCInfo &location);
 
 // Function Definitions
-static void b_error(const emlrtStack *sp, const mxArray *m, const mxArray *m1,
-                    emlrtMCInfo *location)
+static void b_error(const emlrtStack &sp, const mxArray *m, const mxArray *m1,
+                    emlrtMCInfo &location)
 {
   const mxArray *pArrays[2];
   pArrays[0] = m;
   pArrays[1] = m1;
-  emlrtCallMATLABR2012b((emlrtConstCTX)sp, 0, nullptr, 2, &pArrays[0], "error",
-                        true, location);
+  emlrtCallMATLABR2012b((emlrtConstCTX)&sp, 0, nullptr, 2, &pArrays[0], "error",
+                        true, &location);
 }
 
-void d_jcalc(const emlrtStack *sp, const coder::array<char_T, 2U> &jtyp,
+void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
              real_T q, real_T Xj[36], real_T dXjdq[36], real_T ddXjddq[36],
              real_T S[6])
 {
@@ -79,13 +80,10 @@ void d_jcalc(const emlrtStack *sp, const coder::array<char_T, 2U> &jtyp,
   static const int8_T iv14[6]{0, 0, 0, 1, 0, 0};
   static const int8_T iv15[6]{0, 0, 0, 0, 1, 0};
   static const int8_T iv16[6]{0, 0, 0, 0, 0, 1};
-  static const int8_T iv17[6]{1, 0, 0, 0, 0, 0};
-  static const int8_T iv18[6]{-1, 0, 0, 0, 0, 0};
-  static const int8_T iv19[6]{0, 1, 0, 0, 0, 0};
+  static const int8_T iv17[6]{-1, 0, 0, 0, 0, 0};
+  static const int8_T iv18[6]{0, -1, 0, 0, 0, 0};
+  static const int8_T iv19[6]{0, 0, -1, 0, 0, 0};
   static const int8_T iv2[6]{1, 0, 0, 0, 0, 0};
-  static const int8_T iv20[6]{0, 0, 1, 0, 0, 0};
-  static const int8_T iv21[6]{0, -1, 0, 0, 0, 0};
-  static const int8_T iv22[6]{0, 0, -1, 0, 0, 0};
   static const int8_T iv3[6]{0, 1, 0, 0, 0, 0};
   static const int8_T iv4[6]{0, 0, 1, 0, 0, 0};
   static const int8_T iv5[6]{0, 0, 0, 1, 0, 0};
@@ -100,8 +98,8 @@ void d_jcalc(const emlrtStack *sp, const coder::array<char_T, 2U> &jtyp,
   int32_T exitg1;
   int32_T kstr;
   boolean_T b_bool;
-  st.prev = sp;
-  st.tls = sp->tls;
+  st.prev = &sp;
+  st.tls = sp.tls;
   b_st.prev = &st;
   b_st.tls = st.tls;
   //  jcalc  joint transform and motion subspace matrices.
@@ -354,14 +352,16 @@ void d_jcalc(const emlrtStack *sp, const coder::array<char_T, 2U> &jtyp,
     ddXjddq[29] = s_tmp;
     ddXjddq[35] = -c_tmp;
     for (int32_T i{0}; i < 6; i++) {
-      Xj[6 * i] = iv2[i];
-      kstr = 6 * i + 3;
-      Xj[kstr] = iv14[i];
+      int32_T Xj_tmp;
+      kstr = iv2[i];
+      Xj[6 * i] = kstr;
+      Xj_tmp = 6 * i + 3;
+      Xj[Xj_tmp] = iv14[i];
       dXjdq[6 * i] = 0.0;
-      dXjdq[kstr] = 0.0;
+      dXjdq[Xj_tmp] = 0.0;
       ddXjddq[6 * i] = 0.0;
-      ddXjddq[kstr] = 0.0;
-      S[i] = iv17[i];
+      ddXjddq[Xj_tmp] = 0.0;
+      S[i] = kstr;
     }
   } break;
   case 1: {
@@ -473,15 +473,17 @@ void d_jcalc(const emlrtStack *sp, const coder::array<char_T, 2U> &jtyp,
     ddXjddq[35] = -c_tmp;
     for (int32_T i{0}; i < 6; i++) {
       int32_T Xj_tmp;
+      int32_T b_Xj_tmp;
       kstr = 6 * i + 1;
-      Xj[kstr] = iv3[i];
-      Xj_tmp = 6 * i + 4;
-      Xj[Xj_tmp] = iv15[i];
+      Xj_tmp = iv3[i];
+      Xj[kstr] = Xj_tmp;
+      b_Xj_tmp = 6 * i + 4;
+      Xj[b_Xj_tmp] = iv15[i];
       dXjdq[kstr] = 0.0;
-      dXjdq[Xj_tmp] = 0.0;
+      dXjdq[b_Xj_tmp] = 0.0;
       ddXjddq[kstr] = 0.0;
-      ddXjddq[Xj_tmp] = 0.0;
-      S[i] = iv19[i];
+      ddXjddq[b_Xj_tmp] = 0.0;
+      S[i] = Xj_tmp;
     }
   } break;
   case 2: {
@@ -593,15 +595,17 @@ void d_jcalc(const emlrtStack *sp, const coder::array<char_T, 2U> &jtyp,
     ddXjddq[34] = 0.0;
     for (int32_T i{0}; i < 6; i++) {
       int32_T Xj_tmp;
+      int32_T b_Xj_tmp;
       kstr = 6 * i + 2;
-      Xj[kstr] = iv4[i];
-      Xj_tmp = 6 * i + 5;
-      Xj[Xj_tmp] = iv16[i];
+      Xj_tmp = iv4[i];
+      Xj[kstr] = Xj_tmp;
+      b_Xj_tmp = 6 * i + 5;
+      Xj[b_Xj_tmp] = iv16[i];
       dXjdq[kstr] = 0.0;
-      dXjdq[Xj_tmp] = 0.0;
+      dXjdq[b_Xj_tmp] = 0.0;
       ddXjddq[kstr] = 0.0;
-      ddXjddq[Xj_tmp] = 0.0;
-      S[i] = iv20[i];
+      ddXjddq[b_Xj_tmp] = 0.0;
+      S[i] = Xj_tmp;
     }
   } break;
   case 3: {
@@ -719,7 +723,7 @@ void d_jcalc(const emlrtStack *sp, const coder::array<char_T, 2U> &jtyp,
       dXjdq[kstr] = -0.0;
       ddXjddq[6 * i] = 0.0;
       ddXjddq[kstr] = 0.0;
-      S[i] = iv18[i];
+      S[i] = iv17[i];
     }
   } break;
   case 4: {
@@ -839,7 +843,7 @@ void d_jcalc(const emlrtStack *sp, const coder::array<char_T, 2U> &jtyp,
       dXjdq[Xj_tmp] = -0.0;
       ddXjddq[kstr] = 0.0;
       ddXjddq[Xj_tmp] = 0.0;
-      S[i] = iv21[i];
+      S[i] = iv18[i];
     }
   } break;
   case 5: {
@@ -959,7 +963,7 @@ void d_jcalc(const emlrtStack *sp, const coder::array<char_T, 2U> &jtyp,
       dXjdq[Xj_tmp] = -0.0;
       ddXjddq[kstr] = 0.0;
       ddXjddq[Xj_tmp] = 0.0;
-      S[i] = iv22[i];
+      S[i] = iv19[i];
     }
   } break;
   case 6:
@@ -1112,7 +1116,7 @@ void d_jcalc(const emlrtStack *sp, const coder::array<char_T, 2U> &jtyp,
     emlrtInitCharArrayR2013a(&st, jtyp.size(1), m, &jtyp[0]);
     emlrtAssign(&b_y, m);
     b_st.site = &c_emlrtRSI;
-    b_error(&b_st, y, b_y, &emlrtMCI);
+    b_error(b_st, y, b_y, emlrtMCI);
     break;
   }
 }

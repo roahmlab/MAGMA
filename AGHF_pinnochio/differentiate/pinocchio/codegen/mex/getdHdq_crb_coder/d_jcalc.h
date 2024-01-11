@@ -21,7 +21,7 @@
 #include <cstring>
 
 // Function Declarations
-void d_jcalc(const emlrtStack *sp, const coder::array<char_T, 2U> &jtyp,
+void d_jcalc(const emlrtStack &sp, const coder::array<char_T, 2U> &jtyp,
              real_T q, real_T Xj[36], real_T dXjdq[36], real_T ddXjddq[36],
              real_T S[6]);
 
