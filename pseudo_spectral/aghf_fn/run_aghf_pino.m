@@ -1,5 +1,5 @@
 function [tau, sol, t_solve, D, D2] = run_aghf_pino(NB, x0, xf, s_max, K, N, abs_tol, rel_tol, urdf_fn,...
-    output)
+    output, aghf_rhs_func)
 
 s_span = [0 s_max];
 
@@ -54,7 +54,7 @@ end
 
 % do the actual integration
 tic;
-[ tau,  sol ] = ode15s( @(s, aps) aghf_pino(s, aps, D, D2, K, x0, xf, N, NB, ...
+[ tau,  sol ] = ode15s( @(s, aps) aghf_rhs_func(s, aps, D, D2, K, x0, xf, N, NB, ...
     urdf_fn, jtype, Xtree, parent, I, transmissionInertia), ...
     s_span,  init_aps(:), options);
 t_solve = toc;

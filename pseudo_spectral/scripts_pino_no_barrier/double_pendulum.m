@@ -23,11 +23,48 @@ rel_tol = 1e-10;
 urdf_fn = 'dpend_v6.urdf';
 output = 0;
 dt = 1e-2;
-
+aghf_rhs_func = @aghf_pino;
 
 [tau, sol, t_solve, D, D2] = run_aghf_pino(NB, x0, xf, s_max, K, N, ...
-    abs_tol, rel_tol, urdf_fn, output);
+    abs_tol, rel_tol, urdf_fn, output, aghf_rhs_func);
 fprintf("Time to solve: %f \n", t_solve);
+
+%% now we do the same but time scaled
+
+% time_factor seems like it should be 1/time_factor
+% maybe have to scale the initial condition : the line
+time_factor = 10;
+aghf_rhs_scaled = @(...
+    s, aps, D, D2, K, x0, xf, N, NB, urdf_fn, jtype, Xtree, parent, I, transmissionInertia) ...
+    aghf_pino_scaled(s, aps, D, D2, K, x0, xf, N, NB, urdf_fn, jtype, Xtree, parent, I, transmissionInertia, time_factor);
+
+[tau_sc, sol_sc, t_solve_sc, D_sc, D2_sc] = run_aghf_pino(NB, x0, xf, s_max, K, N, ...
+    abs_tol, rel_tol, urdf_fn, output, aghf_rhs_scaled);
+fprintf("Time to solve: %f \n", t_solve);
+
+t = (-1 : dt : 1)' .* time_factor;
+syms r % time
+syms c [N, 1] %
+% these are all the integrals, note we are including the integration
+% constant as well to make the mat function easy to use
+q = matlabFunction(chebyshevT([ 0 : N ], r));
+q_mat = apply_func_to_vector(q, t);
+
+aps = sol_sc(end,:)';
+
+% aps is a column vector whose elements are q1, q2, q1dot, q2dot
+aps_helper = reshape( aps, N-1, NB * 2 );
+% note aps_helper = [ q1 q2 q1_dot q2_dot ] but without the initial and final conditions
+x = [ xf'; aps_helper; x0' ];
+
+
+figure; 
+for ii = 1 : 2 * NB
+    subplot(2,NB,ii); plot( t, q_mat * chebinterp(x(:,ii))); hold on;
+end
+hold off;
+
+
 %% plotting
 t = (-1:dt:1)';
 syms r % time
