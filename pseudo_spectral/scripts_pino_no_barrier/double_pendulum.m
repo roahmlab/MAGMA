@@ -1,0 +1,52 @@
+clear all;
+close all;
+clc;
+% restoredefaultpath;
+
+
+
+
+addpath("cheb_helper_functions/");
+addpath("aghf_fn/");
+addpath('/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/');
+addpath(genpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/'));
+
+% Parameters
+NB = 2;
+x0 = [-pi/2; 0; 0; 0]; % initial angle and velocity at t = -1
+xf = [ pi/2; 0; 0; 0];
+s_max = 1;
+K = 1e5;
+N = 11;
+abs_tol = 1e-10;
+rel_tol = 1e-10;
+urdf_fn = 'dpend_v6.urdf';
+output = 0;
+dt = 1e-2;
+
+
+[tau, sol, t_solve, D, D2] = run_aghf_pino(NB, x0, xf, s_max, K, N, ...
+    abs_tol, rel_tol, urdf_fn, output);
+fprintf("Time to solve: %f \n", t_solve);
+%% plotting
+t = (-1:dt:1)';
+syms r % time
+syms c [N, 1] %
+% these are all the integrals, note we are including the integration
+% constant as well to make the mat function easy to use
+q = matlabFunction(chebyshevT([ 0 : N ], r));
+q_mat = apply_func_to_vector(q, t);
+
+aps = sol(end,:)';
+
+% aps is a column vector whose elements are q1, q2, q1dot, q2dot
+aps_helper = reshape( aps, N-1, NB * 2 );
+% note aps_helper = [ q1 q2 q1_dot q2_dot ] but without the initial and final conditions
+x = [ xf'; aps_helper; x0' ];
+
+
+figure; 
+for ii = 1 : 2 * NB
+    subplot(2,NB,ii); plot( t, q_mat * chebinterp(x(:,ii))); hold on;
+end
+hold off;

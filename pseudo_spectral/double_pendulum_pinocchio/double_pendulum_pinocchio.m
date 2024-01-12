@@ -1,14 +1,15 @@
 clear all;
 % close all;
 clc;
-
+restoredefaultpath
 addpath("cheb_helper_functions/");
+addpath("double_pendulum_pinocchio/");
 addpath("double_pendulum_pinocchio/double_pendulum_dynamics/");
 addpath("aghf_fn/");
 addpath("extract_controls/");
 addpath("sym_dynamics_pendulum/");
 addpath('/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/');
-
+addpath(genpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/'))
 % Parameters
 NB = 2;
 x0 = [-pi/2; 0; 0; 0]; % initial angle and velocity at t = -1
@@ -19,7 +20,7 @@ N = 11;
 abs_tol = 1e-10;
 rel_tol = 1e-10;
 urdf_fn = 'dpend_v6.urdf';
-output = 0;
+output = 1;
 dt = 1e-2;
 
 [tau, sol, t_solve] = run_2p_pino(NB, x0, xf, s_max, K, N, ...

@@ -1,5 +1,5 @@
 function [tau, sol, t_solve] = run_kinova_pino(NB, x0, xf, s_max, K, N, abs_tol, rel_tol, urdf_fn,...
-    output, dt)
+    output)
 
 s_span = [0 s_max];
 

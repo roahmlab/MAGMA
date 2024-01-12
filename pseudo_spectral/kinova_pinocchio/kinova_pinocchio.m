@@ -28,7 +28,7 @@ output = 2;
 dt = 1e-2;
 
 [tau, sol, t_solve] = run_kinova_pino(NB, x0, xf, s_max, K, N, ...
-    abs_tol, rel_tol, urdf_fn, output, dt);
+    abs_tol, rel_tol, urdf_fn, output);
 
 %%
 t = (-1:dt:1)';
@@ -50,9 +50,6 @@ x = [ xf'; aps_helper; x0' ];
 figure; 
 for ii = 1 : 2 * NB
     subplot(2,NB,ii); plot( t, q_mat * chebinterp(x(:,ii))); hold on;
-    % subplot(2,2,2); plot( t, q_mat * chebinterp(x(:,2)));
-    % subplot(2,2,3); plot( t, q_mat * chebinterp(x(:,3)));
-    % subplot(2,2,4); plot( t, q_mat * chebinterp(x(:,4)));
 end
 hold off;
 
