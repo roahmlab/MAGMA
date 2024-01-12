@@ -19,7 +19,7 @@ urdf_filename = which(urdf_filename);
 model = create_model_from_urdf(urdf_filename);
 
 % choose Nt random configurations
-Nt = 3;
+Nt = 100;
 x = rand(2*model.NB, Nt);
 xd = rand(2*model.NB, Nt);
 xdd = rand(2*model.NB, Nt);
@@ -40,8 +40,10 @@ NM_expr = NM_2p_cm(x(1,:)',x(2,:)',x(3,:)',x(4,:)',...
                    xdd(1,:)',xdd(2,:)',xdd(3,:)',xdd(4,:)',k);
 
 %% Compare symbolic NM to Pinnochio NM
+tic
 NM = get_NM_pino(urdf_filename, x, xd, xdd, k, NB, jtype, Xtree, parent, I, transmissionInertia);
+toc
 
-err = NM-NM_expr'
+err = NM-NM_expr';
 
 

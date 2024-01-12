@@ -34,15 +34,15 @@ C_sym = C_qd+g
 
 %% Get dD/dq and build D_dot manually
 
-N = model.NB;
+NB = model.NB;
 jtype = model.jtype;
 Xtree = model.Xtree;
 parent = model.parent;
 I = model.I;
-transmissionInertia = repmat({0},1,N);
+transmissionInertia = repmat({0},1,NB);
 
 tic
-[D,dDdq] = getdHdq_crb_coder_mex(N, jtype, Xtree, parent, I, transmissionInertia, q(:,1), qd(:,1));
+[D,dDdq] = getdHdq_crb_coder_mex(NB, jtype, Xtree, parent, I, transmissionInertia, q(:,1), qd(:,1));
 toc
 
 D_dot_manual = zeros(model.NB,model.NB);
@@ -59,11 +59,11 @@ end
 %% Compute D_dot for mulitple qs in mex file and compare speed vs regular matlab
 
 tic
-[D,D_dot] = getD_dot_crb_coder(N, jtype, Xtree, parent, I, transmissionInertia, q, qd);
+[D,D_dot] = getD_dot_crb_coder(NB, jtype, Xtree, parent, I, transmissionInertia, q, qd);
 toc
 
 tic
-[D_mex,D_dot_mex] = getD_dot_crb_coder_mex(N, jtype, Xtree, parent, I, transmissionInertia, q, qd);
+[D_mex,D_dot_mex] = getD_dot_crb_coder_mex(NB, jtype, Xtree, parent, I, transmissionInertia, q, qd);
 toc
 
 
@@ -128,3 +128,28 @@ end
 tic;
 qdd_pinocchio = FD_ABA_mex(urdf_filename, q, qd, tau);
 pinocchio_run_time = toc;
+
+%% Check L computation 
+
+x = rand(2*NB, Nt);
+xd = rand(2*NB, Nt);
+xdd = rand(2*NB, Nt);
+tau = zeros(NB, Nt);
+i = 1;
+k = 10000;
+G = blkdiag(k*eye(NB),eye(NB));
+
+D_sym = D_2link_Ac_cm(1,1,x(1:NB,i));
+C_sym = C_2link_Ac_cm(1, 1, x(1:NB,i), x(NB+1:2*NB,i));
+g_sym = G_2link_Ac_cm(1, 1, x(1:NB,i));
+D_inv_C_sym(:,i) = D_sym \ (tau(:,i) - C_sym*x(NB+1:2*NB,i) - g_sym);
+
+F_d = [x(NB+1:2*NB); D_inv_C_sym];
+
+L = (xd - F_d)' * G * (xd - F_d);
+tic
+L_pino = get_L_mex(urdf_filename, x(1:NB,:), x(NB+1:2*NB,:), xd(1:NB,:), xd(NB+1:2*NB,:), k);
+toc
+% [L_pino,xd_m_fd_pino,D_inv_C_pino] = get_L_mex(urdf_filename, x(1:NB,:), x(NB+1:2*NB,:), xd(1:NB,:), xd(NB+1:2*NB,:), k);
+
+err = L-L_pino
