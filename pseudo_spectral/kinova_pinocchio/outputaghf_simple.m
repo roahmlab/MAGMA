@@ -29,8 +29,8 @@ if( isempty(flag) )
     %
     % % compute action functional accurately
 
-    % Act = integral( @(t) integrand_act( t, q, x, dx, K ), chebnodes(end), chebnodes(1), 'RelTol', 1e-10, 'AbsTol', 1e-10, 'ArrayValue', true );
-    Act = 0;
+    Act = integral( @(t) integrand_act( t, q, x, dx, K, urdf_fn ), chebnodes(end), chebnodes(1), 'RelTol', 1e-10, 'AbsTol', 1e-10, 'ArrayValue', true );
+    % Act = 0;
 
 
     % Act = integral( @(t) integrand_act( t, q, ps, dps, D, D2, @mass_func, @cor_func, @gravity_func, 1, 1, K ), chebnodes(end), chebnodes(1), 'RelTol', 1e-10, 'AbsTol', 1e-10, 'ArrayValued', true );

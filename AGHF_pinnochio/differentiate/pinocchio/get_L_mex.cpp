@@ -92,12 +92,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     Eigen::MatrixXd I = Eigen::MatrixXd::Identity(model.nv,model.nv);
    
 
-    mexPrintf("Got here 1!\n");
+    //mexPrintf("Got here 1!\n");
     G.block(0,0,model.nv,model.nv) = k_diag;
     G.block(model.nv,model.nv,model.nv,model.nv) = I;
     
     double L;
-    mexPrintf("Number of samples %d!\n", num_samples);
+    //mexPrintf("Number of samples %d!\n", num_samples);
     for (size_t i = 0; i < num_samples; i++) {
         // Setup joint configuration as well as joint velocity and torque
         copyPointerToEigenVector(xp1, (double*)mxGetData(prhs[1]), model.nv, i * model.nv);
@@ -122,5 +122,5 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
         copyEigenVectorToPointer((double*)mxGetData(plhs[2]), data.ddq, model.nv, i * model.nv);
         }
     }
-    mexPrintf("Done with loop \n");
+    //mexPrintf("Done with loop \n");
 }

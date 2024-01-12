@@ -5,7 +5,7 @@ initialize_script_path = matlab.desktop.editor.getActiveFilename;
 current_path = initialize_script_path(1:end-18);
 cd(current_path);
 addpath(genpath('mex_gen_scripts'))
-
+%%
 % g++ -std=c++11 inertia_matrix_mex.cpp -o inertia_matrix_mex $(pkg-config --cflags --libs pinocchio)
 mex inertia_matrix_mex.cpp ...
     CXXFLAGS='$CXXFLAGS -std=c++11 -O2' ...

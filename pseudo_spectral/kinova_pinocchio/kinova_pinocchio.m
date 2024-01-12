@@ -8,7 +8,7 @@ addpath("aghf_fn/");
 addpath("extract_controls/");
 % addpath("sym_dynamics_pendulum/");
 addpath('/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/');
-
+addpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/differentiate/pinocchio')
 % Parameters
 NB = 7;
 x0 = [-1.0, -1.0, -1.0, -1.0,-1.0, -1.0, -1.0,  -2.48810803, ...
