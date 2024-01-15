@@ -1,5 +1,9 @@
 function [tau, sol, t_solve, D, D2] = run_aghf_pino(NB, x0, xf, s_max, K, N, abs_tol, rel_tol, urdf_fn,...
-    output, aghf_rhs_func)
+    output, aghf_rhs_func, time_factor)
+
+if nargin <= 11
+    time_factor = 1;
+end
 
 s_span = [0 s_max];
 
@@ -11,6 +15,9 @@ D2 = D^2; %% use this to compute the second derivative
 
 
 %% initial condition a straight line
+
+
+
 init_ps = [];
 for ii = 1 : NB
     curr_init_x = linspace(xf(ii), x0(ii), numel(chebnodes)).';
