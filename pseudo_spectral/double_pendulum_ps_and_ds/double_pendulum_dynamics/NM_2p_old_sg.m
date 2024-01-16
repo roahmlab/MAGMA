@@ -1,4 +1,4 @@
-function NM_expr = NM_2p(x1,x2,x3,x4,xd1,xd2,xd3,xd4,xdd1,xdd2,xdd3,xdd4,k_sym1)
+function NM_expr = NM_2p_old_sg(x1,x2,x3,x4,xd1,xd2,xd3,xd4,xdd1,xdd2,xdd3,xdd4,k_sym1)
 %NM_2p
 %    NM_expr = NM_2p(X1,X2,X3,X4,XD1,XD2,XD3,XD4,XDD1,XDD2,XDD3,XDD4,K_SYM1)
 

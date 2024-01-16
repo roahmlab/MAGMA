@@ -1,4 +1,4 @@
-function NM_expr = NM_2p_cm(x1,x2,x3,x4,xd1,xd2,xd3,xd4,xdd1,xdd2,xdd3,xdd4,k_sym1)
+function NM_expr = NM_2p(x1,x2,x3,x4,xd1,xd2,xd3,xd4,xdd1,xdd2,xdd3,xdd4,k_sym1)
     %NM_2p_cm
     %    NM_expr = NM_2p_cm(X1,X2,X3,X4,XD1,XD2,XD3,XD4,XDD1,XDD2,XDD3,XDD4,K_SYM1)
     
@@ -25,7 +25,7 @@ function NM_expr = NM_2p_cm(x1,x2,x3,x4,xd1,xd2,xd3,xd4,xdd1,xdd2,xdd3,xdd4,k_sy
     t19 = sin(t6);
     t20 = -t13;
     t21 = -t14;
-    t23 = t3.*1.8e+1;
+    t23 = t3.*1.8e+1;   
     t24 = t3.*5.2e+1;
     t25 = t5.*x3.*xd3;
     t26 = t3./2.0;
