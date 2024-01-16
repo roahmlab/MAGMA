@@ -1,11 +1,16 @@
 import numpy as np
 from aghf.sym_gen import NM_2p_cm
+from utils.cheb import cheb_interp
+from aghf.sym_gen import L_2p
 import ipdb
+import scipy.integrate as integrate
 
-def rhs(s, aps, D, D2, K, x0, xf, N, NB, result_ds, print_debug=False):
+
+def rhs_pde(s, aps, D, D2, K, x0, xf, N, NB, result_ds, **kwargs):
     """
     result_ds: numpy array: (N+1, 2 * NB)
     """
+    print_debug = kwargs.get('print_debug', False)
 
     # RHS of the PDEPE that represents the AGHF
     aps_helper = np.reshape(aps, (N-1, NB * 2), 'F')
@@ -21,18 +26,38 @@ def rhs(s, aps, D, D2, K, x0, xf, N, NB, result_ds, print_debug=False):
     NM_2p_cm(x[:, 0], x[:, 1], x[:, 2], x[:, 3],
                     dx[:, 0], dx[:, 1], dx[:, 2], dx[:, 3],
                     ddx[:, 0], ddx[:, 1], ddx[:, 2], ddx[:, 3], K, result_ds)
-    # 4 x 12
-    # result_ds = np.array(result_ds).T
     # 12 x 4 : (N + 1) x (2 * NB) -> the actual shape I desire for result_ds
 
     ds_helper = result_ds[1:-1, :]
     cout = ds_helper.T.flatten() # because of how flatten works in python 
                                  # as distinct from matlab
-    # cout = cout[:, np.newaxis]
-    # Not sure if the solver expects a column or row vector as an output of this function
-    # print(np.linalg.norm(cout))
-    # ipdb.set_trace()
 
     if print_debug:
-        return cout, result_ds, x, dx, ddx, aps_helper
+        chebnodes = kwargs['chebnodes']
+        q_func = kwargs['q_func']
+        integrand_lambda = lambda t: integrand_act(t, q_func, x, dx, K)
+        actional = integrate.quad(integrand_lambda, chebnodes[-1], chebnodes[0])[0]
+        # compute for all time
+        # ipdb.set_trace()
+        print("s_value value: %f norm(dyds): %f Act: %f" % (s, np.linalg.norm(cout), actional))
     return cout
+
+def integrand_act(t, q_func, x, dx, K):
+    # if t is a vector and change some things the lagrangian 
+    # integration could be faster
+
+    # act = L_2p(x1,x2,x3,x4,dx1,dx2,dx3,dx4,K);
+    # ipdb.set_trace()
+    basis_time = q_func(t).squeeze()
+
+    # % evaluation of x at t
+    x1 = basis_time @ cheb_interp(x[:, 0])
+    x2 = basis_time @ cheb_interp(x[:, 1])
+    x3 = basis_time @ cheb_interp(x[:, 2])
+    x4 = basis_time @ cheb_interp(x[:, 3])
+
+    dx1 = basis_time @ cheb_interp(dx[:, 0])
+    dx2 = basis_time @ cheb_interp(dx[:, 1])
+    dx3 = basis_time @ cheb_interp(dx[:, 2])
+    dx4 = basis_time @ cheb_interp(dx[:, 3])
+    return L_2p(x1, x2, x3, x4, dx1, dx2, dx3, dx4, K)
