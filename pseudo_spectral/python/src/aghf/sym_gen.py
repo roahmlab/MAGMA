@@ -1,10 +1,13 @@
 import numpy as np
+import ipdb
 
-def NM_2p_cm(x1, x2, x3, x4, xd1, xd2, xd3, xd4, xdd1, xdd2, xdd3, xdd4, k_sym1):
+def NM_2p_cm(x1, x2, x3, x4, xd1, xd2, xd3, xd4, xdd1, xdd2, xdd3, xdd4, k_sym1, arr_cont):
     """
     This function can be improved: the output always has the same shape.
     Thus, as an output pass a reference to the array were the output will be stored
     and just store the result there instead of reallocating memory everytime.
+
+    arr_cont: (N + 1) x ( 2 * NB )
     """
     t2 = np.cos(x1)
     t3 = np.cos(x2)
@@ -169,6 +172,16 @@ def NM_2p_cm(x1, x2, x3, x4, xd1, xd2, xd3, xd4, xdd1, xdd2, xdd3, xdd4, k_sym1)
     t162 = t133 + t140 + t155 + t160
     t163 = t58 + t141 + t142 + t147 + t150
     t164 = t57 + t143 + t144 + t151 + t153
-    NM_expr = [xd3 * -2.0 + xdd1 * 2.0, xd4 * -2.0 + xdd2 * 2.0, t63 * t79 * t162 * -3.2e+1 - t63 * t79 * t164 * 3.2e+1 + t70 * t79 * t161 * 1.6e+1 + t70 * t79 * t163 * 1.6e+1,
-               t70 * t79 * t162 * 1.6e+1 - t72 * t79 * t161 * 1.6e+1 + t70 * t79 * t164 * 1.6e+1 - t72 * t79 * t163 * 1.6e+1]
-    return NM_expr
+    # NM_expr = [xd3 * -2.0 + xdd1 * 2.0, 
+    #            xd4 * -2.0 + xdd2 * 2.0, 
+    #            t63 * t79 * t162 * -3.2e+1 - t63 * t79 * t164 * 3.2e+1 + t70 * t79 * t161 * 1.6e+1 + t70 * t79 * t163 * 1.6e+1,
+    #            t70 * t79 * t162 * 1.6e+1 - t72 * t79 * t161 * 1.6e+1 + t70 * t79 * t164 * 1.6e+1 - t72 * t79 * t163 * 1.6e+1]
+    p1 = xd3 * -2.0 + xdd1 * 2.0
+    p2 = xd4 * -2.0 + xdd2 * 2.0
+    p3 = t63 * t79 * t162 * -3.2e+1 - t63 * t79 * t164 * 3.2e+1 + t70 * t79 * t161 * 1.6e+1 + t70 * t79 * t163 * 1.6e+1
+    p4 = t70 * t79 * t162 * 1.6e+1 - t72 * t79 * t161 * 1.6e+1 + t70 * t79 * t164 * 1.6e+1 - t72 * t79 * t163 * 1.6e+1
+    arr_cont[:, 0] = p1
+    arr_cont[:, 1] = p2
+    arr_cont[:, 2] = p3
+    arr_cont[:, 3] = p4
+    # ipdb.set_trace()

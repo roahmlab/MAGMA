@@ -81,12 +81,16 @@ aps = np.array([
     0
 ])
 
+result_ds = np.empty((N+1, 2*NB), dtype=np.double) # A container to avoid memory reallocations
+
 
 def right_hand_side(s_value, y, dyds):
+    # Implement this as a lambda when time.
+    
     """
     User's right hand side function
     """
-    res = rhs(s_value, y, D, D2, K, x0, xf, N, NB, print_debug=False)
+    res = rhs(s_value, y, D, D2, K, x0, xf, N, NB, result_ds, print_debug=False)
     # dyds = res
     # dyds = -np.ones(40)
     for ii in range(dyds.shape[0]):
@@ -100,20 +104,6 @@ def right_hand_side(s_value, y, dyds):
 # rhs_func = lambda t, y, ydot: y_doaghf.rhs()
 
 tout = np.linspace(0, 1)
-
-# output = odeint(rhsfun=right_hand_side, tout=s_span, y0=aps, method='cvode')
-# output = odeint(rhsfun=right_hand_side, tout=[0, 1], y0=aps, method='cvode')
-# options = {'rtol': 1e-12, 'atol': 1e-12}
-
-# output = odeint(rhsfun=right_hand_side, tout=[0, 1], y0=aps, method='cvode', **options)
-# # output = odeint(rhsfun=right_hand_side, tout=[0, 1], y0=aps, **options)
-# res = output.values.y[-1]
-# x = res[:res.shape[0]//2]
-# x
-# solver = ode('cvode', right_hand_side, old_api=False, max_steps=1000000, rtol=1e-15, atol=1e-15)
-# solution = solver.solve([0.0, 1e10], aps)
-# print(solution.values.t)
-
 
 t_ini = time.time()
 output = odeint(rhsfun=right_hand_side, tout=[0, 100], y0=aps, method='cvode', max_steps=1e8, atol=1e-10, rtol=1e-10)
