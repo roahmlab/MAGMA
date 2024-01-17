@@ -14,170 +14,105 @@ from sympy import chebyshevt
 from sympy import diff
 from sympy import lambdify
 from utils.extra import apply_func_to_vector
+import os
+import pinocchio as pin
+import aghf_interface
+
+fp_dpend = "/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/dpend_v6.urdf"
+# load double pendulum
+model = pin.buildModelFromUrdf(fp_dpend)
+data = model.createData()
+Nt = 1
+NB = 2
+k = 10
+x = np.random.randn(2*NB, Nt)
+xd = np.random.randn(2*NB, Nt)
+
+x = np.array([
+    0.0104994319560711,
+    0.141616734678351,
+    0.482809835482827,
+    0.580618433453006,
+    ])[:, np.newaxis]
+
+xd = np.array([
+    0.292988963991134,
+    0.438866965577127,
+    0.398265186954992,
+    0.137305480611584,
+    ])[:, np.newaxis]
+
+xdd = np.array([
+    0.952761708644887,
+    0.360044666230198,
+    0.836977407273554,
+    0.0413357256847293,
+])[:, np.newaxis]
+       
+
+# xdd = np.random.randn(2*NB, Nt)
+
+zeros_ = np.zeros((NB, 1))
 
 
-# Parameters for the double pendulum
-g_v = 9.81  # gravity
-l_v = 1.0  # length of the pendulum
-m_v = 1.0  # mass of the pendulum
-NB = 2  # number of bodies, 2 since we have two links in the double pendulum
-Nact = 2
-x0 = np.array([-np.pi/2, 0, 0, 0])[:, np.newaxis]  # initial angle and velocity at t = -1
-xf = np.array([np.pi/2, 0, 0, 0])[:, np.newaxis]
-s_max = 100
-s_span = [0, s_max]
-K = 1e5  # this is the penalty term to ensure that x and xdot are related to one another
-output = 0  # if this is 1 then we output the value of the action functional and dx/ds at each step
 
-# Parameters of spectral discretization
-# N-1 is the number of Chebyshev collocation nodes that are being solved for
-# during the optimization
-N = 11
+for ii in range(Nt):
+    q = x[:NB, ii]#[:, np.newaxis]
+    v = x[NB : 2 * NB, ii]#[:, np.newaxis]
 
-# compute the chebyshev nodes, differentiation matrix, truncated moments, and cheb poly evaluation on chebnodes
+    dx_p1 = xd[:NB, ii]#[:, np.newaxis]
+    acc = xd[NB : 2 * NB, ii]#[:, np.newaxis]
 
-# note this is how our state vector is organized so the time 1 is the first point and time -1 is the last point
-chebnodes = np.cos(np.pi * np.arange(N + 1) / N).reshape(-1, 1)
-
-D = cheb_diff(chebnodes,N)  # this is used to compute the first derivative
-# D2 = D**2; # use this to compute the second derivative
-D2 = np.linalg.matrix_power(D, 2)
+    xddp1 = xdd[: NB, ii]
+    xddp2 = xdd[NB : 2 * NB, ii]
 
 
-aps = np.array([
-    1.28519699465037,
-    0.999597662505843,
-    0.713998330361317,
-    0.428398998216790,
-    0.142799666072263,
-    -0.142799666072263,
-    -0.428398998216790,
-    -0.713998330361317,
-    -0.999597662505843,
-    -1.28519699465037,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    4.87248008075998,
-    1.48000024221033,
-    1.47716031708697,
-    1.03078120132084,
-    1.03024392811422,
-    1.03024392811422,
-    1.03078120132084,
-    1.47716031708697,
-    1.48000024221033,
-    4.87248008075999,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-])
+    pin.computeABADerivatives(model, data, q, v, zeros_)
+    dFD_dq = data.ddq_dq # dFD_dq
+    dFD_dqd = data.ddq_dv # dFD_dqd
+    dFD_dtau = data.Minv # dFD_dtau
 
-result_ds = np.empty((N+1, 2*NB), dtype=np.double) # A container to avoid memory reallocations
+    pin.nonLinearEffects(model, data, q, v) # this returns something
+    C_bar = data.nle
+    dCbar_dq, dCbar_dv,rnea_partial_da = pin.computeRNEADerivatives(model, data, q, v, zeros_)
+    Cbar_dot = dCbar_dq@dx_p1 + dCbar_dv@acc
+
+    # Get D and Ddot, while I implement it
+    D = np.eye(NB)
+    D_dot = np.eye(NB)
 
 
-def right_hand_side(s_value, y, dyds):
-    # Implement this as a lambda when time.
-
-    """
-    User's right hand side function
-    """
-    res = rhs_pde(s_value, y, D, D2, K, x0, xf, N, NB, result_ds, print_debug=False)
-    # dyds = res
-    # dyds = -np.ones(40)
-    for ii in range(dyds.shape[0]):
-        dyds[ii] = res[ii]
-    # ipdb.set_trace()
-
-    # print("s_value value: %f norm(dyds): %f norm(y): %f" % (s_value, np.linalg.norm(dyds), np.linalg.norm(y)))
-    # dyds
 
 
-# rhs_func = lambda t, y, ydot: y_doaghf.rhs()
+    N_p2p3p4_pino = np.zeros((NB,Nt))
+    N_Ginv_d_dt_dL_dxd = np.zeros((NB,Nt))
+    N = np.zeros((2*NB,Nt))
+    M = np.zeros((2*NB,Nt))
+    NM = np.zeros((2*NB,Nt))
 
-# s_span = [0, 100]
-        
-# Generate functions required to compute the lagrangian at each step
-# q = matlabFunction(chebyshevT([0:N],r));
-# q_mat = apply_func_to_vector(q, t);
-from sympy import Matrix
-from sympy.vector import Vector
+    N_p2p3p4_pino_p1 = -dFD_dtau @ dFD_dtau @ dFD_dqd.T
+    N_p2p3p4_pino_p2 = - 2 * D @ C_bar - 2 * D.T @ D @ acc
+    N_p2p3p4_pino = N_p2p3p4_pino_p1 @ N_p2p3p4_pino_p2
 
-dt = 1e-2
-r = symbols('r')
-q_func = lambdify(r, Matrix([chebyshevt(i, r) for i in range(N+1)]), 'numpy')
-t = np.arange(-1, 1 + dt, dt)
-q_mat = apply_func_to_vector(q_func, t)
+    N_Ginv_d_dt_dL_dxd = 2*dFD_dtau @ dFD_dtau @ \
+        (D_dot @ D @ acc + D_dot @ C_bar + \
+        D.T @ D_dot @ acc + D.T @ D @ xddp2 + D.T @ Cbar_dot )
+    
+    N_p1 = 	2*( xddp1 - acc )
+    N_p2 = N_Ginv_d_dt_dL_dxd + N_p2p3p4_pino
 
-t_ini = time.time()
-output = odeint(rhsfun=right_hand_side, tout=s_span, y0=aps, method='cvode', max_steps=1e8, atol=1e-10, rtol=1e-10)
-time_solve = time.time() - t_ini
+    M_p1 = k * np.zeros((NB,))
+    M_p2 = k*2*dFD_dtau @ dFD_dtau @ (dx_p1 - v)
 
-sol = output.values.y
+    N = np.concatenate((N_p1, N_p2), axis=0)
+    M = np.concatenate((M_p1, M_p2), axis=0)
+    ipdb.set_trace()
 
-# print("t solve: ", time_solve)
-# # print(output.values.y)
-# # print(output.values.y.shape[0])
-# # plt.plot(sol[0, :10])
-# # print(sol.shape)
-# print(sol[1, 10:20].shape)
-# plt.plot(sol[1, 10:20])
-# plt.show()
 
-from aghf.pde import integrand_act
+# generate x
+# generate xd
+# generate xdd
 
-curr_t = -0.999998905151684
-K = 100000.0
-# data from matlab
-data_x = [
-    [1.5707963267949, 0, 0, 0],
-    [1.28519699797565, 7.98116840727229e-19, 4.87248000004333, 4.83203830168609e-09],
-    [0.999597661602849, -7.23775616001832e-19, 1.48000025350491, 1.29680091456498e-09],
-    [0.713998330823428, 1.88599307072436e-19, 1.47716031446786, 1.02745967712044e-09],
-    [0.428398997897804, -1.40687273419493e-19, 1.03078120187159, 4.4553852451387e-10],
-    [0.142799666341658, 5.96489774547466e-21, 1.03024392788918, 1.55725401242234e-10],
-    [-0.142799666341658, 9.8863489509978e-21, 1.03024392804367, -1.52694010458306e-10],
-    [-0.428398997897804, -1.4626918662104e-19, 1.03078120232277, -4.55202906459056e-10],
-    [-0.713998330823428, 2.00355714517509e-19, 1.47716031548711, -1.00736988821169e-09],
-    [-0.999597661602849, -7.59973649215452e-19, 1.48000025481677, -1.32222716748874e-09],
-    [-1.28519699797565, 8.29556800700987e-19, 4.87248000496934, -5.00225879100909e-09],
-    [-1.5707963267949, 0, 0, 0]
-]
-
-# Convert the list to a NumPy array
-x = np.array(data_x)
-
-data_dx = [
-    [9.80240868194339, -4.79747644128419e-17, -223.865988844131, -2.31543538541744e-07],
-    [4.8724800737283, 1.08850033705102e-18, -40.5695287493516, -3.51248827753681e-08],
-    [1.48000026479944, 7.61354169169609e-18, 35.1410764770464, 3.18531473449169e-08],
-    [1.47716030657172, -7.33580014185668e-18, -14.6821448103541, -8.30019883653553e-09],
-    [1.03078120614085, 5.55677390184499e-18, 11.970764763727, 6.1916046027492e-09],
-    [1.03024392669806, -4.96965655659385e-18, -9.56947963863714, -2.62513360730702e-10],
-    [1.03024392669806, 4.99971064492927e-18, 9.56947963898658, -4.35095249556722e-10],
-    [1.03078120614085, -5.65929865794134e-18, -11.9707647700528, 6.43726292507079e-09],
-    [1.47716030657172, 7.54620549676455e-18, 14.6821448189284, -8.81759479528732e-09],
-    [1.48000026479943, -7.79448123040619e-18, -35.1410765097549, 3.3446211907739e-08],
-    [4.8724800737283, -1.30965018526938e-18, 40.5695287852328, -3.65085459872644e-08],
-    [9.80240868194338, 5.01798711865833e-17, 223.865989080012, -2.3936826643098e-07]
-]
-
-# Convert the list to a NumPy array
-dx = np.array(data_dx)
-
-L = integrand_act(curr_t, q_func, x, dx, K)
-print(L)
+# pybind11::dict get_NM(const Model& robot_model, const py::array_t<double>& xp1, 
+#     const py::array_t<double>& xp2, const py::array_t<double>& xdp1, 
+#     const py::array_t<double>& xdp2)
