@@ -5,10 +5,7 @@
 **/*.prj
 
 # Ignore python virtual env
-/venve/*
-venve/*
-/venve/
-venve/
+**/venve/**
 
 # Ignore .mat files
 **/*.mat*
@@ -18,3 +15,6 @@ venve/
 
 # Ignore codegen files
 **/codegen/** 
+
+# Ignore pycache
+**/__pycache__/**

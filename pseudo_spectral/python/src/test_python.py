@@ -17,6 +17,7 @@ from utils.extra import apply_func_to_vector
 import os
 import pinocchio as pin
 import aghf_interface
+from aghf.rhs_computation import update_dxds_pino
 
 fp_dpend = "/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/dpend_v6.urdf"
 # load double pendulum
@@ -50,6 +51,7 @@ xdd = np.array([
 ])[:, np.newaxis]
        
 
+
 # xdd = np.random.randn(2*NB, Nt)
 
 zeros_ = np.zeros((NB, 1))
@@ -78,11 +80,25 @@ for ii in range(Nt):
     Cbar_dot = dCbar_dq@dx_p1 + dCbar_dv@acc
 
     # Get D and Ddot, while I implement it
-    D = np.eye(NB)
+    D = data.M
     D_dot = np.eye(NB)
-
-
-
+    # Compute D_dot
+    indicator = np.zeros(NB)
+    zeros_v2 = np.zeros(NB)
+    temp_g = model.gravity.linear.copy()
+    model.gravity.linear = np.zeros(3)
+    for jj in range(NB):
+        indicator[jj] = 1.0
+        q_val = q
+        # rnea_partial_dq, ss1, ss2 = pin.computeRNEADerivatives(model, data, q, zeros_, indicator)
+        rnea_partial_dq, ss1, ss2 = pin.computeRNEADerivatives(model, data, q, zeros_v2, indicator)
+        # ipdb.set_trace()
+        D_dot[:, jj] = rnea_partial_dq@dx_p1
+        # v or dx_p1
+        # am i doing exactly what bohao does?
+        
+        indicator[jj] = 0.0
+    model.gravity.linear = temp_g
 
     N_p2p3p4_pino = np.zeros((NB,Nt))
     N_Ginv_d_dt_dL_dxd = np.zeros((NB,Nt))
@@ -106,9 +122,12 @@ for ii in range(Nt):
 
     N = np.concatenate((N_p1, N_p2), axis=0)
     M = np.concatenate((M_p1, M_p2), axis=0)
-    ipdb.set_trace()
+    NM = N + M
 
+dx_ds = np.zeros(shape=(Nt, 2 * NB))
 
+update_dxds_pino(model, Nt, NB, k, x, xd, xdd, dx_ds)
+ipdb.set_trace()
 # generate x
 # generate xd
 # generate xdd

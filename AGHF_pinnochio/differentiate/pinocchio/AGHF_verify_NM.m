@@ -19,12 +19,12 @@ urdf_filename = which(urdf_filename);
 model = create_model_from_urdf(urdf_filename);
 
 % choose Nt random configurations
-Nt = 100;
+Nt = 1;
 x = rand(2*model.NB, Nt);
 xd = rand(2*model.NB, Nt);
 xdd = rand(2*model.NB, Nt);
 tau = rand(model.NB, Nt);
-k = 10000;
+k = 10;
 
 %extract model info to pass to get_N
 NB = model.NB;

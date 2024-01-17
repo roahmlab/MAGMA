@@ -13,7 +13,7 @@ x0 = [-pi/2; 0; 0; 0]; % initial angle and velocity at t = -1
 xf = [pi/2; 0; 0; 0];
 s_span = [0 100];
 K = 1e5; %% this is the penalty term to ensure that x and xdot are related to one another
-output = 0; %% if this is 1 then we output the value of the action functional and dx/ds at each step
+output = 1; %% if this is 1 then we output the value of the action functional and dx/ds at each step
 
 %% parameters of spectral discretization
 % N-1 is the number of chebyshev collocation nodes that are being solved for
