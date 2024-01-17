@@ -78,8 +78,19 @@ for ii in range(Nt):
     Cbar_dot = dCbar_dq@dx_p1 + dCbar_dv@acc
 
     # Get D and Ddot, while I implement it
-    D = np.eye(NB)
+    D = data.M
     D_dot = np.eye(NB)
+    # Compute D_dot
+    indicator = np.zeros(NB)
+    for jj in range(NB):
+        indicator[jj] = 1.0
+        q_val = q
+        rnea_partial_dq, ss1, ss2 = pin.computeRNEADerivatives(model, data, q, zeros_, indicator)
+        # ipdb.set_trace()
+        D_dot[:, jj] = rnea_partial_dq@v
+        ipdb.set_trace()
+        indicator[jj] = 0.0
+
 
 
 
