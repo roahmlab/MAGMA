@@ -1,10 +1,10 @@
+from sympy import Matrix
 from sympy import symbols
 from sympy import chebyshevt
 from sympy import diff
 from sympy import lambdify
 from utils.extra import apply_func_to_vector
 import numpy as np
-from pprint import pprint
 
 def cheb_poly(N, s):
 
@@ -102,9 +102,19 @@ def cheb_interp(vals):
     coeffs = np.zeros(vals.shape)
     for k in range(N+1):
         coeffs[k] = 2/(barc[k] * N) * np.dot(np.cos(k * np.pi * np.arange(N+1) / N), vals/barc)
-        
-
     return coeffs
+
+def get_chebnodes_Ds(N):
+    chebnodes = np.cos(np.pi * np.arange(N + 1) / N).reshape(-1, 1)
+    D = cheb_diff(chebnodes,N)  # this is used to compute the first derivative
+    D2 = np.linalg.matrix_power(D, 2)
+    return chebnodes, D, D2    
+
+def get_q_func_q_mat(t, N):
+    r = symbols('r')
+    q_func = lambdify(r, Matrix([chebyshevt(i, r) for i in range(N+1)]), 'numpy')
+    q_mat = apply_func_to_vector(q_func, t)
+    return q_func, q_mat
 
 if __name__ == "__main__":
     # Verifying cheb_poly

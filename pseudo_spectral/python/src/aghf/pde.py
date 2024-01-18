@@ -107,3 +107,18 @@ def integrand_act(t, q_func, x, dx, K):
     dx4 = basis_time @ cheb_interp(dx[:, 3])
     # ipdb.set_trace()
     return L_2p(x1, x2, x3, x4, dx1, dx2, dx3, dx4, K)
+
+def generate_line_ic(N, NB, x0, xf, D):
+    # x0 : col vector
+    # xf : col vector
+    Nt = N + 1
+    init_ps = np.zeros(shape=(Nt, NB))
+    for ii in range(NB):
+        curr_init_x = np.linspace(xf[ii][0], x0[ii][0], Nt)
+        init_ps[:, ii] = curr_init_x
+    
+    init_dps = D @ init_ps
+    # ipdb.set_trace()
+    init_aps = np.hstack((init_ps[1:-1, :], init_dps[1:-1, :]))
+    init_aps = init_aps.T.flatten()
+    return init_aps
