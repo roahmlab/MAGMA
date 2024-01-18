@@ -44,6 +44,7 @@ def rhs_pde(s, aps, D, D2, K, x0, xf, N, NB, result_ds, **kwargs):
         print("s_value value: %f norm(dyds): %f Act: %f" % (s, np.linalg.norm(cout), actional))
     return cout
 
+# @profile
 def rhs_pde_pino(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, model, **kwargs):
     print_debug = kwargs.get('print_debug', False)
 

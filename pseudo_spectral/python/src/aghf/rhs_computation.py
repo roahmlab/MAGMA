@@ -2,6 +2,8 @@ import numpy as np
 import pinocchio as pin
 import ipdb
 
+# Original version
+# @profile
 def update_D_dot(model, q, dx_p1, NB, D_dot, data):
     # Copied from Bohao's c++ implementation
     # https://github.com/Cfather/DRD/blob/main/differentiate/pinocchio/differentiate_Hdot_mex.cpp
@@ -13,12 +15,34 @@ def update_D_dot(model, q, dx_p1, NB, D_dot, data):
         indicator[ii] = 1.0
         rnea_partial_dq, _, _ = pin.computeRNEADerivatives(model, data, q, zeros_, indicator)
         D_dot[:, ii] = rnea_partial_dq @ dx_p1
+        # ipdb.set_trace()
         indicator[ii] = 0.0
     
     # Leave model gravity's unmodofied
     model.gravity.linear = temp_g
     return D_dot
 
+# def update_D_dot(model, q, dx_p1, NB, D_dot, data):
+#     # Copied from Bohao's c++ implementation
+#     # https://github.com/Cfather/DRD/blob/main/differentiate/pinocchio/differentiate_Hdot_mex.cpp
+#     indicator = np.zeros(NB)
+#     zeros_ = np.zeros(NB)
+#     temp_g = model.gravity.linear.copy()
+#     model.gravity.linear = np.zeros(3)
+#     big_rnea_partial_dq = np.zeros(shape=(NB*NB, NB))
+#     for ii in range(NB):
+#         indicator[ii] = 1.0
+#         rnea_partial_dq, _, _ = pin.computeRNEADerivatives(model, data, q, zeros_, indicator)
+#         big_rnea_partial_dq[ ii * NB : (ii+1) * NB, :] = rnea_partial_dq
+#         # D_dot[:, ii] = rnea_partial_dq @ dx_p1
+#         # ipdb.set_trace()
+#         indicator[ii] = 0.0
+    
+#     # Leave model gravity's unmodofied
+#     model.gravity.linear = temp_g
+#     return D_dot
+
+# @profile
 def update_dxds_pino(model, Nt, NB, k, x, xd, xdd, dx_ds):
     """
     Input:
