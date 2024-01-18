@@ -50,4 +50,11 @@ toc
 f = @() get_N_pino(urdf_filename, q, qd, qdd, qddd,NB, jtype, Xtree, parent, I, transmissionInertia);
 timeit(f)
 
+fprintf('Official Timings')
+
+f1 = @() getD_dot_crb_coder_mex(NB, jtype, Xtree, parent, I, transmissionInertia, q, qd);
+timeit(f1)
+
+f2 = @() differentiate_Hdot_mex(urdf_filename, q, qd);
+timeit(f2)
 

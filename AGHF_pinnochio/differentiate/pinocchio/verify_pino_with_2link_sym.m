@@ -41,9 +41,9 @@ parent = model.parent;
 I = model.I;
 transmissionInertia = repmat({0},1,NB);
 
-tic
+% tic
 [D,dDdq] = getdHdq_crb_coder_mex(NB, jtype, Xtree, parent, I, transmissionInertia, q(:,1), qd(:,1));
-toc
+% toc
 
 D_dot_manual = zeros(model.NB,model.NB);
 for i = 1:model.NB
@@ -65,6 +65,19 @@ toc
 tic
 [D_mex,D_dot_mex] = getD_dot_crb_coder_mex(NB, jtype, Xtree, parent, I, transmissionInertia, q, qd);
 toc
+
+tic
+H_dot = differentiate_Hdot_mex(urdf_filename, q, qd);
+toc
+
+%% Get official timings
+fprintf('Official Timings')
+
+f1 = @() getD_dot_crb_coder_mex(NB, jtype, Xtree, parent, I, transmissionInertia, q, qd);
+timeit(f1)
+
+f2 = @() differentiate_Hdot_mex(urdf_filename, q, qd);
+timeit(f2)
 
 
 %% Compare N
