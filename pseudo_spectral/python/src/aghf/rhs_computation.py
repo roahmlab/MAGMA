@@ -85,3 +85,28 @@ def update_dxds_pino(model, Nt, NB, k, x, xd, xdd, dx_ds):
         dx_ds[ii, 0 : NB] = N_p1 + M_p1
         dx_ds[ii, NB : 2 * NB] = N_p2 + M_p2
     
+def update_L(x, xd, k, NB, Nt, model, L_store):
+    """
+    Update input:
+    ------------
+    L_store: (Nt,)
+    """
+    tau = np.zeros(NB)
+    xd_minus_Fd = np.zeros(2 * NB)
+    k_diag = np.eye(NB) * k
+    G = np.eye(2 * NB)
+    data = model.createData() # maybe this call is expensive and can be called only once
+    G[ : NB, : NB ] = k_diag
+
+    for ii in range(Nt):
+        xp1 = x[ ii, : NB]
+        xp2 = x[ii, NB : 2 * NB]
+        xdp1 = xd[ii, : NB]
+        xdp2 = xd[ii, NB : 2 * NB]        
+        
+        ddq = pin.aba(model, data,  xp1, xp2, tau)
+        xd_minus_Fd[: NB] = xdp1 - xp2
+        xd_minus_Fd[NB : 2 * NB] = xdp2 - ddq
+        L_store[ii] = xd_minus_Fd.T @ G @ xd_minus_Fd
+
+    # ipdb.set_trace()
