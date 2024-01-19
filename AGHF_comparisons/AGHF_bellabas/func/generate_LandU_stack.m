@@ -1,9 +1,21 @@
-function [L_cell, Lsum_arr, U_cell, U_int] = generate_LandU_stack (sol,intgrids,get_L,T,params,xpoints,get_f,N,get_F)
+function [L_cell, Lsum_arr, U_cell, U_int] = generate_LandU_stack (sol,intgrids,get_L,T,params,xpoints,get_f,N,get_F,varargin)
 %This function goes through the evolution fof the AGHF along S and computes
 %L(t,s),U(t,s) \int L and \int U at each s
 
 if nargin < 8
     N = 4; % # of states
+end
+
+extra_args = 0;
+
+%If using barrier function, input additional arguments to L
+if nargin > 9
+    extra_params = varargin{1};
+    if ~isempty(extra_params('control_barr')) || ~isempty(extra_params('state_barr'))
+        extra_args = 1;
+        Xmax = extra_params('Xmax');
+        Umax = extra_params('Umax');
+    end
 end
 
 %manually set k terms to 0:  5
@@ -39,7 +51,11 @@ for jj = 1:s_length
         F = get_F(tt,p(:,i));
         bufull(:,i) = F^(-1) * ( dp(:,i) - drift );
         budrift(:,i)= bufull((end-M+1):end,i);
-        Larr(:,ii) = get_L(tt,p(:,ii),dp(:,ii),params');
+        if extra_args
+            Larr(:,ii) = get_L(tt,p(:,ii),dp(:,ii),params',Xmax,Umax);
+        else
+            Larr(:,ii) = get_L(tt,p(:,ii),dp(:,ii),params');
+        end
     end
 %     Lsum_jj = sum(Larr*(xnew(2)-xnew(1)));
 %     Lsum_jj = sum(Larr);
