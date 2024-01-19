@@ -15,7 +15,7 @@ urdf_filename = which(urdf_filename);
 model = create_model_from_urdf(urdf_filename);
 
 % choose N random configurations
-Nt = 2;
+Nt = 1;
 q = rand(model.NB, Nt);
 qd = rand(model.NB, Nt);
 qdd = rand(model.NB, Nt);
@@ -144,15 +144,15 @@ C_sym = C_2link_Ac_cm(1, 1, x(1:NB,i), x(NB+1:2*NB,i));
 g_sym = G_2link_Ac_cm(1, 1, x(1:NB,i));
 D_inv_C_sym(:,i) = D_sym \ (tau(:,i) - C_sym*x(NB+1:2*NB,i) - g_sym);
 
-% F_d = [x(NB+1:2*NB); D_inv_C_sym];
+F_d = [x(NB+1:2*NB); D_inv_C_sym];
 
-% L = (xd - F_d)' * G * (xd - F_d);
+L = (xd - F_d)' * G * (xd - F_d);
 tic
 L_pino = get_L_mex(urdf_filename, x(1:NB,:), x(NB+1:2*NB,:), xd(1:NB,:), xd(NB+1:2*NB,:), k);
 toc
-% [L_pino,xd_m_fd_pino,D_inv_C_pino] = get_L_mex(urdf_filename, x(1:NB,:), x(NB+1:2*NB,:), xd(1:NB,:), xd(NB+1:2*NB,:), k);
+[L_pino,xd_m_fd_pino,D_inv_C_pino] = get_L_mex(urdf_filename, x(1:NB,:), x(NB+1:2*NB,:), xd(1:NB,:), xd(NB+1:2*NB,:), k);
 
-% err = L-L_pino
+err = L-L_pino
 
 
 

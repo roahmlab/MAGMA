@@ -57,7 +57,7 @@ end
 
 %%
 
-cout = aghf(1, init_aps(:), D, D2, K, x0, xf, N,NB)
+cout = aghf(1, init_aps(:), D, D2, K, x0, xf, N,NB);
 %% do the actual integration
 tic;
 [ tau, sol ] = ode15s(@(s, aps) aghf(s, aps, D, D2, K, x0, xf, N, NB), s_span, init_aps(:), options );
@@ -70,10 +70,11 @@ aps = sol(end,:)';
 aps_helper = reshape( aps, N-1, NB * 2 );
 % note aps_helper = [ q1 q2 q1_dot q2_dot ] but without the initial and final conditions
 x = [ xf'; aps_helper; x0' ];
-figure; subplot(2,2,1); plot( t, q_mat * chebinterp(x(:,1))); hold on;
-subplot(2,2,2); plot( t, q_mat * chebinterp(x(:,2)));
-subplot(2,2,3); plot( t, q_mat * chebinterp(x(:,3)));
-subplot(2,2,4); plot( t, q_mat * chebinterp(x(:,4)));
+figure; subplot(2,2,1); 
+plot( t, q_mat * chebinterp(x(:,1))); hold on; grid on;
+subplot(2,2,2); plot( t, q_mat * chebinterp(x(:,2))); grid on;
+subplot(2,2,3); plot( t, q_mat * chebinterp(x(:,3))); grid on;
+subplot(2,2,4); plot( t, q_mat * chebinterp(x(:,4))); grid on;
 
 %%
 init_ps = [];
@@ -84,7 +85,7 @@ end
 
 init_dps = D * init_ps; % derivative of the initial condition
 init_aps = [ init_ps init_dps]; 
-D2 * init_aps
+D2 * init_aps;
 % init_aps = init_aps(:);
 
 %% checking cout of the solution
@@ -96,8 +97,7 @@ v = rand(2*NB*3, 1);
 % v = linspace(4, 14, 2*NB*3) + round(rand(12, 1), 2);
 K = 10;
 % NM_expr = NM_2p(x1,x2,x3,x4,xd1,xd2,xd3,xd4,xdd1,xdd2,xdd3,xdd4,k_sym1);
-NM_val = NM_2p(v(1), v(2), v(3), v(4), v(5), v(6), v(7), v(8), v(9),  v(10), v(11), v(12), K)
-
+NM_val = NM_2p(v(1), v(2), v(3), v(4), v(5), v(6), v(7), v(8), v(9),  v(10), v(11), v(12), K);
 
 
 

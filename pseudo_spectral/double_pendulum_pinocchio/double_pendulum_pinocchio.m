@@ -12,8 +12,8 @@ addpath('/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/');
 addpath(genpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/'))
 % Parameters
 NB = 2;
-x0 = [-pi/2; 0; 0; 0]; % initial angle and velocity at t = -1
-xf = [ pi/2; 0; 0; 0];
+x0 = [-pi/2; 0.1; 0; 0]; % initial angle and velocity at t = -1
+xf = [ pi/2; -0.5; 0; 0];
 s_max = 100;
 K = 1e5;
 N = 11;

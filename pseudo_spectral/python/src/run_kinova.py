@@ -74,7 +74,7 @@ BACKEND = 'SCIKITS'
 
 if BACKEND == 'SCIKITS':
     t_ini = time.time()
-    output = odeint(rhsfun=right_hand_side, tout=s_span, y0=aps, method='lsodi', 
+    output = odeint(rhsfun=right_hand_side, tout=s_span, y0=aps, method='cvode', 
                     max_steps=max_steps, atol=abs_tol, rtol=rel_tol, old_api=False,
                     linsolver='dense')
     time_solve = time.time() - t_ini
@@ -94,38 +94,38 @@ elif BACKEND == 'SCIPY':
 
 
 
-# final_coeffs = sol[-1, :]
-# aps_helper = np.reshape(final_coeffs, (N-1, NB * 2), 'F')
-# x = np.vstack([xf.T, aps_helper, x0.T])
+final_coeffs = sol[-1, :]
+aps_helper = np.reshape(final_coeffs, (N-1, NB * 2), 'F')
+x = np.vstack([xf.T, aps_helper, x0.T])
 
-# result_traj = np.zeros(shape=(t.shape[0], 2*NB))
-# for ii in range(2 * NB):
-#     result_traj[:, ii] = q_mat @ cheb_interp(x[:, ii])
+result_traj = np.zeros(shape=(t.shape[0], 2*NB))
+for ii in range(2 * NB):
+    result_traj[:, ii] = q_mat @ cheb_interp(x[:, ii])
 
 # do the plotting
-# num_states = result_traj.shape[1] // 2
-# q_states = result_traj[:, :num_states]
-# q_dot_states = result_traj[:, num_states:]
+num_states = result_traj.shape[1] // 2
+q_states = result_traj[:, :num_states]
+q_dot_states = result_traj[:, num_states:]
 
 
-# # Create subplots with two rows and one column
-# fig, axs = plt.subplots(2, num_states, figsize=(15, 8), sharex=True)
+# Create subplots with two rows and one column
+fig, axs = plt.subplots(2, num_states, figsize=(15, 8), sharex=True)
 
-# # Plot q states in the first row
-# for i in range(num_states):
-#     axs[0, i].plot(t, q_states[:, i], label=f'q{i+1}')
-#     axs[0, i].set_ylabel(f'q{i+1}')
-#     axs[0, i].legend()
-#     axs[0, i].grid(True)
+# Plot q states in the first row
+for i in range(num_states):
+    axs[0, i].plot(t, q_states[:, i], label=f'q{i+1}')
+    axs[0, i].set_ylabel(f'q{i+1}')
+    axs[0, i].legend()
+    axs[0, i].grid(True)
 
-# # Plot q_dot states in the second row
-# for i in range(num_states):
-#     axs[1, i].plot(t, q_dot_states[:, i], label=f'q_dot{i+1}', linestyle='dashed')
-#     axs[1, i].set_xlabel('Time')
-#     axs[1, i].set_ylabel(f'q_dot{i+1}')
-#     axs[1, i].legend()
-#     axs[1, i].grid(True)
+# Plot q_dot states in the second row
+for i in range(num_states):
+    axs[1, i].plot(t, q_dot_states[:, i], label=f'q_dot{i+1}', linestyle='dashed')
+    axs[1, i].set_xlabel('Time')
+    axs[1, i].set_ylabel(f'q_dot{i+1}')
+    axs[1, i].legend()
+    axs[1, i].grid(True)
 
-# plt.suptitle('Subplots of q and q_dot States Over Time')
-# plt.tight_layout()
-# plt.show()
+plt.suptitle('Subplots of q and q_dot States Over Time')
+plt.tight_layout()
+plt.show()

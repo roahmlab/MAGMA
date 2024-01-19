@@ -2,13 +2,16 @@ clear all;
 close all;
 clc;
 
+addpath(genpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/differentiate/pinocchio'))
 addpath("cheb_helper_functions/");
 % addpath("double_pendulum_pinocchio/double_pendulum_dynamics/");
 addpath("aghf_fn/");
 addpath("extract_controls/");
 % addpath("sym_dynamics_pendulum/");
 addpath('/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/');
-addpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/differentiate/pinocchio')
+
+%addpath_recurse("spatial_v2/") add this path for create_model_from_urdf
+
 % Parameters
 NB = 7;
 x0 = [-1.0, -1.0, -1.0, -1.0,-1.0, -1.0, -1.0,  -2.48810803, ...
@@ -27,9 +30,10 @@ urdf_fn = 'kinova.urdf';
 output = 2;
 dt = 1e-2;
 
+
 [tau, sol, t_solve] = run_kinova_pino(NB, x0, xf, s_max, K, N, ...
     abs_tol, rel_tol, urdf_fn, output);
-
+fprintf("t_solve: %f \n", t_solve);
 %%
 t = (-1:dt:1)';
 syms r % time
@@ -46,7 +50,7 @@ aps_helper = reshape( aps, N-1, NB * 2 );
 % note aps_helper = [ q1 q2 q1_dot q2_dot ] but without the initial and final conditions
 x = [ xf'; aps_helper; x0' ];
 
-
+%%
 figure; 
 for ii = 1 : 2 * NB
     subplot(2,NB,ii); plot( t, q_mat * chebinterp(x(:,ii))); hold on;

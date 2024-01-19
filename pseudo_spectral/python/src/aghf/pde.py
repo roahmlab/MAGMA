@@ -62,7 +62,8 @@ def rhs_pde_pino(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, model, **kwargs):
 
     ds_helper = dx_ds[1 : -1, :]
     cout = ds_helper.T.flatten() # because of how flatten works in python 
-                                 # as distinct from matlab    
+                                 # as distinct from matlab 
+    # ipdb.set_trace()   
     if print_debug:
         chebnodes = kwargs['chebnodes']
         q_func = kwargs['q_func']        
@@ -72,6 +73,40 @@ def rhs_pde_pino(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, model, **kwargs):
         print("s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(cout), actional))
         # print("s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(cout), 0))
 
+    return cout
+
+# @profile
+def rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwargs):
+    print_debug = kwargs.get('print_debug', False)
+
+    # state of the RHS of the PDEPE that represents the AGHF
+    aps_helper = np.reshape(aps, (N-1, NB * 2), 'F')
+
+    # Concatenate xf, aps_helper, and x0 along the first axis
+    # x = np.concatenate((xf.reshape(-1, 1), aps_helper, x0.reshape(-1, 1)), axis=0)
+    x = np.vstack([xf.T, aps_helper, x0.T])
+    
+    # Assuming D and D2 are matrices
+    dx = np.dot(D, x).astype(dtype=np.double, order='F')
+    # ipdb.set_trace()
+    ddx = np.dot(D2, x).astype(dtype=np.double, order='F')
+    # result_dx_ds = result_dx_ds.astype(dtype=np.double, order='F')
+    Nt = N + 1
+
+    aghf_wrapper.update_NM(x, dx, ddx, Nt, dx_ds)
+    # ipdb.set_trace()
+    ds_helper = dx_ds[1 : -1, :]
+    cout = ds_helper.T.flatten()
+    # cout = ds_helper.flatten()
+
+    if print_debug:
+        chebnodes = kwargs['chebnodes']
+        q_func = kwargs['q_func']
+        model = kwargs['model']
+        integrand_lambda = lambda t: integrand_act_pino(t, q_func, x, dx, k, NB, model)
+        # ipdb.set_trace()
+        actional = integrate.quad(integrand_lambda, chebnodes[-1], chebnodes[0], epsabs=1e-10, epsrel=1e-10,)[0]
+        print("s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(cout), actional))        
     return cout
 
 def integrand_act_pino(t, q_func, a_ps, daps_ds, k, NB, model):

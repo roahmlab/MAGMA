@@ -108,6 +108,7 @@ def update_dxds_pino(model, Nt, NB, k, x, xd, xdd, dx_ds):
         M_p2 = k*2*dFD_dtau @ dFD_dtau @ (dx_p1 - v)
         dx_ds[ii, 0 : NB] = N_p1 + M_p1
         dx_ds[ii, NB : 2 * NB] = N_p2 + M_p2
+        # ipdb.set_trace()
     
 def update_L(x, xd, k, NB, Nt, model, L_store):
     """
