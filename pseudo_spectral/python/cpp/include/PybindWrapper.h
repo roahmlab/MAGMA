@@ -22,6 +22,9 @@
 namespace py = pybind11;
 namespace pino = pinocchio;
 
+typedef Eigen::Matrix<double, 6, 6> Matrix6;
+typedef Eigen::Matrix<double, 6, 1> Vector6;
+
 class AghfPybindWrapper {
 public:
     using VecX = Eigen::VectorXd;
@@ -33,6 +36,7 @@ public:
     pino::Data data_fake; // gravity is incorrect: set to 0,0,0 to compute D_dot
     int NB;
     double k;
+    Eigen::VectorXd j_type;
     
     Eigen::MatrixXd rnea_partial_dq_Ddot;
     Eigen::MatrixXd rnea_partial_dv_Ddot;
@@ -56,7 +60,8 @@ public:
     MatX rnea_partial_da;
     MatX D;
 
-    AghfPybindWrapper(const std::string& urdf_filename, int NB, double k);
+    AghfPybindWrapper(const std::string& urdf_filename, int NB_val, double k_val, 
+                      Eigen::Ref<VecX> j_type_val);
     
     void update_NM(Eigen::Ref<MatX> x, 
                    Eigen::Ref<MatX> xd, 
@@ -67,6 +72,24 @@ public:
 
     void update_D_dot(Eigen::Ref<VecX> q, Eigen::Ref<VecX> xdp1);
     void print_stuff(const MatX& mat, const std::string& name);
+    
+    void update_D_D_dot_BZ(Eigen::Ref<VecX> q, 
+                         Eigen::Ref<VecX> xdp1); //untested
+    void update_NM_BZ(Eigen::Ref<MatX> x, 
+                      Eigen::Ref<MatX> xd, 
+                      Eigen::Ref<MatX> xdd, 
+                      const int num_samples,
+                      Eigen::Ref<MatX> NM);
+
+private:
+    void jcalc(Matrix6& Xj, 
+               Matrix6& dXjdt,
+               Vector6& S, 
+               const int jtype,
+               const double q,
+               const double q_d);
+    Eigen::Matrix3d skew(const Eigen::Vector3d& v);
+
 };
 
 #endif // PYBIND_WRAPPER_HPP

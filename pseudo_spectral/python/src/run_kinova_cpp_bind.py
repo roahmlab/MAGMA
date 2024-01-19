@@ -51,8 +51,10 @@ rel_tol = 1e-10
 fp_urdf = "/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
 dt = 1e-2
 max_steps = 1e8
-print_debug = True
+print_debug = False
 model = pin.buildModelFromUrdf(fp_urdf)
+# Rotation of the joints
+j_type = (3 * np.ones(shape=(NB, 1))).astype(dtype=np.double, order='F')
 
 t = np.arange(-1, 1 + dt, dt)
 result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F') # A container to avoid memory reallocations
@@ -63,7 +65,7 @@ aps = generate_line_ic(N, NB, x0, xf, D)
 extra_args = {'print_debug': print_debug, 'chebnodes': chebnodes, 'q_func': q_func,
               'model': model}
 
-aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, NB, k)
+aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, NB, k, j_type)
 
 # rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwargs):
 # @profile

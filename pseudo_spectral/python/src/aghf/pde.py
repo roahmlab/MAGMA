@@ -93,7 +93,12 @@ def rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwa
     # result_dx_ds = result_dx_ds.astype(dtype=np.double, order='F')
     Nt = N + 1
 
-    aghf_wrapper.update_NM(x, dx, ddx, Nt, dx_ds)
+    # Old call: slow computation of D dot and D
+    # aghf_wrapper.update_NM(x, dx, ddx, Nt, dx_ds)
+
+    # New call: fast computation of D_dot and d
+    aghf_wrapper.update_NM_BZ(x, dx, ddx, Nt, dx_ds)
+
     # ipdb.set_trace()
     ds_helper = dx_ds[1 : -1, :]
     cout = ds_helper.T.flatten()
