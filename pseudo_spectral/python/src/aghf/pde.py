@@ -84,6 +84,7 @@ def rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwa
 
     # Concatenate xf, aps_helper, and x0 along the first axis
     # x = np.concatenate((xf.reshape(-1, 1), aps_helper, x0.reshape(-1, 1)), axis=0)
+    # ipdb.set_trace()
     x = np.vstack([xf.T, aps_helper, x0.T])
     
     # Assuming D and D2 are matrices
