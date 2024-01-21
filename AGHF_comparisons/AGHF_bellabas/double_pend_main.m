@@ -25,8 +25,8 @@ extra_params = containers.Map;
 N=4; % # of states
 
 %-------------------heat flow parameters--------------------------------%
-smax = 0.05; % without G_inverse
-tgrids = 10000; % number of grids for t
+smax = 1; % without G_inverse
+tgrids = 100; % number of grids for t
 sgrids = 50; % number of grids for s
 intgrids = 10000; % number of grids for integration using extracted control
 k_sym_flag = 1; % flag for making k a variable
@@ -34,7 +34,7 @@ alpha_sym_flag = 1; % flag for making alpha a variable
 % if the flags are set to 0, when changing k or alpha, one has to "clear
 % all" and rerun the script.
 flags = [k_sym_flag, alpha_sym_flag];
-k = 50000;
+k = 100000;
 alpha = 1;
 params = [k alpha];
 T = 1; % total time
@@ -92,6 +92,6 @@ ylabel("\int(N)^2")
 S_vals = linspace(0,smax,sgrids);
 % plotting
 plot_title = "G with Mass Matrix inverse";
-double_pend_plot_func(t,tint,Xs,Xint,Xf,U,bufull,L_stack,plot_title,S_vals)
+double_pend_plot_func(t,tint,Xs,Xint,Xf,U,bufull,Lsum_arr,plot_title,S_vals)
 
 
