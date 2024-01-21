@@ -52,5 +52,7 @@ function [NM,varargout] = get_NM_pino(urdf_filename, x,xd,xdd,k,...
     varargout{3} = N_Ginv_d_dt_dL_dxd;
     varargout{4} = N_p2p3p4_pino;
     varargout{5} = dFD_dtau;
+    varargout{6} = C_bar;
+
 
 end
