@@ -5,7 +5,7 @@
 clear all; clc
 
 %add path to pinnochio
-addpath(genpath('/home/enninful/Desktop/Mich_PhD/AGHF/AGHF_pinnochio'))
+addpath(genpath('../../../../AGHF_pinnochio'))
 
 %Set number of links you wnat the pendulum to have
 linkno=7;
@@ -27,7 +27,7 @@ end
 
 %Import pendulum urdf with linkno number of bodies
 
-urdf_filename = '/home/enninful/Desktop/Mich_PhD/AGHF/AGHF_comparisons/GPOPS/util/urdfs/kinova-gen3/kinova.urdf';
+urdf_filename = '../util/urdfs/kinova-gen3/kinova.urdf';
 
 auxdata.urdf_filename = urdf_filename;
 auxdata.linkno=linkno; %determine the number of links to be able to choose dynamics and bounds
@@ -97,7 +97,7 @@ mesh.phase.fraction  = temp;
 setup.name                           = 'N_Link_Problem';
 setup.functions.continuous           = @kinovaContinuous_pino;
 setup.functions.endpoint             = @kinovaEndpoint_pino;
-setup.displaylevel                   = 2;
+setup.displaylevel                   = 0;
 setup.bounds                         = bounds;
 setup.guess                          = guess;
 setup.mesh                           = mesh;

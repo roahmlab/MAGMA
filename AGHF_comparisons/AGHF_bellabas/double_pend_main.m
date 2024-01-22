@@ -34,7 +34,7 @@ alpha_sym_flag = 1; % flag for making alpha a variable
 % if the flags are set to 0, when changing k or alpha, one has to "clear
 % all" and rerun the script.
 flags = [k_sym_flag, alpha_sym_flag];
-k = 50000;
+k = 100000;
 alpha = 1;
 params = [k alpha];
 T = 2; % total time

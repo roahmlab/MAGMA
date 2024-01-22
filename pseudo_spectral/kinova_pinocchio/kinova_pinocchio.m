@@ -2,16 +2,25 @@ clear all;
 close all;
 clc;
 
+<<<<<<< Updated upstream
 addpath(genpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/differentiate/pinocchio'))
+=======
+addpath(genpath('../AGHF_pinnochio'))
+>>>>>>> Stashed changes
 addpath("cheb_helper_functions/");
 % addpath("double_pendulum_pinocchio/double_pendulum_dynamics/");
 addpath("aghf_fn/");
 addpath("extract_controls/");
 % addpath("sym_dynamics_pendulum/");
+<<<<<<< Updated upstream
 addpath('/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/');
 
 %addpath_recurse("spatial_v2/") add this path for create_model_from_urdf
 
+=======
+addpath('../AGHF_comparisons/urdfs/');
+addpath('../AGHF_pinnochio/differentiate/pinocchio')
+>>>>>>> Stashed changes
 % Parameters
 NB = 7;
 x0 = [-1.0, -1.0, -1.0, -1.0,-1.0, -1.0, -1.0,  -2.48810803, ...
