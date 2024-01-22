@@ -22,13 +22,13 @@ g = 9.8;
 
 param_model = [m, l, g];
 extra_params = containers.Map;
-N=4; % # of states
+N = 4; % # of states
 
 %-------------------heat flow parameters--------------------------------%
-smax = 0.05; % without G_inverse
-tgrids = 10000; % number of grids for t
-sgrids = 50; % number of grids for s
-intgrids = 10000; % number of grids for integration using extracted control
+smax = 1; % without G_inverse
+tgrids = 100; % number of grids for t, how much we are discretizing time
+sgrids = 100; % number of grids for s, just tells ode15s how many intermediate trajectory solutions to return
+intgrids = 1000; % number of grids for integration using extracted control
 k_sym_flag = 1; % flag for making k a variable
 alpha_sym_flag = 1; % flag for making alpha a variable
 % if the flags are set to 0, when changing k or alpha, one has to "clear
@@ -37,7 +37,7 @@ flags = [k_sym_flag, alpha_sym_flag];
 k = 50000;
 alpha = 1;
 params = [k alpha];
-T = 1; % total time
+T = 2; % total time
 
 X0 = [-pi/2; 0; 0;0]; % initial value
 Xf = [pi/2;   0; 0;0 ]; % final value
@@ -47,51 +47,53 @@ free_ind = [0 0 0 0;  %first column: initial value
             0 0 0 0]'; %second column: final value
 
 %-------------------solve heat flow pde without drift------------------------------%
-extra_params('AbsTol') = 1e-4;
-extra_params('RelTol') = 1e-4;
+extra_params('AbsTol') = 1e-10;
+extra_params('RelTol') = 1e-10;
 tic
-[p, dp, xfull, xdrift, bufull, budrift, sol, Xs, Xf, Xint, U, s, t, tint, cost, cost_all, cost_u, T_solve,L,get_L,get_f, Xdot_int,get_F] = ...
-    solve_HF(@double_pendulum_model,param_model,smax,tgrids,intgrids,sgrids,Xinit,T,params,flags,free_ind,extra_params);
+[p, dp, xfull, xdrift, bufull, budrift, sol, Xs, Xf, Xint, U, s, t, tint, cost, cost_all, cost_u, T_solve,L, get_L, get_f, Xdot_int,get_F] = ...
+    solve_HF(@double_pendulum_model, param_model, smax, tgrids, intgrids, sgrids, Xinit, T, params, flags, free_ind, extra_params);
 toc
 %-------------------------------------------------------------------------%
 
 %% Compute L
 % [L_cell, Lsum_arr] = generate_L_stack (sol,intgrids,get_L,T,params,tgrids,get_f,N);
-[L_cell, Lsum_arr, U_cell, U_int] = generate_LandU_stack(sol,intgrids,get_L,T,params,tgrids,get_f,N,get_F);
+[L_cell, Lsum_arr, U_cell, U_int] = generate_LandU_stack(sol, intgrids, get_L, T, params, ...
+    tgrids, get_f, N, get_F);
 
 %% Compute dx/ds*N*dx/ds
 
 % figure;
 % sgtitle("\int L and \int(dx/ds'*dx/ds)")
 % subplot(1,2,1)
-figure
-plot(Lsum_arr)
-title('\int L')
-ylabel('\int L')
-
-figure
-plot(U_int)
-title('\int u^2')
-ylabel('\int u^2')
-
-
-% subplot(1,2,2)
-figure
-plot(dxds_G_dxds)
-title("\int(dx/ds)^2")
-ylabel("\int(dx/ds)^2")
-
-
-% subplot(1,2,2)
-figure
-plot(NGN)
-title("\int(N)^2")
-ylabel("\int(N)^2")
+% figure
+% plot(Lsum_arr)
+% title('\int L')
+% ylabel('\int L')
+% 
+% figure
+% plot(U_int)
+% title('\int u^2')
+% ylabel('\int u^2')
+% 
+% 
+% % subplot(1,2,2)
+% figure
+% plot(dxds_G_dxds)
+% title("\int(dx/ds)^2")
+% ylabel("\int(dx/ds)^2")
+% 
+% 
+% % subplot(1,2,2)
+% figure
+% plot(NGN)
+% title("\int(N)^2")
+% ylabel("\int(N)^2")
 
 %%
 S_vals = linspace(0,smax,sgrids);
 % plotting
 plot_title = "G with Mass Matrix inverse";
-double_pend_plot_func(t,tint,Xs,Xint,Xf,U,bufull,L_stack,plot_title,S_vals)
+% double_pend_plot_func(t, tint, Xs, Xint, Xf, U, bufull, Lsum_arr, plot_title, S_vals)
+double_pend_plot_func(t, tint, Xs, Xint, Xf, U, bufull, [], plot_title, S_vals)
 
 
