@@ -35,14 +35,17 @@ function [NM,varargout] = get_NM_pino(urdf_filename, x,xd,xdd,k,...
 
     for i = 1:Nt
         %Computing N_{p2p3p4}
-        N_p2p3p4_pino(:,i) = -dFD_dtau(:,:,i)*dFD_dtau(:,:,i)*dFD_dqd(:,:,i)'*(-2*D(:,:,i)*C_bar(:,i) - 2*D(:,:,i)'*D(:,:,i)*xdp2(:,i));
-        
+        % N_p2p3p4_pino(:,i) = -dFD_dtau(:,:,i)*dFD_dtau(:,:,i)*dFD_dqd(:,:,i)'*(-2*D(:,:,i)*C_bar(:,i) - 2*D(:,:,i)'*D(:,:,i)*xdp2(:,i));
+        % N_p2p3p4_pino(:,i) = dFD_dtau(:,:,i)*dFD_dtau(:,:,i)*dFD_dqd(:,:,i)'*(2*D(:,:,i)*C_bar(:,i) + 2*D(:,:,i)'*D(:,:,i)*xdp2(:,i));
+         N_p2p3p4_pino(:,i) = dFD_dtau(:,:,i)*dFD_dtau(:,:,i)*(-dFD_dqd(:,:,i))'*(2*D(:,:,i)*C_bar(:,i) + 2*D(:,:,i)'*D(:,:,i)*xdp2(:,i));
+
+
         %Computing N_{Ginv*d/dt(dL/dxd)}
         N_Ginv_d_dt_dL_dxd(:,i) = 2*dFD_dtau(:,:,i)*dFD_dtau(:,:,i)*...
                                 (D_dot(:,:,i)*D(:,:,i)*xdp2(:,i) + D_dot(:,:,i)*C_bar(:,i) + ...
                                 D(:,:,i)'*D_dot(:,:,i)*xdp2(:,i) + D(:,:,i)'*D(:,:,i)*xddp2(:,i) + D(:,:,i)'*Cbar_dot(:,i));
     
-        N(:,i) = [2*(xdd(1:NB,i)-xd(NB+1:2*NB,i)); N_Ginv_d_dt_dL_dxd(:,i) + N_p2p3p4_pino(:,i)];
+        N(:,i) = [2*(xdd(1:NB,i)-xd(NB+1:2*NB,i)); N_Ginv_d_dt_dL_dxd(:,i) - N_p2p3p4_pino(:,i)];
         M(:,i) = k*[zeros(NB,1);2*dFD_dtau(:,:,i)*dFD_dtau(:,:,i)*(xd(1:NB,i)-x(NB+1:2*NB,i))];
         NM(:,i) = N(:,i)+M(:,i);
     end

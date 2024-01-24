@@ -13,7 +13,6 @@ function [NM,varargout] = get_NM_barrier_pino_v2(urdf_filename, x,xd,xdd,k,...
     %urdf_filename - name of URDF used
 
     % This function that uses pinnochio to compute NM for the AGHF PDE evaluation
-    
     xp1 = x(1:NB,:);
     xp2 = x(NB+1:2*NB,:);
     xdp1 = xd(1:NB,:);

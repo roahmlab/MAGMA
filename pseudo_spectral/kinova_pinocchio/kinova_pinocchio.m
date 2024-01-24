@@ -2,25 +2,25 @@ clear all;
 close all;
 clc;
 
-<<<<<<< Updated upstream
+% <<<<<<< Updated upstream
 addpath(genpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/differentiate/pinocchio'))
-=======
+% =======
 addpath(genpath('../AGHF_pinnochio'))
->>>>>>> Stashed changes
+% >>>>>>> Stashed changes
 addpath("cheb_helper_functions/");
 % addpath("double_pendulum_pinocchio/double_pendulum_dynamics/");
 addpath("aghf_fn/");
 addpath("extract_controls/");
 % addpath("sym_dynamics_pendulum/");
-<<<<<<< Updated upstream
+% <<<<<<< Updated upstream
 addpath('/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/');
 
 %addpath_recurse("spatial_v2/") add this path for create_model_from_urdf
 
-=======
+% =======
 addpath('../AGHF_comparisons/urdfs/');
 addpath('../AGHF_pinnochio/differentiate/pinocchio')
->>>>>>> Stashed changes
+% >>>>>>> Stashed changes
 % Parameters
 NB = 7;
 x0 = [-1.0, -1.0, -1.0, -1.0,-1.0, -1.0, -1.0,  -2.48810803, ...
@@ -37,8 +37,6 @@ abs_tol = 1e-10;
 rel_tol = 1e-10;
 urdf_fn = 'kinova.urdf';
 output = 0;
-
-
 
 [tau, sol, t_solve] = run_kinova_pino(NB, x0, xf, s_max, K, N, ...
     abs_tol, rel_tol, urdf_fn, output);

@@ -1,10 +1,10 @@
 %% double pendulum
 clear all;
-% clc;
+clc;
 restoredefaultpath;
 addpath('func');
 addpath('HF_models');
-addpath('generated_files_double_pend');
+addpath('generated_files');
 addpath('generated_files');
 addpath('plot_double_pend');
 
@@ -25,16 +25,17 @@ extra_params = containers.Map;
 N = 4; % # of states
 
 %-------------------heat flow parameters--------------------------------%
-smax = 1; % without G_inverse
-tgrids = 100; % number of grids for t, how much we are discretizing time
-sgrids = 100; % number of grids for s, just tells ode15s how many intermediate trajectory solutions to return
-intgrids = 1000; % number of grids for integration using extracted control
+smax = 10; % without G_inverse
+tgrids = 1e2; % number of grids for t, how much we are discretizing time
+sgrids = 1e3; % number of grids for s, just tells ode15s how many intermediate trajectory solutions to return
+
+intgrids = 10000; % number of grids for integration using extracted control
 k_sym_flag = 1; % flag for making k a variable
 alpha_sym_flag = 1; % flag for making alpha a variable
 % if the flags are set to 0, when changing k or alpha, one has to "clear
 % all" and rerun the script.
 flags = [k_sym_flag, alpha_sym_flag];
-k = 100000;
+k = 1e5;
 alpha = 1;
 params = [k alpha];
 T = 2; % total time
@@ -50,15 +51,17 @@ free_ind = [0 0 0 0;  %first column: initial value
 extra_params('AbsTol') = 1e-10;
 extra_params('RelTol') = 1e-10;
 tic
-[p, dp, xfull, xdrift, bufull, budrift, sol, Xs, Xf, Xint, U, s, t, tint, cost, cost_all, cost_u, T_solve,L, get_L, get_f, Xdot_int,get_F] = ...
-    solve_HF(@double_pendulum_model, param_model, smax, tgrids, intgrids, sgrids, Xinit, T, params, flags, free_ind, extra_params);
+[p, dp, xfull, xdrift, bufull, budrift, sol, Xs, Xf, Xint, U, s, ...
+    t, tint, cost, cost_all, cost_u, T_solve,L, get_L, get_f, Xdot_int,get_F] = ...
+    solve_HF(@double_pendulum_model, param_model, smax, tgrids, intgrids, sgrids,...
+    Xinit, T, params, flags, free_ind, extra_params);
 toc
 %-------------------------------------------------------------------------%
 
 %% Compute L
-% [L_cell, Lsum_arr] = generate_L_stack (sol,intgrids,get_L,T,params,tgrids,get_f,N);
-[L_cell, Lsum_arr, U_cell, U_int] = generate_LandU_stack(sol, intgrids, get_L, T, params, ...
-    tgrids, get_f, N, get_F);
+% % [L_cell, Lsum_arr] = generate_L_stack (sol,intgrids,get_L,T,params,tgrids,get_f,N);
+% [L_cell, Lsum_arr, U_cell, U_int] = generate_LandU_stack(sol, intgrids, get_L, T, params, ...
+%     tgrids, get_f, N, get_F);
 
 %% Compute dx/ds*N*dx/ds
 

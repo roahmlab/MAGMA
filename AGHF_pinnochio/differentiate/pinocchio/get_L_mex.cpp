@@ -92,9 +92,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     Eigen::MatrixXd I = Eigen::MatrixXd::Identity(model.nv,model.nv);
    
 
+
     //mexPrintf("Got here 1!\n");
     G.block(0,0,model.nv,model.nv) = k_diag;
     G.block(model.nv,model.nv,model.nv,model.nv) = I;
+
+    // std::cout << k_diag
     
     double L;
     //mexPrintf("Number of samples %d!\n", num_samples);
