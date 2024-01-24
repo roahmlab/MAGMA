@@ -63,7 +63,7 @@ for i = 1 : Nt
 
     % Computing N_{p2p3p4}, this includes T
     % N_p2p3p4_pino(1 : NB) = 2 .* k_inv_diag * (-dFD_dq(:, :, i).') * D(:, :, i).' * ( C_bar(:, i) - D(:, :, i) * xdp2(:, i));
-    N_p2p3p4_pino(1 : NB) = (p2_top + p3_top + p4_top);
+    N_p2p3p4_pino(1 : NB, i) = (p2_top + p3_top + p4_top);
     % N_p2p3p4_pino(NB + 1 : 2 * NB,i) = dFD_dtau(:,:,i)*dFD_dtau(:,:,i)*(-dFD_dqd(:,:,i))'*(2*D(:,:,i)*C_bar(:,i) + 2*D(:,:,i)'*D(:,:,i)*xdp2(:,i));
     N_p2p3p4_pino(NB + 1 : 2 * NB,i) = 2.*p2_bot_N  + p4_bot_N;
 
@@ -96,20 +96,22 @@ for i = 1 : Nt
 
 end
 
-% varargout{1} = N;
-% varargout{2} = M;
-% varargout{3} = T;
-% varargout{4} = N_Ginv_d_dt_dL_dxd;
-% varargout{5} = N_p2p3p4_pino;
-% varargout{6} = G_inv_dL_dx;
-% varargout{7} = dg1;
-% varargout{8} = dg2;
-% varargout{9} = dg3;
-% varargout{10} = p2_top;
-% varargout{11} = p3_top;
-% varargout{12} = p4_top;
-% varargout{13} = p2_bot_N;
-% varargout{14} = p4_bot_N;
+varargout{1} = N;
+varargout{2} = M;
+varargout{3} = T;
+varargout{4} = N_Ginv_d_dt_dL_dxd;
+varargout{5} = N_p2p3p4_pino;
+varargout{6} = G_inv_dL_dx;
+varargout{7} = dg1;
+varargout{8} = dg2;
+varargout{9} = dg3;
+varargout{10} = p2_top;
+varargout{11} = p3_top;
+varargout{12} = p4_top;
+varargout{13} = p2_bot_N;
+varargout{14} = p4_bot_N;
+varargout{15} = G;
+varargout{16} = G_inv;
 
 end
 
