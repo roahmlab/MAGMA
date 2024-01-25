@@ -46,9 +46,12 @@ function [get_f, get_F, get_H, get_L, N, M] = double_pendulum_model(flags, param
         q = [th1; th2];
         qd = [th1d; th2d];
         
-        D_dynamics = D_2link_Ac_sg(m, l, q);
-        C_dynamics = C_2link_Ac_sg(m, l, q, qd);
-        G_dynamics = G_2link_Ac_sg(m, l, q);
+        % D_dynamics = D_2link_Ac_sg(m, l, q);
+        % C_dynamics = C_2link_Ac_sg(m, l, q, qd);
+        % G_dynamics = G_2link_Ac_sg(m, l, q);
+        D_dynamics = D_2link_Ac_cm(m, l, q);
+        C_dynamics = C_2link_Ac_cm(m, l, q, qd);
+        G_dynamics = G_2link_Ac_cm(m, l, q);
       
         Dinv = simplify(D_dynamics^(-1));
         

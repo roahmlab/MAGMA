@@ -95,7 +95,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
     //mexPrintf("Got here 1!\n");
     G.block(0,0,model.nv,model.nv) = k_diag;
-    G.block(model.nv,model.nv,model.nv,model.nv) = I;
+    G.block(model.nv,model.nv,model.nv,model.nv) = I; // remember to update the bottom
 
     // std::cout << k_diag
     
@@ -114,7 +114,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 //         
         xd_minus_Fd << xdp1 - xp2,
                        xdp2 - data.ddq;
-
+        // this line might not be necessary
+        pino::crba(model, curr_data, xp1);
+        curr_data.M.triangularView<Eigen::StrictlyLower>() = 
+            curr_data.M.transpose().triangularView<Eigen::StrictlyLower>();
+        D = curr_data.M;
+        G.block(model.nv,model.nv,model.nv,model.nv) = D * D;
         L = xd_minus_Fd.transpose() * G * xd_minus_Fd;
 
         // Update the output matrix inside the loop

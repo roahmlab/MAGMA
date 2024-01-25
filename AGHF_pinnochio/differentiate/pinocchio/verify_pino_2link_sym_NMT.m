@@ -14,7 +14,7 @@ urdf_filename = which(urdf_filename);
 model = create_model_from_urdf(urdf_filename);
 
 % choose Nt random configurations
-Nt = 1;
+Nt = 10;
 
 % choose N random configurations
 q = rand(model.NB, Nt);
@@ -122,20 +122,29 @@ xdd = rand(2*NB, Nt);
     p3_top_pino, ...
     p4_top_pino, ...
     p2_bot_N_pino, ...
-    p4_bot_N_pino] = get_NMT_pino(urdf_filename, x, xd, xdd, k_num, NB, ...
+    p4_bot_N_pino,...
+    G_pino, ...
+    G_inv_pino] = get_NMT_pino(urdf_filename, x, xd, xdd, k_num, NB, ...
     jtype, Xtree, parent, I, transmissionInertia);
+% 
+% [NMT] = get_NMT_pino(urdf_filename, x, xd, xdd, k_num, NB, ...
+%     jtype, Xtree, parent, I, transmissionInertia);
 
 % [L_pino,xd_m_Fd,qdd_pino] = get_L_mex(urdf_filename, x(1 : NB), x(NB+1: 2*NB), xd(1 : NB), xd(NB+1 : 2*NB), k_num);
+idx = 10;
 
-Ginv_pL_px_num = double(subs(Ginv_pL_px, [k; x_s; xd_s], [k_num; x; xd]) );
+Ginv_pL_px_num = double(subs(Ginv_pL_px, [k; x_s; xd_s], [k_num; x(:, idx); xd(:, idx)]) );
 % G_inv_dL_dx_pino
 % Ginv_pL_px_num
-err_Ginv_pL_px_num = norm(G_inv_dL_dx_pino - Ginv_pL_px_num);
+err_Ginv_pL_px_num = norm(G_inv_dL_dx_pino(:, idx) - Ginv_pL_px_num);
 fprintf("err Ginv_pL_px_num: %f \n ", err_Ginv_pL_px_num);
 
 % the following two lines make me think the problem is with dgs
 % or with the top part of p2p3p4(maybe not because of the magnitude)
-abs(G_inv_dL_dx_pino(2) - Ginv_pL_px_num(2))
+abs(G_inv_dL_dx_pino(1, idx) - Ginv_pL_px_num(1))
+abs(G_inv_dL_dx_pino(2, idx) - Ginv_pL_px_num(2))
+abs(G_inv_dL_dx_pino(3, idx ) - Ginv_pL_px_num(3))
+abs(G_inv_dL_dx_pino(4, idx) - Ginv_pL_px_num(4))
 %% Validating dgs
 dg1_recon2 = sym(zeros(2*NB,1));
 % compute dg1
@@ -143,29 +152,29 @@ for i = 1:length(x_s(1:2))
     dD_dq = diff(D_s, x_s(i));
     dg1_recon2(i) = xd_s(3:4).'*(dD_dq*D_s + D_s*dD_dq)*xd_s(3:4);
 end
-dg1_num = double(subs(dg1_recon2, [x_s; xd_s], [x; xd]));
-err_dg1_full = norm( dg1_num - dg1_pino );
+dg1_num = double(subs(dg1_recon2, [x_s; xd_s], [x(:, idx); xd(:, idx)]));
+err_dg1_full = norm( dg1_num - dg1_pino(:, idx) );
 fprintf("err dg1: %f \n", err_dg1_full)
 
-% Compute dg2
+%% Compute dg2
 dq2_recon = sym(zeros(2*NB,1));
 %better way to compute dg2
 for i = 1:length(x_s(1:2))
     dD_dq = diff(D_s,x_s(i));
     dq2_recon(i) = Fd(3:4).'*(dD_dq*D_s + D_s*dD_dq)*Fd(3:4);
 end
-dg2_num = double(subs(dq2_recon, [x_s; xd_s], [x; xd]));
-err_dg2 = norm( dg2_num - dg2_pino );
+dg2_num = double(subs(dq2_recon, [x_s; xd_s], [x(:, idx); xd(:, idx)]));
+err_dg2 = norm( dg2_num - dg2_pino(:, idx) );
 fprintf("err dg2: %f \n", err_dg2)
 
-% Compute dg3
+%% Compute dg3
 dq3_recon = sym(zeros(2*NB,1));
 for i = 1:length(x_s(1:2))
     dD_dq = diff(D_s,x_s(i));
     dq3_recon(i) = -2*Fd(3:4).'*(dD_dq*D_s + D_s*dD_dq)*xd_s(3:4);
 end
-dg3_num = double(subs(dq3_recon, [x_s; xd_s], [x; xd]));
-err_dg3 = norm( dg3_num - dg3_pino );
+dg3_num = double(subs(dq3_recon, [x_s; xd_s], [x(:, idx); xd(:, idx)]));
+err_dg3 = norm( dg3_num - dg3_pino(:, idx) );
 fprintf("err dg3: %f \n", err_dg3)
 
 %% Validating part top of N_p2p3p4
@@ -173,60 +182,59 @@ fprintf("err dg3: %f \n", err_dg3)
 dFd_dx = jacobian(Fd,x_s);
 %P2
 p2 = G\(dFd_dx.'*G*Fd);
-p2_num = double(subs(p2, [k; x_s], [k_num; x]));
+p2_num = double(subs(p2, [k; x_s], [k_num; x(:, idx)]));
 
 p3 = G\(dFd_dx.'*G.'*Fd);
-p3_num = double(subs(p3, [k; x_s], [k_num; x]));
+p3_num = double(subs(p3, [k; x_s], [k_num; x(:, idx)]));
 
 p4 = - 2 * G_inv * dFd_dx.' * G * xd_s;
-p4_num = double(subs(p4, [k; x_s; xd_s], [k_num; x; xd]));
+p4_num = double(subs(p4, [k; x_s; xd_s], [k_num; x(:, idx); xd(:, idx)]));
 
-fprintf("err p2 top: %f \n", norm( p2_num(1:2) - p2_top_pino ));
-fprintf("err p3 top: %f \n", norm( p3_num(1:2) - p3_top_pino ));
-fprintf("err p4 top: %f \n", norm( p4_num(1:2) - p4_top_pino ));
+fprintf("err p2 top: %f \n", norm( p2_num(1:2) - p2_top_pino(:, idx) ));
+fprintf("err p3 top: %f \n", norm( p3_num(1:2) - p3_top_pino(:, idx) ));
+fprintf("err p4 top: %f \n", norm( p4_num(1:2) - p4_top_pino(:, idx) ));
 
 %% verify full dgs
 %Compute dg1_analytically
 dg1_term_full = xd_s'*G*xd_s;
 dg1_full = jacobian(dg1_term_full,x_s).';
-dg1_full_n = double(subs(dg1_full, [x_s; xd_s], [x; xd]));
+dg1_full_n = double(subs(dg1_full, [x_s; xd_s], [x(:, idx); xd(:, idx)]));
 
-err_dg1_full = norm( dg1_full_n - dg1_pino );
+err_dg1_full = norm( dg1_full_n - dg1_pino(:, idx) );
 fprintf("err dg1_full: %f \n", err_dg1_full)
 
+Ginv_n = subs(G_inv,[k;x_s],[k_num;x(:, idx)]);
 
-Ginv_n = subs(G_inv,[k;x_s],[k_num;x]);
-
-%Compute dg_2 analytically
+%% Compute dg_2 analytically
 Fd_G_Fd_term = Fd.'*G*Fd;
 dFd_G_Fd_dx = G_inv*jacobian(Fd_G_Fd_term,x_s).';
-dFd_G_Fd_dx_n = double(subs(dFd_G_Fd_dx, [k; x_s; xd_s], [k_num; x; xd]));
+dFd_G_Fd_dx_n = double(subs(dFd_G_Fd_dx, [k; x_s; xd_s], [k_num; x(:, idx); xd(:, idx)]));
 
-err_FdGFd = norm( dFd_G_Fd_dx_n - (p2_num + Ginv_n*dg2_pino + p3_num) );
+err_FdGFd = norm( dFd_G_Fd_dx_n - ( p2_num + Ginv_n*dg2_pino(:, idx) + p3_num ) );
 fprintf("err FdGFd: %f \n", err_FdGFd)
 
-%Compute dg_3 analytically
+%% Compute dg_3 analytically
 Fd_G_xd_term = -2*Fd.'*G*xd_s;
 dFd_G_xd_dx =  G_inv*jacobian(Fd_G_xd_term,x_s).';
 
-dFd_G_xd_dx_n = double(subs(dFd_G_xd_dx, [k; x_s; xd_s], [k_num; x; xd]));
+dFd_G_xd_dx_n = double(subs(dFd_G_xd_dx, [k; x_s; xd_s], [k_num; x(:, idx); xd(:, idx)]));
 
-err_FdGxd = norm( dFd_G_xd_dx_n - (p4_num + Ginv_n*dg3_pino) );
+err_FdGxd = norm( dFd_G_xd_dx_n - (p4_num + Ginv_n*dg3_pino(:, idx)) );
 fprintf("err FdGxd: %f \n", err_FdGxd)
 
 %% validating p's bot that correspond to N
 
-p2_bot_num_N = double(subs(p2(3:4), [k; x_s], [0; x]));
-p4_bot_num_N = double(subs(p4(3:4), [k; x_s; xd_s], [0; x; xd]));
-fprintf("err p2 bot N %f \n", norm(p2_bot_num_N - p2_bot_N_pino));
-fprintf("err p4 bot N %f \n", norm(p4_bot_num_N - p4_bot_N_pino));
+p2_bot_num_N = double(subs(p2(3:4), [k; x_s], [0; x(:, idx)]));
+p4_bot_num_N = double(subs(p4(3:4), [k; x_s; xd_s], [0; x(:, idx); xd(:, idx)]));
+fprintf("err p2 bot N %f \n", norm(p2_bot_num_N - p2_bot_N_pino(:, idx)));
+fprintf("err p4 bot N %f \n", norm(p4_bot_num_N - p4_bot_N_pino(:, idx)));
 
 %% Make M symbolically
 
 M_sym = -( 2 * k * ( (D_s * D_s)^-1 ) * x_s(NB+1 : 2 * NB) ...
         - 2 * k * ( (D_s * D_s)^-1 ) * xd_s(1 : NB) );
-M_num = double( subs(M_sym, [k; x_s; xd_s], [k_num; x; xd]) );
-fprintf("err M bot %f \n", norm(M_num - M_pino(3:4)))
+M_num = double( subs(M_sym, [k; x_s; xd_s], [k_num; x(:, idx); xd(:, idx)]) );
+fprintf("err M bot %f \n", norm(M_num - M_pino(3:4, idx)))
 
 % 
 % G_inv_dL_dx_ana_v2 = ...
@@ -235,12 +243,27 @@ fprintf("err M bot %f \n", norm(M_num - M_pino(3:4)))
 %% make the whole RHS symbollically
 temp_jac = jacobian(L, xd_s).';
 temp_jac = subs(temp_jac, [x_s; xd_s], [X_t; Xd_t]);
-d_dt_dL_dxd_t = diff(temp_jac,t); %this line was missing
+d_dt_dL_dxd_t = diff(temp_jac, t); % this line was missing
 dt_dL_dxdot  = subs(d_dt_dL_dxd_t, diff_vars, new_vars);
 Ginv_dt_dL_dxdot = G_inv * dt_dL_dxdot;
 rhs_sym = G_inv * dt_dL_dxdot - G_inv * pL_px;
 
-Ginv_dt_dL_dxdot_sym = double(subs(Ginv_dt_dL_dxdot, [k; x_s; xd_s; xdd_s], [k_num; x; xd; xdd]) );
-rhs_num = double( subs(rhs_sym, [k; x_s; xd_s; xdd_s], [k_num; x; xd; xdd]) );
+Ginv_dt_dL_dxdot_sym = double(subs(Ginv_dt_dL_dxdot, [k; x_s; xd_s; xdd_s], ...
+    [k_num; x(:, idx); xd(:, idx); xdd(:, idx)]) );
+rhs_num = double( subs(rhs_sym, [k; x_s; xd_s; xdd_s], [k_num; x(:, idx); xd(:, idx); xdd(:, idx)]) );
 
-fprintf("err AGHF_RHS: %f \n", norm(rhs_num - NMT))
+fprintf("err AGHF_RHS: %f \n", norm(rhs_num - NMT(:, idx)))
+
+
+
+
+
+
+
+
+
+
+
+
+
+

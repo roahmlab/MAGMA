@@ -47,25 +47,34 @@ Ginv_d_dt_dL_dxd = zeros(2*NB, Nt);
 NMT = zeros(2*NB, Nt);
 G_inv_dL_dx = zeros(2*NB, Nt);
 
+p2_top = zeros(NB, Nt);
+p3_top = zeros(NB, Nt);
+p4_top = zeros(NB, Nt);
+p2_bot_N = zeros(NB, Nt);
+p4_bot_N = zeros(NB, Nt);
+G = zeros(2*NB, 2*NB, Nt);
+G_inv = zeros(2*NB, 2*NB, Nt);
+
+
 for i = 1 : Nt
     %Computing G_inv and G
-    G_inv = blkdiag(k_inv_diag, dFD_dtau(:,:,i)*dFD_dtau(:,:,i));
-    G = blkdiag(k_diag, D(:,:,i)*D(:,:,i));
+    G_inv(:, :, i) = blkdiag(k_inv_diag, dFD_dtau(:,:,i)*dFD_dtau(:,:,i));
+    G(:, :, i) = blkdiag(k_diag, D(:,:,i)*D(:,:,i));
     
     % Computing p's
-    p2_top = k_inv_diag * (-dFD_dq(:, :, i).') * D(:, :, i).' * C_bar(:, i);
-    p3_top = k_inv_diag * (-dFD_dq(:, :, i).') * D(:, :, i).' * C_bar(:, i);
-    p4_top = 2 .* k_inv_diag * (-dFD_dq(:, :, i).') * D(:, :, i).' * D(:, :, i) * xdp2(:, i);
+    p2_top(:, i) = k_inv_diag * (-dFD_dq(:, :, i).') * D(:, :, i).' * C_bar(:, i);
+    p3_top(:, i) = k_inv_diag * (-dFD_dq(:, :, i).') * D(:, :, i).' * C_bar(:, i);
+    p4_top(:, i) = 2 .* k_inv_diag * (-dFD_dq(:, :, i).') * D(:, :, i).' * D(:, :, i) * xdp2(:, i);
 
-    p2_bot_N =  dFD_dtau(:,:,i) * dFD_dtau(:,:,i) * (-dFD_dqd(:,:,i)).' * D(:,:,i) * C_bar(:,i);
-    p3_bot_N = p2_bot_N;
-    p4_bot_N = 2 * dFD_dtau(:,:,i) * dFD_dtau(:,:,i)  * (-dFD_dqd(:,:,i)).' * D(:,:,i)  * D(:, :, i) * xdp2(:,i);
+    p2_bot_N(:, i) =  dFD_dtau(:,:,i) * dFD_dtau(:,:,i) * (-dFD_dqd(:,:,i)).' * D(:,:,i) * C_bar(:,i);
+    % p3_bot_N = p2_bot_N(:, i);
+    p4_bot_N(:, i) = 2 * dFD_dtau(:,:,i) * dFD_dtau(:,:,i)  * (-dFD_dqd(:,:,i)).' * D(:,:,i)  * D(:, :, i) * xdp2(:,i);
 
     % Computing N_{p2p3p4}, this includes T
     % N_p2p3p4_pino(1 : NB) = 2 .* k_inv_diag * (-dFD_dq(:, :, i).') * D(:, :, i).' * ( C_bar(:, i) - D(:, :, i) * xdp2(:, i));
-    N_p2p3p4_pino(1 : NB, i) = (p2_top + p3_top + p4_top);
+    N_p2p3p4_pino(1 : NB, i) = (p2_top(:, i) + p3_top(:, i) + p4_top(:, i));
     % N_p2p3p4_pino(NB + 1 : 2 * NB,i) = dFD_dtau(:,:,i)*dFD_dtau(:,:,i)*(-dFD_dqd(:,:,i))'*(2*D(:,:,i)*C_bar(:,i) + 2*D(:,:,i)'*D(:,:,i)*xdp2(:,i));
-    N_p2p3p4_pino(NB + 1 : 2 * NB,i) = 2.*p2_bot_N  + p4_bot_N;
+    N_p2p3p4_pino(NB + 1 : 2 * NB,i) = 2.*p2_bot_N(:, i)  + p4_bot_N(:, i);
 
     % Computing N_{Ginv*d/dt(dL/dxd)}
     N_Ginv_d_dt_dL_dxd(:,i) = 2*dFD_dtau(:,:,i)*dFD_dtau(:,:,i)*...
@@ -80,7 +89,7 @@ for i = 1 : Nt
 
     % Computing T: only comes from G_inv * (dg1 + dg2 + dg3)
     % dg1_pre, dg2_pre, dg3_pre
-    T(:, i) = -G_inv * ( dg1(:, i) + dg2(:, i) + dg3(:, i) ); % +dg3 because I computed dg3 with the sign already
+    T(:, i) = -G_inv(:, :, i) * ( dg1(:, i) + dg2(:, i) + dg3(:, i) ); % +dg3 because I computed dg3 with the sign already
 
     % Computing NMT
     NMT(:, i) = N(:, i) + M(:, i)  + T(:, i);
@@ -105,6 +114,7 @@ varargout{6} = G_inv_dL_dx;
 varargout{7} = dg1;
 varargout{8} = dg2;
 varargout{9} = dg3;
+
 varargout{10} = p2_top;
 varargout{11} = p3_top;
 varargout{12} = p4_top;
@@ -113,7 +123,7 @@ varargout{14} = p4_bot_N;
 varargout{15} = G;
 varargout{16} = G_inv;
 
-end
+end 
 
 
 

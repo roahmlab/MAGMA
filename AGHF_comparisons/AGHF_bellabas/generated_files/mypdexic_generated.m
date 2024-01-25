@@ -11,5 +11,6 @@ else % else if a initial guess curve is specified
     for i=1:n
         u0(i)=interp1( linspace(0,1,N), X(i,:), x/T);
     end
+u0 = u0.';
 end
 end

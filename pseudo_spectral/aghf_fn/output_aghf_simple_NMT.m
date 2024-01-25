@@ -29,7 +29,10 @@ if( isempty(flag) )
     %
     % % compute action functional accurately
 
-    Act = integral( @(t) integrand_act( t, q, x, dx, K, urdf_fn ), chebnodes(end), chebnodes(1), 'RelTol', 1e-10, 'AbsTol', 1e-10, 'ArrayValue', true );
+    Act = integral( @(t) integrand_act( t, q, x, dx, K, urdf_fn ), ...
+        chebnodes(end), chebnodes(1), 'RelTol', 1e-10, 'AbsTol', 1e-10, 'ArrayValue', true );
+    % Act = integral( @(t) integrand_act( t, q, x, dx, K, urdf_fn ), ...
+    %     chebnodes(end-1), chebnodes(2), 'RelTol', 1e-10, 'AbsTol', 1e-10, 'ArrayValue', true );
     % Act = 0;
 
 

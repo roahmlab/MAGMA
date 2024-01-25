@@ -9,16 +9,29 @@ D = chebdiff(chebnodes,N); %% this is used to compute the first derivative
 D2 = D^2; %% use this to compute the second derivative
 
 %% initial condition a straight line
-init_ps = [];
-for ii = 1 : NB
-    curr_init_x = linspace(xf(ii), x0(ii), numel(chebnodes)).';
-    init_ps = [init_ps, curr_init_x];
-end
-
-init_dps = D * init_ps; % derivative of the initial condition
-init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; 
+% --------------------
+% init_ps = [];
+% for ii = 1 : NB
+%     curr_init_x = linspace(xf(ii), x0(ii), numel(chebnodes)).';
+%     init_ps = [init_ps, curr_init_x];
+% end
+% 
+% init_dps = D * init_ps; % derivative of the initial condition
+% init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; 
+% init_aps = init_aps(:);
+% --------------------
+%% ram's IC
+init_ps(:,1) = linspace(xf(1),x0(1),N+1);
+init_ps(:,2) = linspace(xf(2),x0(2),N+1);
+init_ps(2:end-1,2) = pi/2;
+init_dps(:,1) = linspace(xf(3),x0(3),N+1);
+init_dps(:,2) = linspace(xf(4),x0(4),N+1);
+% init_ps = reshape(init_ps_stacked,N+1,NB); % now the initial state for each component is a column vector 
+% init_dps = D * init_ps; %% computing the derivative of the initial condition
+init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; %% now we've arranged it so that init_aps = [ q1 q2 q1_dot q2_dot ] without the initial conditions
 init_aps = init_aps(:);
 
+%%
 
 % get parameters from the urdf
 
@@ -56,3 +69,18 @@ tic;
 t_solve = toc;
 
 end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -59,19 +59,19 @@ toc
 %-------------------------------------------------------------------------%
 
 %% Compute L
-% % [L_cell, Lsum_arr] = generate_L_stack (sol,intgrids,get_L,T,params,tgrids,get_f,N);
+[L_cell, Lsum_arr] = generate_L_stack (sol,intgrids,get_L,T,params,tgrids,get_f,N);
 % [L_cell, Lsum_arr, U_cell, U_int] = generate_LandU_stack(sol, intgrids, get_L, T, params, ...
 %     tgrids, get_f, N, get_F);
 
 %% Compute dx/ds*N*dx/ds
 
-% figure;
-% sgtitle("\int L and \int(dx/ds'*dx/ds)")
-% subplot(1,2,1)
-% figure
-% plot(Lsum_arr)
-% title('\int L')
-% ylabel('\int L')
+figure;
+sgtitle("\int L and \int(dx/ds'*dx/ds)")
+subplot(1,2,1)
+figure
+plot(Lsum_arr)
+title('\int L')
+ylabel('\int L')
 % 
 % figure
 % plot(U_int)
