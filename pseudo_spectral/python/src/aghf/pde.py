@@ -98,7 +98,7 @@ def rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwa
     # aghf_wrapper.update_NM(x, dx, ddx, Nt, dx_ds)
 
     # New call: fast computation of D_dot and d
-    aghf_wrapper.update_NM_BZ(x, dx, ddx, Nt, dx_ds)
+    aghf_wrapper.update_NMT(x, dx, ddx, Nt, dx_ds)
 
     # ipdb.set_trace()
     ds_helper = dx_ds[1 : -1, :]
