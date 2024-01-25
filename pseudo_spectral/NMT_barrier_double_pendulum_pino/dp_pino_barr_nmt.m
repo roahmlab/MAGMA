@@ -1,5 +1,5 @@
 clear all;
-% close all;
+close all;
 clc;
 
 addpath(genpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/differentiate/pinocchio'));
@@ -24,7 +24,7 @@ urdf_fn = 'dpend_v6.urdf';
 dt = 1e-3;
 t = (-1:dt:1)';
 output = 1;
-n_obstacles = 1;
+% n_obstacles = 1;
 % obs_mat_values = [
 %    2; 0.5; 0.0; 0.5;
 % ];
