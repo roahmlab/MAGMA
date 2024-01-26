@@ -26,14 +26,16 @@ import aghf.aghf_pybind as aghf_pybind
 #     rhs_cpp, helper_cpp =  rhs_pde_pino_cpp(s_value, aps, D, D2, k, x0, xf, N, NB, result_ds, aghf_wrapper, **extra_args)
 #     ipdb.set_trace()
 
-NB = 7
+fp_urdf = "../../../AGHF_comparisons/urdfs/kinova.urdf"
+model = pin.buildModelFromUrdf(fp_urdf)
+NB = model.nv
 
 x0 = np.array([0, 0.5, 0, -0.5, 0, 0, 0,   # position
-               0, 0,   0, 0,    0, 0, 0],       # velocity
+               0, 0,   0, 0,    0, 0, 0],  # velocity
               order='F')[:, np.newaxis]
 
 xf = np.array([0, -0.5, 0, 0.5, 0, 0, 0,   # position
-               0,  0,   0, 0,   0, 0, 0],       # velocity
+               0,  0,   0, 0,   0, 0, 0],  # velocity
               order='F')[:, np.newaxis]
 
 # obstacles = np.array([[0, 0, 0.9, 0.1], \
@@ -49,11 +51,10 @@ k = 1e5
 N = 5
 abs_tol = 1e-10
 rel_tol = 1e-10
-fp_urdf = "../../../AGHF_comparisons/urdfs/kinova.urdf"
+
 dt = 1e-2
 max_steps = 1e8
 print_debug = False
-model = pin.buildModelFromUrdf(fp_urdf)
 # Rotation of the joints
 j_type = (3 * np.ones(shape=(NB, 1))).astype(dtype=np.double, order='F')
 
