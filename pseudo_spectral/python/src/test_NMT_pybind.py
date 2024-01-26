@@ -3,14 +3,14 @@ import matplotlib.pyplot as plot
 import time
 import aghf.aghf_pybind as aghf_pybind
 
-NB = 2
+NB = 7
 
 k = 10
-# urdf_filename = "../../../AGHF_comparisons/urdfs/kinova.urdf"
-urdf_filename = "/home/roahmlab/Documents/AGHF/aghf_c/urdf_aghf/urdf/dpend_v6.urdf"
+urdf_filename = "../../../AGHF_comparisons/urdfs/kinova.urdf"
+# urdf_filename = "/home/roahmlab/Documents/AGHF/aghf_c/urdf_aghf/urdf/dpend_v6.urdf"
 
 # Rotation of the joints
-j_type = (3 * np.ones(shape=(NB, 1))).astype(dtype=np.double, order='F')
+j_type = 3 * np.ones((NB, 1), order='F')
 
 aghf_wrapper = aghf_pybind.AghfPybindWrapper(urdf_filename, k, j_type)
 
@@ -22,7 +22,7 @@ obstacles = np.array([[0.0,  0.0,  0.0,  0.5], \
 tau = 1
 aghf_wrapper.set_obstacles(obstacles, tau)
 
-Nt = 10
+Nt = 20
 x = np.ones((Nt, 2*NB), order='F')
 dx = -2*np.ones((Nt, 2*NB), order='F')
 ddx = 5*np.ones((Nt, 2*NB), order='F')
@@ -30,4 +30,4 @@ dx_ds = np.zeros((Nt, 2*NB), order='F')
 
 aghf_wrapper.update_NMT(x, dx, ddx, Nt, dx_ds)
 
-print(dx_ds)
+# print(dx_ds)

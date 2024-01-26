@@ -1,15 +1,10 @@
-import numpy as np
-import matplotlib.pyplot as plt
-from scikits.odes.odeint import odeint
-import time
-import ipdb
 import pinocchio as pin
 import numpy as np
 import matplotlib.pyplot as plt
 from scikits.odes.odeint import odeint
 import ipdb
 import time
-import ipdb
+from scipy.io import savemat
 from aghf.pde import rhs_pde_pino, rhs_pde_pino_cpp
 from utils.cheb import cheb_interp
 from utils.cheb import get_chebnodes_Ds
@@ -18,7 +13,7 @@ from aghf.pde import generate_line_ic
 import cProfile
 from pstats import SortKey, Stats
 from scipy.integrate import solve_ivp
-import aghf_pybind
+import aghf.aghf_pybind as aghf_pybind
 
 # def test_rhs():        
 #     s_value = 0.0
@@ -32,15 +27,21 @@ import aghf_pybind
 #     ipdb.set_trace()
 
 NB = 7
-Nact = 7
-x0 = np.array([-1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -2.48810803,
-               0.17484752, 5.44867024, -10.67093101, 3.74048155, -1.46462768,
-               2.42287559], order='F', dtype=np.float64)[:, np.newaxis]
 
-xf = np.array([-4.66060394, -2.40998571, 6.21577519, 1.68012623,
-               5.866344, -2.22999715, -0.14888382, -3.10241871, -0.8535074,
-               -6.6003043, -1.06186214, 3.59863419, -3.54590153, 3.28717275], order='F',
-               dtype=np.float64)[:, np.newaxis]
+x0 = np.array([0, 0.5, 0, -0.5, 0, 0, 0,   # position
+               0, 0,   0, 0,    0, 0, 0],       # velocity
+              order='F')[:, np.newaxis]
+
+xf = np.array([0, -0.5, 0, 0.5, 0, 0, 0,   # position
+               0,  0,   0, 0,   0, 0, 0],       # velocity
+              order='F')[:, np.newaxis]
+
+# obstacles = np.array([[0, 0, 0.9, 0.1], \
+#                       [0, -0.3, 0.9, 0.1], \
+#                       [0, -0.6, 0.9, 0.1], \
+#                       [0, 0.3, 0.9, 0.1], \
+#                       [0, 0.6, 0.9, 0.1]], order='F')
+obstacles = np.array([[0, 0, 0.9, 0.1]], order='F')
 
 s_max = 100.0
 s_span = [0, s_max]
@@ -48,7 +49,7 @@ k = 1e10
 N = 11
 abs_tol = 1e-10
 rel_tol = 1e-10
-fp_urdf = "/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
+fp_urdf = "../../../AGHF_comparisons/urdfs/kinova.urdf"
 dt = 1e-2
 max_steps = 1e8
 print_debug = False
@@ -65,7 +66,10 @@ aps = generate_line_ic(N, NB, x0, xf, D)
 extra_args = {'print_debug': print_debug, 'chebnodes': chebnodes, 'q_func': q_func,
               'model': model}
 
-aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, NB, k, j_type)
+aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
+
+obstacleavoidance_tau = 1e-4
+aghf_wrapper.set_obstacles(obstacles, obstacleavoidance_tau)
 
 # rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwargs):
 # @profile
@@ -103,6 +107,9 @@ for ii in range(2 * NB):
 num_states = result_traj.shape[1] // 2
 q_states = result_traj[:, :num_states]
 q_dot_states = result_traj[:, num_states:]
+
+# save the results
+savemat('kinova_result.mat', {'q': q_states, 'q_d': q_dot_states})
 
 
 # Create subplots with two rows and one column

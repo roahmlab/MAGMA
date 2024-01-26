@@ -18,3 +18,7 @@
 
 # Ignore pycache
 **/__pycache__/**
+
+.vscode/
+*.gif
+*.so

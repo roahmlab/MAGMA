@@ -55,20 +55,25 @@ double SphereObstacleAvoidanceBarrier::compute_value(const VecX& x) {
     pino::updateFramePlacements(model, data);
 
     double total_barrier_value = 0;
-    // for (int i = 1; i < model.nframes; i++) { // pinocchio's first joint is world joint, so start from 1
-        auto frameId = model.getFrameId("end_effector_link");
-        const Vec3 joint_position = data.oMf[frameId].translation();
+    for (int i = 1; i < model.nframes; i++) { // pinocchio's first joint is world joint, so start from 1
+        auto frameId = i;
+        // auto frameId = model.getFrameId("end_effector_link");
+        const Vec3 frame_position = data.oMf[frameId].translation();
 
-        // std::cout << frameId << ' ' << joint_position.transpose() << std::endl;
+        // std::cout << frameId << ' ' << frame_position.transpose() << std::endl;
     
         for (int j = 0; j < num_obstacles; j++) {
-            Vec3 distance = obstacleCenters(j) - joint_position;
+            Vec3 distance = obstacleCenters(j) - frame_position;
             double barrier_value = exp((obstacleRadii(j) * obstacleRadii(j) - 
                                         distance.transpose() * distance) / tau);
 
             total_barrier_value += barrier_value;
+
+            std::cout << i << ' ' << j << ' ' << obstacleRadii(j) * obstacleRadii(j) << ' ' << distance.transpose() * distance << std::endl;
         }
-    // }
+    }
+
+    std::cout << "SphereObstacleAvoidanceBarrier: total_barrier_value: " << total_barrier_value << std::endl;
 
     return total_barrier_value;
 }
@@ -79,25 +84,26 @@ Eigen::VectorXd SphereObstacleAvoidanceBarrier::compute_derivative(const VecX& x
     pino::updateFramePlacements(model, data);
 
     Data::Matrix6x J(6, model.nv); 
-    MatX joint_position_jacobian(3, model.nv); 
+    MatX frame_position_jacobian(3, model.nv); 
     VecX total_barrier_derivative = VecX::Zero(model.nv);
-    // for (int i = 1; i < model.nframes; i++) { // pinocchio's first joint is world joint, so start from 1
-        auto frameId = model.getFrameId("end_effector_link");
-        const Vec3 joint_position = data.oMf[frameId].translation();
+    for (int i = 1; i < model.nframes; i++) { // pinocchio's first joint is world joint, so start from 1
+        // auto frameId = model.getFrameId("end_effector_link");
+        auto frameId = i;
+        const Vec3 frame_position = data.oMf[frameId].translation();
         J.setZero();
         pino::getFrameJacobian(model, data, frameId, pino::LOCAL_WORLD_ALIGNED, J);
-        joint_position_jacobian = J.topRows(3);
+        frame_position_jacobian = J.topRows(3);
 
-        // std::cout << frameId << '\n' << joint_position_jacobian << std::endl;
+        // std::cout << frameId << '\n' << frame_position_jacobian << std::endl;
 
         for (int j = 0; j < num_obstacles; j++) {
-            Vec3 distance = obstacleCenters(j) - joint_position;
+            Vec3 distance = obstacleCenters(j) - frame_position;
             double barrier_value = exp((obstacleRadii(j) * obstacleRadii(j) - 
                                         distance.transpose() * distance) / tau);
 
-            total_barrier_derivative += 2 * joint_position_jacobian.transpose() * distance * barrier_value / tau;
+            total_barrier_derivative += 2 * frame_position_jacobian.transpose() * distance * barrier_value / tau;
         }
-    // }
+    }
 
     VecX result = VecX::Zero(2 * model.nv);
     result.head(model.nv) = total_barrier_derivative;
