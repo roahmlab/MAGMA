@@ -27,12 +27,12 @@ if( isempty(flag) )
     % % int NGN accurate
     % integrand = @(t) integrand_NGN( t, q, ps, dps, D, D2, @mass_func, @cor_func, @gravity_func, 1, 1, K );
     % int_NGN = integral( integrand, chebnodes(end), chebnodes(1), 'RelTol', 1e-6, 'AbsTol', 1e-6, 'ArrayValued', true );
-    %
+
     % % compute action functional accurately
 
     act_barr = integral( @(t) integrand_act_NMT_barr( t, q, x, dx, K, urdf_fn, barr_func, FK_info ),...
         chebnodes(end), chebnodes(1), ...
-        'RelTol', 1e-20, 'AbsTol', 1e-20, 'ArrayValue', true );
+        'RelTol', 1e-10, 'AbsTol', 1e-10, 'ArrayValue', true );
     % act = integral( @(t) integrand_act( t, q, x, dx, K, urdf_fn ), ...
     %     chebnodes(end), chebnodes(1), 'RelTol', 1e-10, 'AbsTol', 1e-10, 'ArrayValue', true );
     
@@ -48,7 +48,7 @@ if( isempty(flag) )
 
     % fprintf('Time step = %f, Action Function = %f, int NGN = %f, cout = %f \n', s, Act, int_NGN, norm(cout(2:end))  );
     % fprintf('Time step = %f, Actional barr = %f, Actional= %f, norm(cout ) = %f, norm(barr_val) = %f \n', s, act_barr, act, norm(cout), norm(barr_values)  );
-    fprintf('Time step = %f, Actional barr = %f, norm(cout ) = %f, norm(barr_val) = %f \n', s, act_barr, norm(cout), norm(barr_values)  );
+    fprintf('Time step = %f, Actional barr = %f, norm(cout) = %f, norm(barr_val) = %f \n', s, act_barr, norm(cout), norm(barr_values)  );
 
 
 end

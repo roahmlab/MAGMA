@@ -15,18 +15,18 @@ addpath('../AGHF_pinnochio/differentiate/pinocchio');
 NB = 2;
 x0 = [-pi/2; 0.0; 0; 0]; % initial angle and velocity at t = -1
 xf = [ pi/2; 0.0; 0; 0];
-s_max = 1;
+s_max = 100;
 K = 1e6;
 N = 11;
 
 % abs_tol = 1e-1;
-abs_tol = 1e-12;
-rel_tol = 1e-12;
+abs_tol = 1e-10;
+rel_tol = 1e-10;
 
 urdf_fn = 'dpend_v6.urdf';
 dt = 1e-3;
 t = (-1:dt:1)';
-output = 1;
+output = 0;
 
 % n_obstacles = 1;
 % obs_mat_values = [
@@ -39,14 +39,14 @@ output = 1;
 %    0.0; 0.0; 0.0; 0.5;
 % ];
 
-obs_mat_values = [1e5; 0; 0; 0.5];
+% obs_mat_values = [1e5; 0; 0; 0.5];
 % obs_mat_values = [0; 0; 0; 0.5];
-% obs_mat_values = [
-%   0.0 , 1.75, 0.75, 1;
-%   0.0, 0.75, 2.0, -0.5;
-%   0.0, 0.0, 0.0, 0.0;
-%   0.5, 0.5, 0.5, 0.5
-% ];
+obs_mat_values = [
+  0.0 , 1.75, 0.75, 1;
+  0.0, 0.75, 2.0, -0.5;
+  0.0, 0.0, 0.0, 0.0;
+  0.5, 0.5, 0.5, 0.5
+];
 tau = 1e-2;
 
 % Generate the functions related the the barrier
@@ -88,17 +88,27 @@ D2 = D^2; %% use this to compute the second derivative
 %% Generate the initial condition
 
 % initial condition a straight line
-init_ps = [];
-for ii = 1 : NB
-    curr_init_x = linspace(xf(ii), x0(ii), numel(chebnodes)).';
-    init_ps = [init_ps, curr_init_x];
-end
-
-init_dps = D * init_ps; % derivative of the initial condition
-init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; 
+% init_ps = [];
+% for ii = 1 : NB
+%     curr_init_x = linspace(xf(ii), x0(ii), numel(chebnodes)).';
+%     init_ps = [init_ps, curr_init_x];
+% end
+% 
+% init_dps = D * init_ps; % derivative of the initial condition
+% init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; 
+% init_aps = init_aps(:);
+%% RAM's init 
+init_ps(:,1) = linspace(xf(1),x0(1),N+1);
+init_ps(:,2) = linspace(xf(2),x0(2),N+1);
+init_ps(2:end-1,2) = pi/2;
+% init_dps(:,1) = linspace(Xf(3),X0(3),N_nodes+1);
+% init_dps(:,2) = linspace(Xf(4),X0(4),N_nodes+1);
+% -----------------------------------------------------
+% init_ps = reshape(init_ps_stacked,N+1,NB); % now the initial state for each component is a column vector 
+init_dps = D * init_ps; %% computing the derivative of the initial condition
+init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; %% now we've arranged it so that init_aps = [ q1 q2 q1_dot q2_dot ] without the initial conditions
 init_aps = init_aps(:);
-
-%% RAM's initialization
+%% RAM's random initialization
 % init_ps(:,1) = linspace(xf(1),x0(1),N+1);
 % init_ps(:,2) = linspace(xf(2),x0(2),N+1);
 % init_ps(2:end-1,1) = randn(N-1,1);
@@ -124,7 +134,6 @@ plot_end_effector_traj(x_init, q_mat, obs_mat_values, title_ini)
 [tau, sol, t_solve] = run_dp_barr_pino(NB, x0, xf, s_max, K, N, abs_tol, rel_tol, urdf_fn, ...
     output, barr_func, dbarr_dx_func, FK_info, init_aps);
 fprintf("t solve :%f", t_solve);
-
 
 %% Form the final coefficients
 aps = sol(end,:)';
@@ -158,7 +167,85 @@ hold off;
 title_final = "solution end effector trajectory wiht obstacle";
 plot_end_effector_traj(x, q_mat, obs_mat_values, title_final)
 
-%% I will move this block elsewhere soon
+%% extract controls
+X_t = zeros(2*NB, numel(t));
+Xd_t = zeros(2*NB, numel(t));
+U_real = zeros(NB, numel(t));
+U_all = zeros(2*NB, numel(t));
+
+for ii = 1 : 2 * NB
+    X_t( ii, : ) = q_mat * chebinterp( x( :, ii ) );
+    Xd_t( ii, : ) = q_mat * chebinterp( xd( :, ii ) );
+end
+
+fprintf("\nStarted extracting control\n");
+for ii = 1 : numel(t)
+    curr_x = X_t(:, ii);    
+    curr_xd = Xd_t(:, ii);
+    [u_all, u_real] = extract_point_control_pino(curr_x, curr_xd, which(urdf_fn));
+    U_real(:, ii) = u_real;
+    U_all(:, ii) = u_all;
+end
+
+fprintf("Finished extracting control\n");
+
+%% Plot extracted controls
+figure;
+plot(t, U_real.')
+title('extracted controls')
+
+%% compute the final cout = dx/ds
+% make sure this is global path
+urdf_fn = which(urdf_fn);
+% create the Matlab model in Roy Featherstone format
+model = create_model_from_urdf(urdf_fn);
+jtype = model.jtype;
+Xtree = model.Xtree;
+parent = model.parent;
+I = model.I;
+transmissionInertia = repmat({0},1,NB);
+
+dx_ds_fin = aghf_pino_NMT_barr(0, aps, D, D2, K, x0, xf, N, NB, urdf_fn, jtype, Xtree, ...
+    parent, I, transmissionInertia, barr_func, dbarr_dx_func, FK_info);
+
+% ds = get_NMT_barr_pino(urdf_fn, x.', dx.', ddx.', K, NB, jtype, Xtree, parent, I, transmissionInertia,...
+%     barr_func, dbarr_dx_func, FK_info);
+% ds = ds.';
+% ds_helper = [ ds(2:end-1,:) ];
+% cout = ds_helper(:);
+    
+fprintf("Norm of the solution: %f \n", norm(dx_ds_fin));
+
+%% forward simulation
+
+lam_func = @(tau, x) ode_fwd_integrate(tau, x, U_real, t, urdf_fn);
+options = odeset('RelTol', 1e-5, 'AbsTol', 1e-5);
+fprintf("Started ode45 \n ");
+[t_fwd, X_ode_fwd] = ode45(lam_func, t, x0, options);
+fprintf("Finished ode45 \n ");
+
+%% plot forward simulation vs ps solution
+figure; 
+hold on;
+for ii = 1 : 2 * NB
+    subplot(2,NB,ii); 
+    plot( t, q_mat * chebinterp(x(:,ii))); hold on;
+    plot(t, X_ode_fwd(:, ii))
+    if ii == 1
+        legend("q1 spectral soln", "q1 forward simulated");
+    elseif ii == 2
+        legend("q2 spectral soln", "q2 forward simulated");
+    elseif ii == 3
+        legend("q1 dot spectral soln", "q1 dot forward simulated");
+    elseif ii == 4
+        legend("q2 dot spectral soln", "q2 dot forward simulated");
+    end
+end
+% legend("q1", "q2")
+hold off;
+
+
+%% I will move this block elsewhere soon!
 
 function plot_end_effector_traj(x, q_mat, obs_mat_values, title_str)
 
