@@ -57,11 +57,12 @@ q = matlabFunction(chebyshevT([ 0 : N_nodes ], r));
 q_mat = apply_func_to_vector(q, t_poly);
 chebnodes = (cos( pi * (0:N_nodes)/N_nodes))';
 D = chebdiff(chebnodes, N_nodes);
+
 % -----------------------------------------------------
 % RAM's IC
 init_ps(:,1) = linspace(Xf(1),X0(1),N_nodes+1);
 init_ps(:,2) = linspace(Xf(2),X0(2),N_nodes+1);
-init_ps(2:end-1,2) = pi/4;
+% init_ps(2:end-1,2) = pi/4;
 % init_dps(:,1) = linspace(Xf(3),X0(3),N_nodes+1);
 % init_dps(:,2) = linspace(Xf(4),X0(4),N_nodes+1);
 % -----------------------------------------------------
@@ -70,6 +71,7 @@ init_dps = D * init_ps; %% computing the derivative of the initial condition
 init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; %% now we've arranged it so that init_aps = [ q1 q2 q1_dot q2_dot ] without the initial conditions
 init_aps = init_aps(:);
 %----------------------------------------------------
+
 aps_helper_init = reshape( init_aps, N_nodes-1, NB * 2 );
 x_init = [ Xf'; aps_helper_init; X0' ];
 xd_init = D * x_init;

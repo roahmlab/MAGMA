@@ -15,15 +15,19 @@ addpath('../AGHF_pinnochio/differentiate/pinocchio');
 NB = 2;
 x0 = [-pi/2; 0.0; 0; 0]; % initial angle and velocity at t = -1
 xf = [ pi/2; 0.0; 0; 0];
-s_max = 100;
-K = 1e5;
+s_max = 1;
+K = 1e6;
 N = 11;
-abs_tol = 1e-10;
-rel_tol = 1e-10;
+
+% abs_tol = 1e-1;
+abs_tol = 1e-12;
+rel_tol = 1e-12;
+
 urdf_fn = 'dpend_v6.urdf';
 dt = 1e-3;
 t = (-1:dt:1)';
 output = 1;
+
 % n_obstacles = 1;
 % obs_mat_values = [
 %    2; 0.5; 0.0; 0.5;
@@ -84,26 +88,27 @@ D2 = D^2; %% use this to compute the second derivative
 %% Generate the initial condition
 
 % initial condition a straight line
-% init_ps = [];
-% for ii = 1 : NB
-%     curr_init_x = linspace(xf(ii), x0(ii), numel(chebnodes)).';
-%     init_ps = [init_ps, curr_init_x];
-% end
-% 
-% init_dps = D * init_ps; % derivative of the initial condition
-% init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; 
-% init_aps = init_aps(:);
+init_ps = [];
+for ii = 1 : NB
+    curr_init_x = linspace(xf(ii), x0(ii), numel(chebnodes)).';
+    init_ps = [init_ps, curr_init_x];
+end
+
+init_dps = D * init_ps; % derivative of the initial condition
+init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; 
+init_aps = init_aps(:);
 
 %% RAM's initialization
-init_ps(:,1) = linspace(xf(1),x0(1),N+1);
-init_ps(:,2) = linspace(xf(2),x0(2),N+1);
-init_ps(2:end-1,2) = pi/2; 
-init_dps(:,1) = linspace(xf(3),x0(3),N+1);
-init_dps(:,2) = linspace(xf(4),x0(4),N+1);
-% init_ps = reshape(init_ps_stacked,N+1,NB); % now the initial state for each component is a column vector 
-% init_dps = D * init_ps; %% computing the derivative of the initial condition
-init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; %% now we've arranged it so that init_aps = [ q1 q2 q1_dot q2_dot ] without the initial conditions
-init_aps = init_aps(:);
+% init_ps(:,1) = linspace(xf(1),x0(1),N+1);
+% init_ps(:,2) = linspace(xf(2),x0(2),N+1);
+% init_ps(2:end-1,1) = randn(N-1,1);
+% init_ps(2:end-1,2) = pi/2; 
+% init_dps(:,1) = linspace(xf(3),x0(3),N+1);
+% init_dps(:,2) = linspace(xf(4),x0(4),N+1);
+% % init_ps = reshape(init_ps_stacked,N+1,NB); % now the initial state for each component is a column vector 
+% % init_dps = D * init_ps; %% computing the derivative of the initial condition
+% init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; %% now we've arranged it so that init_aps = [ q1 q2 q1_dot q2_dot ] without the initial conditions
+% init_aps = init_aps(:);
 %----------------------------------------------------
 
 aps_helper_init = reshape( init_aps, N-1, NB * 2 );
@@ -203,7 +208,7 @@ end
 function dbarr_dx_val = single_dbarr_dx_func(obstacle_position, dFK_dx, tau, fk_value, NB, barr_value)
     % returns an ( 2*NB, 1) vector
     dif_vec = obstacle_position - fk_value;
-    dbarr_dx_val = [ 2 / tau * dFK_dx * dif_vec * (barr_value-1); zeros(NB, 1)];
+    dbarr_dx_val = [ 2 / tau * dFK_dx * dif_vec * (barr_value); zeros(NB, 1)];
 end
 
 function [multi_obstacle_barr_func] = generate_multi_obstacle_barr_func(single_obs_barr_func, obs_mat_values, tau)
@@ -220,7 +225,7 @@ function [multi_obstacle_barr_func] = generate_multi_obstacle_barr_func(single_o
     n_obstacles = size(obs_mat_values, 2);
     function barr_value_total = inner_multi_obstacle_barr_func(fk_value)
         % fk_value: (3, 1) or (2, 1) is the position of the end effector
-        barr_value_total = 0;
+        barr_value_total = 1;
         for ii = 1 : n_obstacles
             obstacle_position =  obs_mat_values(1 : 3, ii);
             radius = obs_mat_values(4, ii);
@@ -233,8 +238,9 @@ function [multi_obstacle_barr_func] = generate_multi_obstacle_barr_func(single_o
 end
 
 function [barr_val] = single_obs_barr_func(fk_value, radius, tau, obstacle_position)
+    % Don't call this directly because the barrie value would be missing 
+    % a + 1 .!!!
     dist = obstacle_position-fk_value;
-    barr_val = 1 + ...
-               exp( ...
+    barr_val = exp( ...
                     (radius.^2 - ( dist.' * dist ) ) / tau);
 end
