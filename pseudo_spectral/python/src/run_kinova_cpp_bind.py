@@ -45,8 +45,8 @@ obstacles = np.array([[0, 0, 0.9, 0.1]], order='F')
 
 s_max = 100.0
 s_span = [0, s_max]
-k = 1e10
-N = 11
+k = 1e5
+N = 5
 abs_tol = 1e-10
 rel_tol = 1e-10
 fp_urdf = "../../../AGHF_comparisons/urdfs/kinova.urdf"
@@ -68,7 +68,7 @@ extra_args = {'print_debug': print_debug, 'chebnodes': chebnodes, 'q_func': q_fu
 
 aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
 
-obstacleavoidance_tau = 1e-4
+obstacleavoidance_tau = 1e-2
 aghf_wrapper.set_obstacles(obstacles, obstacleavoidance_tau)
 
 # rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwargs):
@@ -80,7 +80,7 @@ def right_hand_side(s_value, aps, dxds):
         dxds[ii] = res[ii]
 
 # Validate RHS python vs cpp
-
+# rhs_pde_pino_cpp(s_value, aps, D, D2, k, x0, xf, N, NB, result_ds, aghf_wrapper, **extra_args)
 
 
 
@@ -111,6 +111,11 @@ q_dot_states = result_traj[:, num_states:]
 # save the results
 savemat('kinova_result.mat', {'q': q_states, 'q_d': q_dot_states})
 
+# Get the solution
+# rhs_pde_pino_cpp(0, aps_helper, D, D2, k, x0, xf, N, NB, result_ds, aghf_wrapper, **extra_args)
+# cout = result_ds.T.flatten()
+print("norm dx/ds solution: ", np.linalg.norm(final_coeffs))
+# print(result_ds.shape)
 
 # Create subplots with two rows and one column
 fig, axs = plt.subplots(2, num_states, figsize=(15, 8), sharex=True)
