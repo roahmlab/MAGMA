@@ -14,15 +14,15 @@ j_type = (3 * np.ones(shape=(NB, 1))).astype(dtype=np.double, order='F')
 
 aghf_wrapper = aghf_pybind.AghfPybindWrapper(urdf_filename, k, j_type)
 
-obstacles = np.array([[0.0, 0.0, 0.0, 0.5], \
-                      [1.75, 0.75, 0.0, 0.5], \
-                      [0.75, 2.0, 0.0, 0.5], \
-                      [1, -0.5, 0.0, 0.5]], order='F')
+obstacles = np.array([[0.0,  0.0,  0.0,  0.5], \
+                      [1.75, 0.0,  0.75, 0.5], \
+                      [0.75, 0.0,  2.0,  0.5], \
+                      [1,    0.0, -0.5,  0.5]], order='F')
 
 tau = 1
 aghf_wrapper.set_obstacles(obstacles, tau)
 
-Nt = 1
+Nt = 10
 x = np.ones((Nt, 2*NB), order='F')
 dx = -2*np.ones((Nt, 2*NB), order='F')
 ddx = 5*np.ones((Nt, 2*NB), order='F')

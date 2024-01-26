@@ -56,7 +56,7 @@ double SphereObstacleAvoidanceBarrier::compute_value(const VecX& x) {
 
     double total_barrier_value = 0;
     // for (int i = 1; i < model.nframes; i++) { // pinocchio's first joint is world joint, so start from 1
-        auto frameId = model.getFrameId("end_effector_joint");
+        auto frameId = model.getFrameId("end_effector_link");
         const Vec3 joint_position = data.oMf[frameId].translation();
 
         // std::cout << frameId << ' ' << joint_position.transpose() << std::endl;
@@ -82,10 +82,10 @@ Eigen::VectorXd SphereObstacleAvoidanceBarrier::compute_derivative(const VecX& x
     MatX joint_position_jacobian(3, model.nv); 
     VecX total_barrier_derivative = VecX::Zero(model.nv);
     // for (int i = 1; i < model.nframes; i++) { // pinocchio's first joint is world joint, so start from 1
-        auto frameId = model.getFrameId("end_effector_joint");
+        auto frameId = model.getFrameId("end_effector_link");
         const Vec3 joint_position = data.oMf[frameId].translation();
         J.setZero();
-        pino::getFrameJacobian(model, data, frameId, pino::WORLD, J);
+        pino::getFrameJacobian(model, data, frameId, pino::LOCAL_WORLD_ALIGNED, J);
         joint_position_jacobian = J.topRows(3);
 
         // std::cout << frameId << '\n' << joint_position_jacobian << std::endl;

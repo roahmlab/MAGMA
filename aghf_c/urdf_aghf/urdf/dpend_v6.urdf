@@ -5,7 +5,7 @@
     <inertial>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <mass value="0"/>
-      <inertia ixx="0" ixy="0" ixz="0" iyy="0.0" iyz="0" izz="0"/>
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/>
     </inertial>  
   </link>
 
@@ -13,7 +13,7 @@
     <inertial>
       <origin xyz="-0.5 0 0" rpy="0 0 0"/>
       <mass value="1"/>
-      <inertia ixx="0" ixy="0" ixz="0" iyy="0.0" iyz="0" izz="0"/>
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/>
     </inertial>
   </link>
 
@@ -21,7 +21,7 @@
     <inertial>
       <origin xyz="-0.5 0 0" rpy="0 0 0"/>
       <mass value="1"/>
-      <inertia ixx="0" ixy="0" ixz="0" iyy="0.0" iyz="0" izz="0"/>
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/>
     </inertial>
   </link>
 
@@ -29,14 +29,14 @@
     <inertial>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <mass value="0"/>
-      <inertia ixx="0" ixy="0" ixz="0" iyy="0.0" iyz="0" izz="0"/>
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0"/>
     </inertial>    
   </link>
 
   <joint name="shoulder" type="revolute">
     <parent link="base_link"/>
     <child link="upper_link"/>
-    <origin xyz="0 0.0 0"/>
+    <origin xyz="0 0 0"/>
     <axis xyz="0 1 0"/>
     <limit lower="-99999" upper="99999" effort="99999" velocity="99999"/>
   </joint>
