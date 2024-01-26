@@ -2,7 +2,6 @@
 #define PYBIND_WRAPPER_CPP
 
 #include "PybindWrapper.h"
-#include <iostream>
 
 AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
                                      double k_val,
@@ -81,11 +80,27 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     G_inv_dL_dx = VecX::Zero(2*model.nv);
     G_inv_dL_dxd = VecX::Zero(2*model.nv);
     G_inv_d_dt_dL_dxd = VecX::Zero(2*model.nv);
+    G_inv_dLprime_dx = VecX::Zero(2*model.nv);
+    G_inv_d_dt_dLprime_dxd = VecX::Zero(2*model.nv);
+
+    barriers_vec.clear();
 }
 
-void AghfPybindWrapper::print_stuff(const MatX& mat, const std::string& name)
-{
-    std::cout << name << "--"<<  mat.rows() << "--" <<name << "--" << mat.cols() << std::endl;
+void AghfPybindWrapper::set_obstacles(const py::array_t<double> obstaclesInfo_inp,
+                                      const double tau) {
+    py::buffer_info info = obstaclesInfo_inp.request();
+
+    if (info.ndim != 2) {
+        throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
+    }
+
+    if (info.shape[1] != 4) {
+        throw std::invalid_argument("obstaclesInfo has wrong column dimensions!");
+    }
+
+    MatX obstaclesInfo = MatX::Map((double*)info.ptr, info.shape[0], info.shape[1]);
+
+    barriers_vec.push_back(std::make_unique<SphereObstacleAvoidanceBarrier>(model, data, tau, obstaclesInfo));
 }
 
 void AghfPybindWrapper::update_D_D_dot(const Eigen::Ref<VecX> q, 
@@ -153,14 +168,14 @@ void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x,
 
     // auto start = std::chrono::high_resolution_clock::now();
 
-    for (size_t ii = 0; ii < num_samples; ii++) {   
+    for (size_t i = 0; i < num_samples; i++) {   
         // get x information at each sample
-        q = x.row(ii).head(model.nv);
-        v = x.row(ii).tail(model.nv);
-        xdp1 = xd.row(ii).head(model.nv);
-        xdp2 = xd.row(ii).tail(model.nv);
-        xddp1 = xdd.row(ii).head(model.nv);
-        xddp2 = xdd.row(ii).tail(model.nv);
+        q = x.row(i).head(model.nv);
+        v = x.row(i).tail(model.nv);
+        xdp1 = xd.row(i).head(model.nv);
+        xdp2 = xd.row(i).tail(model.nv);
+        xddp1 = xdd.row(i).head(model.nv);
+        xddp2 = xdd.row(i).tail(model.nv);
         
         // compute inertia matrix related terms (D and D_dot)
         update_D_D_dot(q, xdp1);
@@ -169,9 +184,14 @@ void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x,
         pino::computeABADerivatives(model, data, q, v, zero_vec, 
                                     dFD_dq, dFD_dqd, D_inv);
         nonLinearEffects(model, data, q, v);
-        FD_bot = data.ddq;
         C_bar = data.nle;
 
+        // compute drift related terms
+        FD_bot = data.ddq;
+        VecX FD(2 * model.nv);
+        FD << v, FD_bot;
+        
+        // compute derivatives of generalized forces related terms
         pino::computeRNEADerivatives(model, data, q, v, zero_vec, 
                                      dCbar_dq, dCbar_dv, rnea_partial_da); 
         Cbar_dot = dCbar_dq*xdp1 + dCbar_dv*xdp2;
@@ -183,20 +203,13 @@ void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x,
         G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;
 
         // compute p
-        VecX p2_top = -k_inv_diag * dFD_dq * D * C_bar;
+        VecX p2_top = -k_inv_diag * dFD_dq.transpose() * D * C_bar;
         VecX p3_top = p2_top;
         VecX p4_top = -2 * k_inv_diag * dFD_dq.transpose() * DTD * xdp2;
 
         VecX p2_bot = -DinvTDinv * dFD_dqd.transpose() * D * C_bar;
         VecX p3_bot = p2_bot;
         VecX p4_bot = -2 * DinvTDinv * dFD_dqd.transpose() * DTD * xdp2;
-
-        G_inv_d_dt_dL_dxd = 2 * DinvTDinv *
-                            (D_dot * D * xdp2 + 
-                             D_dot * C_bar + 
-                             D.transpose() * D_dot * xdp2 + 
-                             DTD * xddp2 + 
-                             D.transpose() * Cbar_dot);
 
         // compute dg
         model.gravity.setZero(); // temporarily set gravity to zero
@@ -206,21 +219,56 @@ void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x,
         VecX dg_top = 2 * rnea_partial_dq.transpose() * (D * (xdp2 - FD_bot));
         model.gravity.linear()(2) = -9.81; // set the gravity back to normal
 
-        // compute NMT
-        VecX N_top = 2 * (xddp1 - xdp2) - (p2_top + p3_top + p4_top);
-        VecX N_bot = G_inv_d_dt_dL_dxd - (p2_bot + p3_bot + p4_bot);
+        // compute MT
         VecX M_top = VecX::Zero(model.nv);
         VecX M_bot = k * 2 * DinvTDinv * (xdp1 - v);
         VecX T_top = -k_inv_diag * dg_top;
         VecX T_bot = VecX::Zero(model.nv);
 
-        // std::cout << N_top.transpose() << ' ' << N_bot.transpose() << std::endl;
-        // std::cout << M_top.transpose() << ' ' << M_bot.transpose() << std::endl;
-        // std::cout << T_top.transpose() << ' ' << T_bot.transpose() << std::endl;
+        // compute L related terms
+        VecX drift = xd.row(i).transpose() - FD;
+
+        double L = drift.transpose() * G * drift;
+
+        G_inv_dL_dx.head(model.nv) = (p2_top + p3_top + p4_top) - M_top - T_top;
+        G_inv_dL_dx.tail(model.nv) = (p2_bot + p3_bot + p4_bot) - M_bot - T_bot;
+
+        G_inv_dL_dxd = 2 * drift;
+
+        G_inv_d_dt_dL_dxd.head(model.nv) = 2 * (xddp1 - xdp2);
+        G_inv_d_dt_dL_dxd.tail(model.nv) = 2 * DinvTDinv *
+                                           (D_dot * D * xdp2 + 
+                                            D_dot * C_bar + 
+                                            D.transpose() * D_dot * xdp2 + 
+                                            DTD * xddp2 + 
+                                            D.transpose() * Cbar_dot);
+
+        // compute barriers
+        double barrier_value = 1;
+        VecX d_barrier_dx = VecX::Zero(2 * model.nv);
+        for (size_t bid = 0; bid < barriers_vec.size(); bid++) {
+            barrier_value += barriers_vec[bid]->compute_value(x.row(i));
+            d_barrier_dx += barriers_vec[bid]->compute_derivative(x.row(i));
+        }
+        double d_barrier_dt = xd.row(i) * d_barrier_dx;
+
+        // std::cout << barrier_value << std::endl;
+        // std::cout << d_barrier_dx.transpose() << std::endl;
+        // std::cout << d_barrier_dt << std::endl;
         // std::cout << std::endl;
 
-        NMT.row(ii).head(model.nv) = N_top + M_top + T_top;
-        NMT.row(ii).tail(model.nv) = N_bot + M_bot + T_bot;
+        // compute NMT
+        G_inv_dLprime_dx = G_inv * d_barrier_dx * L + barrier_value * G_inv_dL_dx;
+        G_inv_d_dt_dLprime_dxd = d_barrier_dt * G_inv_dL_dxd + barrier_value * G_inv_d_dt_dL_dxd;
+        NMT.row(i) = G_inv_d_dt_dLprime_dxd - G_inv_dLprime_dx;
+
+        // std::cout << L << std::endl;
+        // std::cout << G_inv_dL_dx.transpose() << std::endl;
+        // std::cout << G_inv_dL_dxd.transpose() << std::endl;
+        // std::cout << G_inv_d_dt_dL_dxd.transpose() << std::endl;
+        // std::cout << G_inv_dLprime_dx.transpose() << std::endl;
+        // std::cout << G_inv_d_dt_dLprime_dxd.transpose() << std::endl;
+        // std::cout << std::endl;
     }
 
     // auto stop = std::chrono::high_resolution_clock::now();
@@ -228,153 +276,4 @@ void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x,
     // std::cout << "Elapsed time: " << duration.count() << " us with " << num_samples << " samples\n";
 }
 
-void AghfPybindWrapper::jcalc(Matrix6& Xj, 
-                              Matrix6& dXjdt,
-                              Vector6& S, 
-                              const int jtyp,
-                              const double q,
-                              const double q_d)
-{
-    Xj.setIdentity();
-    dXjdt.setZero();
-    S.setZero();
-
-    double c = cos(q);
-    double s = sin(q);
-    double dcdt = -s * q_d;
-    double dsdt = c * q_d;
-
-    if (jtyp < 0) { // reversed direction
-        // c = cos(-q) = cos(q)
-        s = -s; // s = sin(-q) = -sin(q)
-    }
-
-    switch (jtyp)
-    {
-        case 1: // revolute X axis 'Rx'
-            Xj(1,1) = c;
-            Xj(1,2) = s;
-            Xj(2,1) = -s;
-            Xj(2,2) = c;
-            dXjdt(1,1) = dcdt;
-            dXjdt(1,2) = dsdt;
-            dXjdt(2,1) = -dsdt;
-            dXjdt(2,2) = dcdt;
-            S(0) = 1;
-            break;
-        case 2: // revolute Y axis 'Ry'
-            Xj(0,0) = c;
-            Xj(0,2) = -s;
-            Xj(2,0) = s;
-            Xj(2,2) = c;
-            dXjdt(0,0) = dcdt;
-            dXjdt(0,2) = -dsdt;
-            dXjdt(2,0) = dsdt;
-            dXjdt(2,2) = dcdt;
-            S(1) = 1;
-            break;
-        case 3: // revolute Z axis 'Rz'
-            Xj(0,0) = c;
-            Xj(0,1) = s;
-            Xj(1,0) = -s;
-            Xj(1,1) = c;
-            dXjdt(0,0) = dcdt;
-            dXjdt(0,1) = dsdt;
-            dXjdt(1,0) = -dsdt;
-            dXjdt(1,1) = dcdt;
-            S(2) = 1;
-            break;
-        case -1: // reversed revolute X axis '-Rx'
-            Xj(1,1) = c;
-            Xj(1,2) = s;
-            Xj(2,1) = -s;
-            Xj(2,2) = c;
-            dXjdt(1,1) = dcdt;
-            dXjdt(1,2) = dsdt;
-            dXjdt(2,1) = -dsdt;
-            dXjdt(2,2) = dcdt;
-            S(0) = -1;
-            break;
-        case -2: // reversed revolute Y axis '-Ry'
-            Xj(0,0) = c;
-            Xj(0,2) = -s;
-            Xj(2,0) = s;
-            Xj(2,2) = c;
-            dXjdt(0,0) = dcdt;
-            dXjdt(0,2) = -dsdt;
-            dXjdt(2,0) = dsdt;
-            dXjdt(2,2) = dcdt;
-            S(1) = -1;
-            break;
-        case -3: // reversed revolute Z axis '-Rz'
-            Xj(0,0) = c;
-            Xj(0,1) = s;
-            Xj(1,0) = -s;
-            Xj(1,1) = c;
-            dXjdt(0,0) = dcdt;
-            dXjdt(0,1) = dsdt;
-            dXjdt(1,0) = -dsdt;
-            dXjdt(1,1) = dcdt;
-            S(2) = -1;
-            break;
-        case 4: // prismatic X axis 'Px'
-            Xj(4,2) = q;
-            Xj(5,1) = -q;
-            dXjdt(4,2) = q_d;
-            dXjdt(5,1) = -q_d;
-            S(3) = 1;
-            break;
-        case 5: // prismatic Y axis 'Py'
-            Xj(3,2) = -q;
-            Xj(5,0) = q;
-            dXjdt(3,2) = -q_d;
-            dXjdt(5,0) = q_d;
-            S(4) = 1;
-            break;
-        case 6: // prismatic Z axis 'Pz'
-            Xj(3,1) = q;
-            Xj(4,0) = -q;
-            dXjdt(3,1) = q_d;
-            dXjdt(4,0) = -q_d;                                                                                                                                                                                                                                                                                                                                                                          
-            S(5) = 1;
-            break;
-        case -4: // reversed prismatic X axis '-Px'
-            Xj(4,2) = -q;
-            Xj(5,1) = q;
-            dXjdt(4,2) = -q_d;
-            dXjdt(5,1) = q_d;
-            S(3) = -1;
-            break;
-        case -5: // reversed prismatic Y axis '-Py'
-            Xj(3,2) = q;
-            Xj(5,0) = -q;
-            dXjdt(3,2) = q_d;
-            dXjdt(5,0) = -q_d;
-            S(4) = -1;
-            break;
-        case -6: // reversed prismatic Z axis '-Pz'
-            Xj(4,2) = q;
-            Xj(5,1) = -q;
-            dXjdt(4,2) = q_d;
-            dXjdt(5,1) = -q_d;
-            S(5) = -1;
-            break;
-        default:
-            throw std::invalid_argument("spatial.hpp: jcalc(): unknown joint type!");
-            break;
-    }
-    
-    if (fabs(jtyp) <= 3) {
-        Xj.block(3,3,3,3) = Xj.block(0,0,3,3);
-        dXjdt.block(3,3,3,3) = dXjdt.block(0,0,3,3);
-    }    
-}
-
-Eigen::Matrix3d AghfPybindWrapper::skew(const Eigen::Vector3d& v) {
-    Eigen::Matrix3d m;
-    m << 0,   -v(2), v(1),
-         v(2), 0,   -v(0),
-        -v(1), v(0), 0;
-    return m;
-}
 #endif // PYBIND_WRAPPER_CPP

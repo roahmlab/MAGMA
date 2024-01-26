@@ -5,7 +5,8 @@
 #include <pybind11/eigen.h>
 #include <pybind11/numpy.h>
 
-#include <Eigen/Dense>
+#include "Spatial.h"
+#include "SphereObstacleAvoidanceBarrier.h"
 
 #include "pinocchio/parsers/urdf.hpp"
 #include "pinocchio/bindings/python/parsers/urdf.hpp"
@@ -18,12 +19,10 @@
 #include <iostream>
 #include <fstream>
 #include <chrono>
+#include <memory>
 
 namespace py = pybind11;
 namespace pino = pinocchio;
-
-typedef Eigen::Matrix<double, 6, 6> Matrix6;
-typedef Eigen::Matrix<double, 6, 1> Vector6;
 
 class AghfPybindWrapper {
 public:
@@ -34,6 +33,8 @@ public:
     pino::Data data; 
     double k = 1;
     Eigen::VectorXd j_type;
+
+    std::vector<std::unique_ptr<Barriers>> barriers_vec;
 
     Eigen::Array<Matrix6, 1, Eigen::Dynamic> Xtree;
     Eigen::Array<Matrix6, 1, Eigen::Dynamic> I;
@@ -78,12 +79,15 @@ public:
     VecX G_inv_dL_dxd;
     VecX G_inv_d_dt_dL_dxd;
     VecX G_inv_dL_dx;
+    VecX G_inv_dLprime_dx;
+    VecX G_inv_d_dt_dLprime_dxd;
 
     AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 
                       const Eigen::Ref<VecX> j_type_val);
 
-    void print_stuff(const MatX& mat, const std::string& name);
+    void set_obstacles(const py::array_t<double> obstaclesInfo_inp,
+                       const double tau);
     
     void update_D_D_dot(const Eigen::Ref<VecX> q, 
                         const Eigen::Ref<VecX> v); 
@@ -93,16 +97,6 @@ public:
                     const Eigen::Ref<MatX> xdd, 
                     const int num_samples,
                     Eigen::Ref<MatX> NMT);
-
-private:
-    void jcalc(Matrix6& Xj, 
-               Matrix6& dXjdt,
-               Vector6& S, 
-               const int jtype,
-               const double q,
-               const double q_d);
-    Eigen::Matrix3d skew(const Eigen::Vector3d& v);
-
 };
 
 #endif // PYBIND_WRAPPER_HPP
