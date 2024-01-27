@@ -20,6 +20,7 @@ LIB_DIRS = -L/usr/local/lib/pkgconfig/../../lib \
 LIBS = -lpinocchio -lboost_filesystem -lboost_serialization -lboost_system \
        -lurdfdom_sensor -lurdfdom_model_state -lurdfdom_model -lurdfdom_world -lconsole_bridge
 
+<<<<<<< HEAD
 # not dondozo
 # aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/SphereObstacleAvoidanceBarrier.cpp src/Spatial.cpp
 # 	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS) $(LIB_DIRS) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
@@ -30,6 +31,10 @@ LIBS = -lpinocchio -lboost_filesystem -lboost_serialization -lboost_system \
 
 aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/SphereObstacleAvoidanceBarrier.cpp src/Spatial.cpp
 	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS_dondozo) $(LIB_DIRS_dondozo) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
+=======
+aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp
+	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS) $(LIB_DIRS) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
+>>>>>>> e63298554089154ef5d19e9620076c3172efa196
 	mv aghf_pybind$(PYTHON_SUFFIX) ../src/aghf/aghf_pybind$(PYTHON_SUFFIX)
 
 clean:

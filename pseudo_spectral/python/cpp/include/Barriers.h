@@ -2,6 +2,7 @@
 #define BARRIERS_H
 
 #include <Eigen/Dense>
+#include <iostream>
 
 // Base class of barrier functions
 class Barriers {

@@ -55,6 +55,16 @@ xf = np.array([0, -0.5, 0, 0.5, 0, 0, 0,   # position
 obstacles = np.array([[-0.12986, -0.02849, 0.828, 0.05]], order='F')
 # obstacles = None
 
+position_limits_lower = np.array([-1000.0, -2.41, -1000.0, -2.66, -1000.0, -2.23, -1000.0])
+position_limits_upper = np.array([ 1000.0,  2.41,  1000.0,  2.66,  1000.0,  2.23,  1000.0])
+velocity_limits_lower = np.array([-1.3963, -1.3963, -1.3963, -1.3963, -1.2218, -1.2218, -1.2218])
+velocity_limits_upper = np.array([ 1.3963,  1.3963,  1.3963,  1.3963,  1.2218,  1.2218,  1.2218])
+state_limits_lower = np.hstack([position_limits_lower, velocity_limits_lower])
+state_limits_upper = np.hstack([position_limits_upper, velocity_limits_upper])
+
+obstacleavoidance_tau = 1e-2
+stateLimits_tau = 1e-2
+
 s_max = 100.0
 s_span = [0, s_max]
 k = 1e4
@@ -132,8 +142,10 @@ if os.path.exists(log_fn):
 
 aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
 
+
+aghf_wrapper.set_state_limits(state_limits_lower, state_limits_upper, stateLimits_tau)
+
 if obstacles is not None:
-    obstacleavoidance_tau = 1e-2
     aghf_wrapper.set_obstacles(obstacles, obstacleavoidance_tau)
 
 # rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwargs):

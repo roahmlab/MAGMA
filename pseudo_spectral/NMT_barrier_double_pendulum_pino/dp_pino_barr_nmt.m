@@ -135,7 +135,11 @@ plot_end_effector_traj(x_init, q_mat, obs_mat_values, title_ini)
     output, barr_func, dbarr_dx_func, FK_info, init_aps);
 fprintf("t solve :%f", t_solve);
 
+
+
+
 %% Form the final coefficients
+
 aps = sol(end,:)';
 % aps is a column vector whose elements are q1, q2, q1dot, q2dot
 aps_helper = reshape( aps, N-1, NB * 2 );
