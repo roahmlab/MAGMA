@@ -7,6 +7,7 @@
 
 #include "Spatial.h"
 #include "SphereObstacleAvoidanceBarrier.h"
+#include "StateLimitsBarrier.h"
 
 #include "pinocchio/parsers/urdf.hpp"
 #include "pinocchio/bindings/python/parsers/urdf.hpp"
@@ -88,6 +89,10 @@ public:
 
     void set_obstacles(const py::array_t<double> obstaclesInfo_inp,
                        const double tau);
+
+    void set_state_limits(const Eigen::Ref<VecX> stateLimitsLower_inp, 
+                          const Eigen::Ref<VecX> stateLimitsUpper_inp, 
+                          const double tau);
     
     void update_D_D_dot(const Eigen::Ref<VecX> q, 
                         const Eigen::Ref<VecX> v); 

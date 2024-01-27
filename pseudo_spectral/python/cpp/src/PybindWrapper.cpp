@@ -98,9 +98,33 @@ void AghfPybindWrapper::set_obstacles(const py::array_t<double> obstaclesInfo_in
         throw std::invalid_argument("obstaclesInfo has wrong column dimensions!");
     }
 
+    if (tau <= 0) {
+        throw std::invalid_argument("tau must be positive!");
+    }
+
     MatX obstaclesInfo = MatX::Map((double*)info.ptr, info.shape[0], info.shape[1]);
 
-    barriers_vec.push_back(std::make_unique<SphereObstacleAvoidanceBarrier>(model, data, tau, obstaclesInfo));
+    barriers_vec.push_back(std::make_unique<SphereObstacleAvoidanceBarrier>(model, 
+                                                                            data, 
+                                                                            tau, 
+                                                                            obstaclesInfo));
+}
+
+void AghfPybindWrapper::set_state_limits(const Eigen::Ref<VecX> stateLimitsLower_inp,
+                                         const Eigen::Ref<VecX> stateLimitsUpper_inp,
+                                         const double tau) {
+    if (stateLimitsLower_inp.size() != model.nq + model.nv || 
+        stateLimitsUpper_inp.size() != model.nq + model.nv) {
+        throw std::invalid_argument("lower state limits or upper state limits has wrong dimensions!");
+    }
+
+    if (tau <= 0) {
+        throw std::invalid_argument("tau must be positive!");
+    }
+
+    barriers_vec.push_back(std::make_unique<StateLimitsBarrier>(stateLimitsLower_inp, 
+                                                                stateLimitsUpper_inp, 
+                                                                tau));
 }
 
 void AghfPybindWrapper::update_D_D_dot(const Eigen::Ref<VecX> q, 
