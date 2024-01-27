@@ -146,6 +146,7 @@ def right_hand_side(s_value, aps, dxds):
 
 # Integrate the AGHF
 t_ini = time.time()
+ipdb.set_trace()
 output = odeint(rhsfun=right_hand_side, tout=s_span, y0=aps, method='cvode', 
                 max_steps=max_steps, atol=abs_tol, rtol=rel_tol, old_api=False,
                 linsolver='dense')

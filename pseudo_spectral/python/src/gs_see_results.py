@@ -8,7 +8,7 @@ import concurrent.futures
 import pandas as pd
 import ipdb
 from aghf.pde import rhs_pde_pino, rhs_pde_pino_cpp
-import aghf_pybind
+import aghf.aghf_pybind as aghf_pybind
 from utils.cheb import get_q_func_q_mat
 import pinocchio as pin
 from utils.cheb import get_chebnodes_Ds
@@ -57,13 +57,32 @@ def compute_cout(fp_urdf, row):
     k = row['k']
     j_type = row['j_type'].astype(dtype=np.double, order='F')
     result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F')
-    aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, NB, k, j_type)
+    aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
     extra_args = {'print_debug': False}
     D = row['D'].astype(dtype=np.double, order='F')
     D2 = row['D2'].astype(dtype=np.double, order='F')
     cout = rhs_pde_pino_cpp(s_value, sol_coeff, D, D2, k, x0, xf, N, NB, result_ds, aghf_wrapper, **extra_args)
     
     return cout
+
+def compute_ini_cout(fp_urdf, row):
+    sol_coeff = row['sol'][0, :].squeeze().astype(dtype=np.double, order='F')
+    x0 = row['x0'].astype(dtype=np.double, order='F')
+    xf = row['xf'].astype(dtype=np.double, order='F')
+    N = row['N']
+    s_value = 0.0
+    NB = row['NB']
+    k = row['k']
+    j_type = row['j_type'].astype(dtype=np.double, order='F')
+    result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F')
+    aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
+    extra_args = {'print_debug': False}
+    D = row['D'].astype(dtype=np.double, order='F')
+    D2 = row['D2'].astype(dtype=np.double, order='F')
+    cout = rhs_pde_pino_cpp(s_value, sol_coeff, D, D2, k, x0, xf, N, NB, result_ds, aghf_wrapper, **extra_args)
+    
+    return cout
+
 
 def compute_action_function(fp_urdf, row, dt):
     t = np.arange(-1, 1 + dt, dt)
@@ -110,14 +129,15 @@ def compute_xp2_dxp1_dif(fp_urdf, row, dt):
     # ipdb.set_trace()
     return np.linalg.norm(xp2 - dx_p1) * k
 
-
-
 def parallelize_row(row_dict, fp_urdf, dt):
     row = pd.Series(row_dict)
     cout = np.linalg.norm(compute_cout(fp_urdf, row))
     action_function = compute_action_function(fp_urdf, row, dt)
     dif_xp2_dxp1 = compute_xp2_dxp1_dif(fp_urdf, row, dt)
-    return {'cout': cout, 'action_function': action_function, 'dif_xp2_dxp1': dif_xp2_dxp1}
+
+    cout_ini = np.linalg.norm(compute_ini_cout(fp_urdf, row))
+
+    return {'cout': cout, 'action_function': action_function, 'k_times_dif_xp2_dxp1': dif_xp2_dxp1, 'cout_ini': cout_ini}
 
 # Define a separate function to avoid lambda expression
 def process_row(row_dict, fp_urdf, dt):
@@ -135,19 +155,20 @@ def parallelize_dataframe(df, fp_urdf, dt):
     df_results = pd.DataFrame(results)
 
     # Add the new columns to the original DataFrame
-    df[['cout', 'action_function', 'dif_xp2_dxp1']] = df_results[['cout', 'action_function', 'dif_xp2_dxp1']]
+    df[['cout', 'action_function', 'k_times_dif_xp2_dxp1', 'cout_ini']] = df_results[['cout', 'action_function', 'k_times_dif_xp2_dxp1', 'cout_ini']]
 
     return df
 
 
 if __name__ == "__main__":
-    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_v2"
+    # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_v2"
+    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_kinova_NMT_barr"    
     processed_data = process_folder(folder_path)
     fp_urdf = "/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
     extra_args = { 'print_debug': False }
     dt = 1e-2
 
-    cols_interest = ['N', 's_max', 't_solve', 'abs_tol', 'rel_tol', 'cout', 'action_function', 'k', 'file_name', 'dif_xp2_dxp1']
+    cols_interest = ['N', 's_max', 't_solve', 'abs_tol', 'rel_tol', 'cout', 'action_function', 'k', 'file_name', 'k_times_dif_xp2_dxp1', 'cout_ini']
     
 
     # Create a DataFrame
@@ -166,5 +187,5 @@ if __name__ == "__main__":
 
 
     df = df[cols_interest]
+    df.to_csv('data_gs_kinova_nmt_barr.csv')
     ipdb.set_trace()
-    # df.to_csv('data_gs.csv')

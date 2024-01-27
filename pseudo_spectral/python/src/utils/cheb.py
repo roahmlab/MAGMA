@@ -116,6 +116,34 @@ def get_q_func_q_mat(t, N):
     q_mat = apply_func_to_vector(q_func, t)
     return q_func, q_mat
 
+def get_resultant_trajectory(ps_values, N, NB, x0, xf, t, q_mat):
+    # ps_values: does not have initial and final node
+    # solution: from scikits.odes
+    aps_helper = np.reshape(ps_values, (N-1, NB * 2), 'F')
+    x = np.vstack([xf.T, aps_helper, x0.T])
+
+    result_traj = np.zeros(shape=(t.shape[0], 2*NB))
+    for ii in range(2 * NB):
+        result_traj[:, ii] = q_mat @ cheb_interp(x[:, ii])
+
+    # # do the plotting
+    num_states = result_traj.shape[1] // 2
+    q_states = result_traj[:, :num_states]
+    q_dot_states = result_traj[:, num_states:]
+    return result_traj, q_states, q_dot_states
+
+def get_expanded_trajectory(x_ps, xd_ps, N, NB, t, q_mat):
+    n_time = t.squeeze().shape[0]
+    X_t = np.zeros((2 * NB, n_time))
+    Xd_t = np.zeros((2 * NB, n_time))
+    U_real =  np.zeros((NB, n_time))
+    U_all = np.zeros((NB, n_time))
+
+    for ii in range(2 * NB):
+        X_t[ii, :] = q_mat @ cheb_interp( x_ps[:, ii] )
+        Xd_t[ii, :] = q_mat @ cheb_interp( xd_ps[:, ii] )
+    return X_t, Xd_t
+
 if __name__ == "__main__":
     # Verifying cheb_poly
     # N = 5
