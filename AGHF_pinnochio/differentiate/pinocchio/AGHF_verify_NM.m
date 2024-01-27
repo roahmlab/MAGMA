@@ -21,22 +21,15 @@ urdf_filename = which(urdf_filename);
 model = create_model_from_urdf(urdf_filename);
 
 % choose Nt random configurations
-<<<<<<< Updated upstream
-Nt = 1;
-=======
-Nt = 10;
->>>>>>> Stashed changes
+Nt=10;
+
 x = rand(2*model.NB, Nt);
 xd = rand(2*model.NB, Nt);
 xdd = rand(2*model.NB, Nt);
 tau = rand(model.NB, Nt);
-<<<<<<< Updated upstream
-k = 10;
-=======
+
 x_max = rand(2*model.NB, Nt);
 k = 10000;
->>>>>>> Stashed changes
-
 %extract model info to pass to get_N
 NB = model.NB;
 jtype = model.jtype;

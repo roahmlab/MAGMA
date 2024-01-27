@@ -52,14 +52,10 @@ syms c [N, 1] %
 % constant as well to make the mat function easy to use
 q = matlabFunction(chebyshevT([ 0 : N ], r));
 
-if output == 1
-    options = odeset('AbsTol', abs_tol, 'RelTol', rel_tol, 'OutputFcn', ...
-        @(s,aps,flag) outputaghf(s, aps, flag, q, D, D2, K, x0, xf, N, ...
-        NB, chebnodes, urdf_fn, jtype, Xtree, parent, I, transmissionInertia) );
-elseif output == 0
+if output == 0
     %options = odeset('AbsTol', 1e-10, 'RelTol', 1e-10 );
     options = odeset('Stats','on', 'AbsTol', abs_tol, 'RelTol', rel_tol);
-elseif output == 2
+elseif output == 1
     options = odeset('AbsTol', abs_tol, 'RelTol', rel_tol, 'OutputFcn', ...
         @(s,aps,flag) outputaghf_simple(s, aps, flag, q, D, D2, K, x0, xf, N, ...
         NB, chebnodes, urdf_fn, jtype, Xtree, parent, I, transmissionInertia) );
@@ -73,3 +69,19 @@ tic;
 t_solve = toc;
 
 end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

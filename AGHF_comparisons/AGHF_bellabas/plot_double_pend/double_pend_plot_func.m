@@ -89,10 +89,10 @@ plot(t,q2ds,'r', t,q2df,'*g', t, q2d,'b');
 ylabel('$q_2d$','Interpreter','latex')
 sgtitle(plot_title)
 
-figure;
-plot(sgrids,L)
-ylabel('L','Interpreter','latex')
-title(plot_title)
+% figure;
+% plot(sgrids,L)
+% ylabel('L','Interpreter','latex')
+% title(plot_title)
 
 
 

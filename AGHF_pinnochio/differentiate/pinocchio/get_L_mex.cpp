@@ -4,6 +4,7 @@
 
 #include "pinocchio/algorithm/joint-configuration.hpp"
 #include "pinocchio/algorithm/aba.hpp"
+#include "pinocchio/algorithm/crba.hpp"
 
 #include <iostream>
 #include <fstream>
@@ -90,11 +91,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     Eigen::MatrixXd G = Eigen::MatrixXd::Identity(2*model.nv,2*model.nv);
     Eigen::MatrixXd k_diag = Eigen::MatrixXd::Identity(model.nv,model.nv)*k;
     Eigen::MatrixXd I = Eigen::MatrixXd::Identity(model.nv,model.nv);
+    Eigen::MatrixXd D = Eigen::MatrixXd::Zero(model.nv, model.nv);
    
+
 
     //mexPrintf("Got here 1!\n");
     G.block(0,0,model.nv,model.nv) = k_diag;
-    G.block(model.nv,model.nv,model.nv,model.nv) = I;
+    G.block(model.nv,model.nv,model.nv,model.nv) = I; // remember to update the bottom
+
+    // std::cout << k_diag
     
     double L;
     //mexPrintf("Number of samples %d!\n", num_samples);
@@ -111,7 +116,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 //         
         xd_minus_Fd << xdp1 - xp2,
                        xdp2 - data.ddq;
-
+        // this line might not be necessary
+        crba(model, data, xp1);
+        data.M.triangularView<Eigen::StrictlyLower>() = 
+            data.M.transpose().triangularView<Eigen::StrictlyLower>();
+        D = data.M;
+        G.block(model.nv,model.nv,model.nv,model.nv) = D * D;
         L = xd_minus_Fd.transpose() * G * xd_minus_Fd;
 
         // Update the output matrix inside the loop
