@@ -97,6 +97,12 @@ public:
                     const Eigen::Ref<MatX> xdd, 
                     const int num_samples,
                     Eigen::Ref<MatX> NMT);
+
+    // void update_L_barr(const Eigen::Ref<MatX> x, 
+    //               const Eigen::Ref<MatX> xd, 
+    //               const Eigen::Ref<MatX> xdd, 
+    //               const int num_samples,
+    //               Eigen::Ref<VecX> L_barr);
 };
 
 #endif // PYBIND_WRAPPER_HPP

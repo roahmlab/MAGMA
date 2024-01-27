@@ -120,6 +120,7 @@ def update_L(x, xd, k, NB, Nt, model, L_store):
     xd_minus_Fd = np.zeros(2 * NB)
     k_diag = np.eye(NB) * k
     G = np.eye(2 * NB)
+    D = np.eye(NB)
     data = model.createData() # maybe this call is expensive and can be called only once
     G[ : NB, : NB ] = k_diag
 
@@ -132,6 +133,15 @@ def update_L(x, xd, k, NB, Nt, model, L_store):
         ddq = pin.aba(model, data,  xp1, xp2, tau)
         xd_minus_Fd[: NB] = xdp1 - xp2
         xd_minus_Fd[NB : 2 * NB] = xdp2 - ddq
-        L_store[ii] = xd_minus_Fd.T @ G @ xd_minus_Fd
+        
+        # Compute the mass matrix and update G
+        pin.crba(model, data, xp1)
+        # ipdb.set_trace()
+        # data.M[: model.nv,  : model.nv] = np.tril(data.M[:model.nv, :model.nv].T)
+        D[:, :] = data.M
+        # ipdb.set_trace()
+        G[model.nv:model.nv + model.nv, model.nv:model.nv + model.nv] = np.dot(D, D)
 
+
+        L_store[ii] = xd_minus_Fd.T @ G @ xd_minus_Fd
     # ipdb.set_trace()

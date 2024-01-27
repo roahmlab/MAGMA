@@ -69,11 +69,11 @@ double SphereObstacleAvoidanceBarrier::compute_value(const VecX& x) {
 
             total_barrier_value += barrier_value;
 
-            std::cout << i << ' ' << j << ' ' << obstacleRadii(j) * obstacleRadii(j) << ' ' << distance.transpose() * distance << std::endl;
+            // std::cout << i << ' ' << j << ' ' << obstacleRadii(j) * obstacleRadii(j) << ' ' << distance.transpose() * distance << std::endl;
         }
     }
 
-    std::cout << "SphereObstacleAvoidanceBarrier: total_barrier_value: " << total_barrier_value << std::endl;
+    // std::cout << "SphereObstacleAvoidanceBarrier: total_barrier_value: " << total_barrier_value << std::endl;
 
     return total_barrier_value;
 }

@@ -6,6 +6,7 @@ import ipdb
 import scipy.integrate as integrate
 from aghf.rhs_computation import update_dxds_pino
 from aghf.rhs_computation import update_L
+from scipy.interpolate import interp1d
 
 
 def rhs_pde(s, aps, D, D2, K, x0, xf, N, NB, result_ds, **kwargs):
@@ -94,9 +95,6 @@ def rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwa
     # result_dx_ds = result_dx_ds.astype(dtype=np.double, order='F')
     Nt = N + 1
 
-    # Old call: slow computation of D dot and D
-    # aghf_wrapper.update_NM(x, dx, ddx, Nt, dx_ds)
-
     # New call: fast computation of D_dot and d
     aghf_wrapper.update_NMT(x, dx, ddx, Nt, dx_ds)
 
@@ -109,10 +107,14 @@ def rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwa
         chebnodes = kwargs['chebnodes']
         q_func = kwargs['q_func']
         model = kwargs['model']
+        log_fn = kwargs['log_fn']
         integrand_lambda = lambda t: integrand_act_pino(t, q_func, x, dx, k, NB, model)
         # ipdb.set_trace()
         actional = integrate.quad(integrand_lambda, chebnodes[-1], chebnodes[0], epsabs=1e-10, epsrel=1e-10,)[0]
-        print("s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(cout), actional))        
+        log_string = "s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(cout), actional)
+        print(log_string)
+        with open(log_fn, 'a') as log_file:
+            print(log_string, file=log_file)
     return cout
 
 def integrand_act_pino(t, q_func, a_ps, daps_ds, k, NB, model):
@@ -161,6 +163,61 @@ def generate_line_ic(N, NB, x0, xf, D):
     
     init_dps = D @ init_ps
     # ipdb.set_trace()
-    init_aps = np.hstack((init_ps[1:-1, :], init_dps[1:-1, :]))
+    init_aps_stacked = np.hstack((init_ps[1:-1, :], init_dps[1:-1, :]))
+    init_aps = init_aps_stacked.T.flatten()
+
+    return init_aps, init_aps_stacked
+
+def generate_ic_from_q_traj(q, chebnodes, D):
+    # The trajectory is only generated from q. qdot is computed using D
+    # Input:
+    # -----
+    # q: (Nt, NB)
+    # chebnodes: (r, 1)
+    # D : ( Nt, Nt )
+    # Output:
+    # interp_q: (r, NB)
+    # interp_dq: (r, NB)
+
+    n_arm_samples = q.shape[0]
+    t_arm = np.linspace(0, 2, n_arm_samples)
+    query_times = chebnodes.squeeze() + 1
+    interp_q = interpolate_matrix(q, t_arm, query_times) # (r, NB)
+    interp_dq = D @ interp_q
+
+    init_aps = np.hstack( ( interp_q[1 : -1, :], interp_dq[ 1 : -1, : ] ) )
     init_aps = init_aps.T.flatten()
-    return init_aps
+
+    return interp_q, interp_dq, init_aps, query_times, t_arm
+
+
+# Will move this function elsewhere later
+def interpolate_matrix(matrix, times, query_times):
+    """
+    Interpolate a matrix of values over time.
+
+    Parameters:
+    - matrix (numpy.ndarray): Matrix of values with dimensions (N_values, N_dimension).
+    - times (numpy.ndarray): Time vector corresponding to the rows of the matrix.
+    - query_times (numpy.ndarray): Times at which interpolation is required.
+
+    Returns:
+    - numpy.ndarray: Interpolated values at the specified query times with dimensions (len(query_times), N_values).
+    """
+
+    # Check if the input matrix and times have compatible dimensions
+    if matrix.shape[0] != len(times):
+        raise ValueError("The number of rows in the matrix must be equal to the length of the times vector.")
+
+    # Initialize an empty array to store the interpolated values
+    interpolated_values = np.zeros((len(query_times), matrix.shape[1]))
+
+    # Perform interpolation for each dimension separately
+    for i in range(matrix.shape[1]):
+        # Create an interpolation function for the i-th dimension
+        interpolator = interp1d(times, matrix[:, i], kind='linear', fill_value="extrapolate")
+
+        # Interpolate values at the specified query times for the i-th dimension
+        interpolated_values[:, i] = interpolator(query_times)
+
+    return interpolated_values

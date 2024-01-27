@@ -147,6 +147,69 @@ void AghfPybindWrapper::update_D_D_dot(const Eigen::Ref<VecX> q,
     }
 }
 
+// void AghfPybindWrapper::update_L_barr(const Eigen::Ref<MatX> x, 
+//                                  const Eigen::Ref<MatX> xd, 
+//                                  const Eigen::Ref<MatX> xdd, 
+//                                  const int num_samples,
+//                                  Eigen::Ref<VecX> L_barr)
+// {
+//     if (x.rows() != num_samples || x.cols() != 2*model.nv) {
+//         throw std::invalid_argument("x has wrong dimensions!");
+//     }
+//     if (xd.rows() != num_samples || xd.cols() != 2*model.nv) {
+//         throw std::invalid_argument("xd has wrong dimensions!");
+//     }
+//     if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
+//         throw std::invalid_argument("xdd has wrong dimensions!");
+//     }
+//     if (L_barr.rows() != num_samples) {
+//         throw std::invalid_argument("L_barr has wrong dimensions!");
+//     }
+
+//     for (size_t i = 0; i < num_samples; i++) {
+//         // get x information at each sample
+//         q = x.row(i).head(model.nv);
+//         v = x.row(i).tail(model.nv);
+//         xdp1 = xd.row(i).head(model.nv);
+//         xdp2 = xd.row(i).tail(model.nv);
+//         xddp1 = xdd.row(i).head(model.nv);
+//         xddp2 = xdd.row(i).tail(model.nv);
+
+//         // compute inertia matrix related terms (D and D_dot)
+//         update_D_D_dot(q, xdp1);
+
+//         // compute generalized forces related terms (Coriolis, centrifugal, gravity)
+//         pino::computeABADerivatives(model, data, q, v, zero_vec, 
+//                                     dFD_dq, dFD_dqd, D_inv);
+//         nonLinearEffects(model, data, q, v);
+//         C_bar = data.nle;
+
+//         // compute drift related terms
+//         FD_bot = data.ddq;
+//         VecX FD(2 * model.nv);
+//         FD << v, FD_bot;
+
+//         // compute G related terms
+//         MatX DTD = D.transpose() * D;
+//         MatX DinvTDinv = D_inv.transpose() * D_inv;
+//         G.bottomRightCorner(model.nv, model.nv) = DTD;
+//         G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;        
+
+//         // compute L related terms
+//         VecX drift = xd.row(i).transpose() - FD;
+        
+//         // compute barriers
+//         double barrier_value = 1;
+//         VecX d_barrier_dx = VecX::Zero(2 * model.nv);
+//         for (size_t bid = 0; bid < barriers_vec.size(); bid++) {
+//             barrier_value += barriers_vec[bid]->compute_value(x.row(i));
+//         }
+
+//         // Compute L
+//         L_barr[i] = barrier_value * ( drift.transpose() * G * drift );
+//     }
+// }
+
 void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x, 
                                    const Eigen::Ref<MatX> xd, 
                                    const Eigen::Ref<MatX> xdd, 
