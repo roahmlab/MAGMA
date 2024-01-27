@@ -18,3 +18,22 @@
 
 # Ignore pycache
 **/__pycache__/**
+
+.vscode/
+*.gif
+*.so
+
+# Ignore 2p kinova dondozo
+**/storage_dondozo_2p_kinova/**
+
+# Ignore GS PS double pendulum
+**/gs_v2/**
+
+# Ignore pickles
+**/*.pkl*
+
+# Ignore csv
+**/*.csv*
+
+# Ignore .so
+**/*.so*
