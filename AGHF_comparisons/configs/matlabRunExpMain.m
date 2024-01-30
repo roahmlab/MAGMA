@@ -13,13 +13,17 @@ for n_links = 2:7
     for trail_idx = 1:100
         start = startAll(1:n_links, trail_idx);
         goal = goalAll(1:n_links, trail_idx);
+        
+        tic;
 
         % run the code here
+
+        runtime = toc;
 
         % store the states and control inputs
         x = [];
         u = [];
 
-        save(['save_path_n', num2str(n_links), '_trail', num2str(trail_idx), '.mat'], 'start', 'goal', 'x', 'u');
+        save(['save_path_n', num2str(n_links), '_trail', num2str(trail_idx), '.mat'], 'start', 'goal', 'x', 'u', 'runtime');
     end
 end
