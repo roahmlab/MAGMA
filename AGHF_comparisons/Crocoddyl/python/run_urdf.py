@@ -5,11 +5,13 @@ import example_robot_data
 import numpy as np
 import crocoddyl
 from scipy.io import savemat
+from scipy.io import loadmat
 import os
 import math
 import time
 import inspect
 import timeit
+import pickle
 
 
 def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
@@ -163,8 +165,56 @@ def test_run_kinova():
                                          N, X, U, t_solve, cost_helper)
     store_result(dict_parameters, fp) 
 
+def run_scenario(fp_mat, weight_x, weight_u, weight_xf, robot_name, dt, t_final):
+    data = loadmat(fp_mat)
+    q_start = data['start'] # (7, 1)
+    qd_start = data['goal']
+    NB = q_start.shape[0]
+    x0 = np.concatenate( ( q_start, np.zeros(shape=(NB, 1)) ) ).squeeze().astype(dtype=np.double, order='F')
+    xf = np.concatenate( ( qd_start, np.zeros(shape=(NB, 1)) ) ).squeeze().astype(dtype=np.double, order='F')
+    N = math.ceil(t_final / dt)
+    X, U, t_solve = run_croco(x0, xf, weight_x=weight_x, weight_u=weight_u, 
+        weight_xf=weight_xf, robot_name=robot_name, dt=dt, N=N)
+    cost_helper = inspect.getsource(run_croco)
+    res = make_dict_storage(x0, xf, weight_x, weight_u, weight_xf, robot_name, dt,
+        N, X, U, t_solve, cost_helper)
+    return res
+
+def save_to_pickle(data, file_path):
+    """
+    Save data to a pickle file at the specified file path.
+
+    Args:
+        data: The data to be saved.
+        file_path (str): The file path where the pickle file will be saved.
+    """
+    with open(file_path, 'wb') as file:
+        pickle.dump(data, file)
+
+def run_all_scenarios(folder_scenarios, weight_x, weight_u, weight_xf, robot_name, n_runs, dt, t_final, folder_store):
+    files = os.listdir(folder_scenarios)
+    count_scenarios = 0
+    for fn in files:
+        print(f"scenarios: {count_scenarios} / {len(files)}")
+        fp_mat = os.path.join(folder_scenarios, fn)
+        curr_res = [] # contains all results for a single run        
+        for ii in range(n_runs):
+            res = run_scenario(fp_mat, weight_x, weight_u, weight_xf, robot_name, dt, t_final)
+            res['scenario_name'] = fn[ : -4]
+            t_solve = res['t_solve']
+            log_str = f"Scenario: {fn} , Run: {ii+1} / {n_runs}, t_solve={t_solve}"
+            print(log_str)
+            curr_res.append(res)
+        
+        # store results for this scenario
+        fn_store = fn[:-4] + "_crocoddyl_run.mat"
+        fp_store = os.path.join(folder_store, fn_store)
+        save_to_pickle(curr_res, fp_store)
+        count_scenarios += 1
+
+
 if __name__ == "__main__":
-    test_run_double_pendulum()
+    # test_run_double_pendulum()
     test_run_kinova()
 # execution_time = timeit.timeit("test_run_kinova()", setup="from __main__ import test_run_kinova", number=1)
 # print(f"Execution Time: {execution_time} seconds")    

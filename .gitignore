@@ -37,3 +37,6 @@
 
 # Ignore .so
 **/*.so*
+
+# Compressed stuff
+**/*.tar.gz*

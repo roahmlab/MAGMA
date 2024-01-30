@@ -132,6 +132,30 @@ def get_resultant_trajectory(ps_values, N, NB, x0, xf, t, q_mat):
     q_dot_states = result_traj[:, num_states:]
     return result_traj, q_states, q_dot_states
 
+def get_q_qd_qdd(ps_values, N, NB, x0, xf, t, q_mat, D, D2):
+    """
+    Ouput:
+    ======
+    q: (len(time), NB)
+    qd: (len(time), NB)
+    qdd: (len(time), NB)
+    """
+    aps_helper = np.reshape(ps_values, (N-1, NB * 2), 'F')
+    x = np.vstack([xf.T, aps_helper, x0.T])
+    xd = np.dot(D, x)
+    xdd = np.dot(D2, x)
+
+    q_states = np.zeros(shape = (t.shape[0], NB) ) # q, qd qdd
+    qd_states = np.zeros(shape = (t.shape[0], NB) ) # q, qd qdd
+    qdd_states = np.zeros(shape = (t.shape[0], NB) ) # q, qd qdd
+
+    for ii in range(NB):
+        q_states[:, ii] = q_mat @ cheb_interp(x[:, ii])
+        qd_states[:, ii] = q_mat @ cheb_interp(xd[:, ii])
+        qdd_states[:, ii] = q_mat @ cheb_interp(xdd[:, ii])
+
+    return q_states, qd_states, qdd_states
+    
 def get_expanded_trajectory(x_ps, xd_ps, N, NB, t, q_mat):
     n_time = t.squeeze().shape[0]
     X_t = np.zeros((2 * NB, n_time))

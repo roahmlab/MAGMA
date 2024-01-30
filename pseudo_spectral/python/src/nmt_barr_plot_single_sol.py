@@ -43,7 +43,7 @@ from aghf.fwd_simulation import get_qdd
 from aghf.fwd_simulation import ode_fwd_integrate
 from aghf.fwd_simulation import extract_point_control
 from scipy.integrate import solve_ivp
-
+from scipy.io import savemat
 
 def load_pickle(file_path):
     with open(file_path, 'rb') as f:
@@ -58,6 +58,18 @@ fn_pickle = r"t_solve:44.747355699539185-N:11-s_max:100-k:10000.0-abs_tol:1e-06-
 fp_pickle = os.path.join(fp_folder, fn_pickle)
 # This dt will be used to extract controls
 data = load_pickle(fp_pickle)
+# final_coeff = data[]
+res_challen = {
+    'aps': data['sol'][-1, :],
+    'x0': data['x0'],
+    'xf': data['xf'],
+    'D': data['D'],
+    'D2': data['D2'],
+    'N': data['N'],
+    's_max': data['s_max'],
+    'NB': data['NB']
+}
+savemat("res_kinova_small_cout_debug.mat", res_challen)
 ipdb.set_trace()
 
 

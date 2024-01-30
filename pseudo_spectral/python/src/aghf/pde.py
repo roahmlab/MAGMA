@@ -221,3 +221,9 @@ def interpolate_matrix(matrix, times, query_times):
         interpolated_values[:, i] = interpolator(query_times)
 
     return interpolated_values
+
+def right_hand_side_scikits(s_value, aps, dxds, D, D2, k, x0, xf, N, NB, result_ds, aghf_wrapper, **extra_args):
+    # In the format that scikits expects
+    res = rhs_pde_pino_cpp(s_value, aps, D, D2, k, x0, xf, N, NB, result_ds, aghf_wrapper, **extra_args)
+    for ii in range(dxds.shape[0]):
+        dxds[ii] = res[ii]

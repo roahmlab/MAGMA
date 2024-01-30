@@ -18,22 +18,24 @@ import aghf.aghf_pybind as aghf_pybind
 from scipy.interpolate import interp1d
 from aghf.pde import generate_ic_from_q_traj
 import os
+from utils.cheb import get_resultant_trajectory
 
-def get_resultant_trajectory(ps_values, N, NB, x0, xf, t, q_mat):
-    # ps_values: does not have initial and final node
-    # solution: from scikits.odes
-    aps_helper = np.reshape(ps_values, (N-1, NB * 2), 'F')
-    x = np.vstack([xf.T, aps_helper, x0.T])
 
-    result_traj = np.zeros(shape=(t.shape[0], 2*NB))
-    for ii in range(2 * NB):
-        result_traj[:, ii] = q_mat @ cheb_interp(x[:, ii])
+# def get_resultant_trajectory(ps_values, N, NB, x0, xf, t, q_mat):
+#     # ps_values: does not have initial and final node
+#     # solution: from scikits.odes
+#     aps_helper = np.reshape(ps_values, (N-1, NB * 2), 'F')
+#     x = np.vstack([xf.T, aps_helper, x0.T])
 
-    # # do the plotting
-    num_states = result_traj.shape[1] // 2
-    q_states = result_traj[:, :num_states]
-    q_dot_states = result_traj[:, num_states:]
-    return result_traj, q_states, q_dot_states
+#     result_traj = np.zeros(shape=(t.shape[0], 2*NB))
+#     for ii in range(2 * NB):
+#         result_traj[:, ii] = q_mat @ cheb_interp(x[:, ii])
+
+#     # # do the plotting
+#     num_states = result_traj.shape[1] // 2
+#     q_states = result_traj[:, :num_states]
+#     q_dot_states = result_traj[:, num_states:]
+#     return result_traj, q_states, q_dot_states
 
 fp_urdf = "../../../AGHF_comparisons/urdfs/kinova.urdf"
 model = pin.buildModelFromUrdf(fp_urdf)
@@ -143,7 +145,8 @@ if os.path.exists(log_fn):
 aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
 
 
-aghf_wrapper.set_state_limits(state_limits_lower, state_limits_upper, stateLimits_tau)
+# NO STATE LIMITS
+# aghf_wrapper.set_state_limits(state_limits_lower, state_limits_upper, stateLimits_tau)
 
 if obstacles is not None:
     aghf_wrapper.set_obstacles(obstacles, obstacleavoidance_tau)
@@ -158,7 +161,7 @@ def right_hand_side(s_value, aps, dxds):
 
 # Integrate the AGHF
 t_ini = time.time()
-ipdb.set_trace()
+# ipdb.set_trace()
 output = odeint(rhsfun=right_hand_side, tout=s_span, y0=aps, method='cvode', 
                 max_steps=max_steps, atol=abs_tol, rtol=rel_tol, old_api=False,
                 linsolver='dense')
@@ -167,7 +170,15 @@ sol = output.values.y
 print("time solve: ", time_solve)
 
 final_coeffs = sol[-1, :]
+# store the solution in a mat file
+# data_mat = {'aps': final_coeffs, 'x0': x0, 'xf': xf, 'NB': NB, 'N': N}
+# savemat('kinova_soln.mat', data_mat)
+# ipdb.set_trace()
+
+
 aps_helper = np.reshape(final_coeffs, (N-1, NB * 2), 'F')
+ipdb.set_trace()
+
 x = np.vstack([xf.T, aps_helper, x0.T])
 
 result_traj = np.zeros(shape=(t.shape[0], 2*NB))

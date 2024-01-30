@@ -119,8 +119,9 @@ def run_kinova_NMT_barr_single(x0, xf, timeout, N, s_max, ns_points, k, abs_tol,
     formatted_datetime = current_datetime.strftime("%Y-%m-%d %H:%M:%S")
 
     # s_span = np.linspace(0, s_max, ns_points)
-    s_span = np.logspace(0, np.log10(s_max), ns_points)
-    s_span = np.concatenate( ([0], s_span ) )
+    # s_span = np.logspace(0, np.log10(s_max), ns_points)
+    # s_span = np.concatenate( ([0], s_span ) )
+    s_span = np.logspace(np.log10(1e-4), np.log10(s_max), num=ns_points)
 
     # A container to avoid memory reallocations
     result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F') 
@@ -139,10 +140,7 @@ def run_kinova_NMT_barr_single(x0, xf, timeout, N, s_max, ns_points, k, abs_tol,
 
     try:
         t_ini = time.time()
-        # ipdb.set_trace()
-        # output = odeint(rhsfun=rhs_lam, tout=s_span, y0=aps, method=method_name, 
-        #                 max_steps=max_steps, atol=abs_tol, rtol=rel_tol, old_api=False)
-        output = odeint(rhsfun=rhs_lam, tout=(s_span[0], s_span[-1]), y0=aps, method=method_name, 
+        output = odeint(rhsfun=rhs_lam, tout=s_span, y0=aps, method=method_name, 
                         max_steps=max_steps, atol=abs_tol, rtol=rel_tol, old_api=False)        
         time_solve = time.time() - t_ini
         sol = output.values.y
@@ -175,7 +173,7 @@ def run_kinova_NMT_barr_single(x0, xf, timeout, N, s_max, ns_points, k, abs_tol,
     }
     # fn = f"t_solve:{t_solve}-N:{N}-s_max:{s_max}-k:{k}-abs_tol:{abs_tol}-rel_tol:{rel_tol}-method_name:{method_name}.pkl"
     # fp = os.path.join(folder_store, fn)
-    return res        
+    return res
 
 def create_callback(param):
     def task_done(future):

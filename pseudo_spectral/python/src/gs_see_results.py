@@ -162,7 +162,7 @@ def parallelize_dataframe(df, fp_urdf, dt):
 
 if __name__ == "__main__":
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_v2"
-    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_kinova_NMT_barr"    
+    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_kinova_NMT_no_barr"    
     processed_data = process_folder(folder_path)
     fp_urdf = "/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
     extra_args = { 'print_debug': False }
@@ -187,5 +187,5 @@ if __name__ == "__main__":
 
 
     df = df[cols_interest]
-    df.to_csv('data_gs_kinova_nmt_barr.csv')
+    df.to_csv('data_gs_kinova_nmt_no_barrier.csv')
     ipdb.set_trace()
