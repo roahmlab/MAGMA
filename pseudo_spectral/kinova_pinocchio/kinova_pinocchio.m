@@ -2,25 +2,17 @@ clear all;
 close all;
 clc;
 
-% <<<<<<< Updated upstream
-addpath(genpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/differentiate/pinocchio'))
-% =======
 addpath(genpath('../AGHF_pinnochio'))
-% >>>>>>> Stashed changes
 addpath("cheb_helper_functions/");
 % addpath("double_pendulum_pinocchio/double_pendulum_dynamics/");
 addpath("aghf_fn/");
 addpath("extract_controls/");
 % addpath("sym_dynamics_pendulum/");
-% <<<<<<< Updated upstream
-addpath('/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/');
 
 %addpath_recurse("spatial_v2/") add this path for create_model_from_urdf
-
-% =======
 addpath('../AGHF_comparisons/urdfs/');
 addpath('../AGHF_pinnochio/differentiate/pinocchio')
-% >>>>>>> Stashed changes
+
 % Parameters
 NB = 7;
 x0 = [-1.0, -1.0, -1.0, -1.0,-1.0, -1.0, -1.0,  -2.48810803, ...
@@ -88,26 +80,37 @@ for ii = 1 : 2 * NB
     Xd_t( ii, : ) = q_mat * chebinterp( xd( :, ii ) );
 end
 
-%% extract control
-fprintf("\nStarted extracting control\n");
-for ii = 1 : numel(t)
-    curr_x = X_t(:, ii);    
-    curr_xd = Xd_t(:, ii);
-    [u_all, u_real] = extract_point_control_pino(curr_x, curr_xd, which(urdf_fn));
-    U_real(:, ii) = u_real;
-    U_all(:, ii) = u_all;
-end
+%% extract and forward simulate
 
-fprintf("Finished extracting control\n");
-
-
-%% forward simulation
-
-lam_func = @(tau, x) ode_fwd_integrate(tau, x, U_real, t, urdf_fn);
+t_new = [-1 1];
+lam_func = @(tau, y) ode_fwd_integrate_ana_u(tau, y, x, xd, q, t, urdf_fn);
 options = odeset('RelTol', 1e-5, 'AbsTol', 1e-5);
 fprintf("Started ode45 \n ");
-[t_fwd, X_ode_fwd] = ode45(lam_func, t, x0, options);
+[t_fwd, X_ode_fwd] = ode45(lam_func, t_new, x0, options);
 fprintf("Finished ode45 \n ");
+
+
+
+% %% extract control
+% fprintf("\nStarted extracting control\n");
+% for ii = 1 : numel(t)
+%     curr_x = X_t(:, ii);    
+%     curr_xd = Xd_t(:, ii);
+%     [u_all, u_real] = extract_point_control_pino(curr_x, curr_xd, which(urdf_fn));
+%     U_real(:, ii) = u_real;
+%     U_all(:, ii) = u_all;
+% end
+% 
+% fprintf("Finished extracting control\n");
+% 
+% 
+% %% forward simulation
+% t_new = [-1 -0.9];
+% lam_func = @(tau, x) ode_fwd_integrate(tau, x, U_real, t, urdf_fn);
+% options = odeset('RelTol', 1e-5, 'AbsTol', 1e-5);
+% fprintf("Started ode45 \n ");
+% [t_fwd, X_ode_fwd] = ode45(lam_func, t_new, x0, options);
+% fprintf("Finished ode45 \n ");
 
 %% plot forward simulation vs ps solution
 figure; 
@@ -115,7 +118,7 @@ hold on;
 for ii = 1 : 2 * NB
     subplot(2,NB,ii); 
     plot( t, q_mat * chebinterp(x(:,ii))); hold on;
-    plot(t, X_ode_fwd(:, ii))
+    plot(t_fwd, X_ode_fwd(:, ii))
 end
 hold off;
 

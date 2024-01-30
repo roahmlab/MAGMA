@@ -2,12 +2,12 @@ clear all;
 close all;
 clc;
 
-addpath(genpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/differentiate/pinocchio'));
+addpath(genpath('../AGHF_pinnochio/differentiate/pinocchio'));
 addpath(genpath('../AGHF_pinnochio'));
 addpath("cheb_helper_functions/");
 addpath("aghf_fn/");
 addpath("extract_controls/");
-addpath('/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/');
+addpath('../AGHF_comparisons/urdfs/');
 addpath('../AGHF_comparisons/urdfs/');
 addpath('../AGHF_pinnochio/differentiate/pinocchio');
 
