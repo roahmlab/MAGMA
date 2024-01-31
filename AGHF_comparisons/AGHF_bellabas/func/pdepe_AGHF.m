@@ -202,6 +202,7 @@ end
     [Uend,Uxend] =  pdentrp_AGHF(singular,m,xmesh(end-1),u(:,end-1),xmesh(end),u(:,end),xi(end));
 
     [cL,fL,sL] = mypdexpde_generated(xi(1),tnow,U,Ux,params,u(:,1),u(:,end),Uend,Uxend);
+    
 
     %evaluate c,f and s for the N used in PS method
     [cL_N,fL_N,sL_N] = get_N_terms_generated(xi(1),tnow,U,Ux,params,u(:,1),u(:,end),Uend,Uxend);

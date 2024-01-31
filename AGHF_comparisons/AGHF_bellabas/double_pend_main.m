@@ -10,6 +10,7 @@ addpath('plot_double_pend');
 
 % addpath('symbolic_dynamics');
 addpath('../../aghf_c/urdf_aghf/n_link/sym_generated')
+addpath('/home/cesarramos/repos/AGHF/AGHF_pinnochio/differentiate/pinocchio')
 
 global M_manifold
 global NGN

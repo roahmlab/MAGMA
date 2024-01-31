@@ -15,7 +15,7 @@ robot.DataFormat = 'col';
 model = create_model_from_urdf(fp_urdf);
 
 %%
-idx = 99;
+idx = 11;
 
 load(['trail_', num2str(idx), '.mat']);
 load(['world_', num2str(idx), '.mat']);

@@ -23,11 +23,11 @@ toc;
 
 display('solving...');
 tic;
-profile on
+% profile on
 %--------------solve HF pde--------------------------%
 %opts = odeset('AbsTol',0.002);
 opts = odeset('AbsTol',extra_params('AbsTol'),'RelTol',extra_params('RelTol'));
-%sol = pdepe(m,@(x,t,u,DuDx) mypdexpde_generated(x,t,u,DuDx,params,get_EL),@(x) mypdexic_generated(x, X),@(xl,ul,xr,ur,t) mypdexbc_generated(xl,ul,xr,ur,t,X),x,t,opts);
+% sol = pdepe(m,@(x,t,u,DuDx) mypdexpde_generated(x,t,u,DuDx,params,get_EL),@(x) mypdexic_generated(x, X),@(xl,ul,xr,ur,t) mypdexbc_generated(xl,ul,xr,ur,t,X),x,t,opts);
 sol = pdepe_AGHF(x,t,X,params,opts);
 % The solution is of form sol(t,x,i)
 profile off
