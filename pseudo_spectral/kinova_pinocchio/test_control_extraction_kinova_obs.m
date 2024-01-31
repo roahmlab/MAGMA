@@ -15,7 +15,8 @@ addpath('../AGHF_comparisons/urdfs/');
 addpath('../AGHF_pinnochio/differentiate/pinocchio')
 %%
 % data = load("no_obs_kinova_test.mat");
-data = load('res_kinova_small_cout_debug.mat');
+% data = load('res_kinova_small_cout_debug.mat');
+data = load('aps_kinova_no_obs_k=100000.0_avg_control_debug.mat');
 N = double(data.N);
 dt = 1e-4;
 NB = double(data.NB);
@@ -58,6 +59,7 @@ D = chebdiff(chebnodes,N); %% this is used to compute the first derivative
 % 
 xd = D * x;
 
+
 %%
 t_new = [-1 1];
 lam_func = @(tau, y) ode_fwd_integrate_ana_u(tau, y, x, xd, q, t, urdf_fn);
@@ -83,6 +85,18 @@ fprintf("Started ode45 \n ");
 [t_ID_fwd, X_ID_ode_fwd] = ode45(lam_func, t_new, x0, options);
 fprintf("Finished ode45 \n ");
 
+%% Manually do control exctraction using spectral stuff
+q_mat_i = apply_func_to_vector(q, t_fwd);
+
+for ii = 1 : 2 * NB
+    X_spec_t( ii, : ) = q_mat_i * chebinterp( x( :, ii ) );
+    Xd_spec_t( ii, : ) = q_mat_i * chebinterp( xd( :, ii ) );
+end
+
+tau_rnea2 = differentiate_rnea_mex(which(urdf_fn),X_spec_t(1:NB,:),X_spec_t(NB+1:2*NB,:),Xd_spec_t(NB+1:2*NB,:));
+
+
+
 %% plot forward simulation vs ps solution
 figure; 
 hold on;
@@ -91,6 +105,7 @@ for ii = 1 : 2 * NB
     plot( t, q_mat * chebinterp(x(:,ii)),'r'); hold on;
     plot(t_fwd, X_ode_fwd(:, ii),'g'); hold on
     plot(t_ID_fwd,X_ID_ode_fwd(:,ii),'b')
+    legend('AGHF solution','AGHF control extraction Fwd sim','ID controller Fwd sim')
 end
 hold off;
 
@@ -100,9 +115,10 @@ figure;
 hold on;
 for ii = 1 : NB
     subplot(1,NB,ii); 
-    plot(t_fwd,tau_rnea(ii,:)); hold on;
+    plot(t_fwd,tau_rnea2(ii,:)); hold on;
     plot(t_fwd,u_g_interp(ii,:))
-    legend('ID inputs','AGHF inputs')
+%     legend('ID inputs','AGHF inputs')
+    legend('AGHF inputs')
 end
 hold off;
 
