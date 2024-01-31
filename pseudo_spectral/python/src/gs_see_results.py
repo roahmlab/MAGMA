@@ -186,7 +186,7 @@ if __name__ == "__main__":
     dt = 1e-2
 
     cols_interest = ['N', 's_max', 't_solve', 'abs_tol', 'rel_tol', 'cout', 'action_function', 'k', 
-                     'file_name', 'k_times_dif_xp2_dxp1', 'cout_ini', 'n_obstacles']
+                     'file_name', 'k_times_dif_xp2_dxp1', 'cout_ini', 'n_obstacles', 'obstacleavoidance_tau']
     
 
     # Create a DataFrame

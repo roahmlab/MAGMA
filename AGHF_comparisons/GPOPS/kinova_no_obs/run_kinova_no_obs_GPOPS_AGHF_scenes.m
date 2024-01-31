@@ -27,7 +27,7 @@ for i = 1: num_trials
     
     %% create folder for saving results
 
-    folder = 'kinova_no_obs_AGHF_GPOPS_comp';
+    folder = 'kinova_no_obs_AGHF_GPOPS_worlds_comp';
     if ~exist(folder, 'dir')
         mkdir(folder);
     end
