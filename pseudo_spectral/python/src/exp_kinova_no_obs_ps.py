@@ -38,7 +38,7 @@ from aghf.pde import right_hand_side_scikits
 from aghf.expe import run_all_scenarios
 
 # FOLDER_SCENARIOS = "/home/cesarramos/repos/AGHF/AGHF_comparisons/kinova_saved_random_worlds"
-FOLDER_SCENARIOS = "/home/cesarch/repos/AGHF/AGHF_comparisons/kinova_saved_random_worlds" 
+FOLDER_SCENARIOS = "/home/cesarch/repos/AGHF/AGHF_comparisons/kinova_saved_random_worlds"
 # FOLDER_STORE = "/home/cesarch/repos/AGHF/pseudo_spectral/python/exp_kino_no_obs" # 1e5
 # FOLDER_STORE = "/home/cesarch/repos/AGHF/pseudo_spectral/python/exp_kino_no_obs_run2" # 1e4
 # FOLDER_STORE = "/home/cesarch/repos/AGHF/pseudo_spectral/python/temp_exp" # experiments

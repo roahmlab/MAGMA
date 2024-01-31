@@ -71,8 +71,9 @@ def run_kinova_NMT_barr_single(aps, x0, xf, N, s_max, k, abs_tol, rel_tol, metho
     formatted_datetime = current_datetime.strftime("%Y-%m-%d %H:%M:%S")
 
     # s_span = np.linspace(0, s_max, ns_points)
-    s_span = np.logspace(0, np.log10(s_max), ns_points)
-    s_span = np.concatenate( ([0], s_span ) )
+    # s_span = np.logspace(0, np.log10(s_max), ns_points)
+    # s_span = np.concatenate( ([0], s_span ) )
+    s_span = np.logspace(np.log10(1e-4), np.log10(s_max), num=ns_points)
 
     # A container to avoid memory reallocations
     result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F') 
@@ -99,7 +100,7 @@ def run_kinova_NMT_barr_single(aps, x0, xf, N, s_max, k, abs_tol, rel_tol, metho
     # get the solution
     sol = output.values.y
 
-    ipdb.set_trace()
+    # ipdb.set_trace()
 
     # ipdb.set_trace()
     # compute cout for the solution
@@ -180,7 +181,9 @@ def run_all_scenarios(folder_scenarios, k, s_max, N, NB, abs_tol, rel_tol, metho
 
     # n_runs: number of runs per scenario
 
-    files = os.listdir(folder_scenarios)
+    # files = os.listdir(folder_scenarios)
+    files = [f for f in os.listdir(folder_scenarios) if f.startswith("world")]
+
     count_scenarios = 0
     for fn in files:
         print(f"scenarios: {count_scenarios} / {len(files)}")
@@ -200,12 +203,18 @@ def run_all_scenarios(folder_scenarios, k, s_max, N, NB, abs_tol, rel_tol, metho
             curr_res.append(res)
 
         # Store results for this scenario
-        fn_store = fn[:-4] + f"_k={k}_smax={s_max}.pkl"
+        fn_store = fn[:-4] + f"_k={k}_smax={s_max}_N={N}_t-solve={t_solve}.pkl"
         fp_store = os.path.join(folder_store, fn_store)
         save_to_pickle(curr_res, fp_store)
         count_scenarios += 1
 
 def get_average_control_U_real(aps, N, NB, x0, xf, t, q_mat, D, model, dt, D2):
+    """
+    THIS FUNCTION IS WRONG
+    THE EXTRACT CONTROL FUNCTIONS IS WRONG
+    USE THE MATLAB IMPLEMENTATION THAT WE KNOW IS CORRECDT
+    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    """
     p, pd, pdd = get_q_qd_qdd(aps, N, NB, x0, xf, t, q_mat, D, D2)
     # tau = pin.rnea(model, data, q, qd, qdd)
     ipdb.set_trace()
