@@ -1,0 +1,44 @@
+from grid_search_kinova_NMT_barr import run_main
+import numpy as np
+
+
+IDX_SCENARIOS = [15, 18, 11, 22, 84, 48, 65, 80, 90, 8]
+
+N_VEC = [3, 5, 7, 11, 13]
+K_VEC = [1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8]
+SMAX_VEC = [1e-2, 1e-1, 1, 10, 100]
+ABS_TOL_VEC = [1e-10]
+REL_TOL_VEC = [1e-10]
+OBS_AVOIDANCE_TAU = [1e-6, 1e-4, 1e-2, 1e-1]
+TIMEOUT = 200
+MAX_STEPS = 1e8
+FOLDER_SCENARIOS = "/home/cesarch/repos/AGHF/AGHF_comparisons/kinova_saved_random_worlds"
+FOLDER_STORE = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kino_coarse_gs_obstacles"
+NB = 7
+J_TYPE = (3 * np.ones(shape=(NB, 1))).astype(dtype=np.double, order='F')
+FP_URDF = "/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
+NS_POINTS = int(1e3)
+MAX_WORKERS = 24 # CHANGE THIS
+METHOD_NAME_VEC = ['cvode' ]
+
+for idx_scenario in IDX_SCENARIOS:
+    print("idx scenario: ", idx_scenario)
+    run_main(
+        folder_scenarios=FOLDER_SCENARIOS,
+        n_scenario=idx_scenario,
+        obstacle_avoidance_tau_vec=OBS_AVOIDANCE_TAU,
+        max_steps=MAX_STEPS,
+        j_type=J_TYPE,
+        fp_urdf=FP_URDF,
+        timeout=TIMEOUT,
+        ns_points=NS_POINTS,
+        max_workers=MAX_WORKERS,
+        folder_store=FOLDER_STORE,
+        s_max_vec=SMAX_VEC,
+        k_vec=K_VEC,
+        N_vec=N_VEC,
+        abs_tol_vec=ABS_TOL_VEC,
+        rel_tol_vec=REL_TOL_VEC,
+        method_name_vec=METHOD_NAME_VEC,
+        NB=NB
+    )

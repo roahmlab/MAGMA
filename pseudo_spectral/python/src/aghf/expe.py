@@ -33,6 +33,7 @@ from utils.extra import load_from_pickle
 from utils.cheb import get_expanded_trajectory
 from utils.cheb import get_q_qd_qdd
 from aghf.fwd_simulation import extract_point_control
+from aghf.pde import generate_ic_from_q_traj
 
 
 # Code related to running experiments using the PS-AGHF code
@@ -154,6 +155,21 @@ def run_kinova_NMT_barr_single(aps, x0, xf, N, s_max, k, abs_tol, rel_tol, metho
 
     return res
 
+def extract_obstacles(world_data, num_obstacles):
+    obstacles_array = world_data['obstacles_array']
+    obstacles = np.zeros((obstacles_array.shape[1], 4))
+    for i in range(obstacles_array.shape[1]):
+        obstacles[i, :3] = obstacles_array[0, i][:, 0] # center
+        # choose the smallest generator as radius    
+        obstacles[i, -1] = np.min(np.diag(obstacles_array[0, i][:, 1:]))
+    
+    if num_obstacles is None:
+        return obstacles
+    elif (num_obstacles <= obstacles_array.shape[1]):
+        return obstacles[ : num_obstacles, :]
+    else:
+        return obstacles
+
 def run_scenario(fp_mat, k, s_max, N, NB, abs_tol, rel_tol, method_name,
     fp_urdf, j_type, max_steps, obstacles=None, obstacleavoidance_tau=None, 
     state_limits_lower=None, state_limits_upper=None, stateLimits_tau=None,
@@ -173,6 +189,69 @@ def run_scenario(fp_mat, k, s_max, N, NB, abs_tol, rel_tol, method_name,
     print_debug, ns_points)
 
     return res
+
+def run_scenario_obstacle(fp_world, fp_trail, k, s_max, N, NB, abs_tol, rel_tol, method_name,
+                                        fp_urdf, j_type, max_steps, num_obstacles, obstacle_avoidance_tau,
+                                        state_limits_lower, state_limits_upper, state_limits_tau, 
+                                        print_debug, ns_points):
+    data_world = loadmat(fp_world)
+    data_trail = loadmat(fp_trail)
+    q_start = data_trail['q'][0, :].reshape(7, 1)
+    qd_start = data_trail['q_d'][0, :].reshape(7, 1)
+    q = data_trail['q']
+    x0 = np.concatenate( ( q_start, np.zeros(shape=(NB, 1)) ) ).astype(dtype=np.double, order='F')
+    xf = np.concatenate( ( qd_start, np.zeros(shape=(NB, 1)) ) ).astype(dtype=np.double, order='F')
+    chebnodes, D, D2 = get_chebnodes_Ds(N)
+    _, _, aps, _, _ = generate_ic_from_q_traj(q, chebnodes, D)
+
+    
+    obstacles = extract_obstacles(data_world, num_obstacles)
+
+    res = run_kinova_NMT_barr_single(aps, x0, xf, N, s_max, k, abs_tol, rel_tol, method_name, NB,
+                                         fp_urdf, j_type, max_steps, obstacles, obstacle_avoidance_tau,
+                                         state_limits_lower, state_limits_upper, state_limits_tau,
+                                         print_debug, ns_points)
+    return res
+
+def run_all_scenarios_obstacles(folder_scenarios, k, s_max, N, NB, abs_tol, rel_tol, method_name,
+                                fp_urdf, j_type, max_steps, n_runs, folder_store,
+                                obstacle_avoidance_tau, state_limits_lower=None, state_limits_upper=None,
+                                state_limits_tau=None, print_debug=False, ns_points=3, num_obstacles=None):
+    # num_obstacles = None : means to use all the obstacles
+
+    # this is hard-coded, based on how the data was generated
+    n_worlds = len([f for f in os.listdir(folder_scenarios) if f.startswith("world")])
+    
+    count_scenarios = 0
+    for ii in range(n_worlds):
+        print(f"scenarios: {count_scenarios} / {n_worlds}")
+        fn_world = f"world_{ii}.mat"
+        fn_trail = f"trail_{ii}.mat"
+        scenario_name = fn_world[: - 4]
+        fp_world = os.path.join(folder_scenarios, fn_world)
+        fp_trail = os.path.join(folder_scenarios, fn_trail)
+        curr_res = [] # contains all result for a single run
+        for ii in range(n_runs):
+            res = run_scenario_obstacle(fp_world, fp_trail, k, s_max, N, NB, abs_tol, rel_tol, method_name,
+                                        fp_urdf, j_type, max_steps, num_obstacles, obstacle_avoidance_tau,
+                                        state_limits_lower, state_limits_upper, state_limits_tau, 
+                                        print_debug, ns_points)
+            res['scenario_name'] = scenario_name
+            norm_cout_fin = res['norm_cout_fin']
+            norm_dif_velocities = res['norm_dif_velocities']
+            norm_dif_accel = res['norm_dif_accel']
+            t_solve = res['t_solve']
+            log_str = f"Scenario: {fn} , Run: {ii+1} / {n_runs} , norm(cout)={norm_cout_fin}, norm_dif_velocities={norm_dif_velocities}, norm_dif_accel={norm_dif_accel}, t_solve={t_solve}"
+            print(log_str)                
+            curr_res.append(res)
+
+        # Store results for this scenario
+        fn_store = scenario_name + f"_k={k}_smax={s_max}_N={N}_t-solve={t_solve}_n-obstacles={num_obstacles}.pkl"
+        fp_store = os.path.join(folder_store, fn_store)
+        save_to_pickle(curr_res, fp_store)
+        count_scenarios += 1            
+        
+    
 
 def run_all_scenarios(folder_scenarios, k, s_max, N, NB, abs_tol, rel_tol, method_name,
     fp_urdf, j_type, max_steps, n_runs, folder_store, obstacles=None, obstacleavoidance_tau=None, 

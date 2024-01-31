@@ -1,6 +1,6 @@
 from pebble import ProcessPool
 from concurrent.futures import TimeoutError
-
+from scipy.io import loadmat
 import numpy as np
 import matplotlib.pyplot as plt
 from scikits.odes.odeint import odeint
@@ -27,6 +27,7 @@ import os
 import concurrent.futures
 from aghf.pde import interpolate_matrix
 import aghf.aghf_pybind as aghf_pybind
+from aghf.expe import extract_obstacles
 
 
 """
@@ -122,7 +123,8 @@ def run_kinova_NMT_barr_single(x0, xf, timeout, N, s_max, ns_points, k, abs_tol,
     # s_span = np.logspace(0, np.log10(s_max), ns_points)
     # s_span = np.concatenate( ([0], s_span ) )
     s_span = np.logspace(np.log10(1e-4), np.log10(s_max), num=ns_points)
-
+    s_span = np.concatenate( ([0], s_span ) )
+    
     # A container to avoid memory reallocations
     result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F') 
     chebnodes, D, D2 = get_chebnodes_Ds(N)
@@ -149,6 +151,7 @@ def run_kinova_NMT_barr_single(x0, xf, timeout, N, s_max, ns_points, k, abs_tol,
         sol = []
         time_solve = timeout
 
+    # THIS DOES NOT STORE THE WORLD!
     res = {
         'x0': x0,
         'xf': xf,
@@ -170,6 +173,9 @@ def run_kinova_NMT_barr_single(x0, xf, timeout, N, s_max, ns_points, k, abs_tol,
         'NB': NB,
         'j_type': j_type,
         'max_steps': max_steps,
+        'obstacles': obstacles,
+        'obstacleavoidance_tau': obstacleavoidance_tau,
+        'n_obstacles': obstacles.shape[0],
     }
     # fn = f"t_solve:{t_solve}-N:{N}-s_max:{s_max}-k:{k}-abs_tol:{abs_tol}-rel_tol:{rel_tol}-method_name:{method_name}.pkl"
     # fp = os.path.join(folder_store, fn)
@@ -232,6 +238,60 @@ def create_callback(param):
         # print("finished dumping")
 
     return task_done
+
+def run_main(folder_scenarios, n_scenario, obstacle_avoidance_tau_vec, max_steps, j_type, fp_urdf,
+             timeout, ns_points, max_workers, folder_store, s_max_vec, k_vec, N_vec, abs_tol_vec,
+             rel_tol_vec, method_name_vec, NB):
+    
+    fn_world = f"world_{n_scenario}.mat"
+    fn_trail = f"trail_{n_scenario}.mat"
+    fp_world = os.path.join(folder_scenarios, fn_world)
+    fp_trail = os.path.join(folder_scenarios, fn_trail)
+    scenario_name = fn_world[: - 4]
+    data_world = loadmat(fp_world)
+    data_trail = loadmat(fp_trail)
+    q_start = data_trail['q'][0, :].reshape(NB, 1)
+    qd_start = data_trail['q_d'][0, :].reshape(NB, 1)
+    q = data_trail['q']
+    x0 = np.concatenate( ( q_start, np.zeros(shape=(NB, 1)) ) ).astype(dtype=np.double, order='F')
+    xf = np.concatenate( ( qd_start, np.zeros(shape=(NB, 1)) ) ).astype(dtype=np.double, order='F')    
+    obstacles = extract_obstacles(data_world, None) # extracts all the obstacles
+
+    parameter_sets = []
+    for s_max, k, N, abs_tol, rel_tol, method_name, obstacle_avoidance_tau \
+        in product(s_max_vec, k_vec, N_vec, abs_tol_vec, rel_tol_vec, 
+                   method_name_vec, obstacle_avoidance_tau_vec):
+        
+        param = {
+            'x0': x0, 
+            'xf': xf,
+            'timeout': timeout, 
+            'N': N, 
+            's_max': s_max, 
+            'ns_points': ns_points, 
+            'k': k, 
+            'abs_tol': abs_tol, 
+            'rel_tol': rel_tol,
+            'method_name': method_name,
+            'NB': NB, 
+            'fp_urdf': fp_urdf,
+            'j_type': j_type,
+            'max_steps': max_steps,
+            'folder_store': folder_store,
+            'obstacles': obstacles,
+            'obstacleavoidance_tau': obstacle_avoidance_tau,
+        }
+        parameter_sets.append(param)
+
+    print("Num cases: ", len(parameter_sets))
+    print("Num obstacles: ", obstacles.shape)
+    print("world: ", fn_world)
+
+    with ProcessPool(max_workers=max_workers, max_tasks=1) as pool:
+        for ii, param in enumerate(parameter_sets):
+            future = pool.schedule(run_kinova_NMT_barr_single, kwargs=param, timeout=timeout)
+            callback = create_callback(param)
+            future.add_done_callback(callback)    
 
 def main():
 
@@ -314,4 +374,5 @@ def main():
             future.add_done_callback(callback)
                 
 if __name__ == "__main__":
-    main()
+    pass
+    # main()

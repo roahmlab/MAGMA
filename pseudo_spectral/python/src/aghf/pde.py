@@ -169,7 +169,7 @@ def generate_line_ic(N, NB, x0, xf, D):
     return init_aps, init_aps_stacked
 
 def generate_ic_from_q_traj(q, chebnodes, D):
-    # The trajectory is only generated from q. qdot is computed using D
+    # The trajectory is only generated from q, qdot is computed using D
     # Input:
     # -----
     # q: (Nt, NB)

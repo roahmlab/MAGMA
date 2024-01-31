@@ -82,7 +82,7 @@ def run_kinova_NMT_single(x0, xf, timeout, N, s_max, ns_points, k, abs_tol, rel_
     # else:
     #     s_span = np.flip(np.logspace(0, np.log10(1/s_max), num=ns_points))
     s_span = np.logspace(np.log10(1e-4), np.log10(s_max), num=ns_points)
-    
+    s_span = np.concatenate( ([0], s_span ) )
     # print(s_span)
     # s_span = np.logspace(0, np.log10(s_max), ns_points)
     # s_span = np.concatenate( ([0], s_span ) )

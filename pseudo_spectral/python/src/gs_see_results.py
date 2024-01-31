@@ -31,7 +31,12 @@ def list_files(folder_path):
 
 def process_folder(folder_path):
     files = list_files(folder_path)
-    
+
+    ## FOR DEBUGGING
+    # files = files[-10: ]
+    ##
+    # ipdb.set_trace()
+
     results = []
     with concurrent.futures.ThreadPoolExecutor() as executor:
         futures = {executor.submit(load_pickle, os.path.join(folder_path, file)): file for file in files}
@@ -40,11 +45,15 @@ def process_folder(folder_path):
             try:
                 result = future.result()
                 if isinstance(result, list):
+                    # print("here")
                     if len(result) == 1:
                         result = result[0]
                         
                 result["file_name"] = file  # Add file name to the result dictionary
-                result['scenario_name'] = result['scenario_name']
+
+                if 'scenario_name' in result:
+                    result['scenario_name'] = result['scenario_name']
+                
                 results.append(result)
             except Exception as e:
                 print(f"Error loading pickle from {file}: {e}")
@@ -168,14 +177,16 @@ def parallelize_dataframe(df, fp_urdf, dt):
 if __name__ == "__main__":
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_v2"
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_kinova_NMT_no_barr"
-    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kinova_no_obs_grid_search_selected_set_all_worlds"
+    # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kinova_no_obs_grid_search_selected_set_all_worlds"
+    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kino_coarse_gs_obstacles"
+
     processed_data = process_folder(folder_path) # loads everything in parallel
     fp_urdf = "/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
     extra_args = { 'print_debug': False }
     dt = 1e-2
 
     cols_interest = ['N', 's_max', 't_solve', 'abs_tol', 'rel_tol', 'cout', 'action_function', 'k', 
-                     'file_name', 'k_times_dif_xp2_dxp1', 'cout_ini', 'scenario_name']
+                     'file_name', 'k_times_dif_xp2_dxp1', 'cout_ini', 'n_obstacles']
     
 
     # Create a DataFrame
@@ -194,5 +205,22 @@ if __name__ == "__main__":
 
 
     df = df[cols_interest]
-    df.to_csv('kinova_no_obs_grid_search_selected_set_all_worlds_table.csv')
+
+    # hard - coded this line because did not store the world
+    if 'world_name' not in df.columns:
+        N_OBS_TO_WORLD = {
+            8: 'world_15.mat',
+            9: 'world_18.mat',
+            6: 'world_11.mat',
+            7: 'world_22.mat',
+            10: 'world_84.mat',
+            11: 'world_48.mat',
+            12: 'world_65.mat',
+            14: 'world_80.mat',
+            13: 'world_90.mat',
+            5: 'world_8.mat'}
+        
+        df['world_name'] = df['n_obstacles'].map(N_OBS_TO_WORLD)
+
+    df.to_csv('kino_coarse_gs_obstacles.csv')
     ipdb.set_trace()
