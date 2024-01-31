@@ -74,7 +74,7 @@ def run_kinova_NMT_barr_single(aps, x0, xf, N, s_max, k, abs_tol, rel_tol, metho
     # s_span = np.logspace(0, np.log10(s_max), ns_points)
     # s_span = np.concatenate( ([0], s_span ) )
     s_span = np.logspace(np.log10(1e-4), np.log10(s_max), num=ns_points)
-
+    s_span = np.concatenate( ([0], s_span ) )
     # A container to avoid memory reallocations
     result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F') 
     chebnodes, D, D2 = get_chebnodes_Ds(N)

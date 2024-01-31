@@ -39,7 +39,12 @@ def process_folder(folder_path):
             file = futures[future]
             try:
                 result = future.result()
+                if isinstance(result, list):
+                    if len(result) == 1:
+                        result = result[0]
+                        
                 result["file_name"] = file  # Add file name to the result dictionary
+                result['scenario_name'] = result['scenario_name']
                 results.append(result)
             except Exception as e:
                 print(f"Error loading pickle from {file}: {e}")
@@ -162,13 +167,15 @@ def parallelize_dataframe(df, fp_urdf, dt):
 
 if __name__ == "__main__":
     # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_v2"
-    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_kinova_NMT_no_barr"    
-    processed_data = process_folder(folder_path)
+    # folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/gs_kinova_NMT_no_barr"
+    folder_path = "/home/cesarch/repos/AGHF/pseudo_spectral/python/kinova_no_obs_grid_search_selected_set_all_worlds"
+    processed_data = process_folder(folder_path) # loads everything in parallel
     fp_urdf = "/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
     extra_args = { 'print_debug': False }
     dt = 1e-2
 
-    cols_interest = ['N', 's_max', 't_solve', 'abs_tol', 'rel_tol', 'cout', 'action_function', 'k', 'file_name', 'k_times_dif_xp2_dxp1', 'cout_ini']
+    cols_interest = ['N', 's_max', 't_solve', 'abs_tol', 'rel_tol', 'cout', 'action_function', 'k', 
+                     'file_name', 'k_times_dif_xp2_dxp1', 'cout_ini', 'scenario_name']
     
 
     # Create a DataFrame
@@ -187,5 +194,5 @@ if __name__ == "__main__":
 
 
     df = df[cols_interest]
-    df.to_csv('data_gs_kinova_nmt_no_barrier.csv')
+    df.to_csv('kinova_no_obs_grid_search_selected_set_all_worlds_table.csv')
     ipdb.set_trace()
