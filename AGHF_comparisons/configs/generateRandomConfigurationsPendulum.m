@@ -2,8 +2,8 @@
 
 clear; clc;
 
-number_of_instances = 100;
-max_NB = 7;
+number_of_instances = 1000;
+max_NB = 5;
 
 % from -pi to pi
 startAll = 2 * pi * rand(max_NB, number_of_instances) - pi;

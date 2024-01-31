@@ -9,7 +9,7 @@ clc;
 addpath('/home/cesarramos/repos/AGHF/aghf_c/urdf_aghf/n_link/sym_generated');
 %% we load the symbolic functions
 folder_sym = "/home/cesarramos/repos/AGHF/aghf_c/urdf_aghf/n_link/sym_generated";
-NB = 5;
+NB = 3;
 k = 1e5;
 X0 = zeros(2*NB, 1);
 Xf = zeros(2*NB, 1);
