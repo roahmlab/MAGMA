@@ -1,13 +1,42 @@
 % A script to post process the data obtained from the AGHF Kinova runs
 
+%% Add necessary things to path
+addpath(genpath('../AGHF_pinnochio'))
+addpath("cheb_helper_functions/");
+% addpath("double_pendulum_pinocchio/double_pendulum_dynamics/");
+addpath("aghf_fn/");
+addpath("extract_controls/");
+% addpath("sym_dynamics_pendulum/");
+
+%addpath_recurse("spatial_v2/") add this path for create_model_from_urdf
+addpath('../AGHF_comparisons/urdfs/');
+addpath('../AGHF_pinnochio/differentiate/pinocchio')
+
+%% Set up trials
 % trials_path = 'kinova_pinocchio/kinova_pickle_trials/exp_kino_no_obs';
 % trials_path = 'kinova_pinocchio/kinova_pickle_trials/gs_kinova_NMT_no_barrier/gs_kinova_NMT_no_barr';
 % trials_path = 'kinova_pinocchio/kinova_pickle_trials/gs_kinova_NMT_no_barr.tar (1)/gs_kinova_NMT_no_barr';
-trials_path = 'kinova_pinocchio/kinova_pickle_trials/kinova_no_obs_grid_search_all_worlds/kinova_no_obs_grid_search_selected_set_all_worlds';
+% trials_path = 'kinova_pinocchio/kinova_pickle_trials/kinova_no_obs_grid_search_all_worlds/kinova_no_obs_grid_search_selected_set_all_worlds';
+% trials_path = 'kinova_pinocchio/kinova_pickle_trials/kino_coarse_gs_obstacles';
+% trials_path = 'kinova_pinocchio/kinova_pickle_trials/kino_coarse_quickrun_obstacles';
+% trials_path = 'kinova_pinocchio/kinova_pickle_trials/kino_coarse_quickrun_obstacles_varying_tau_parallel';
+% trials_path = 'kinova_pinocchio/kinova_pickle_trials/kino_coarse_quickrun_single_obstacle';
+% trials_path = 'kinova_pinocchio/kinova_pickle_trials/debugging';
+% trials_path = 'kinova_pinocchio/kinova_pickle_trials/kino_coarse_quickrun_single_obstacle.tar (1)/kino_coarse_quickrun_single_obstacle';
+% trials_path = 'kinova_pinocchio/kinova_pickle_trials/kino_coarse_quickrun_1_and_5_obstacles';
+trials_path = 'kinova_pinocchio/kinova_pickle_trials/kino_coarse_quickrun_1_and_5_obstacles_v2/kino_coarse_quickrun_1_and_5_obstacles';
+
 
 try
     current_path = pwd;
-    csv_name = 'kinova_no_obs_grid_search_selected_set_all_worlds_table';
+%     csv_name = 'kinova_no_obs_grid_search_selected_set_all_worlds_table';
+%     csv_name = 'kino_coarse_gs_obstacles.csv';
+%     csv_name = 'kino_coarse_quickrun_obstacles';
+%     csv_name = 'kino_coarse_quickrun_obstacles_varying_tau';
+%     csv_name = 'kino_coarse_quickrun_single_obstacle';
+%     csv_name = 'kino_coarse_quickrun_single_obstacle_fixed';
+%     csv_name = 'kino_coarse_quickrun_1_and_5_obstacles';
+    csv_name = 'kino_coarse_quickrun_1_and_5_obstacles_v2';
     cd(trials_path);
     csv_data = readtable(csv_name);
     cd(current_path);
@@ -42,25 +71,36 @@ for i = 1:num_files
     filename = [logdir(idxs(i)).folder,'/',logdir(idxs(i)).name];
     filename_in_csv = logdir(idxs(i)).name;
     csv_idx = find(strcmp(filename_in_csv,csv_data.file_name));
+    if csv_data.cout_ini(csv_idx) == Inf
+        norm_u(i,:) = -1;
+        csv_data.norm_u2_start(csv_idx) = norm_u(i,1);
+        csv_data.norm_u2(csv_idx) = norm_u(i,1);
+        continue
+    end
 
     fid = py.open(filename,'rb');
     data = py.pickle.load(fid);
-    data = cell(data); %hardcoded for now
-    data = data{1};
+    if isa(data, 'py.list')
+        data = cell(data); 
+        data = data{1};
+    end
     N = double(data{'N'});
     NB = double(data{'NB'});
     x0 = double(data{'x0'});
     xf = double(data{'xf'});
+    s_span = double(data{'s_span'});
+
     try
         sol = double(data{'sol'});
         sol_short = [sol(1,:);sol(end,:)];
+        s_span_short = [s_span(1);s_span(end)];
         sol = sol_short; %% skip beginning and end 
     catch
         norm_u(i,:) = -1;
         continue
     end
 
-    D = double(data{'D'});
+%     D = double(data{'D'});
 
     syms r % time
     syms c [N, 1] %
@@ -79,9 +119,9 @@ for i = 1:num_files
         x = [ xf'; aps_helper; x0' ];
     
         %% Get xdot for the nodes
-%         chebnodes = (cos( pi * (0:N)/N))'; %% note this is how our state vector is organized so the time 1 is the first point and time -1 is the last point
-%         D = chebdiff(chebnodes,N); %% this is used to compute the first derivative
-%         % D2 = D^2; %% use this to compute the second derivative
+        chebnodes = (cos( pi * (0:N)/N))'; %% note this is how our state vector is organized so the time 1 is the first point and time -1 is the last point
+        D = chebdiff(chebnodes,N); %% this is used to compute the first derivative
+        % D2 = D^2; %% use this to compute the second derivative
         % 
         xd = D * x;
         X_spec_t = zeros(2*NB,length(t));

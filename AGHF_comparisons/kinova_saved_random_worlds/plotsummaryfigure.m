@@ -44,7 +44,7 @@ q = linspace(0, 1, number_of_instances);
 q = start .* (1 - q)' + goal .* q';
 
 % this is the collision-free trajectory by armour
-% load('kinova_result_armour.mat');
+load('kinova_result_armour.mat');
 
 %%
 figure; 

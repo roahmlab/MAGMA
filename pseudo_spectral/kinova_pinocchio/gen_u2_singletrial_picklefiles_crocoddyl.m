@@ -3,8 +3,8 @@
 % trials_path = 'kinova_pinocchio/kinova_pickle_trials/exp_kino_no_obs';
 % trials_path = 'kinova_pinocchio/kinova_pickle_trials/gs_kinova_NMT_no_barrier/gs_kinova_NMT_no_barr';
 % trials_path = 'kinova_pinocchio/kinova_pickle_trials/gs_kinova_NMT_no_barr.tar (1)/gs_kinova_NMT_no_barr';
-trials_path = '/home/enninful/Desktop/Mich_PhD/AGHF/pseudo_spectral/kinova_pinocchio/kinova_pickle_trials/croco_kinova_no_obs_all_worlds/expe_kinova_no_obs';
-
+% trials_path = '/home/enninful/Desktop/Mich_PhD/AGHF/pseudo_spectral/kinova_pinocchio/kinova_pickle_trials/croco_kinova_no_obs_all_worlds/expe_kinova_no_obs';
+trials_path = 'kinova_pinocchio/kinova_pickle_trials/expe_pendulum_swingup_small_batch';
 %note that for the initial set of files in
 %'kinova_pickle_trials/croco_kinova_no_obs_all_worlds/expe_kinova_no_obs'
 %they say .mat but they are actually pickle files
@@ -18,7 +18,7 @@ logdir = dir(trials_path);
 idxs = [];
 num_files = 0;
 for i = 1:length(logdir)
-    if endsWith(logdir(i).name,'mat')
+    if endsWith(logdir(i).name,'mat') || endsWith(logdir(i).name,'pkl')
         idxs = [idxs,i];
         num_files = num_files+1;
     end
@@ -29,7 +29,8 @@ norm_u = zeros(num_files,1);
 %% Generate table to store stuff in csv
 try
     current_path = pwd;
-    csv_name = 'croco_kinova_no_obs_all_worlds';
+%     csv_name = 'croco_kinova_no_obs_all_worlds';
+    csv_name = 'croco_pendulum_swingup_small_batch';
     filenames = strings(num_files,1);
     solve_time = zeros(num_files,1); 
     norm_u2 = zeros(num_files,1);
@@ -50,8 +51,10 @@ for i = 1:num_files
 
     fid = py.open(filename,'rb');
     data = py.pickle.load(fid);
-    data = cell(data); %hardcoded for now
-    data = data{1};
+    if isa(data, 'py.list')
+        data = cell(data); 
+        data = data{1};
+    end
     N = double(data{'N'});
     u = double(data{'U'});
     dt = double(data{'dt'});
