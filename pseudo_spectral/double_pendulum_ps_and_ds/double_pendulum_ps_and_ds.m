@@ -26,17 +26,18 @@ D = chebdiff(chebnodes,N); %% this is used to compute the first derivative
 D2 = D^2; %% use this to compute the second derivative
 
 %% solve for the initial condition
-% init_ps_stacked = ic_construct_control_constraint(D,x0,xf,N,NB);
-% init_ps = reshape(init_ps_stacked,N+1,NB); % now the initial state for each component is a column vector 
-% init_dps = D * init_ps; %% computing the derivative of the initial condition
-% init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; %% now we've arranged it so that init_aps = [ q1 q2 q1_dot q2_dot ] without the initial conditions
-% init_aps = init_aps(:);
+init_ps_stacked = ic_construct_control_constraint(D,x0,xf,N,NB);
+init_ps = reshape(init_ps_stacked,N+1,NB); % now the initial state for each component is a column vector 
+init_dps = D * init_ps; %% computing the derivative of the initial condition
+init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; %% now we've arranged it so that init_aps = [ q1 q2 q1_dot q2_dot ] without the initial conditions
+init_aps = init_aps(:);
+
 init_x1 = linspace(xf(1), x0(1), numel(chebnodes) ).';
 init_x2 = linspace(xf(2), x0(2), numel(chebnodes)).';
 init_ps = [init_x1, init_x2];
 
 init_dps = D * init_ps; % derivative of the initial condition
-init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; 
+init_aps = [ init_ps(2:end-1,:) init_dps(2^:end-1,:) ]; 
 init_aps = init_aps(:);
 %% helper functions for plotting and evaluating actional functional in chebyshev basis
 syms r % time
