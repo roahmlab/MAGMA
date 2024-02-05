@@ -38,10 +38,108 @@ from aghf.pde import generate_ic_from_q_traj
 
 # Code related to running experiments using the PS-AGHF code
 
+def create_callback(param):
+    def task_done(future):
+        try:
+            result = future.result() # blocks until results are ready
+            # print("Didn't timeout")
+        except TimeoutError as error:
+            print("TIMEOUT!!!!!!!!!")
+            # print("Function took longer than %d seconds" % error.args[1])
+            result = {
+                'x0': param['x0'],
+                'xf': param['xf'],
+                'timeout': param['timeout'],
+                'N': param['N'],
+                's_max': param['s_max'],
+                'ns_points': param['ns_points'],
+                'k': param['k'],
+                'abs_tol': param['abs_tol'],
+                'rel_tol': param['rel_tol'],
+                'method_name': param['method_name'],
+                'NB': param['NB'],
+                'fp_urdf': param['fp_urdf'],
+                'j_type': param['j_type'],
+                'max_steps': param['max_steps'],
+                'folder_store': param['folder_store'],
+                't_solve': 99999999,
+            }           
+
+            current_datetime = datetime.now()
+            formatted_datetime = current_datetime.strftime("%Y-%m-%d %H:%M:%S")
+            result['experiment_date'] = formatted_datetime
+        except Exception as error:
+            print("Function raised %s" % error)
+            print(error.traceback)  # traceback of the function
+            raise Exception
+
+        t_solve = result['t_solve']
+        N = result['N']
+        s_max = result['s_max']
+        k = result['k']
+        abs_tol = result['abs_tol']
+        rel_tol = result['rel_tol']
+        method_name = result['method_name']
+
+        current_datetime = datetime.now()
+        formatted_datetime = current_datetime.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3] 
+        formatted_datetime.replace('-', '_').replace(':', '_').replace(' ', '|')
+        fn = f"t_solve:{t_solve}-N:{N}-s_max:{s_max}-k:{k}-abs_tol:{abs_tol}-rel_tol:{rel_tol}-method_name:{method_name}-datetime:{formatted_datetime}.pkl"
+        fp = os.path.join(param['folder_store'], fn)
+
+        if os.path.exists(fp):
+            print("path exists!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+
+        with open(fp, 'wb') as handle:
+            pickle.dump(result, handle)            
+        # print("finished dumping")
+
+    return task_done
+
+def run_main_from_parameter_sets_swingup_parallel_all(max_steps, j_type, fp_urdf, timeout, ns_points,
+                                                       max_workers, folder_store, NB, mini_parameter_sets):
+    parameter_sets = []
+    x0 = np.zeros(shape=(2*NB, 1)).astype(dtype=np.double, order='F')
+    x0[0, 0] = -np.pi / 2
+    xf = np.zeros(shape=(2*NB, 1)).astype(dtype=np.double, order='F')
+    xf[0, 0] = np.pi / 2
+
+    for mini_param in mini_parameter_sets:
+        N = mini_param['N']
+        n_links = mini_param['n_links']
+        _, D, _ = get_chebnodes_Ds(N)
+        aps, _ = generate_line_ic(N, n_links, x0, xf, D)        
+        param = {
+            'aps': aps,
+            'x0': x0, 
+            'xf': xf,
+            'N': N,
+            's_max': mini_param['s_max'], 
+            'k': mini_param['k'], 
+            'abs_tol': mini_param['abs_tol'], 
+            'rel_tol': mini_param['rel_tol'],
+            'method_name': mini_param['method_name'],
+            'NB': NB, 
+            'fp_urdf': fp_urdf,
+            'j_type': j_type,
+            'max_steps': max_steps,
+            'ns_points': ns_points,
+            'folder_store': folder_store,
+            'timeout': timeout,
+        }
+        parameter_sets.append(param)    
+    print("total number of parameters: ", len(parameter_sets))
+    with ProcessPool(max_workers=max_workers, max_tasks=1) as pool:
+        for ii, param in enumerate(parameter_sets):
+            future = pool.schedule(run_kinova_NMT_barr_single, kwargs=param, timeout=timeout)
+            callback = create_callback(param)
+            future.add_done_callback(callback)
+
+
 def run_kinova_NMT_barr_single(aps, x0, xf, N, s_max, k, abs_tol, rel_tol, method_name,
     NB, fp_urdf, j_type, max_steps, obstacles=None, obstacleavoidance_tau=None, 
     state_limits_lower=None, state_limits_upper=None, stateLimits_tau=None,
-    print_debug=False, ns_points=3):
+    print_debug=False, ns_points=3, folder_store=None, timeout=None):
     
     """
     The name is a misnomer, it will run with any urdf.
@@ -153,6 +251,7 @@ def run_kinova_NMT_barr_single(aps, x0, xf, N, s_max, k, abs_tol, rel_tol, metho
         'norm_cout_fin': np.linalg.norm(cout_fin),
         'norm_dif_velocities': np.linalg.norm(xp2 - dx_p1),
         'norm_dif_accel': np.linalg.norm(dx_p2 - ddx_p1),
+        'folder_store': folder_store,
     }
 
     return res

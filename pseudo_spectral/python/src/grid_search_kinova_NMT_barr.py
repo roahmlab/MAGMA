@@ -94,7 +94,11 @@ def right_hand_side(s_value, aps, dxds, D, D2, k, x0, xf, N, NB, result_ds, aghf
 
 def run_kinova_NMT_barr_single(x0, xf, timeout, N, s_max, ns_points, k, abs_tol, rel_tol, method_name,
     NB, fp_urdf, j_type, max_steps, folder_store, obstacles, obstacleavoidance_tau):
-
+    """
+    NOTE: FOR SOME REASON I HAVE A FUNCTION WITH THE SAME NAME IN expe.py.
+    Be really careful about not confusing them. This one seems to have been implemented
+    with kinova in mind.
+    """
     """
     Input:
     ======
@@ -341,6 +345,7 @@ def create_callback(param):
 
     return task_done
 
+
 def run_main_from_parameter_sets_parallel_all(folder_scenarios, max_steps, j_type, fp_urdf,
              timeout, ns_points, max_workers, folder_store, NB, mini_parameter_sets, idx_scenarios,
              num_obstacles=1):
@@ -454,7 +459,6 @@ def run_main_from_parameter_sets(folder_scenarios, n_scenario, max_steps, j_type
             future = pool.schedule(run_kinova_NMT_barr_single_from_armour, kwargs=param, timeout=timeout)
             callback = create_callback(param)
             future.add_done_callback(callback)
-
 
 
 def run_main(folder_scenarios, n_scenario, obstacle_avoidance_tau_vec, max_steps, j_type, fp_urdf,
@@ -592,7 +596,9 @@ def main():
             future = pool.schedule(run_kinova_NMT_barr_single, kwargs=param, timeout=timeout)
             callback = create_callback(param)
             future.add_done_callback(callback)
-                
+
+
+
 if __name__ == "__main__":
     pass
     # main()

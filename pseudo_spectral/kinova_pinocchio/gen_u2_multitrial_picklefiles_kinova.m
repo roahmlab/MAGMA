@@ -24,7 +24,8 @@ addpath('../AGHF_pinnochio/differentiate/pinocchio')
 % trials_path = 'kinova_pinocchio/kinova_pickle_trials/debugging';
 % trials_path = 'kinova_pinocchio/kinova_pickle_trials/kino_coarse_quickrun_single_obstacle.tar (1)/kino_coarse_quickrun_single_obstacle';
 % trials_path = 'kinova_pinocchio/kinova_pickle_trials/kino_coarse_quickrun_1_and_5_obstacles';
-trials_path = 'kinova_pinocchio/kinova_pickle_trials/kino_coarse_quickrun_1_and_5_obstacles_v2/kino_coarse_quickrun_1_and_5_obstacles';
+% trials_path = 'kinova_pinocchio/kinova_pickle_trials/kino_coarse_quickrun_1_and_5_obstacles_v2/kino_coarse_quickrun_1_and_5_obstacles';
+trials_path = 'kinova_pinocchi/debug_case.pkl';
 
 
 try
@@ -36,7 +37,7 @@ try
 %     csv_name = 'kino_coarse_quickrun_single_obstacle';
 %     csv_name = 'kino_coarse_quickrun_single_obstacle_fixed';
 %     csv_name = 'kino_coarse_quickrun_1_and_5_obstacles';
-    csv_name = 'kino_coarse_quickrun_1_and_5_obstacles_v2';
+    csv_name = 'test_csv';
     cd(trials_path);
     csv_data = readtable(csv_name);
     cd(current_path);

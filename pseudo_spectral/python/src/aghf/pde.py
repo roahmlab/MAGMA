@@ -87,7 +87,8 @@ def rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwa
     # x = np.concatenate((xf.reshape(-1, 1), aps_helper, x0.reshape(-1, 1)), axis=0)
     # ipdb.set_trace()
     x = np.vstack([xf.T, aps_helper, x0.T])
-    
+    print("x.shape: ", x.shape)
+    print("dx_ds.shape: ", dx_ds.shape)
     # Assuming D and D2 are matrices
     dx = np.dot(D, x).astype(dtype=np.double, order='F')
     # ipdb.set_trace()
@@ -96,6 +97,7 @@ def rhs_pde_pino_cpp(s, aps, D, D2, k, x0, xf, N, NB, dx_ds, aghf_wrapper, **kwa
     Nt = N + 1
 
     # New call: fast computation of D_dot and d
+    ipdb.set_trace()
     aghf_wrapper.update_NMT(x, dx, ddx, Nt, dx_ds)
 
     # ipdb.set_trace()
