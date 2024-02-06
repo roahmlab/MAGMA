@@ -132,7 +132,7 @@ def run_kinova_NMT_barr_single(x0, xf, timeout, N, s_max, ns_points, k, abs_tol,
     s_span = np.concatenate( ([0], s_span ) )
     
     # A container to avoid memory reallocations
-    result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F') 
+    result_ds = np.zeros((N+1, 2*NB), dtype=np.double, order='F')
     chebnodes, D, D2 = get_chebnodes_Ds(N)
 
     # The next function is a bit hard-coded
@@ -368,7 +368,7 @@ def run_main_from_parameter_sets_parallel_all(folder_scenarios, max_steps, j_typ
         q_armour = data_trail['q']
 
         x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')    
+        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
         obstacles = extract_obstacles(data_world, None) # extracts all the obstacles
         obstacles = obstacles[: num_obstacles, :]#[np.newaxis, :]
         

@@ -297,15 +297,14 @@ def run_scenario_obstacle(fp_world, fp_trail, k, s_max, N, NB, abs_tol, rel_tol,
                                         print_debug, ns_points):
     data_world = loadmat(fp_world)
     data_trail = loadmat(fp_trail)
-    q_start = data_trail['q'][0, :].reshape(7, 1)
-    qd_start = data_trail['q_d'][0, :].reshape(7, 1)
-    # THIS X0 AND XF ARE WRONG
-    # THIS X0 AND XF ARE WRONG
-    # THIS X0 AND XF ARE WRONG
-    # THIS X0 AND XF ARE WRONG
+    q_start = data_trail['q'][0, :].reshape(NB, 1)
+    qd_start = data_trail['q_d'][0, :].reshape(NB, 1)
+    q_end = data_trail['q'][-1, :].reshape(NB, 1)
+    qd_end = data_trail['q_d'][-1, :].reshape(NB, 1)
+
     q = data_trail['q']
-    x0 = np.concatenate( ( q_start, np.zeros(shape=(NB, 1)) ) ).astype(dtype=np.double, order='F')
-    xf = np.concatenate( ( qd_start, np.zeros(shape=(NB, 1)) ) ).astype(dtype=np.double, order='F')
+    x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+    xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
     chebnodes, D, D2 = get_chebnodes_Ds(N)
     _, _, aps, _, _ = generate_ic_from_q_traj(q, chebnodes, D)
 
