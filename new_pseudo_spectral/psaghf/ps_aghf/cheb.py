@@ -33,9 +33,12 @@ class Cheb:
     
     def _compute_D(self):
         """
+        Computes the differentiation matrix
         Args:
             cheb_t (np.ndarray): Times at which we will evaluate the value of the function.
             p (int): Degree of the chebyshev polynomial
+        Returns:
+            D: np.ndarray: (p+1, p+1)
         """
 
         D = np.zeros((self.p+1, self.p+1))
@@ -56,11 +59,22 @@ class Cheb:
         return D
     
     def _compute_q_func(self):
+        """
+        This function returns a vector of p+1 elements. Entry j-th represents the 
+        j-th degree polynomial value. The argument of the function is time(scalar).
+        Returns:
+            q_func: Callable
+        """
         r = symbols('r')
         q_func = lambdify(r, Matrix([chebyshevt(i, r) for i in range(self.p+1)]), 'numpy')
         return q_func
 
     def get_q_mat(self, t):
+        """
+        Each row represent time. Each column represent a different degree of the polynomial
+        Returns:
+            q_mat: np.ndarray: (len(t), p+1)
+        """
         q_mat = apply_func_to_vector(self.q_func, t)
         return q_mat
         

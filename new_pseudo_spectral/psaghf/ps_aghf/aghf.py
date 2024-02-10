@@ -67,7 +67,7 @@ class Aghf(Cheb):
     def integrand_action_functional(self, t, Xi, dXi):
         # NOTE: In the future this will be computed in c++.
         """
-        Computes the action functional for any t
+        Computes the lagrangian for any t
         Args:
             t: 
             Xi: np.ndarray: ( (p+1) , 2 * N): 
