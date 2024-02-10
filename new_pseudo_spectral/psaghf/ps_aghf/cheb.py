@@ -1,0 +1,176 @@
+from sympy import Matrix
+from sympy import symbols
+from sympy import chebyshevt
+from sympy import diff
+from sympy import lambdify
+import numpy as np
+
+from .utils import apply_func_to_vector
+from .utils import interpolate_matrix
+
+class Cheb:
+    def __init__(self, p, N, X0, Xf):
+        """"
+        p: int: degree of the polynomial
+        N: int: number of bodies
+        X0: np.ndarray: (2*N, 1): [q; qd] boundary condition left
+        Xf: np.ndarray: (2*N, 1): [q; qd] boundary condition right
+        """
+        self.p = p
+        self.N = N
+        self.X0 = X0
+        self.Xf = Xf
+        self.cheb_t = self._compute_cheb_t() # NOTE: the time vector is [1, ... , -1]
+        self.D = self._compute_D()
+        self.D2 = np.linalg.matrix_power(self.D, 2)
+        self.q_func = self._compute_q_func()
+
+    def _compute_cheb_t(self):
+        """
+        NOTE: The time vector is [1, ... , -1]
+        """
+        return np.cos(np.pi * np.arange(self.p + 1) / self.p).reshape(-1, 1)
+    
+    def _compute_D(self):
+        """
+        Args:
+            cheb_t (np.ndarray): Times at which we will evaluate the value of the function.
+            p (int): Degree of the chebyshev polynomial
+        """
+
+        D = np.zeros((self.p+1, self.p+1))
+        c = np.ones(self.cheb_t.shape)
+        c[0] = 2
+        c[-1] = 2
+
+        for i in range(self.p+1):
+            for j in range(self.p+1):
+                if (i == 0 and j == 0):
+                    D[i,j] = (2 * self.p**2 + 1)/6
+                elif( i == self.p and j == self.p):
+                    D[i,j] = -(2 * self.p**2 + 1)/6
+                elif(i==j):
+                    D[i,j] = -self.cheb_t[i]/(2*(1 - self.cheb_t[i]**2)) 
+                else:
+                    D[i,j] = c[i]/c[j] * (-1)**(i+j)/(self.cheb_t[i] - self.cheb_t[j])
+        return D
+    
+    def _compute_q_func(self):
+        r = symbols('r')
+        q_func = lambdify(r, Matrix([chebyshevt(i, r) for i in range(self.p+1)]), 'numpy')
+        return q_func
+
+    def get_q_mat(self, t):
+        q_mat = apply_func_to_vector(self.q_func, t)
+        return q_mat
+        
+    def get_cheb_coeffs(self, Xi_col):
+        """
+        Given pseudo-spectral values computes the corresponding chebyshev coefficients.
+        Args:
+            Xi_col: np.ndarray: (p+1,)
+        """
+        p = len(Xi_col) - 1
+
+        barc = np.ones(p+1)
+        barc[0] = 2
+        barc[-1] = 2
+
+        coeffs = np.zeros(Xi_col.shape)
+        for k in range(p+1):
+            coeffs[k] = 2/(barc[k] * p) * np.dot(np.cos(k * np.pi * np.arange(p+1) / p), Xi_col/barc)
+        return coeffs
+
+    def encode(self, ps_values):
+        """
+        Goes from ps_values(the only ones we are evolving) to Xi, a matrix (p+1, 2*N)
+        Args:
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+        Returns:
+            Xi: np.ndarray: ( (p+1) , 2 * N)
+        """
+        aps_helper = np.reshape(ps_values, (self.p - 1, self.N * 2), 'F')
+        Xi = np.vstack([self.Xf.T, aps_helper, self.X0.T])
+        return Xi
+    
+    def decode(self, Xi):
+        """
+        Goes from Xi to ps_values
+        Args:
+            Xi: np.ndarray: ( (p+1) , 2 * N)
+        Returns:
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+        """
+        removed_bcs = Xi[ 1 : -1, :]
+        ps_values = Xi.T.flatten()
+        return ps_values
+
+    def get_joints_trajectory(self, ps_values, t):
+        """
+        Generates the trajectory of q(t), qd(t) given the ps_values.
+        Args:
+            ps_values: pseudo spectar values that we are evolving: np.ndarray: ( (p-1) * 2*N , 1 )
+            t: time at which we want values of the trajectory, has to be [-1, 1] : np.ndarray (l,)
+        Returns:
+            result_traj: np.ndarray: (t.shape[0], 2*N) : result_traj[i, j] represents the position or velocity
+                of joint `j` at time t[i]. Position if i < N, else speed.
+            q_states: np.ndarray : (t.shape[0], N): q_states[i, j] represents the position of joint `j` at time
+                t[i]
+            qd_states:  np.ndarray : (t.shape[0], N): qd_states[i, j] represents the speed of joint `j` at time
+                t[i]
+        """
+        Xi = self.encode(ps_values)
+        result_traj = np.zeros(shape=(t.shape[0], 2*self.N))
+        q_mat = self.get_q_mat(t)
+
+        for ii in range(2 * self.N):
+            Xi_col = Xi[:, ii]
+            result_traj[:, ii] = q_mat @ self.get_cheb_coeffs(Xi_col)
+
+        q_states = result_traj[:, :self.N]
+        q_dot_states = result_traj[:, self.N:]
+        return result_traj, q_states, q_dot_states
+    
+    def generate_ps_traj_line(self):
+        """
+        Generates a initial trajectory that is a line connecting Xf and X0.
+        """
+        Nt = self.p + 1
+        # only for positions, Xi original has N more columns corresponding to velocity
+        init_Xi_pos = np.zeros(shape=(Nt, self.N))
+
+        for ii in range(self.N):
+            init_Xi_pos[:, ii] = np.linspace(self.Xf[ii][0], self.X0[ii][0], Nt)
+        
+        init_Xi_vel = self.D @ init_Xi_pos
+        
+        init_Xi = np.hstack(( init_Xi_pos, init_Xi_vel))
+        init_ps_values = self.decode(init_Xi)
+        return init_ps_values
+    
+    def generate_ps_traj_from_q_traj(self, q_traj):
+        """
+        Args:
+            q_traj: (num_times, NB)
+        """
+        n_samples_traj = q_traj.shape[0]
+        t_traj = np.linspace(0, 2, n_samples_traj)
+        query_times = self.cheb_t + 1 # This goes from 2 -> 0
+        
+        # NOTE: In PS world our trajectories(Xi) go from t=1 to t=-1
+        # in the trajectory q_traj, it goes from 0 to a positive number.
+        # However, when we form Xi; the first row corresponds to the final state Xf
+        # and the last row corresponds to the first state. We have to reflect that here
+
+        # The fact that query_times goes from 2 -> 0 implies that interp_q first row
+        # correspond to the final time and that last row to the first time
+        interp_q = interpolate_matrix(q_traj, t_traj, query_times)
+        interp_dq = self.D @ interp_q
+
+        init_Xi = np.hstack( ( interp_q, interp_dq))
+        init_ps_values = self.decode(init_Xi)
+        return init_ps_values
+
+
+    # def get_q_qd_qdd(ps_values, p, N, X0, Xf, t, q_mat, D, D2):, not sue if it is required
+    # get_expanded_trajectory(x_ps, xd_ps, p, N, t, q_mat): not sure if it is required

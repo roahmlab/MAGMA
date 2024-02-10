@@ -1,0 +1,65 @@
+import os
+
+from .parameter_set import ParameterSetBase
+
+class ResultBase:
+    def __init__(self, sol, t_solve, timeout, type_result, pset: ParameterSetBase):
+        self.sol = sol
+        self.t_solve = t_solve
+        self.timeout = timeout
+        self.type_result = type_result
+
+        # any parameter set will always have this values
+        self.name = pset.name
+        self.p = pset.p
+        self.s_max = pset.s_max
+        self.k = pset.k
+        self.abs_tol = pset.abs_tol
+        self.rel_tol = pset.rel_tol
+        self.method_name = pset.method_name
+        self.max_steps = pset.max_steps
+        self.ns_points = pset.ns_points
+        self.N = pset.N
+        self.j_type = pset.j_type
+        self.fp_urdf = pset.fp_urdf
+        self.X0 = pset.X0
+        self.Xf = pset.Xf
+        self.aps = pset.aps
+        self.chebnodes = pset.chebnodes
+        self.D = pset.D
+        self.D2 = pset.D2
+        self.s_span = pset.s_span
+
+        if hasattr(pset, "fp_world"):
+            self.fp_world = pset.fp_world
+            self.fp_trail = pset.fp_trail
+            self.data_world = pset.data_world
+            self.data_trail = pset.data_trail
+            self.obstacles = pset.obstacles
+            self.num_obstacles = pset.num_obstacles
+            self.obs_tau = pset.obs_tau
+
+    def generate_uniquename(self):
+
+        data_include_base = ["name", "p", "s_max", "k", "abs_tol", "rel_tol", "method_name", "N",
+                             "t_solve"]
+        # data_include_extra = ["fp_urdf"]
+        # data_include_obs = ["fp_world", "num_obstacles", "obs_tau"]
+
+        elems = []
+        for attr_name in data_include_base:
+            str_val = f"{attr_name}={getattr(self, attr_name)}"
+            elems.append(str_val)
+        
+        fn_urdf = os.path.basename(self.fp_urdf)
+        elems.append(f"fn_urdf={fn_urdf}")
+
+        if hasattr(self, "fp_world"):
+            fn_world = os.path.basename(self.fp_world)
+            elems.append(f"fn_world={fn_world}")
+            elems.append(f"num_obstacles={self.num_obstacles}")
+            elems.append(f"obs_tau={self.obs_tau}")
+
+        uniquename = "-".join(elems)
+
+        return uniquename            

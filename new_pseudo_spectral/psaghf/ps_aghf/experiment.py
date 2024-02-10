@@ -1,0 +1,97 @@
+from .aghf import Aghf
+from .constants import ResultType
+from .error import CustomError
+from .parameter_set import ParameterSetBase
+from .result import ResultBase
+from .utils import save_to_pickle
+
+from concurrent.futures import TimeoutError
+import os
+from pebble import ProcessPool
+from scikits.odes.odeint import odeint
+import time
+from typing import List
+
+class Experiment:
+    def __init__(self, parameter_sets: List[ParameterSetBase], timeout, print_debug,
+                 set_obstacles, folder_store):
+        self.parameter_sets = parameter_sets
+        self.timeout = timeout
+        self.print_debug = print_debug
+        self.set_obstacles = set_obstacles
+        self.folder_store = folder_store
+
+    def store_experiment(self, result):
+        # result might be a dictionary or a list of dictionaries
+        #   it is a list of dictionaries when we are running multiple trials per parameter set
+        #   else it is just a dictionary
+
+        if self.folder_store is None:
+            return
+        else:
+            if isinstance(result, list):
+                unique_name = result[0].generate_uniquename() + ".pkl"
+            else:
+                unique_name = result.generate_uniquename() + ".pkl"
+
+            fp_file = os.path.join(self.folder_store, unique_name)
+            save_to_pickle(result, fp_file)
+
+    def run_single(self, pset):
+        aghf = Aghf(pset=pset)
+
+        # run the integration
+        try:
+            t_ini = time.time()
+            output = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, y0=pset.init_ps_values,
+                            method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
+                            rtol=pset.rel_tol, old_api=False)
+            t_solve = time.time() - t_ini
+            sol = output.values.y
+            type_result = ResultType.SUCESS
+        except Exception as err:
+            # Improve this to catch the specific cvode exception
+            print("exception: ", err)
+            sol = []
+            t_solve = self.timeout
+            type_result = ResultType.CVODE_ERROR
+        
+        # Create a result
+        res = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, type_result=type_result, pset=pset)
+
+        return res
+
+    def run_sequential(self, num_trials):
+        # We will run each parameter set `num_trials` times.
+        for pset in self.parameter_sets:
+            all_res = []
+            for _ in range(num_trials):
+                res = self.run_single(pset)
+                all_res.append(res)
+            
+            self.store_experiment(all_res)
+
+    def run_parallel(self, max_workers=1, max_tasks=1):
+        with ProcessPool(max_workers=max_workers, max_tasks=max_tasks) as pool:
+            for pset in self.parameter_sets:
+                future = pool.schedule(self.run_single, args=(pset,), timeout=self.timeout)
+                callback = self.create_callback_mp(pset)
+                future.add_done_callback(callback)
+    
+    def create_callback_mp(self, pset):
+        def task_done(future):
+            try:
+                result = future.result()
+            except TimeoutError as error:
+                print("Timeout was triggered.")
+                result = ResultBase(sol=[], t_solve=self.timeout, timeout=self.timeout, 
+                                    type_result=ResultType.TIMEOUT, pset=pset)
+            except Exception as error:
+                print("Uncaught exception when trying to access `future.result()` raised %s" % error)
+                print(error.traceback)  # traceback of the function
+                result = ResultBase(sol=[], t_solve=self.timeout, timeout=self.timeout,
+                                    type_result=ResultType.OTHER_ERROR, pset=pset)
+            
+            self.store_experiment(result)
+
+        return task_done
