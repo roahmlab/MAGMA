@@ -4,18 +4,18 @@
 
 clear all; clc; close all;
 % profile on
-X0 = [pi/2 0 0 0 0 0]'; %initial value
-% Xf = [0 -pi/2 0 0 0 0]'; %final value
-Xf = [0 0 0 0 0 0]'; %final value
+X0 = [-pi/2 0 0 0 0 0]'; %initial value
+Xf = [pi/2 0 0 0 0 0]'; %final value
+% Xf = [0 0 0 0 0 0]'; %final value
 T = 1; %total time
 
 N = 200; % grids of x vs t (time)
 Ns = 200; % grids of x vs s (evolution of curve)
-smax = 100; % max value of s
+smax = 1; % max value of s
 % smax = 0.1;
 tstack = linspace(0,T,N);          
 s = [0 logspace(-4,log10(smax),Ns-1)];
-k = 50000;
+k = 500000;
 % k = 500;
 
 %arm params

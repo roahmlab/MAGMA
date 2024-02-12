@@ -37,7 +37,7 @@ init_x2 = linspace(xf(2), x0(2), numel(chebnodes)).';
 init_ps = [init_x1, init_x2];
 
 init_dps = D * init_ps; % derivative of the initial condition
-init_aps = [ init_ps(2:end-1,:) init_dps(2^:end-1,:) ]; 
+init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; 
 init_aps = init_aps(:);
 %% helper functions for plotting and evaluating actional functional in chebyshev basis
 syms r % time
