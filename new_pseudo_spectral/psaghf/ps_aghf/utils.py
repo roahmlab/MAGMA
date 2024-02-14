@@ -66,6 +66,10 @@ def interpolate_matrix(matrix, times, query_times):
     # Check if the input matrix and times have compatible dimensions
     if matrix.shape[0] != len(times):
         raise ValueError("The number of rows in the matrix must be equal to the length of the times vector.")
+    
+    if np.all(np.diff(times) < 0):
+        raise ValueError("`times` HAS to be monotonically increasing")
+
 
     # Initialize an empty array to store the interpolated values
     interpolated_values = np.zeros((len(query_times), matrix.shape[1]))
@@ -73,9 +77,10 @@ def interpolate_matrix(matrix, times, query_times):
     # Perform interpolation for each dimension separately
     for i in range(matrix.shape[1]):
         # Create an interpolation function for the i-th dimension
-        interpolator = interp1d(times, matrix[:, i], kind='linear', fill_value="extrapolate")
+        # interpolator = interp1d(times, matrix[:, i], kind='linear', fill_value="extrapolate")
 
         # Interpolate values at the specified query times for the i-th dimension
-        interpolated_values[:, i] = interpolator(query_times)
+        # interpolated_values[:, i] = interpolator(query_times)
+        interpolated_values[:, i] = np.interp(query_times, times, matrix[:, i])
 
     return interpolated_values
