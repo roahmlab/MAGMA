@@ -1,8 +1,7 @@
 import numbers
 import numpy as np
 import pickle
-from scipy.interpolate import interp1d
-import ipdb
+
 
 def is_scalar(value):
     return isinstance(value, numbers.Number)
@@ -68,7 +67,7 @@ def interpolate_matrix(matrix, times, query_times):
         raise ValueError("The number of rows in the matrix must be equal to the length of the times vector.")
     
     if np.all(np.diff(times) < 0):
-        raise ValueError("`times` HAS to be monotonically increasing")
+        raise ValueError("`times` HAS to be monotonically increasing. Read np.interp documentation")
 
 
     # Initialize an empty array to store the interpolated values
