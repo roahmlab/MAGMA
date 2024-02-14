@@ -2,19 +2,20 @@ import numpy as np
 import os
 import unittest
 from scipy.io import loadmat
+import ipdb
 
 from ps_aghf.cheb import Cheb
 from ps_aghf.utils import interpolate_matrix
 
 class TestChebFunctions(unittest.TestCase):
     def setUp(self):
-        fp_data_cheb = os.path.join(os.getcwd(), "data_cheb.mat")
+        fp_data_cheb = os.path.join(os.getcwd(), "tests/matlab_files/data_cheb.mat")
         self.data = loadmat(fp_data_cheb)
-        p = self.data['p']
-        N = self.data['N']
-        X0 = np.reshape(self.data['X0'] , (2*N, 1)).astype(np.double, order='F')
-        Xf = np.reshape(self.data['Xf'] , (2*N, 1)).astype(np.double, order='F')
-        self.cheb_ins = Cheb(p, N, X0, Xf)
+        self.p = int( self.data['p'][0][0] )
+        self.N = int( self.data['N'][0][0] )
+        self.X0 = np.reshape(self.data['X0'] , (2*self.N, 1)).astype(np.double, order='F')
+        self.Xf = np.reshape(self.data['Xf'] , (2*self.N, 1)).astype(np.double, order='F')
+        self.cheb_ins = Cheb(self.p, self.N, self.X0, self.Xf)
 
     def test_compute_cheb_t(self):
         """
@@ -22,8 +23,10 @@ class TestChebFunctions(unittest.TestCase):
             TEST: Compute cheb_t in matlab using cheb_helper_function and store it. Then compare with the 
                 result in python.
         """
+        # ipdb.set_trace()
         cheb_t_py = self.cheb_ins._compute_cheb_t()
-        cheb_t_ma = self.data['cheb_t']
+        cheb_t_ma = self.data['cheb_t'].reshape(-1)
+        # ipdb.set_trace()
         np.testing.assert_array_almost_equal(cheb_t_py, cheb_t_ma)
     
     def test_compute_D(self):
@@ -41,7 +44,7 @@ class TestChebFunctions(unittest.TestCase):
             Each row represent time. Each column represent a different degree of the polynomial
             TEST: idem as _compute_D
         """
-        t = self.data['t']
+        t = self.data['t'].reshape(-1)
         q_mat_ma = self.data['q_mat']
         q_mat_py = self.cheb_ins.get_q_mat(t)
         np.testing.assert_array_almost_equal(q_mat_py, q_mat_ma)
@@ -52,8 +55,8 @@ class TestChebFunctions(unittest.TestCase):
             TEST: idem as -compute_D, comparing with chebinterp(from matlab).
         """
 
-        Xi_col = self.data['Xi_col']
-        coeffs_ma = self.data['coeffs']
+        Xi_col = self.data['Xi_col'].reshape(-1)
+        coeffs_ma = self.data['coeffs'].reshape(-1)
         coeffs_py = self.cheb_ins.get_cheb_coeffs(Xi_col)
         np.testing.assert_array_almost_equal(coeffs_ma, coeffs_py)
 
@@ -75,7 +78,7 @@ class TestChebFunctions(unittest.TestCase):
         n_ps = (self.p-1) * 2 * self.N
         ps_values = np.random.randn(n_ps, 1)
         Xi = self.cheb_ins.encode(ps_values)
-        num_times = 1e4
+        num_times = int(1e4)
         t = np.linspace(-1, 1, num_times)
         result_traj, q_states, q_dot_states = self.cheb_ins.get_joints_trajectory(ps_values, t)
         # interpolate the values of the trajectory at the times of the Xi `cheb_t`
@@ -90,7 +93,7 @@ class TestChebFunctions(unittest.TestCase):
         # generates ps_values associated connecting Xf with X0(time is flipped)
         ps_values = self.cheb_ins.generate_ps_traj_line()
         Xi = self.cheb_ins.encode(ps_values)
-        num_times = 1e4
+        num_times = int(1e4)
         t = np.linspace(-1, 1, num_times)
         result_traj, q_states, q_dot_states = self.cheb_ins.get_joints_trajectory(ps_values, t)
         Xi_recon = interpolate_matrix(result_traj, t, self.cheb_ins.cheb_t)
@@ -101,7 +104,7 @@ class TestChebFunctions(unittest.TestCase):
         generate_ps_traj_from_q_traj: 
             TEST: make sure that the ps_values are part of the trajectory at times        
         """
-        num_times = 1e4
+        num_times = int(1e4)
         t = np.linspace(-1, 1, num_times)
         q_traj = np.random.randn(num_times, self.N)
         ps_values = self.cheb_ins.generate_ps_traj_from_q_traj(q_traj)

@@ -4,6 +4,7 @@ from sympy import chebyshevt
 from sympy import diff
 from sympy import lambdify
 import numpy as np
+import ipdb
 
 from .utils import apply_func_to_vector
 from .utils import interpolate_matrix
@@ -28,8 +29,12 @@ class Cheb:
     def _compute_cheb_t(self):
         """
         NOTE: The time vector is [1, ... , -1]
+        Computes chebnodes
+        Returns:
+            (l,)
         """
-        return np.cos(np.pi * np.arange(self.p + 1) / self.p).reshape(-1, 1)
+        # return np.cos(np.pi * np.arange(self.p + 1) / self.p).reshape(-1, 1)
+        return np.cos(np.pi * np.arange(self.p + 1) / self.p).reshape(-1)
     
     def _compute_D(self):
         """
@@ -83,6 +88,8 @@ class Cheb:
         Given pseudo-spectral values computes the corresponding chebyshev coefficients.
         Args:
             Xi_col: np.ndarray: (p+1,)
+        Returns:
+            coeffs: np.ndarray: (p+1,)
         """
         p = len(Xi_col) - 1
 
@@ -116,7 +123,7 @@ class Cheb:
             ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
         """
         removed_bcs = Xi[ 1 : -1, :]
-        ps_values = Xi.T.flatten()
+        ps_values = removed_bcs.T.flatten().reshape(-1, 1)
         return ps_values
 
     def get_joints_trajectory(self, ps_values, t):
