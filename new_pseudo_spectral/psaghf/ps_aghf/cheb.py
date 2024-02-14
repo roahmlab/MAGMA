@@ -165,7 +165,7 @@ class Cheb:
     def generate_ps_traj_from_q_traj(self, q_traj):
         """
         Args:
-            q_traj: (num_times, NB)
+            q_traj: (num_times, N)
         """
         n_samples_traj = q_traj.shape[0]
         t_traj = np.linspace(0, 2, n_samples_traj)

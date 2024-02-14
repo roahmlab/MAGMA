@@ -1,54 +1,123 @@
-import unittest
 import numpy as np
+import os
+import unittest
+from scipy.io import loadmat
 
 from ps_aghf.cheb import Cheb
+from ps_aghf.utils import interpolate_matrix
 
 class TestChebFunctions(unittest.TestCase):
     def setUp(self):
-        p = 3
-        N = 2
-        X0 = np.zeros(shape=(2*N, 1)).astype(np.double, order='F')
-        X0[0] = - np.pi / 2
-        Xf = np.zeros(shape=(2*N, 1)).astype(np.double, order='F')
-        Xf[0] = np.pi / 2
+        fp_data_cheb = os.path.join(os.getcwd(), "data_cheb.mat")
+        self.data = loadmat(fp_data_cheb)
+        p = self.data['p']
+        N = self.data['N']
+        X0 = np.reshape(self.data['X0'] , (2*N, 1)).astype(np.double, order='F')
+        Xf = np.reshape(self.data['Xf'] , (2*N, 1)).astype(np.double, order='F')
         self.cheb_ins = Cheb(p, N, X0, Xf)
 
-    # def test_cheb_t_computation(self):
-    #     # Test if the cheb_t vector is computed correctly
-    #     cheb_t = self.cheb_instance._compute_cheb_t()
-    #     expected_result = np.array([[ 1.00000000e+00],
-    #                                 [ 5.00000000e-01],
-    #                                 [ 6.12323400e-17],
-    #                                 [-5.00000000e-01],
-    #                                 [-1.00000000e+00]])
-    #     np.testing.assert_array_almost_equal(cheb_t, expected_result)
+    def test_compute_cheb_t(self):
+        """
+        _compute_cheb_t: computes chebnodes(now called cheb_t)
+            TEST: Compute cheb_t in matlab using cheb_helper_function and store it. Then compare with the 
+                result in python.
+        """
+        cheb_t_py = self.cheb_ins._compute_cheb_t()
+        cheb_t_ma = self.data['cheb_t']
+        np.testing.assert_array_almost_equal(cheb_t_py, cheb_t_ma)
+    
+    def test_compute_D(self):
+        """
+        _compute_D: computes the differentiation matrix
+            TEST: idem as _compute_cheb_t
+        """
+        D_ma = self.data['D']
+        D_py = self.cheb_ins._compute_D()
+        np.testing.assert_array_almost_equal(D_py, D_ma)
+    
+    def test_get_q_mat(self):
+        """
+        get_q_mat:
+            Each row represent time. Each column represent a different degree of the polynomial
+            TEST: idem as _compute_D
+        """
+        t = self.data['t']
+        q_mat_ma = self.data['q_mat']
+        q_mat_py = self.cheb_ins.get_q_mat(t)
+        np.testing.assert_array_almost_equal(q_mat_py, q_mat_ma)
+
+    def test_get_cheb_coeffs(self):
+        """
+        _get_cheb_coeffs: Given pseudo-spectral values computes the corresponding chebyshev coefficients.
+            TEST: idem as -compute_D, comparing with chebinterp(from matlab).
+        """
+
+        Xi_col = self.data['Xi_col']
+        coeffs_ma = self.data['coeffs']
+        coeffs_py = self.cheb_ins.get_cheb_coeffs(Xi_col)
+        np.testing.assert_array_almost_equal(coeffs_ma, coeffs_py)
+
+    def test_encode_decode(self):
+        """
+        encode, decode: try encoding and decoding and making sure we obtain the same input.
+        """
+        n_ps = (self.p-1) * 2 * self.N
+        ps_values = np.random.randn(n_ps, 1)
+        Xi = self.cheb_ins.encode(ps_values)
+        ps_values_recon = self.cheb_ins.decode(Xi)
+        np.testing.assert_array_almost_equal(ps_values, ps_values_recon)
+
+    def test_get_joints_trajectory(self):
+        """
+        get_joints_trajectory: Generates a trajectory from ps_values and t
+            TEST: make sure that the ps_values are part of the trajectory at times
+        """
+        n_ps = (self.p-1) * 2 * self.N
+        ps_values = np.random.randn(n_ps, 1)
+        Xi = self.cheb_ins.encode(ps_values)
+        num_times = 1e4
+        t = np.linspace(-1, 1, num_times)
+        result_traj, q_states, q_dot_states = self.cheb_ins.get_joints_trajectory(ps_values, t)
+        # interpolate the values of the trajectory at the times of the Xi `cheb_t`
+        Xi_recon = interpolate_matrix(result_traj, t, self.cheb_ins.cheb_t)
+        np.testing.assert_array_almost_equal(Xi, Xi_recon)
         
+    def test_generate_ps_traj_line(self):
+        """
+        generate_ps_traj_line: Generates a initial trajectory that is a line connecting Xf and X0.
+            TEST: make sure that the ps_values are part of the trajectory at times        
+        """
+        # generates ps_values associated connecting Xf with X0(time is flipped)
+        ps_values = self.cheb_ins.generate_ps_traj_line()
+        Xi = self.cheb_ins.encode(ps_values)
+        num_times = 1e4
+        t = np.linspace(-1, 1, num_times)
+        result_traj, q_states, q_dot_states = self.cheb_ins.get_joints_trajectory(ps_values, t)
+        Xi_recon = interpolate_matrix(result_traj, t, self.cheb_ins.cheb_t)
+        np.testing.assert_array_almost_equal(Xi, Xi_recon)
+    
+    def generate_ps_traj_from_q_traj(self):
+        """
+        generate_ps_traj_from_q_traj: 
+            TEST: make sure that the ps_values are part of the trajectory at times        
+        """
+        num_times = 1e4
+        t = np.linspace(-1, 1, num_times)
+        q_traj = np.random.randn(num_times, self.N)
+        ps_values = self.cheb_ins.generate_ps_traj_from_q_traj(q_traj)
+        result_traj, q_states, q_dot_states = self.cheb_ins.get_joints_trajectory(ps_values, t)
+        Xi = self.cheb_ins.encode(ps_values)
+        Xi_recon = interpolate_matrix(result_traj, t, self.cheb_ins.cheb_t)
+        np.testing.assert_array_almost_equal(Xi, Xi_recon)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
 """
-_compute_cheb_t: computes chebnodes(now called cheb_t)
-    TEST: Compute cheb_t in matlab using cheb_helper_function and store it. Then compare with the 
-          result in python.
-_compute_D: computes the differentiation matrix
-    TEST: idem as _compute_cheb_t
+
 
 _compute_q_func: computes q_func(a function). This function returns a vector of p+1 elements. Entry j-th
     represents the j-th degree polynomial value. The argument of the function is time(scalar).
     TEST: Call the equivalent function in matlab and compare the result with python.
-
-_get_q_mat:
-    Each row represent time. Each column represent a different degree of the polynomial
-    TEST: idem as _compute_D
-
-_get_cheb_coeffs: Given pseudo-spectral values computes the corresponding chebyshev coefficients.
-    TEST: idem as -compute_D, comparing with chebinterp(from matlab).
-
-encode, decode: try encoding and decoding and making sure we obtain the same input.
-
-get_joints_trajectory: Generates a trajectory from ps_values and t
-    TEST: make sure that the ps_values are part of the trajectory at times
-
-generate_ps_traj_line: Generates a initial trajectory that is a line connecting Xf and X0.
-    TEST: make sure that the ps_values are part of the trajectory at times
-
-generate_ps_traj_from_q_traj: 
-    TEST: make sure that the ps_values are part of the trajectory at times
 """
