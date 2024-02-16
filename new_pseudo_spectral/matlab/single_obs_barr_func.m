@@ -1,0 +1,6 @@
+function [barr_val] = single_obs_barr_func(fk_value, radius, tau, obstacle_position)
+    dist = obstacle_position-fk_value;
+    barr_val = 1 + ...
+               exp( ...
+                    (radius.^2 - ( dist.' * dist ) ) / tau);
+end
