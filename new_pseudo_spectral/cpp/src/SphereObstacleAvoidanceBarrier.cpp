@@ -53,14 +53,28 @@ double SphereObstacleAvoidanceBarrier::compute_value(const VecX& x) {
     const VecX& q = x.head(model.nv);
     pino::forwardKinematics(model, data, q);
     pino::updateFramePlacements(model, data);
+    
+    // std::cout << "Number of obstacles: " << num_obstacles << std::endl;
+    // std::cout << "model.nframes: " << model.nframes << std::endl;
 
     double total_barrier_value = 0;
+
     for (int i = 1; i < model.nframes; i++) { // pinocchio's first joint is world joint, so start from 1
         auto frameId = i;
         // auto frameId = model.getFrameId("end_effector_link");
         const Vec3 frame_position = data.oMf[frameId].translation();
 
-        // std::cout << frameId << ' ' << frame_position.transpose() << std::endl;
+        //Introduce dirty logic to handle repeated frames.
+        if ( i > 1) {
+            Eigen::Vector3d diff = frame_position - data.oMf[frameId-1].translation();
+            double distance = diff.norm();
+            if ( distance < 1e-6) {
+                continue;
+            }
+        }
+        //
+
+        // std::cout << "\tframeId: " << frameId << "\t frame pos: " << frame_position.transpose()  << "\tframe name: " << model.frames[i].name << std::endl;
     
         for (int j = 0; j < num_obstacles; j++) {
             Vec3 distance = obstacleCenters(j) - frame_position;
@@ -69,7 +83,7 @@ double SphereObstacleAvoidanceBarrier::compute_value(const VecX& x) {
 
             total_barrier_value += barrier_value;
 
-            // std::cout << i << ' ' << j << ' ' << obstacleRadii(j) * obstacleRadii(j) << ' ' << distance.transpose() * distance << std::endl;
+            // std::cout <<"\ti: " << i << "\tj: " << j << "\tr^2: " << obstacleRadii(j) * obstacleRadii(j) << "\tdist^2: " << distance.transpose() * distance << "\tbarrier_value: " << barrier_value << "\ttotal_barrier_value: " << total_barrier_value << std::endl;
         }
     }
 
@@ -90,6 +104,14 @@ Eigen::VectorXd SphereObstacleAvoidanceBarrier::compute_derivative(const VecX& x
         // auto frameId = model.getFrameId("end_effector_link");
         auto frameId = i;
         const Vec3 frame_position = data.oMf[frameId].translation();
+        if ( i > 1) {
+            Eigen::Vector3d diff = frame_position - data.oMf[frameId-1].translation();
+            double distance = diff.norm();
+            if ( distance < 1e-6) {
+                continue;
+            }
+        }
+
         J.setZero();
         pino::getFrameJacobian(model, data, frameId, pino::LOCAL_WORLD_ALIGNED, J);
         frame_position_jacobian = J.topRows(3);

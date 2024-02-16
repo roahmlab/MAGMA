@@ -339,9 +339,9 @@ void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x,
         }
         double d_barrier_dt = xd.row(i) * d_barrier_dx;
 
-        // std::cout << barrier_value << std::endl;
-        // std::cout << d_barrier_dx.transpose() << std::endl;
-        // std::cout << d_barrier_dt << std::endl;
+        // std::cout << "\tbarrier_value: " << barrier_value << std::endl;
+        // std::cout << "\td_barrier_dx: " << d_barrier_dx.transpose() << std::endl;
+        // std::cout << "\td_barrier_dt: " << d_barrier_dt << std::endl;
         // std::cout << std::endl;
 
         // compute NMT
@@ -349,12 +349,12 @@ void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x,
         G_inv_d_dt_dLprime_dxd = d_barrier_dt * G_inv_dL_dxd + barrier_value * G_inv_d_dt_dL_dxd;
         NMT.row(i) = G_inv_d_dt_dLprime_dxd - G_inv_dLprime_dx;
 
-        // std::cout << L << std::endl;
-        // std::cout << G_inv_dL_dx.transpose() << std::endl;
-        // std::cout << G_inv_dL_dxd.transpose() << std::endl;
-        // std::cout << G_inv_d_dt_dL_dxd.transpose() << std::endl;
-        // std::cout << G_inv_dLprime_dx.transpose() << std::endl;
-        // std::cout << G_inv_d_dt_dLprime_dxd.transpose() << std::endl;
+        // std::cout << "\tL: " << L << std::endl;
+        // std::cout << "\tG_inv_dL_dx:" <<  G_inv_dL_dx.transpose() << std::endl;
+        // std::cout << "\tG_inv_dL_dxd:" <<  G_inv_dL_dxd.transpose() << std::endl;
+        // std::cout << "\tG_inv_d_dt_dL_dxd:" <<  G_inv_d_dt_dL_dxd.transpose() << std::endl;
+        // std::cout << "\tG_inv_dLprime_dx:" <<  G_inv_dLprime_dx.transpose() << std::endl;
+        // std::cout << "\tG_inv_d_dt_dLprime_dxd:" <<  G_inv_d_dt_dLprime_dxd.transpose() << std::endl;
         // std::cout << std::endl;
     }
 
