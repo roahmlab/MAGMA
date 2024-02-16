@@ -10,7 +10,7 @@ from ps_aghf.aghf import Aghf
 
 """
 NOTE: To my future self about where are the matlab scripts that generated the mat files.
-
+    They are in the matlab folder.
 """
 class TestAghfDoublePendulum(unittest.TestCase):
     def setUp(self):
