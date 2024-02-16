@@ -24,14 +24,17 @@ model = create_model_from_urdf(urdf_filename);
 Nt = 1;
 
 % for the metric
-k_num = 10000;
-tau = 1e-2;
+% k_num = 10000;
+k_num = 16804.07916994441;
+tau = 0.01;
 
-x = [1.5708;0;0;0];
-xd = [6.3246;-25.1327;0;0];
-xdd = [44.8876;-226.1947;0;0];
+% x = [1.5708;0;0;0];
+% xd = [6.3246;-25.1327;0;0];
+% xdd = [44.8876;-226.1947;0;0];
 
-
+x = [0.26924429; 0.30374111; 0.16027289; 0.03829841];
+xd = [ 0.12948467; 0.1647543; 0.2926743; 0.11969669];
+xdd = [0.88656627; 0.49368614; 0.27512919; 0.69490207];
 % x = [1.57, 1; 0, 0; 0, 0; 0, 0];
 % xd = rand(2*model.NB, Nt);
 % xdd = rand(2*model.NB, Nt);
@@ -50,9 +53,13 @@ xdd = [44.8876;-226.1947;0;0];
 % ];
 
 n_obstacles = 1;
+% obs_mat_values = [
+%    0; 2; 0.0; 0.5;
+% ];
 obs_mat_values = [
-   0; 2; 0.0; 0.5;
+   0.05054609; 0.0; 0.25884733; 0.88599644
 ];
+
 % n_obstacles = 2;
 % obs_mat_values = [
 %     0, 1e5;
@@ -70,13 +77,15 @@ I = model.I;
 transmissionInertia = repmat({0}, 1, NB);
 
 % building barrier function stuff(note, this was designed for a single obstacle)
-FK_func = @(x) [cos(x(1,:)) + cos(x(1,:)+x(2,:));
-        sin(x(1,:)) + sin(x(1,:)+x(2,:)); 
-        0 * x(1,:)];
+% FK_func = @(x) [cos(x(1,:)) + cos(x(1,:)+x(2,:));
+%         sin(x(1,:)) + sin(x(1,:)+x(2,:)); 
+%         0 * x(1,:)];
+FK_func = @(x) [-(cos(x(1,:)) + cos(x(1,:)+x(2,:)));
+                sin(x(1,:)) + sin(x(1,:)+x(2,:)); 
+                0 * x(1,:)];
 
 dFK_dx_func = @(x) [- sin(x(2,:) + x(1,:)) - sin(x(1,:)), cos(x(2,:) + x(1,:)) + cos(x(1,:)), 0; 
             -sin(x(2,:) + x(1,:)), cos(x(2,:) + x(1,:)), 0];
-           
 
 dFK_dx_func_reshaped = @(x) [...
     - sin(x(2,:) + x(1,:)) - sin(x(1,:)); ...
@@ -113,6 +122,16 @@ FK_info.dFK_dx_reshaped = dFK_dx_func_reshaped;
     G_inv_d_dt_dL_dxd_ana] = ...
     get_NMT_barr_pino(urdf_filename, x, xd, xdd, k_num, NB, jtype, Xtree, ...
         parent, I, transmissionInertia, barr_func, dbarr_dx_func, FK_info);
+
+%% validate
+fk_value = FK_func(x);
+radius = obs_mat_values(4);
+obstacle_position = obs_mat_values(1 : 3);
+single_obs_barr_func(fk_value, radius, tau, obstacle_position)
+single_obs_barr_func(zeros(3, 1), radius, tau, obstacle_position);
+FK_second_func = @(x) [-cos(x(1,:)) ;
+                       sin(x(1,:)); 
+                        0 * x(1,:)];
 
 %% Now we compute NMT_barr symbolically, designed for a single point
 m_v = 1;
@@ -292,7 +311,6 @@ function value = replace_and_eval(symbolic_values, numeric_values, sym_expr)
     end
     value = double(value);
 end
-
 
 % Note: the way this is constructed I am calling single_obs_barr_func twice
 %   once in inner_multi_obstacle_dbarr_dx_func and again in inner_multi_obstacle_barr_func
