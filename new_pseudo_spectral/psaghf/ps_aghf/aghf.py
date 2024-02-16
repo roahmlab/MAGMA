@@ -1,7 +1,7 @@
 from .cheb import Cheb
 from .parameter_set import ParameterSetBase
 from .parameter_set import ParameterSetWorld
-import aghf.aghf_pybind as aghf_pybind
+from pybinding_lib import aghf_pybind
 
 import numpy as np
 import pinocchio as pin
@@ -120,3 +120,6 @@ class Aghf(Cheb):
             D[:, :] = data.M
             G[self.N : self.N + self.N, self.N : self.N + self.N] = np.dot(D, D)
             L_store[ii] = dX_minus_Fd.T @ G @ dX_minus_Fd
+
+if __name__ == "__main__":
+    print("wola")
