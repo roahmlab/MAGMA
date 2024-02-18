@@ -82,7 +82,8 @@ class Aghf(Cheb):
             Xi: np.ndarray: ( (p+1) , 2 * N): 
             dXi: np.ndarray: ( (p+1) , 2 * N): time derivative of Xi
         """
-        base_time = self.q_func(t).squeeze()
+        base_time = self.get_q_mat(np.array([t])).squeeze()
+
         X = np.zeros(shape=(1, 2 * self.N))
         dX = np.zeros(shape=(1, 2 * self.N))
 

@@ -63,7 +63,6 @@ class TestAghfDoublePendulum(unittest.TestCase):
             aghf_wrapper.update_NMT(X, Xd, Xdd, 1, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
 
-
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res_barr, rtol=1e-10)
 
     """

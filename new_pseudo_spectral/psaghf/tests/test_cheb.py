@@ -2,6 +2,7 @@ import numpy as np
 import os
 from scipy.io import loadmat
 import unittest
+import ipdb
 
 from ps_aghf.cheb import Cheb
 from ps_aghf.utils import interpolate_matrix
@@ -41,6 +42,7 @@ class TestChebFunctions(unittest.TestCase):
         """
         D_ma = self.data['D']
         D_py = self.cheb_ins._compute_D()
+        # ipdb.set_trace()
         np.testing.assert_array_almost_equal(D_py, D_ma)
     
     def test_get_q_mat(self):
@@ -123,7 +125,7 @@ if __name__ == "__main__":
     unittest.main()
 
 """
-
+    # there get_cheb_coeffs: Xi -> coeffs, maybe implement coeffs -> Xi
 
 _compute_q_func: computes q_func(a function). This function returns a vector of p+1 elements. Entry j-th
     represents the j-th degree polynomial value. The argument of the function is time(scalar).
