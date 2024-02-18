@@ -3,6 +3,7 @@ from sympy import symbols
 from sympy import chebyshevt
 from sympy import diff
 from sympy import lambdify
+from scipy.special import chebyt
 import numpy as np
 import ipdb
 
@@ -24,7 +25,7 @@ class Cheb:
         self.cheb_t = self._compute_cheb_t() # NOTE: the time vector is [1, ... , -1]
         self.D = self._compute_D()
         self.D2 = np.linalg.matrix_power(self.D, 2)
-        self.q_func = self._compute_q_func()
+        # self.q_func = self._compute_q_func()
 
     def _compute_cheb_t(self):
         """
@@ -74,13 +75,27 @@ class Cheb:
         q_func = lambdify(r, Matrix([chebyshevt(i, r) for i in range(self.p+1)]), 'numpy')
         return q_func
 
+    # def _compute_q_func(self):
+    #     """
+    #     This function returns a vector of p+1 elements. Entry j-th represents the 
+    #     j-th degree polynomial value. The argument of the function is time(scalar).
+    #     Returns:
+    #         q_func: Callable
+    #     """
+    #     def q_func(r):
+    #         return chebyt(np.arange(self.p+1))(r)
+    #     ipdb.set_trace()
+    #     return q_func
+
     def get_q_mat(self, t):
         """
         Each row represent time. Each column represent a different degree of the polynomial
         Returns:
             q_mat: np.ndarray: (len(t), p+1)
         """
-        q_mat = apply_func_to_vector(self.q_func, t)
+        q_mat = np.zeros(shape=(t.shape[0], self.p+1))
+        for ii in range(self.p+1):
+            q_mat[:, ii] = chebyt(ii)(t)
         return q_mat
         
     def get_cheb_coeffs(self, Xi_col):
@@ -130,7 +145,7 @@ class Cheb:
         """
         Generates the trajectory of q(t), qd(t) given the ps_values.
         Args:
-            ps_values: pseudo spectar values that we are evolving: np.ndarray: ( (p-1) * 2*N , 1 )
+            ps_values: pseudo spectral values that we are evolving: np.ndarray: ( (p-1) * 2*N , 1 )
             t: time at which we want values of the trajectory, has to be [-1, 1] : np.ndarray (l,)
         Returns:
             result_traj: np.ndarray: (t.shape[0], 2*N) : result_traj[i, j] represents the position or velocity
@@ -152,6 +167,58 @@ class Cheb:
         q_dot_states = result_traj[:, self.N:]
         return result_traj, q_states, q_dot_states
     
+    def get_q_qd_qdd(self, ps_values, t):
+        """
+        Args:
+            ps_values: pseudo spectral values that we are evolving: np.ndarray: ( (p-1) * 2*N , 1 )
+            t: time at which we want values of the trajectory, has to be [-1, 1] : np.ndarray (l,)
+        Returns:
+            q: np.ndarray: (len(t), N)
+            qd: np.ndarray: (len(t), N)
+            qdd: np.ndarray: (len(t), N)
+        """
+
+        # Containers where data will be stored
+        q_states = np.zeros(shape = (t.shape[0], self.N) ) # q
+        qd_states = np.zeros(shape = (t.shape[0], self.N) ) # qd
+        qdd_states = np.zeros(shape = (t.shape[0], self.N) ) # qdd
+        # Get the pseudo-spectral values at the chebyshev nodes
+        Xi = self.encode(ps_values)
+        dXi = np.dot(self.D, Xi)
+        ddXi = np.dot(self.D2, Xi)
+        q_mat = self.get_q_mat(t)
+
+        for ii in range(self.N):
+            q_states[:, ii] = q_mat @ self.get_cheb_coeffs(Xi[:, ii])
+            qd_states[:, ii] = q_mat @ self.get_cheb_coeffs(dXi[:, ii])
+            qdd_states[:, ii] = q_mat @ self.get_cheb_coeffs(ddXi[:, ii])
+        
+        return q_states, qd_states, qdd_states
+
+    def get_X_Xd_spec_t(self, ps_values, t):
+        """
+        NOTE: This follows the control extraction the way it is done in Matlab.
+        Args:
+            ps_values: pseudo spectral values that we are evolving: np.ndarray: ( (p-1) * 2*N , 1 )
+            t: time at which we want values of the trajectory, has to be [-1, 1] : np.ndarray (l,)
+        Returns:
+            X_spec_t: np.ndarray: (len(t), 2*N)
+            Xd_spec_t: np.ndarray: (len(t), 2*N)
+        """
+
+        # Containers where data will be stored
+        X_spec_t = np.zeros(shape = (t.shape[0], self.N * 2) ) # q
+        Xd_spec_t = np.zeros(shape = (t.shape[0], self.N * 2) ) # qd
+        # Get the pseudo-spectral values at the chebyshev nodes
+        Xi = self.encode(ps_values)
+        dXi = np.dot(self.D, Xi)
+        q_mat = self.get_q_mat(t)
+
+        for ii in range(self.N * 2):
+            X_spec_t[:, ii] = q_mat @ self.get_cheb_coeffs( Xi[:, ii] )
+            Xd_spec_t[:, ii] = q_mat @ self.get_cheb_coeffs(dXi[:, ii] )
+        return X_spec_t, Xd_spec_t
+
     def generate_ps_traj_line(self):
         """
         Generates a initial trajectory that is a line connecting Xf and X0.
