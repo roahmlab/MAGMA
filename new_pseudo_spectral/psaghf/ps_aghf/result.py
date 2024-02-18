@@ -24,8 +24,8 @@ class ResultBase:
         self.fp_urdf = pset.fp_urdf
         self.X0 = pset.X0
         self.Xf = pset.Xf
-        self.aps = pset.aps
-        self.chebnodes = pset.chebnodes
+        self.init_ps_values = pset.init_ps_values
+        self.cheb_t = pset.cheb_t
         self.D = pset.D
         self.D2 = pset.D2
         self.s_span = pset.s_span
