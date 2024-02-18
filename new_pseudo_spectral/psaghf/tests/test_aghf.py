@@ -65,11 +65,12 @@ class TestAghfDoublePendulum(unittest.TestCase):
 
 
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res_barr, rtol=1e-10)
-        
 
-# class TestAghfDoublePendulumWithBarrier(unittest.TestCase):
-#     def setUp(self):
-#         pass
+    """
+    Write a test to make sure that Xi and dXi match. Remember that modifying the BCs will 
+        make it so that the accelerations will not match.
+    """
+        
 
 # class TestAghfKinova(unittest.TestCase):
 #     def setUp(self):
