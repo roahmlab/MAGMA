@@ -1,11 +1,14 @@
 from .cheb import Cheb
 from .parameter_set import ParameterSetBase
 from .parameter_set import ParameterSetWorld
+from .utils import load_from_pickle
 from pybinding_lib import aghf_pybind
 
+import ipdb
 import numpy as np
 import pinocchio as pin
 import scipy.integrate as integrate
+
 
 class Aghf(Cheb):
     def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, rel_tol_lagr=1e-10):
@@ -16,9 +19,9 @@ class Aghf(Cheb):
         abs_tol_lagr: float: absolute tolerance in the integration of the lagrangian
         rel_tol_lagr: float: relative tolerance in the integration of the lagrangian
         """
-        super.__init__(p=pset.p, N=pset.N, X0=pset.X0, Xf=pset.Xf)
+        super().__init__(p=pset.p, N=pset.N, X0=pset.X0, Xf=pset.Xf)
         self.model = pin.buildModelFromUrdf(pset.fp_urdf)
-        self.dXi_ds = np.zeros(shape=(self.p+1, self.N), dtype=np.double, order='F')
+        self.dXi_ds = np.zeros(shape=(self.p+1, 2*self.N), dtype=np.double, order='F')
         self.print_debug = print_debug
         self.k = pset.k
         self.fp_urdf = pset.fp_urdf
@@ -36,7 +39,7 @@ class Aghf(Cheb):
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
         d_ps_values_ds = self.rhs_pde(s, ps_values)
         for ii in range( (self.p - 1) * 2 * self.N):
-            d_ps_values_ds_sk[ii] = d_ps_values_ds[ii]
+            d_ps_values_ds_sk[ii] = d_ps_values_ds[ii][0]
 
     def rhs_pde(self, s, ps_values):
         """
@@ -49,20 +52,26 @@ class Aghf(Cheb):
         Xi = self.encode(ps_values)
         dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
         ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
+        
         self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
         d_ps_values_ds = self.decode(self.dXi_ds)
 
         if self.print_debug:
             # means we compute the lagrangian and print stuff for all attempted steps
-            integrand_lam = lambda t: self.integrand_action_functional(t, Xi, dXi)
-            action_functional = integrate.quad(integrand_lam, self.cheb_t[-1], self.cheb_t[0],
-                                               epsabs=self.abs_tol_lagr, 
-                                               epsrel=self.rel_tol_lagr)[0]
+            action_functional = self.get_action_functional(Xi, dXi)
             log_string = "s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(d_ps_values_ds), action_functional)
             print(log_string)
             with open(self.log_fn, 'a') as log_file:
-                print(log_string, file=log_file)            
+                print(log_string, file=log_file)
         return d_ps_values_ds
+
+    def get_action_functional(self, Xi, dXi):
+        integrand_lam = lambda t: self.integrand_action_functional(t, Xi, dXi)
+        action_functional = integrate.quad(integrand_lam, self.cheb_t[-1], self.cheb_t[0],
+                                           epsabs=self.abs_tol_lagr, 
+                                           epsrel=self.rel_tol_lagr)[0]
+        return action_functional
+
     
     def integrand_action_functional(self, t, Xi, dXi):
         # NOTE: In the future this will be computed in c++.
@@ -120,6 +129,135 @@ class Aghf(Cheb):
             D[:, :] = data.M
             G[self.N : self.N + self.N, self.N : self.N + self.N] = np.dot(D, D)
             L_store[ii] = dX_minus_Fd.T @ G @ dX_minus_Fd
+
+class PostAghf(Aghf):
+    def __init__(self, fp_result):
+        # Have not considered the case where the stored pickle is a list of dictionaries
+        # versus when each pickle is a dictionary.
+
+        # `temp_result` can be a List[Result] or Result
+        # List[Result] means that we used Experiment.run_sequential with num_trials > 1
+        # Result means that we used Experiment.run_sequential with num_trials = 1 OR Experiment.run_parallel
+        temp_result = load_from_pickle(fp_result)
+
+        self.s_span = None
+        # This is a temporary thing
+        self.first_result = None
+
+        if isinstance(temp_result, list):
+            self.pset = ParameterSetBase.create_instance_from_result(temp_result[0])
+            self.first_result = temp_result[0]
+            self.s_span = temp_result[0].s_span
+        else:
+            self.pset = ParameterSetBase.create_instance_from_result(temp_result)
+            self.first_result = temp_result
+            self.s_span = temp_result.s_span
+
+        super().__init__(self.pset)
+    
+    def compute_d_ps_values_ds(self, Xi, dXi, ddXi):
+        self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        d_ps_values_ds = self.decode(self.dXi_ds)     
+        return d_ps_values_ds
+
+    def compute_joint_vel_dif(self, Xi, dXi):
+        #compute_xp2_dxp1_dif
+        dif = Xi[:, self.N : ] - dXi[:,  : self.N ]
+        return np.linalg.norm(dif)
+
+    def compute_joint_accel_dif(self, dXi, ddXi):
+        """
+        Args:
+            dXi: np.ndarray: ( (p+1) , 2 * N)
+            ddXi: np.ndarray: ( (p+1) , 2 * N)
+        """
+        dif = dXi[:, self.N : ] - ddXi[:, : self.N ]
+        return np.linalg.norm(dif)
+    
+    def compute_u_sq(self, ps_values, dt):
+        """
+        Args:
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            dt: float: time step to use for the riemman sum
+        Returns:
+            u_sq: float: value of the riemman sum of the norm of the torques squared
+        """
+
+        # q_states, qd_states, qdd_states = self.get_q_qd_qdd()
+        num_points = int((2 / dt) + 1) 
+        t = np.linspace(-1, 1, num_points)        
+
+        # q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
+
+        X_spec_t, Xd_spec_t = self.get_X_Xd_spec_t(ps_values, t)
+        q = X_spec_t[:, : self.N]
+        qd = X_spec_t[:, self.N : ]
+        qdd = Xd_spec_t[:, self.N : ]
+
+        # Pinocchio expects matrices to be (N, batch_size)
+        q = q.T
+        qd = qd.T
+        qdd = qdd.T
+        pool = pin.ModelPool(self.model)
+        # num_threads = pin.omp_get_max_threads()
+        num_threads = 1
+        tau = pin.rnea(num_threads, pool, q, qd, qdd)
+        tau = tau.T
+
+        # compute u_sq
+        norm_u_real = np.sum(tau * tau, axis=1)
+        # riemman sum to integrate
+        u_sq = dt * np.sum(norm_u_real)
+        # ipdb.set_trace()
+        return u_sq
+
+    def compute_along_s(self, dt, sol):
+        """
+        Args:
+            dt: float: time step to use for the riemman sum
+        """
+        # computes cout / actoin_function / vel_dif along s_span
+        s_span = self.s_span
+        action_functional_vec = np.zeros_like(s_span)
+        vel_dif_vec = np.zeros_like(s_span)
+        accel_dif_vec = np.zeros_like(s_span)
+        norm_ps_values_ds_vec = np.zeros_like(s_span)
+        u_sq_vec = np.zeros_like(s_span)
+
+        for ii, s in enumerate(s_span):
+            print(f"{ii} /  {len(s_span)}")
+            ps_values = sol[ii, :]
+            Xi = self.encode(ps_values)
+            dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
+            ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')         
+            action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
+            vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
+            accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
+            norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
+            u_sq_vec[ii] = self.compute_u_sq(ps_values, dt)
+
+        return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
+    
+    def compute_ini_fin_quantities(self, dt, sol):
+        action_functional_vec = np.zeros(shape=(2))
+        vel_dif_vec = np.zeros(shape=(2))
+        accel_dif_vec = np.zeros(shape=(2))
+        norm_ps_values_ds_vec = np.zeros(shape=(2))
+        u_sq_vec = np.zeros(shape=(2))
+
+        for ii in range(2):
+            idx = 0 if ii == 0 else -1
+            ps_values = sol[idx, :]
+            Xi = self.encode(ps_values)
+            dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
+            ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')         
+            action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
+            vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
+            accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
+            norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
+            u_sq_vec[ii] = self.compute_u_sq(ps_values, dt)
+
+        return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
 
 if __name__ == "__main__":
     print("wola")
