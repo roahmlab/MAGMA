@@ -6,6 +6,7 @@ from .result import ResultBase
 from .utils import save_to_pickle
 
 from concurrent.futures import TimeoutError
+import ipdb
 import os
 from pebble import ProcessPool
 from scikits.odes.odeint import odeint
@@ -39,16 +40,20 @@ class Experiment:
 
     def run_single(self, pset):
         aghf = Aghf(pset=pset)
-
+        # ipdb.set_trace()
         # run the integration
         try:
             t_ini = time.time()
-            output = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, y0=pset.init_ps_values,
+            # ipdb.set_trace()
+            res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                         y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
                             method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
                             rtol=pset.rel_tol, old_api=False)
+            # ipdb.set_trace()
             t_solve = time.time() - t_ini
-            sol = output.values.y
-            type_result = ResultType.SUCESS
+            # ipdb.set_trace()
+            sol = res.values.y
+            type_result = ResultType.SUCCESS
         except Exception as err:
             # Improve this to catch the specific cvode exception
             print("exception: ", err)
@@ -57,9 +62,9 @@ class Experiment:
             type_result = ResultType.CVODE_ERROR
         
         # Create a result
-        res = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, type_result=type_result, pset=pset)
-
-        return res
+        result = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, type_result=type_result, pset=pset)
+        # ipdb.set_trace()
+        return result
 
     def run_sequential(self, num_trials):
         # We will run each parameter set `num_trials` times.
@@ -88,7 +93,7 @@ class Experiment:
                                     type_result=ResultType.TIMEOUT, pset=pset)
             except Exception as error:
                 print("Uncaught exception when trying to access `future.result()` raised %s" % error)
-                print(error.traceback)  # traceback of the function
+                print(error)  # traceback of the function
                 result = ResultBase(sol=[], t_solve=self.timeout, timeout=self.timeout,
                                     type_result=ResultType.OTHER_ERROR, pset=pset)
             
