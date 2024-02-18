@@ -1,11 +1,13 @@
+from .constants import MINIMUM_S_SPAN
 from .cheb import Cheb
-import numpy as np
+# from .result import ResultBase
+
 from dataclasses import fields
+from itertools import product
+import numpy as np
 import os
 from scipy.io import loadmat
-from .constants import MINIMUM_S_SPAN
 
-# generate_parameter_sets
 
 class ParameterSetBase(Cheb):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
@@ -26,6 +28,17 @@ class ParameterSetBase(Cheb):
         self.init_ps_values = self.generate_ps_traj_line()
         self.s_span = self._compute_s_span()
 
+    @classmethod
+    def create_instance_from_result(cls, result):
+        """
+        result: ResultBase: instance of ResultBase
+        """
+        return cls(p=result.p, N=result.N, X0=result.X0, Xf=result.Xf, name=result.name, 
+                   s_max=result.s_max, k=result.k,  abs_tol=result.abs_tol, rel_tol=result.rel_tol, 
+                   method_name=result.method_name, max_steps=result.max_steps,
+                   ns_points=result.ns_points, j_type=result.j_type, fp_urdf=result.fp_urdf)
+
+
     def _compute_s_span(self):
         s_span = np.logspace(np.log10(MINIMUM_S_SPAN), np.log10(self.s_max), num=self.ns_points)
         return np.concatenate( ([0], s_span ) )
@@ -37,7 +50,30 @@ class ParameterSetBase(Cheb):
             field_value = getattr(self, field_name)
             info_list.append(f"{field_name}: {field_value}")
         return ", ".join(info_list)
-    
+
+# generate_parameter_sets: might move it somewhere else or make it a class method.
+# not sure yet
+def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, method_name, max_steps,
+                            ns_points, N, j_type, fp_urdf, X0, Xf, fp_world=None, fp_trail=None, 
+                            class_cons=ParameterSetBase, obs_tau=None, num_obstacles=None):
+    parameter_sets = []
+    for p, s_max, k, abs_tol, rel_tol in product(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v):
+        if (fp_world is None) and (fp_trail is None):
+            curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
+                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
+                                        ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
+                                        X0=X0, Xf=Xf)
+            parameter_sets.append(curr_param_set)
+        else:
+            curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
+                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
+                                        ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
+                                        X0=X0, Xf=Xf, fp_world=fp_world, fp_trail=fp_trail)
+            if (obs_tau is not None) and (num_obstacles is not None):
+                curr_param_set.update_obstacles(num_obstacles, obs_tau)
+            parameter_sets.append(curr_param_set)
+    return parameter_sets
+
 class ParameterSetWorld(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
                  j_type, fp_urdf, fp_world, fp_trail, num_obstacles, obs_tau):
@@ -47,7 +83,7 @@ class ParameterSetWorld(ParameterSetBase):
         num_obstacles: int: number of obstacles. -1 means all obstacles.
         obs_tau: float: tau for the barrier function
         """
-        super.__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
                  j_type, fp_urdf)
         self.fp_world = fp_world
         self.fp_trail = fp_trail
