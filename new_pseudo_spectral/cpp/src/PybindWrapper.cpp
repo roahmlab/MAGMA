@@ -3,6 +3,12 @@
 
 #include "PybindWrapper.h"
 
+AghfPybindWrapper::AghfPybindWrapper(double k_val, int N_val) 
+{
+    k = k_val;
+    N = N_val;
+}
+
 AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
                                      double k_val,
                                      const Eigen::Ref<VecX> j_type_val) 
@@ -356,6 +362,56 @@ void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x,
         // std::cout << "\tG_inv_dLprime_dx:" <<  G_inv_dLprime_dx.transpose() << std::endl;
         // std::cout << "\tG_inv_d_dt_dLprime_dxd:" <<  G_inv_d_dt_dLprime_dxd.transpose() << std::endl;
         // std::cout << std::endl;
+    }
+
+    // auto stop = std::chrono::high_resolution_clock::now();
+    // auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
+    // std::cout << "Elapsed time: " << duration.count() << " us with " << num_samples << " samples\n";
+}
+
+void AghfPybindWrapper::update_NMT_doubleint(const Eigen::Ref<MatX> x, 
+                                   const Eigen::Ref<MatX> xd, 
+                                   const Eigen::Ref<MatX> xdd, 
+                                   const int num_samples,
+                                   Eigen::Ref<MatX> NMT)
+{
+    // if (x.rows() != num_samples || x.cols() != 2*model.nv) {
+    //     throw std::invalid_argument("x has wrong dimensions!");
+    // }
+    // if (xd.rows() != num_samples || xd.cols() != 2*model.nv) {
+    //     throw std::invalid_argument("xd has wrong dimensions!");
+    // }
+    // if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
+    //     throw std::invalid_argument("xdd has wrong dimensions!");
+    // }
+    // if (NMT.rows() != num_samples || NMT.cols() != 2*model.nv) {
+    //     throw std::invalid_argument("NMT has wrong dimensions!");
+    // }
+
+    // auto start = std::chrono::high_resolution_clock::now();
+    int N = x.cols() / 2;
+    // Allocate joint configuration as well as joint velocity and torque
+    q = VecX::Zero(N);
+    v = VecX::Zero(N);
+    xdp1 = VecX::Zero(N);
+    xdp2 = VecX::Zero(N);
+    xddp1 = VecX::Zero(N);
+    xddp2 = VecX::Zero(N);
+    
+    VecX NMT_i = VecX::Zero(2 * N);
+    for (size_t i = 0; i < num_samples; i++) {   
+        // get x information at each sample
+        q = x.row(i).head(N);
+        v = x.row(i).tail(N);
+        xdp1 = xd.row(i).head(N);
+        xdp2 = xd.row(i).tail(N);
+        xddp1 = xdd.row(i).head(N);
+        xddp2 = xdd.row(i).tail(N);
+        
+        // compute NMT
+        NMT_i << xdp2 * (-2.0) + xddp1 * 2.0, 
+                     xddp2 * 2.0 - k * (v - xdp1) * 2.0;
+        NMT.row(i) = NMT_i;
     }
 
     // auto stop = std::chrono::high_resolution_clock::now();

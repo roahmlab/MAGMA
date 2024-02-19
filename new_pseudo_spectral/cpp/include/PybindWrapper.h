@@ -33,6 +33,7 @@ public:
     pino::Model model;
     pino::Data data; 
     double k = 1;
+    int N = 1;
     Eigen::VectorXd j_type;
 
     std::vector<std::unique_ptr<Barriers>> barriers_vec;
@@ -87,6 +88,8 @@ public:
                       double k_val, 
                       const Eigen::Ref<VecX> j_type_val);
 
+    AghfPybindWrapper(double k_val, int N_val);
+
     void set_obstacles(const py::array_t<double> obstaclesInfo_inp,
                        const double tau);
 
@@ -102,6 +105,12 @@ public:
                     const Eigen::Ref<MatX> xdd, 
                     const int num_samples,
                     Eigen::Ref<MatX> NMT);
+
+    void update_NMT_doubleint(const Eigen::Ref<MatX> x, 
+                              const Eigen::Ref<MatX> xd, 
+                              const Eigen::Ref<MatX> xdd, 
+                              const int num_samples,
+                              Eigen::Ref<MatX> NMT);
 
     // void update_L_barr(const Eigen::Ref<MatX> x, 
     //               const Eigen::Ref<MatX> xd, 

@@ -235,6 +235,25 @@ class Cheb:
         init_Xi = np.hstack(( init_Xi_pos, init_Xi_vel))
         init_ps_values = self.decode(init_Xi)
         return init_ps_values
+
+    def generate_random_ps_traj(self):
+        """
+        Generate a random initial trajectory that satisfies the boundary conditions.
+        """
+        Nt = self.p + 1
+        # Form Xi but only for positions
+        init_Xi_pos = np.random.randn(Nt, self.N) * 10
+        # Enforce BC
+        init_Xi_pos[0, :] = self.Xf[0][0]
+        init_Xi_pos[-1, :] = self.X0[0][0]
+        # Get the velocity
+        init_Xi_vel = self.D @ init_Xi_pos
+
+        init_Xi = np.hstack(( init_Xi_pos, init_Xi_vel))
+        init_ps_values = self.decode(init_Xi)
+        return init_ps_values
+
+
     
     def generate_ps_traj_from_q_traj(self, q_traj):
         """

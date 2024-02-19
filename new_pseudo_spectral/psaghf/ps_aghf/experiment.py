@@ -65,6 +65,34 @@ class Experiment:
         result = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, type_result=type_result, pset=pset)
         # ipdb.set_trace()
         return result
+    
+    def run_single_doubleint(self, pset):
+        aghf = Aghf(pset=pset)
+        # ipdb.set_trace()
+        # run the integration
+        try:
+            t_ini = time.time()
+            # ipdb.set_trace()
+            res = odeint(rhsfun=aghf.rhs_pde_scikits_doubleint, tout=pset.s_span, 
+                         y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                            method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
+                            rtol=pset.rel_tol, old_api=False)
+            # ipdb.set_trace()
+            t_solve = time.time() - t_ini
+            # ipdb.set_trace()
+            sol = res.values.y
+            type_result = ResultType.SUCCESS
+        except Exception as err:
+            # Improve this to catch the specific cvode exception
+            print("exception: ", err)
+            sol = []
+            t_solve = self.timeout
+            type_result = ResultType.CVODE_ERROR
+        
+        # Create a result
+        result = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, type_result=type_result, pset=pset)
+        # ipdb.set_trace()
+        return result    
 
     def run_sequential(self, num_trials):
         # We will run each parameter set `num_trials` times.
@@ -72,6 +100,16 @@ class Experiment:
             all_res = []
             for _ in range(num_trials):
                 res = self.run_single(pset)
+                all_res.append(res)
+            
+            self.store_experiment(all_res)
+
+    def run_sequential_doubleint(self, num_trials):
+        # We will run each parameter set `num_trials` times.
+        for pset in self.parameter_sets:
+            all_res = []
+            for _ in range(num_trials):
+                res = self.run_single_doubleint(pset)
                 all_res.append(res)
             
             self.store_experiment(all_res)

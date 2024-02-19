@@ -11,7 +11,8 @@ import scipy.integrate as integrate
 
 
 class Aghf(Cheb):
-    def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, rel_tol_lagr=1e-10):
+    def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, rel_tol_lagr=1e-10,
+                 mode="general"):
         """
         pset: instance of ParameterSetBase
         print_debug: bool : True means to print debugging information and compute the lagrangian
@@ -26,7 +27,12 @@ class Aghf(Cheb):
         self.k = pset.k
         self.fp_urdf = pset.fp_urdf
         self.j_type = pset.j_type
-        self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+
+        if mode == "general":
+            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+        elif mode == "doubleint":
+            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
+
         self.log_fn = log_fn
         self.abs_tol_lagr = abs_tol_lagr
         self.rel_tol_lagr = rel_tol_lagr
@@ -54,6 +60,35 @@ class Aghf(Cheb):
         ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
         
         self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        d_ps_values_ds = self.decode(self.dXi_ds)
+
+        if self.print_debug:
+            # means we compute the lagrangian and print stuff for all attempted steps
+            action_functional = self.get_action_functional(Xi, dXi)
+            log_string = "s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(d_ps_values_ds), action_functional)
+            print(log_string)
+            with open(self.log_fn, 'a') as log_file:
+                print(log_string, file=log_file)
+        return d_ps_values_ds
+
+    def rhs_pde_scikits_doubleint(self, s, ps_values, d_ps_values_ds_sk):
+        d_ps_values_ds = self.rhs_pde_doubleint(s, ps_values)
+        for ii in range( (self.p - 1) * 2 * self.N):
+            d_ps_values_ds_sk[ii] = d_ps_values_ds[ii][0]
+
+    def rhs_pde_doubleint(self, s, ps_values):
+        """
+        Args:
+            s: float: value of how far along we are in the deformation
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+        Retuns:
+            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+        """
+        Xi = self.encode(ps_values)
+        dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
+        ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
+        
+        self.aghf_wrapper.update_NMT_doubleint(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
         d_ps_values_ds = self.decode(self.dXi_ds)
 
         if self.print_debug:
@@ -175,6 +210,18 @@ class PostAghf(Aghf):
         dif = dXi[:, self.N : ] - ddXi[:, : self.N ]
         return np.linalg.norm(dif)
     
+    def compute_qdd(self, ps_values, dt):
+        num_points = int((2 / dt) + 1) 
+        t = np.linspace(-1, 1, num_points)        
+
+        # q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
+
+        X_spec_t, Xd_spec_t = self.get_X_Xd_spec_t(ps_values, t)
+        q = X_spec_t[:, : self.N]
+        qd = X_spec_t[:, self.N : ]
+        qdd = Xd_spec_t[:, self.N : ]
+        return q, qd, qdd, t
+    
     def compute_u_sq(self, ps_values, dt):
         """
         Args:
@@ -212,6 +259,27 @@ class PostAghf(Aghf):
         # ipdb.set_trace()
         return u_sq
 
+    def compute_u_sq_doubleint(self, ps_values, dt):
+        """
+        Args:
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            dt: float: time step to use for the riemman sum
+        Returns:
+            u_sq: float: value of the riemman sum of the norm of the torques squared
+        """
+        num_points = int((2 / dt) + 1) 
+        t = np.linspace(-1, 1, num_points)        
+
+        # q_states, qd_states, qdd_states = self.get_q_qd_qdd()
+        _, Xd_spec_t = self.get_X_Xd_spec_t(ps_values, t)
+        qdd = Xd_spec_t[:, self.N : ]
+
+        # compute u_sq
+        norm_u_real = np.sum(qdd * qdd, axis=1)
+        # riemman sum to integrate
+        u_sq = dt * np.sum(norm_u_real)
+        return u_sq
+
     def compute_along_s(self, dt, sol):
         """
         Args:
@@ -239,6 +307,26 @@ class PostAghf(Aghf):
 
         return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
     
+    def compute_along_s_doubleint(self, dt, sol):
+        s_span = self.s_span
+        vel_dif_vec = np.zeros_like(s_span)
+        accel_dif_vec = np.zeros_like(s_span)
+        norm_ps_values_ds_vec = np.zeros_like(s_span)
+        u_sq_vec = np.zeros_like(s_span)
+
+        for ii, s in enumerate(s_span):
+            # print(f"{ii} /  {len(s_span)}")
+            ps_values = sol[ii, :]
+            Xi = self.encode(ps_values)
+            dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
+            ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')         
+            vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
+            accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
+            norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
+            u_sq_vec[ii] = self.compute_u_sq_doubleint(ps_values, dt)
+
+        return vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
+
     def compute_ini_fin_quantities(self, dt, sol):
         action_functional_vec = np.zeros(shape=(2))
         vel_dif_vec = np.zeros(shape=(2))
@@ -259,6 +347,7 @@ class PostAghf(Aghf):
             u_sq_vec[ii] = self.compute_u_sq(ps_values, dt)
 
         return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
+
 
 if __name__ == "__main__":
     print("wola")
