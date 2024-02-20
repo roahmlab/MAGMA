@@ -370,10 +370,10 @@ void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x,
 }
 
 void AghfPybindWrapper::update_NMT_doubleint(const Eigen::Ref<MatX> x, 
-                                   const Eigen::Ref<MatX> xd, 
-                                   const Eigen::Ref<MatX> xdd, 
-                                   const int num_samples,
-                                   Eigen::Ref<MatX> NMT)
+                                             const Eigen::Ref<MatX> xd, 
+                                             const Eigen::Ref<MatX> xdd, 
+                                             const int num_samples,
+                                             Eigen::Ref<MatX> NMT)
 {
     // if (x.rows() != num_samples || x.cols() != 2*model.nv) {
     //     throw std::invalid_argument("x has wrong dimensions!");
@@ -399,7 +399,7 @@ void AghfPybindWrapper::update_NMT_doubleint(const Eigen::Ref<MatX> x,
     xddp2 = VecX::Zero(N);
     
     VecX NMT_i = VecX::Zero(2 * N);
-    for (size_t i = 0; i < num_samples; i++) {   
+    for (size_t i = 0; i < num_samples; i++) {
         // get x information at each sample
         q = x.row(i).head(N);
         v = x.row(i).tail(N);
@@ -413,10 +413,43 @@ void AghfPybindWrapper::update_NMT_doubleint(const Eigen::Ref<MatX> x,
                      xddp2 * 2.0 - k * (v - xdp1) * 2.0;
         NMT.row(i) = NMT_i;
     }
+}
 
-    // auto stop = std::chrono::high_resolution_clock::now();
-    // auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
-    // std::cout << "Elapsed time: " << duration.count() << " us with " << num_samples << " samples\n";
+void AghfPybindWrapper::update_NMT_spiral(const Eigen::Ref<MatX> x, 
+                                          const Eigen::Ref<MatX> xd, 
+                                          const Eigen::Ref<MatX> xdd, 
+                                          const int num_samples,
+                                          Eigen::Ref<MatX> NMT)
+{
+    int N = x.cols() / 2;
+    // Allocate joint configuration as well as joint velocity and torque
+    q = VecX::Zero(N);
+    v = VecX::Zero(N);
+    xdp1 = VecX::Zero(N);
+    xdp2 = VecX::Zero(N);
+    xddp1 = VecX::Zero(N);
+    xddp2 = VecX::Zero(N);
+
+
+    for (size_t i = 0; i < num_samples; i++) {
+        q = x.row(i).head(N);
+        v = x.row(i).tail(N);
+        xdp1 = xd.row(i).head(N);
+        xdp2 = xd.row(i).tail(N);
+        xddp1 = xdd.row(i).head(N);
+        xddp2 = xdd.row(i).tail(N);
+
+        VecX t2 = xdp1 * 4.0;
+        VecX t3 = xdp2 * 4.0;
+        VecX t4 = x.row(i).head(N) * (1.4e+1 / 5.0);
+        VecX t5 = x.row(i).tail(N) * (1.4e+1 / 5.0);
+        VecX t6 = t3 - t5 - x.row(i).head(N) * (4.9e+1 / 5.0e+1) + xddp1 * 2.0 + (t3 + t5 - x.row(i).head(N) * 8.0) / k;
+        VecX t7 = -t2 + t4 - x.row(i).tail(N) * (4.9e+1 / 5.0e+1) + xddp2 * 2.0 - k * (t2 + t4 + x.row(i).tail(N) * 8.0);
+
+        // Concatenate t6 and t7 into a single row of NMT
+        NMT.row(i) << t6.transpose(), t7.transpose();      
+    }
+
 }
 
 #endif // PYBIND_WRAPPER_CPP

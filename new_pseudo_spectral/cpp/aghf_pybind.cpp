@@ -10,10 +10,12 @@ PYBIND11_MODULE(aghf_pybind, m) {
 
     py::class_<AghfPybindWrapper>(m, "AghfPybindWrapper")
         .def( py::init< const std::string&, double, Eigen::Ref<Eigen::VectorXd> >())
+        .def( py::init<double, int >())
         .def( "set_obstacles", &AghfPybindWrapper::set_obstacles)
         .def( "set_state_limits", &AghfPybindWrapper::set_state_limits)
         .def( "update_D_D_dot", &AghfPybindWrapper::update_D_D_dot)
         .def( "update_NMT", &AghfPybindWrapper::update_NMT )
-        .def( "update_NMT_doubleint", &AghfPybindWrapper::update_NMT_doubleint);
+        .def( "update_NMT_doubleint", &AghfPybindWrapper::update_NMT_doubleint)
+        .def( "update_NMT_spiral", &AghfPybindWrapper::update_NMT_spiral);
         // .def( "update_L_barr", &AghfPybindWrapper::update_L_barr);
 }
