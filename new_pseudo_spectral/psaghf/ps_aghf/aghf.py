@@ -27,10 +27,13 @@ class Aghf(Cheb):
         self.k = pset.k
         self.fp_urdf = pset.fp_urdf
         self.j_type = pset.j_type
+        self.mode = mode
 
         if mode == "general":
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
         elif mode == "doubleint":
+            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
+        elif mode == "spiral":
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
 
         self.log_fn = log_fn
@@ -59,7 +62,13 @@ class Aghf(Cheb):
         dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
         ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
         
-        self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        if self.mode == "general":
+            self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        elif self.mode == "spiral":
+            self.aghf_wrapper.update_NMT_spiral(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        elif self.mode == "doubleint":
+            self.aghf_wrapper.update_NMT_doubleint(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+
         d_ps_values_ds = self.decode(self.dXi_ds)
 
         if self.print_debug:
@@ -71,34 +80,34 @@ class Aghf(Cheb):
                 print(log_string, file=log_file)
         return d_ps_values_ds
 
-    def rhs_pde_scikits_doubleint(self, s, ps_values, d_ps_values_ds_sk):
-        d_ps_values_ds = self.rhs_pde_doubleint(s, ps_values)
-        for ii in range( (self.p - 1) * 2 * self.N):
-            d_ps_values_ds_sk[ii] = d_ps_values_ds[ii][0]
+    # def rhs_pde_scikits_doubleint(self, s, ps_values, d_ps_values_ds_sk):
+    #     d_ps_values_ds = self.rhs_pde_doubleint(s, ps_values)
+    #     for ii in range( (self.p - 1) * 2 * self.N):
+    #         d_ps_values_ds_sk[ii] = d_ps_values_ds[ii][0]
 
-    def rhs_pde_doubleint(self, s, ps_values):
-        """
-        Args:
-            s: float: value of how far along we are in the deformation
-            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
-        Retuns:
-            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
-        """
-        Xi = self.encode(ps_values)
-        dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
-        ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
+    # def rhs_pde_doubleint(self, s, ps_values):
+    #     """
+    #     Args:
+    #         s: float: value of how far along we are in the deformation
+    #         ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+    #     Retuns:
+    #         d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+    #     """
+    #     Xi = self.encode(ps_values)
+    #     dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
+    #     ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
         
-        self.aghf_wrapper.update_NMT_doubleint(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-        d_ps_values_ds = self.decode(self.dXi_ds)
+    #     self.aghf_wrapper.update_NMT_doubleint(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+    #     d_ps_values_ds = self.decode(self.dXi_ds)
 
-        if self.print_debug:
-            # means we compute the lagrangian and print stuff for all attempted steps
-            action_functional = self.get_action_functional(Xi, dXi)
-            log_string = "s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(d_ps_values_ds), action_functional)
-            print(log_string)
-            with open(self.log_fn, 'a') as log_file:
-                print(log_string, file=log_file)
-        return d_ps_values_ds
+    #     if self.print_debug:
+    #         # means we compute the lagrangian and print stuff for all attempted steps
+    #         action_functional = self.get_action_functional(Xi, dXi)
+    #         log_string = "s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(d_ps_values_ds), action_functional)
+    #         print(log_string)
+    #         with open(self.log_fn, 'a') as log_file:
+    #             print(log_string, file=log_file)
+    #     return d_ps_values_ds
 
     def get_action_functional(self, Xi, dXi):
         integrand_lam = lambda t: self.integrand_action_functional(t, Xi, dXi)
@@ -195,7 +204,7 @@ class PostAghf(Aghf):
         self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
         d_ps_values_ds = self.decode(self.dXi_ds)     
         return d_ps_values_ds
-
+    
     def compute_joint_vel_dif(self, Xi, dXi):
         #compute_xp2_dxp1_dif
         dif = Xi[:, self.N : ] - dXi[:,  : self.N ]
@@ -222,25 +231,28 @@ class PostAghf(Aghf):
         qdd = Xd_spec_t[:, self.N : ]
         return q, qd, qdd, t
     
-    def compute_u_sq(self, ps_values, dt):
+    def compute_u_sq(self, q, qd, qdd, dt):
         """
         Args:
-            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            q: np.ndarray: (len(t), N)
+            qd: np.ndarray: (len(t), N)
+            qdd: np.ndarray: (len(t), N)
             dt: float: time step to use for the riemman sum
         Returns:
             u_sq: float: value of the riemman sum of the norm of the torques squared
         """
 
         # q_states, qd_states, qdd_states = self.get_q_qd_qdd()
-        num_points = int((2 / dt) + 1) 
-        t = np.linspace(-1, 1, num_points)        
+        num_points = int((2 / dt) + 1)
+        t = np.linspace(-1, 1, num_points)
 
         # q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
 
-        X_spec_t, Xd_spec_t = self.get_X_Xd_spec_t(ps_values, t)
-        q = X_spec_t[:, : self.N]
-        qd = X_spec_t[:, self.N : ]
-        qdd = Xd_spec_t[:, self.N : ]
+        # X_spec_t, Xd_spec_t = self.get_X_Xd_spec_t(ps_values, t)
+        # q = X_spec_t[:, : self.N]
+        # qd = X_spec_t[:, self.N : ]
+        # qdd = Xd_spec_t[:, self.N : ]
+        # q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
 
         # Pinocchio expects matrices to be (N, batch_size)
         q = q.T
@@ -253,11 +265,16 @@ class PostAghf(Aghf):
         tau = tau.T
 
         # compute u_sq
-        norm_u_real = np.sum(tau * tau, axis=1)
-        # riemman sum to integrate
-        u_sq = dt * np.sum(norm_u_real)
         # ipdb.set_trace()
-        return u_sq
+        if len(tau.shape) == 1:
+            u_sq = np.sum(tau * tau, axis=0) * dt
+        else:
+            # ipdb.set_trace()
+            norm_u_real = np.sum(tau * tau, axis=1)
+            # riemman sum to integrate
+            u_sq = dt * np.sum(norm_u_real)
+            # ipdb.set_trace()
+        return u_sq, tau
 
     def compute_u_sq_doubleint(self, ps_values, dt):
         """
@@ -280,21 +297,61 @@ class PostAghf(Aghf):
         u_sq = dt * np.sum(norm_u_real)
         return u_sq
 
+    def compute_u_sq_spiral(self, ps_values, dt, A, B):
+        """
+        This function assumes that B = [0; b]
+        """
+        num_points = int((2 / dt) + 1) 
+        t = np.linspace(-1, 1, num_points)        
+
+        # q_states, qd_states, qdd_states = self.get_q_qd_qdd()
+        X_spec_t, Xd_spec_t = self.get_X_Xd_spec_t(ps_values, t)
+        q = X_spec_t[:, : self.N]
+        qd = X_spec_t[:, self.N : ]
+        qdd = Xd_spec_t[:, self.N : ]
+
+        # extract control
+        # ipdb.set_trace()
+        res = A[1, :].reshape(1, -1) @ X_spec_t.T
+        u = ( qdd - res.T ) / B[1][0]
+        u = u.reshape(-1)
+        # u = ( qdd - A[1, :] @ X_spec_t ) / B[1][0]
+        u_sq = np.sum(u * u, axis=0) * dt
+        return u_sq
+
     def compute_along_s(self, dt, sol):
         """
         Args:
             dt: float: time step to use for the riemman sum
         """
         # computes cout / actoin_function / vel_dif along s_span
+        # ipdb.set_trace()
+        num_trajectories = sol.shape[0]
         s_span = self.s_span
-        action_functional_vec = np.zeros_like(s_span)
-        vel_dif_vec = np.zeros_like(s_span)
-        accel_dif_vec = np.zeros_like(s_span)
-        norm_ps_values_ds_vec = np.zeros_like(s_span)
-        u_sq_vec = np.zeros_like(s_span)
+        real_s_span = s_span[ : num_trajectories]
 
-        for ii, s in enumerate(s_span):
-            print(f"{ii} /  {len(s_span)}")
+        # action_functional_vec = np.zeros_like(s_span)
+        # vel_dif_vec = np.zeros_like(s_span)
+        # accel_dif_vec = np.zeros_like(s_span)
+        # norm_ps_values_ds_vec = np.zeros_like(s_span)
+        # u_sq_vec = np.zeros_like(s_span)
+        action_functional_vec = np.zeros(num_trajectories)
+        vel_dif_vec = np.zeros(num_trajectories)
+        accel_dif_vec = np.zeros(num_trajectories)
+        norm_dps_values_ds_vec = np.zeros(num_trajectories)
+        u_sq_vec = np.zeros(num_trajectories)
+        
+
+        num_points = int((2 / dt) + 1)
+        t = np.linspace(-1, 1, num_points)
+
+        Q_mat = np.zeros(shape=(num_trajectories, num_points, self.N), dtype=np.double)
+        Qd_mat = np.zeros(shape=(num_trajectories, num_points, self.N), dtype=np.double)
+        Qdd_mat = np.zeros(shape=(num_trajectories, num_points, self.N), dtype=np.double)
+        U_mat = np.zeros(shape=(num_trajectories, num_points, self.N))
+
+        for ii in range(num_trajectories):
+            # print(f"{ii} /  {len(real_s_span)}")
             ps_values = sol[ii, :]
             Xi = self.encode(ps_values)
             dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
@@ -302,11 +359,19 @@ class PostAghf(Aghf):
             action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
             vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
             accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
-            norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
-            u_sq_vec[ii] = self.compute_u_sq(ps_values, dt)
+            norm_dps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
+            q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
+            Q_mat[ii, :, :] = q
+            Qd_mat[ii, :, :] = qd
+            Qdd_mat[ii, :, :] = qdd
+            u_sq_U_mat = self.compute_u_sq(q, qd, qdd, dt)
+            u_sq_vec[ii] = u_sq_U_mat[0]
+            # ipdb.set_trace()
+            U_mat[ii, :, :] = u_sq_U_mat[1].reshape(-1, self.N)
 
-        return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
-    
+        return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+               u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat
+        
     def compute_along_s_doubleint(self, dt, sol):
         s_span = self.s_span
         vel_dif_vec = np.zeros_like(s_span)
@@ -326,6 +391,31 @@ class PostAghf(Aghf):
             u_sq_vec[ii] = self.compute_u_sq_doubleint(ps_values, dt)
 
         return vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
+    
+    def compute_along_s_spiral(self, dt, sol, A, B):
+        s_span = self.s_span
+
+        num_trajectories = sol.shape[0]
+        s_span = self.s_span
+        real_s_span = s_span[ : num_trajectories]
+
+        vel_dif_vec = np.zeros_like(s_span)
+        accel_dif_vec = np.zeros_like(s_span)
+        norm_ps_values_ds_vec = np.zeros_like(s_span)
+        u_sq_vec = np.zeros_like(s_span)
+
+        for ii, s in enumerate(s_span):
+            # print(f"{ii} /  {len(s_span)}")
+            ps_values = sol[ii, :]
+            Xi = self.encode(ps_values)
+            dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
+            ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')         
+            vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
+            accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
+            norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
+            u_sq_vec[ii] = self.compute_u_sq_spiral(ps_values, dt, A, B)
+
+        return vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec, real_s_span    
 
     def compute_ini_fin_quantities(self, dt, sol):
         action_functional_vec = np.zeros(shape=(2))
@@ -333,10 +423,12 @@ class PostAghf(Aghf):
         accel_dif_vec = np.zeros(shape=(2))
         norm_ps_values_ds_vec = np.zeros(shape=(2))
         u_sq_vec = np.zeros(shape=(2))
+        num_points = int((2 / dt) + 1)
+        t = np.linspace(-1, 1, num_points)        
 
         for ii in range(2):
             idx = 0 if ii == 0 else -1
-            ps_values = sol[idx, :]
+            ps_values = sol[idx, :].reshape(-1, 1)
             Xi = self.encode(ps_values)
             dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
             ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')         
@@ -344,7 +436,8 @@ class PostAghf(Aghf):
             vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
             accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
             norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
-            u_sq_vec[ii] = self.compute_u_sq(ps_values, dt)
+            q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
+            u_sq_vec[ii], _= self.compute_u_sq(q, qd, qdd, dt)
 
         return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
 

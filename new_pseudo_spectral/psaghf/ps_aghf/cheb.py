@@ -219,6 +219,22 @@ class Cheb:
             Xd_spec_t[:, ii] = q_mat @ self.get_cheb_coeffs(dXi[:, ii] )
         return X_spec_t, Xd_spec_t
 
+    def get_q_qd_qdd(self, ps_values, t):
+        """
+        Args:
+            ps_values: pseudo spectral values that we are evolving: np.ndarray: ( (p-1) * 2*N , 1 )
+            t: time at which we want values of the trajectory, has to be [-1, 1] : np.ndarray (l,)
+        Returns:
+            q: np.ndarray: (len(t), N)
+            qd: np.ndarray: (len(t), N)
+            qdd: np.ndarray: (len(t), N)
+        """
+        X_spec_t, Xd_spec_t = self.get_X_Xd_spec_t(ps_values, t)
+        q = X_spec_t[:, : self.N]
+        qd = X_spec_t[:, self.N : ]
+        qdd = Xd_spec_t[:, self.N : ]
+        return q, qd, qdd
+
     def generate_ps_traj_line(self):
         """
         Generates a initial trajectory that is a line connecting Xf and X0.

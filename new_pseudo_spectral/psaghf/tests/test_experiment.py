@@ -16,12 +16,12 @@ class TestExperimentPendulumSequentialSingle(unittest.TestCase):
         # Parameter for ParameterSetBase
         p = 7 # Number of Chebyshev nodes
         name = "test" # Name of the run
-        s_max = 100 # Maximum value of s
-        k = 1e5 # Penalty parameter
-        abs_tol = 1e-4
-        rel_tol = 1e-4
+        s_max = 10 # Maximum value of s
+        k = 1e3 # Penalty parameter
+        abs_tol = 1e-10
+        rel_tol = 1e-10
         method_name = "cvode"
-        max_steps = 1e8
+        max_steps = 1e2
         ns_points = int(1e2)
         # All the following lines are coupled
         N = 5 # Number of links
@@ -63,29 +63,35 @@ class TestExperimentPendulumSequentialSingle(unittest.TestCase):
         ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
         ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
         dt = 1e-4
-        u_ini = post_aghf.compute_u_sq(ps_values_ini, dt)
-        u_fin = post_aghf.compute_u_sq(ps_values_fin, dt)
+        num_points = int((2 / dt) + 1)
+        t = np.linspace(-1, 1, num_points)
+
+        q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t)
+        q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
+        u_ini = post_aghf.compute_u_sq(q_ini, qd_ini, qdd_ini, dt)
+        u_fin = post_aghf.compute_u_sq(q_fin, qd_fin, qdd_fin, dt)
         sol = post_aghf.first_result.sol
-        action_functional_vec, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec = \
+        action_functional_vec, vel_dif_vec, accel_dif_vec, \
+            norm_ps_values_ds_vec, u_sq_vec, real_s_span, _, _, _ = \
             post_aghf.compute_along_s(dt, sol)
         # ipdb.set_trace()
 
         
         fig, axs = plt.subplots(5, 1, sharex=True)  # 5 subplots in a vertical layout sharing the x-axis
 
-        axs[0].plot(post_aghf.s_span, action_functional_vec)
+        axs[0].plot(real_s_span, action_functional_vec)
         axs[0].set_ylabel("Action Functional")
 
-        axs[1].plot(post_aghf.s_span, vel_dif_vec)
+        axs[1].plot(real_s_span, vel_dif_vec)
         axs[1].set_ylabel("Vel Dif")
 
-        axs[2].plot(post_aghf.s_span, accel_dif_vec)
+        axs[2].plot(real_s_span, accel_dif_vec)
         axs[2].set_ylabel("Accel Dif")
 
-        axs[3].plot(post_aghf.s_span, norm_ps_values_ds_vec)
+        axs[3].plot(real_s_span, norm_ps_values_ds_vec)
         axs[3].set_ylabel("Norm PS Values DS")
 
-        axs[4].plot(post_aghf.s_span, u_sq_vec)
+        axs[4].plot(real_s_span, u_sq_vec)
         axs[4].set_ylabel("U squared")
 
         plt.xlabel("X Label")  # Common x-axis label
