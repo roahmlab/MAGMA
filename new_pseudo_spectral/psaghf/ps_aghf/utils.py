@@ -54,7 +54,7 @@ def interpolate_matrix(matrix, times, query_times):
     """
     Interpolate a matrix of values over time.
 
-    Parameters:
+    Args
     - matrix (numpy.ndarray): Matrix of values with dimensions (N_values, N_dimension).
     - times (numpy.ndarray): Time vector corresponding to the rows of the matrix.
     - query_times (numpy.ndarray): Times at which interpolation is required.

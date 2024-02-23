@@ -3,6 +3,7 @@ from .parameter_set import ParameterSetBase
 from .parameter_set import ParameterSetWorld
 from .utils import load_from_pickle
 from pybinding_lib import aghf_pybind
+from .result import ResultBase
 
 import ipdb
 import numpy as np
@@ -12,7 +13,7 @@ import scipy.integrate as integrate
 
 class Aghf(Cheb):
     def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, rel_tol_lagr=1e-10,
-                 mode="general"):
+                 mode="general", state_constraints=None):
         """
         pset: instance of ParameterSetBase
         print_debug: bool : True means to print debugging information and compute the lagrangian
@@ -45,6 +46,13 @@ class Aghf(Cheb):
             if pset.num_obstacles > 0:
                 self.aghf_wrapper.set_obstacles(pset.obstacles, pset.obs_tau)
         
+        if state_constraints is not None:
+            tau_sc = state_constraints['tau']
+            state_limit_lower = state_constraints['lower']
+            state_limit_upper = state_constraints['upper']
+            # ipdb.set_trace()
+            self.aghf_wrapper.set_state_limits(state_limit_lower, state_limit_upper, tau_sc)
+        
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
         d_ps_values_ds = self.rhs_pde(s, ps_values)
         for ii in range( (self.p - 1) * 2 * self.N):
@@ -63,6 +71,7 @@ class Aghf(Cheb):
         ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
         
         if self.mode == "general":
+            # ipdb.set_trace()
             self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
         elif self.mode == "spiral":
             self.aghf_wrapper.update_NMT_spiral(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
@@ -183,8 +192,15 @@ class PostAghf(Aghf):
         # `temp_result` can be a List[Result] or Result
         # List[Result] means that we used Experiment.run_sequential with num_trials > 1
         # Result means that we used Experiment.run_sequential with num_trials = 1 OR Experiment.run_parallel
-        temp_result = load_from_pickle(fp_result)
 
+        # this is my hacky way to do a constructor overload
+        if isinstance(fp_result, str):
+            temp_result = load_from_pickle(fp_result)
+        elif isinstance(fp_result, ResultBase):
+            temp_result = fp_result
+        else:
+            raise ValueError("fp_result has to be a string or a ResultBase instance")
+        
         self.s_span = None
         # This is a temporary thing
         self.first_result = None
@@ -202,13 +218,26 @@ class PostAghf(Aghf):
     
     def compute_d_ps_values_ds(self, Xi, dXi, ddXi):
         self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-        d_ps_values_ds = self.decode(self.dXi_ds)     
+        d_ps_values_ds = self.decode(self.dXi_ds)
         return d_ps_values_ds
     
     def compute_joint_vel_dif(self, Xi, dXi):
         #compute_xp2_dxp1_dif
-        dif = Xi[:, self.N : ] - dXi[:,  : self.N ]
-        return np.linalg.norm(dif)
+        # dif = Xi[:, self.N : ] - dXi[:,  : self.N ]
+        # return np.linalg.norm(dif)
+
+        # abs_dif = np.abs(Xi[:, self.N : ] - dXi[:,  : self.N ])        
+        # n_elems = abs_dif.size
+        # res = np.sum(abs_dif) / n_elems
+        # return res
+        
+        abs_dif = np.abs(Xi[:, self.N : ] - dXi[:,  : self.N ])
+        avg_abs_dif = np.sum(abs_dif, axis=0) / (self.p + 1)
+        res = np.max(avg_abs_dif)
+        # ipdb.set_trace()
+
+        return res
+        
 
     def compute_joint_accel_dif(self, dXi, ddXi):
         """
@@ -216,8 +245,17 @@ class PostAghf(Aghf):
             dXi: np.ndarray: ( (p+1) , 2 * N)
             ddXi: np.ndarray: ( (p+1) , 2 * N)
         """
-        dif = dXi[:, self.N : ] - ddXi[:, : self.N ]
-        return np.linalg.norm(dif)
+        # dif = dXi[:, self.N : ] - ddXi[:, : self.N ]
+        # return np.linalg.norm(dif)
+        # abs_dif = np.abs(dXi[:, self.N : ] - ddXi[:, : self.N ])
+        # n_elems = abs_dif.size
+        # return np.sum(abs_dif) / n_elems
+        
+
+        abs_dif = np.abs(dXi[:, self.N : ] - ddXi[:,  : self.N ])
+        avg_abs_dif = np.sum(abs_dif, axis=0) / (self.p + 1)
+        res = np.max(avg_abs_dif)        
+        return res    
     
     def compute_qdd(self, ps_values, dt):
         num_points = int((2 / dt) + 1) 
@@ -231,6 +269,55 @@ class PostAghf(Aghf):
         qdd = Xd_spec_t[:, self.N : ]
         return q, qd, qdd, t
     
+    @staticmethod
+    def compute_u_matrix_static(q, qd, qdd, model, num_threads=1):
+        """
+        Args:
+            q: np.ndarray: (len(t), N)
+            qd: np.ndarray: (len(t), N)
+            qdd: np.ndarray: (len(t), N)
+            model: pin.Model: model of the robot
+            dt: float: time step to discretize time
+            t: time at which we want values of the trajectory, 
+                has to be [-1, 1] : np.ndarray (l,)
+            num_threads: int: number of threads to use in the computation
+        Returns:
+            tau: np.ndarray: (len(t), N)
+        """
+        # Pinocchio expects matrices to be (N, batch_size)
+        q = q.T
+        qd = qd.T
+        qdd = qdd.T
+        pool = pin.ModelPool(model)
+        # num_threads = pin.omp_get_max_threads()
+        num_threads = 1
+        tau = pin.rnea(num_threads, pool, q, qd, qdd)
+        tau = tau.T
+        return tau
+    
+    def compute_u_matrix(self, q, qd, qdd, num_threads=1):
+        """
+        Args:
+            q: np.ndarray: (len(t), N)
+            qd: np.ndarray: (len(t), N)
+            qdd: np.ndarray: (len(t), N)
+            dt: float: time step to discretize time
+            t: time at which we want values of the trajectory, has to be [-1, 1] : np.ndarray (l,)
+            num_threads: int: number of threads to use in the computation
+        Returns:
+            tau: np.ndarray: (len(t), N)
+        """
+        # Pinocchio expects matrices to be (N, batch_size)
+        q = q.T
+        qd = qd.T
+        qdd = qdd.T
+        pool = pin.ModelPool(self.model)
+        # num_threads = pin.omp_get_max_threads()
+        num_threads = 1
+        tau = pin.rnea(num_threads, pool, q, qd, qdd)
+        tau = tau.T
+        return tau
+
     def compute_u_sq(self, q, qd, qdd, dt):
         """
         Args:
@@ -243,8 +330,8 @@ class PostAghf(Aghf):
         """
 
         # q_states, qd_states, qdd_states = self.get_q_qd_qdd()
-        num_points = int((2 / dt) + 1)
-        t = np.linspace(-1, 1, num_points)
+        # num_points = int((2 / dt) + 1)
+        # t = np.linspace(-1, 1, num_points)
 
         # q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
 
@@ -255,14 +342,16 @@ class PostAghf(Aghf):
         # q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
 
         # Pinocchio expects matrices to be (N, batch_size)
-        q = q.T
-        qd = qd.T
-        qdd = qdd.T
-        pool = pin.ModelPool(self.model)
-        # num_threads = pin.omp_get_max_threads()
-        num_threads = 1
-        tau = pin.rnea(num_threads, pool, q, qd, qdd)
-        tau = tau.T
+        # q = q.T
+        # qd = qd.T
+        # qdd = qdd.T
+        # pool = pin.ModelPool(self.model)
+        # # num_threads = pin.omp_get_max_threads()
+        # num_threads = 1
+        # tau = pin.rnea(num_threads, pool, q, qd, qdd)
+        # tau = tau.T
+
+        tau = self.compute_u_matrix(q, qd, qdd)
 
         # compute u_sq
         # ipdb.set_trace()
@@ -351,7 +440,7 @@ class PostAghf(Aghf):
         U_mat = np.zeros(shape=(num_trajectories, num_points, self.N))
 
         for ii in range(num_trajectories):
-            # print(f"{ii} /  {len(real_s_span)}")
+            print(f"{ii} /  {len(real_s_span)}")
             ps_values = sol[ii, :]
             Xi = self.encode(ps_values)
             dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
@@ -359,7 +448,13 @@ class PostAghf(Aghf):
             action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
             vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
             accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
-            norm_dps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
+
+            d_ps_values_ds = self.compute_d_ps_values_ds(Xi, dXi, ddXi)
+
+            # n_elems = d_ps_values_ds.size
+            # norm_dps_values_ds_vec[ii] = np.linalg.norm(d_ps_values_ds) / n_elems
+            norm_dps_values_ds_vec[ii] = np.linalg.norm(d_ps_values_ds, ord=np.inf)
+
             q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
             Q_mat[ii, :, :] = q
             Qd_mat[ii, :, :] = qd
@@ -371,7 +466,7 @@ class PostAghf(Aghf):
 
         return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat
-        
+
     def compute_along_s_doubleint(self, dt, sol):
         s_span = self.s_span
         vel_dif_vec = np.zeros_like(s_span)

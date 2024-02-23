@@ -37,6 +37,35 @@ class Experiment:
 
             fp_file = os.path.join(self.folder_store, unique_name)
             save_to_pickle(result, fp_file)
+    
+    @staticmethod
+    def run_single_static(pset, timeout, mode="general", state_constraints=None):
+        aghf = Aghf(pset=pset, mode=mode, state_constraints=state_constraints)
+        # ipdb.set_trace()
+        # run the integration
+        try:
+            t_ini = time.time()
+            # ipdb.set_trace()
+            res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                         y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                            method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
+                            rtol=pset.rel_tol, old_api=False)
+            # ipdb.set_trace()
+            t_solve = time.time() - t_ini
+            # ipdb.set_trace()
+            sol = res.values.y
+            type_result = ResultType.SUCCESS
+        except Exception as err:
+            # Improve this to catch the specific cvode exception
+            print("exception: ", err)
+            sol = []
+            t_solve = timeout
+            type_result = ResultType.CVODE_ERROR
+        
+        # Create a result
+        result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, pset=pset)
+        # ipdb.set_trace()
+        return result        
 
     def run_single(self, pset, mode="general"):
         aghf = Aghf(pset=pset, mode=mode)

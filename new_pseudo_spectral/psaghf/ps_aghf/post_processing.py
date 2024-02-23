@@ -110,11 +110,22 @@ class PostProcessing:
                 data_dict[name] = vec
 
             # adding best values and the s value corresponding to the index of the best
-            for name, vec in name_to_data.items():
-                best_idx = np.argmin(vec)
-                data_dict[f'best_{name}'] = vec[best_idx]
-                data_dict[f'best_idx_{name}'] = best_idx
-                data_dict[f'best_s_{name}'] = real_s_span[best_idx]
+            # for name, vec in name_to_data.items():
+            #     best_idx = np.argmin(vec)
+            #     data_dict[f'best_{name}'] = vec[best_idx]
+            #     data_dict[f'best_idx_{name}'] = best_idx
+            #     data_dict[f'best_s_{name}'] = real_s_span[best_idx]
+
+            # we obtain the best idx and s with respect to u_sq
+            # then we report the corresponding values for vel_dif, accel_dif, norm_dps_values_ds,
+            # action functional
+            best_idx = np.argmin(u_sq_vec)
+            data_dict['best_idx'] = best_idx
+            data_dict['best_s'] = real_s_span[best_idx]
+            data_dict['best_u_sq'] = u_sq_vec[best_idx]
+            data_dict['best_vel_dif'] = vel_dif_vec[best_idx]
+            data_dict['best_accel_dif'] = accel_dif_vec[best_idx]
+            data_dict['best_norm_dps_values_ds'] = norm_dps_values_ds_vec[best_idx]
 
             # add trajectories
             data_dict['Q_mat'] = Q_mat
@@ -124,15 +135,14 @@ class PostProcessing:
 
         return data_dict
 
-    def run(self, fn_table, fn_all):
+    def run(self, fn_table, fn_all, max_workers=24):
         files = os.listdir(self.fp_folder_input)
         fps = [os.path.join(self.fp_folder_input, f) for f in files]
+        
+        # NOTE
+        # self.process_pickle(fps[0])
 
-        # fps = fps[:10] # NOTE NOTE NOTE NOTE NOTE
-        # data_dict = self.process_pickle(fps[0])
-        # ipdb.set_trace()
-
-        with ProcessPoolExecutor() as executor:
+        with ProcessPoolExecutor(max_workers) as executor:
             # ipdb.set_trace()
             results = list(tqdm(executor.map(self.process_pickle, fps), total=len(fps)))
             # results = list(tqdm(executor.map(self.load_pickle, fps), total=len(fps)))

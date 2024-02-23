@@ -1,12 +1,148 @@
 # provisionary functions to plot
 import numpy as np
 import matplotlib.pyplot as plt
+from ps_aghf.aghf import PostAghf
+from ps_aghf.utils import load_from_pickle
 import ipdb
 
+# Function to handle click events
+
+def print_results(df, fp_str, s_query):
+    result = load_from_pickle(fp_str)
+    post_aghf = PostAghf(fp_str)
+    curr_df = df[df.fp == fp_str]
+    real_s_span = curr_df['real_s_span'].iloc[0]
+    # obtain velocity difference as a vector
+    idx = np.argmin( np.abs( real_s_span - s_query ) )
+    print("Actual s: ", real_s_span[idx])
+    ps_values = result.sol[idx, :]
+    Xi = post_aghf.encode(ps_values)
+    dXi = np.dot(post_aghf.D, Xi)
+    ddXi = np.dot(post_aghf.D2, Xi)
+    # the notation is bad and does not match the paper
+    xp2 = Xi[:, post_aghf.N : ]
+    xdp1 = dXi[:,  : post_aghf.N ]
+    xdp2 = dXi[:, post_aghf.N : ]
+    xddp1 = ddXi[:,  : post_aghf.N ]
+    # to obtain cout
+    plt.figure()
+    plt.plot(xp2.T.flatten())
+    plt.plot(xdp1.T.flatten())
+    plt.title("Velocities")
+
+    plt.figure()
+    plt.plot(xdp2.T.flatten())
+    plt.plot(xddp1.T.flatten())
+    plt.title("Accelerations")
+
+    plt.show()
+
+
+    # ipdb.set_trace()
+    post_aghf.aghf_wrapper.update_NMT(Xi, dXi, ddXi, post_aghf.p + 1, post_aghf.dXi_ds)
+    d_ps_values_ds = post_aghf.decode(post_aghf.dXi_ds)
+
+    print("Velocities")
+    print(xp2)
+    print(xdp1)
+    print("Accelerations")
+    print(xdp2)
+    print(xddp1)
+    print("d_ps_values_ds(called cout before)")
+    print(d_ps_values_ds)
+    
+def plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
+                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
+                                Qd_mat, Qdd_mat, U_mat, result, post_aghf):
+    # load actual result
+    # ipdb.set_trace() 
+
+
+    # if s_max is not None:
+    #     idx = np.argmin( np.abs( real_s_span - s_max ) )
+    #     print("actual s_max to be used: ", real_s_span[idx] )
+    #     real_s_span = real_s_span[ : idx]
+    #     action_functional_vec = action_functional_vec[ : idx]
+    #     vel_dif_vec = vel_dif_vec[ : idx]
+    #     accel_dif_vec = accel_dif_vec[ : idx]
+    #     norm_dps_values_ds_vec = norm_dps_values_ds_vec[ : idx]
+    #     u_sq_vec = u_sq_vec[ : idx]
+    #     Q_fin = curr_df['Q_mat'].iloc[0][idx, :, :]
+    #     U_fin = curr_df['U_mat'].iloc[0][idx, :, :]
+    # else:
+    #     Q_fin = curr_df['Q_mat'].iloc[0][-1, :, :]
+    #     U_fin = curr_df['U_mat'].iloc[0][-1, :, :]
+
+    # ipdb.set_trace()
+    
+    fig, axs = plt.subplots(5, 1, sharex=True)  # 5 subplots in a vertical layout sharing the x-axis
+    # ipdb.set_trace()
+    axs[0].plot(real_s_span, action_functional_vec)
+    axs[0].set_ylabel("Action Functional")
+    # make the y log scale
+    axs[0].set_yscale('log')
+    # add grid
+    axs[0].grid(True)
+
+    axs[1].plot(real_s_span, vel_dif_vec)
+    axs[1].set_ylabel("Vel Dif")
+    axs[1].grid(True)
+
+    axs[2].plot(real_s_span, accel_dif_vec)
+    axs[2].set_ylabel("Accel Dif")
+    axs[2].grid(True)
+
+    axs[3].plot(real_s_span, norm_dps_values_ds_vec)
+    axs[3].set_ylabel("Norm PS Values DS")
+    axs[3].grid(True)
+
+    axs[4].plot(real_s_span, u_sq_vec)
+    axs[4].set_ylabel("U squared")
+    axs[4].grid(True)
+    plt.xlabel("s-value")  # Common x-axis label
+    # Connect the click event handler
+
+    # def on_click(event):
+    #     for i, ax in enumerate(axs):
+    #         if ax == event.inaxes:
+    #             x = event.xdata
+    #             y = event.ydata
+    #             print(f"Clicked on subplot {i+1}: x = {x}, y = {y}")
+
+    # fig.canvas.mpl_connect('button_press_event', on_click)
+
+    # plot initial u and final u. u is a matrix
+    # Q_tensor = curr_df['Q_mat'].iloc[0]
+    # Q_fin = Q_tensor[]
+
+    # make a plot of Q_fin, as N subplots where N is the the dimension 2 of Q_fin
+    # the x -axis is time between -1 and 1
+    # fig, axs = plt.subplots(Q_fin.shape[1], 1, sharex=True)  # 5 subplots in a vertical layout sharing the x-axis
+    # for i in range(Q_fin.shape[1]):
+    #     axs[i].plot(Q_fin[:, i])
+    #     axs[i].set_ylabel(f"q_{i}")
+    #     axs[i].grid(True)
+    # plt.xlabel("time")  # Common x-axis label
+
+    # # ipdb.set_trace()
+
+    # fig, axs = plt.subplots(U_fin.shape[1], 1, sharex=True)  # 5 subplots in a vertical layout sharing the x-axis
+    # for i in range(U_fin.shape[1]):
+    #     axs[i].plot(U_fin[:, i])
+    #     axs[i].set_ylabel(f"u_{i}")
+    #     axs[i].grid(True)
+    # plt.xlabel("time")  # Common x-axis label
+
+    # plt.show(block=False)        
+    plt.show()
+
 def plot_along_s_span(df, fp_str, s_max=None):
+    # load actual result
+    result = load_from_pickle(fp_str)
+    post_aghf = PostAghf(fp_str)
+    # ipdb.set_trace() 
 
     # compute quantities along the way
-
     curr_df = df[df.fp == fp_str]
     action_functional_vec = curr_df['action_functional'].iloc[0]
     vel_dif_vec = curr_df['vel_dif'].iloc[0]
@@ -14,7 +150,8 @@ def plot_along_s_span(df, fp_str, s_max=None):
     norm_dps_values_ds_vec = curr_df['norm_dps_values_ds'].iloc[0]
     u_sq_vec = curr_df['u_sq'].iloc[0]
     real_s_span = curr_df['real_s_span'].iloc[0]
-    ipdb.set_trace()
+    # ipdb.set_trace()
+
     if s_max is not None:
         idx = np.argmin( np.abs( real_s_span - s_max ) )
         print("actual s_max to be used: ", real_s_span[idx] )
@@ -57,6 +194,16 @@ def plot_along_s_span(df, fp_str, s_max=None):
     axs[4].set_ylabel("U squared")
     axs[4].grid(True)
     plt.xlabel("s-value")  # Common x-axis label
+    # Connect the click event handler
+
+    # def on_click(event):
+    #     for i, ax in enumerate(axs):
+    #         if ax == event.inaxes:
+    #             x = event.xdata
+    #             y = event.ydata
+    #             print(f"Clicked on subplot {i+1}: x = {x}, y = {y}")
+
+    # fig.canvas.mpl_connect('button_press_event', on_click)
 
     # plot initial u and final u. u is a matrix
     # Q_tensor = curr_df['Q_mat'].iloc[0]
@@ -80,7 +227,7 @@ def plot_along_s_span(df, fp_str, s_max=None):
         axs[i].grid(True)
     plt.xlabel("time")  # Common x-axis label
 
-    plt.show()    
+    plt.show(block=False)    
 
 def plot_final_u():
     pass
