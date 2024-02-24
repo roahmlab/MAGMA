@@ -23,6 +23,7 @@ import os
 import pinocchio as pin
 
 s_max = 0.123284673944207
+# k = 100_000
 k = 1000
 p = 17
 
@@ -48,6 +49,7 @@ j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 pset = ParameterSetBase(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, 
                           rel_tol=rel_tol, method_name=method_name, max_steps=max_steps, ns_points=ns_points,
                           j_type=j_type, fp_urdf=fp_urdf)
+
 # adding state constraints
 # state_constraints = {
 #     'tau': 1e-2,
@@ -57,19 +59,20 @@ pset = ParameterSetBase(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k,
 # ipdb.set_trace()
 
 # result = Experiment.run_single_static(pset=pset, timeout=timeout, state_constraints=state_constraints)
+# ipdb.set_trace()
 result = Experiment.run_single_static(pset=pset, timeout=timeout)
 print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result)
 
-# action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
-#                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
+action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+               u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
-# # ipdb.set_trace()
+# ipdb.set_trace()
 
-# plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
+                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
+                                Qd_mat, Qdd_mat, U_mat, result, post_aghf)
 
 
 # Let us try forward simulating the AGHF solution that used as initial trajectory the Crocoddyl solution

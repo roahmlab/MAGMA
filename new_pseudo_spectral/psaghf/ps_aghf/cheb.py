@@ -1,9 +1,11 @@
+from scipy.optimize import linprog
 from sympy import Matrix
 from sympy import symbols
 from sympy import chebyshevt
 from sympy import diff
 from sympy import lambdify
 from scipy.special import chebyt
+from scipy.linalg import block_diag
 import numpy as np
 import ipdb
 
@@ -251,6 +253,70 @@ class Cheb:
         init_Xi = np.hstack(( init_Xi_pos, init_Xi_vel))
         init_ps_values = self.decode(init_Xi)
         return init_ps_values
+    
+    def generate_ps_traj_min_accel(self):
+        """
+        Generate a initial trajectory that has the minimum acceleration.
+        This is achieved by solving a linear program where the decision variables 
+        are the pseudo-spectral values.
+        """
+
+        """
+        NOTE: THis is all wrong, because time is flipped.
+        Example:
+            D * Xi
+            Xi first row corresponds to time final
+        """
+        Nt = self.p + 1
+        # the last decision variable is `t` from the epigraph trick
+        n_dvs = 1 + Nt * self.N * 2
+        # ipdb.set_trace()
+
+        # Cost function
+        c = np.zeros(n_dvs)
+        c[-1] = 1
+        # Equality constraints
+        A_eq = np.zeros(shape = (4 * self.N, n_dvs) )
+        b_eq = np.zeros(4 * self.N)
+        # q0 and qf
+        b_eq[ 0 : self.N ] = self.X0[0 : self.N, 0].reshape(-1)
+        b_eq[ self.N : 2 * self.N ] = self.Xf[0 : self.N, 0].reshape(-1)
+        # qd_0 and qd_f
+        b_eq[ 2 * self.N : 3 * self.N ] = self.X0[self.N : 2 * self.N, 0].reshape(-1)
+        b_eq[ 3 * self.N : 4 * self.N ] = self.Xf[self.N : 2 * self.N, 0].reshape(-1)
+
+        # Filling A_eq matrix : positions
+        for ii in range(self.N):
+            # for q0
+            A_eq[ii, ii * Nt] = 1
+            # for qf
+            A_eq[ii + self.N, ii*Nt + self.p] = 1
+        # Filling velocities
+        for ii in range(self.N):
+            idx_row = 2 * self.N + ii
+            # for qd0
+            A_eq[idx_row, ii * Nt : (ii+1)*Nt] = self.D[0, :]
+            # for qdf
+            A_eq[idx_row + self.N, ii * Nt : (ii+1)*Nt] = self.D[-1, :]
+        
+
+        # Inequality constraints
+        A_ub = np.zeros(shape = ( Nt * 2 * self.N, n_dvs ) )
+        b_ub = np.zeros(Nt * 2 * self.N)
+        A_ub[:, -1] = -1
+        B_block = block_diag( *( [self.D2]*self.N ) )
+        A_ub[ 0 : Nt * self.N, 0 : Nt * self.N ] = B_block
+        A_ub[ Nt * self.N : 2 * Nt * self.N, 0 : Nt * self.N ] = -B_block
+
+        # ipdb.set_trace()
+
+        # solve linear program
+        res = linprog(c=c, A_eq=A_eq, b_eq=b_eq, A_ub=A_ub, b_ub=b_ub, method='highs')
+
+        ipdb.set_trace()
+
+
+
 
     def generate_random_ps_traj(self):
         """
@@ -268,8 +334,6 @@ class Cheb:
         init_Xi = np.hstack(( init_Xi_pos, init_Xi_vel))
         init_ps_values = self.decode(init_Xi)
         return init_ps_values
-
-
     
     def generate_ps_traj_from_q_traj(self, q_traj):
         """
