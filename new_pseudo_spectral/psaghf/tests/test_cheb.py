@@ -121,14 +121,14 @@ class TestChebFunctions(unittest.TestCase):
         np.testing.assert_array_almost_equal(Xi, Xi_recon)
 
     def test_generate_ps_traj_min_accel(self):
-        p=2
-        N=2
+        p = 15
+        N = 1
         X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
         X0[0][0] = -np.pi/2
         Xf = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
         Xf[0][0] = np.pi/2
         cheb = Cheb(p, N, X0, Xf)
-        cheb.generate_ps_traj_min_accel()
+        cheb.generate_ps_traj_min_accel_v2()
 
 if __name__ == "__main__":
     unittest.main()
