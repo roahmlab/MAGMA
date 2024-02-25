@@ -120,15 +120,32 @@ class TestChebFunctions(unittest.TestCase):
         Xi_recon = interpolate_matrix(result_traj, t, self.cheb_ins.cheb_t)
         np.testing.assert_array_almost_equal(Xi, Xi_recon)
 
-    def test_generate_ps_traj_min_accel(self):
-        p = 15
-        N = 1
+    def test_generate_ps_traj_min_accel_v2(self):
+        # Make sure that the initial condition line satifies all the constraints of the LP
+        p = 5
+        N = 3
         X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
         X0[0][0] = -np.pi/2
         Xf = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
         Xf[0][0] = np.pi/2
         cheb = Cheb(p, N, X0, Xf)
-        cheb.generate_ps_traj_min_accel_v2()
+        fake_Xi = cheb.encode(cheb.generate_ps_traj_line())
+        Xi_p1 = fake_Xi[:, 0 : cheb.N]
+        Xi_p2 = cheb.D @ Xi_p1
+        # Update velocities with the correct one after applying D
+        cheb.Xf[cheb.N : ] = Xi_p2[0, :].reshape(-1, 1)
+        cheb.X0[cheb.N : ] = Xi_p2[-1, :].reshape(-1, 1)
+
+        Z = np.concatenate( ( Xi_p1.T.flatten(), np.array([1_000_000]) ) )
+
+        _, A_ub, b_ub, A_eq, b_eq = cheb.generate_ps_traj_min_accel_v2(test=True)
+
+        np.testing.assert_array_almost_equal(A_eq @ Z, b_eq)
+
+        res_ub = A_ub@Z <= b_ub
+        np.testing.assert_array_almost_equal(res_ub, np.ones_like(res_ub))
+
+
 
 if __name__ == "__main__":
     unittest.main()

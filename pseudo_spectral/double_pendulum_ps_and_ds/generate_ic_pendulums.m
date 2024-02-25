@@ -7,7 +7,7 @@ addpath("double_pendulum_dynamics/");
 g_v = 9.81; % gravity
 l_v = 1.0; % length of the pendulum
 m_v = 1.0; % mass of the pendulum
-NB = 4; % number of bodies, 2 since we have two links in the double pendulum
+NB = 5; % number of bodies, 2 since we have two links in the double pendulum
 
 % Nact = 2; 
 
@@ -26,7 +26,7 @@ output = 1; %% if this is 1 then we output the value of the action functional an
 %% parameters of spectral discretization
 % N-1 is the number of chebyshev collocation nodes that are being solved for
 % during the optimization
-N = 5; 
+N = 17; 
 
 %% compute the chebyshev nodes, differentiation matrix, truncated moments, and cheb poly evaluation on chebnodes
 chebnodes = (cos( pi * (0:N)/N))'; %% note this is how our state vector is organized so the time 1 is the first point and time -1 is the last point
@@ -49,8 +49,8 @@ init_x4 = linspace(xf(4), x0(4), numel(chebnodes)).';
 init_ps_line = [init_x1, init_x2, init_x3, init_x4];
 
 init_dps_line = D * init_ps_line; % derivative of the initial condition
-% init_aps = [ init_ps(2:end-1,:) init_dps(2^:end-1,:) ]; 
-% init_aps = init_aps(:);
+init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; 
+init_aps = init_aps(:);
 
 
 

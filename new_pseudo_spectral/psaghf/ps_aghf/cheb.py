@@ -270,7 +270,7 @@ class Cheb:
         init_Xi = np.hstack(( init_Xi_pos, init_Xi_vel))
         return init_Xi
     
-    def generate_ps_traj_min_accel_v2(self):
+    def generate_ps_traj_min_accel_v2(self, test=False):
         """
         Generate a initial trajectory that has the minimum acceleration.
         This is achieved by solving a linear program where the decision variables 
@@ -315,101 +315,90 @@ class Cheb:
         A_ub[ 0 : Nt * self.N, 0 : Nt * self.N ] = B_block
         A_ub[ Nt * self.N : 2 * Nt * self.N, 0 : Nt * self.N ] = -B_block
 
-        # Bounds
-        MAG = 5
-        bounds = [(-MAG, MAG) for ii in range(n_dvs)]
-
-        # ipdb.set_trace()
-        Xi = self.encode(self.generate_ps_traj_line())
-        Z = np.concatenate( (Xi.T.flatten(), np.array([100]) ) )
-        np.set_printoptions(linewidth=200)        
+        # np.set_printoptions(linewidth=200)
 
         # solve linear program
-        res = linprog(c=c, A_eq=A_eq, b_eq=b_eq, A_ub=A_ub, b_ub=b_ub, bounds=bounds)
+        res = linprog(c=c, A_eq=A_eq, b_eq=b_eq, A_ub=A_ub, b_ub=b_ub, bounds=[None, None])
         x_vec = res.x[:-1]
-        sol = x_vec.reshape( (self.N, self.p+1) ).T
-        ipdb.set_trace()
-        
+        Xi_p1 = x_vec.reshape( (self.N, self.p+1) ).T
+        Xi_p2 = self.D @ Xi_p1
+        Xi = np.hstack((Xi_p1, Xi_p2))
+        init_ps_values = self.decode(Xi)
 
-    def generate_ps_traj_min_accel(self):
-        """
-        Generate a initial trajectory that has the minimum acceleration.
-        This is achieved by solving a linear program where the decision variables 
-        are the pseudo-spectral values.
-        """
+        if test:
+            return init_ps_values, A_ub, b_ub, A_eq, b_eq
+        else:
+            return init_ps_values
 
-        """
-        NOTE: THis is all wrong, because time is flipped.
-        Example:
-            D * Xi
-            Xi first row corresponds to time final
-        """
-        Nt = self.p + 1
-        # the last decision variable is `t` from the epigraph trick
-        n_dvs = 1 + Nt * self.N * 2
-        # ipdb.set_trace()
+    # def generate_ps_traj_min_accel(self):
+    #     """
+    #     Generate a initial trajectory that has the minimum acceleration.
+    #     This is achieved by solving a linear program where the decision variables 
+    #     are the pseudo-spectral values.
+    #     """
 
-        # Cost function
-        c = np.zeros(n_dvs)
-        c[-1] = 1
-        # Equality constraints
-        # 6 because: 2 from q from Xi, 2 from qd from Xi, 2 qd from dXi
-        A_eq = np.zeros(shape = (6 * self.N, n_dvs) )
-        b_eq = np.zeros(6 * self.N)
-        # q0 and qf
-        b_eq[ 0 : self.N ] = self.Xf[0 : self.N, 0].reshape(-1)
-        b_eq[ self.N : 2 * self.N ] = self.X0[0 : self.N, 0].reshape(-1)
-        # qd_0 and qd_f, that reside in Xi
-        b_eq[ 2 * self.N : 3 * self.N ] = self.Xf[self.N : 2 * self.N, 0].reshape(-1)
-        b_eq[ 3 * self.N : 4 * self.N ] = self.X0[self.N : 2 * self.N, 0].reshape(-1)
-        # qd_0 and qd_f, that reside in dXi
-        b_eq[ 4 * self.N : 5 * self.N ] = self.Xf[self.N : 2 * self.N, 0].reshape(-1)
-        b_eq[ 5 * self.N : 6 * self.N ] = self.X0[self.N : 2 * self.N, 0].reshape(-1)
+    #     Nt = self.p + 1
+    #     # the last decision variable is `t` from the epigraph trick
+    #     n_dvs = 1 + Nt * self.N * 2
+    #     # ipdb.set_trace()
 
-        # Filling A_eq matrix : positions and velocities
-        for ii in range(self.N):
-            # for qf
-            A_eq[ii, ii * Nt] = 1
-            # for q0
-            A_eq[ii + self.N, ii*Nt + self.p] = 1
-            # for qd_f
-            A_eq[ii + 2 * self.N, ii*Nt + Nt * self.N] = 1
-            # for qd_0
-            A_eq[ii + 3 * self.N, ii*Nt + Nt * self.N + self.p] = 1
+    #     # Cost function
+    #     c = np.zeros(n_dvs)
+    #     c[-1] = 1
+    #     # Equality constraints
+    #     # 6 because: 2 from q from Xi, 2 from qd from Xi, 2 qd from dXi
+    #     A_eq = np.zeros(shape = (6 * self.N, n_dvs) )
+    #     b_eq = np.zeros(6 * self.N)
+    #     # q0 and qf
+    #     b_eq[ 0 : self.N ] = self.Xf[0 : self.N, 0].reshape(-1)
+    #     b_eq[ self.N : 2 * self.N ] = self.X0[0 : self.N, 0].reshape(-1)
+    #     # qd_0 and qd_f, that reside in Xi
+    #     b_eq[ 2 * self.N : 3 * self.N ] = self.Xf[self.N : 2 * self.N, 0].reshape(-1)
+    #     b_eq[ 3 * self.N : 4 * self.N ] = self.X0[self.N : 2 * self.N, 0].reshape(-1)
+    #     # qd_0 and qd_f, that reside in dXi
+    #     b_eq[ 4 * self.N : 5 * self.N ] = self.Xf[self.N : 2 * self.N, 0].reshape(-1)
+    #     b_eq[ 5 * self.N : 6 * self.N ] = self.X0[self.N : 2 * self.N, 0].reshape(-1)
+
+    #     # Filling A_eq matrix : positions and velocities
+    #     for ii in range(self.N):
+    #         # for qf
+    #         A_eq[ii, ii * Nt] = 1
+    #         # for q0
+    #         A_eq[ii + self.N, ii*Nt + self.p] = 1
+    #         # for qd_f
+    #         A_eq[ii + 2 * self.N, ii*Nt + Nt * self.N] = 1
+    #         # for qd_0
+    #         A_eq[ii + 3 * self.N, ii*Nt + Nt * self.N + self.p] = 1
 
 
-        # Filling velocities
-        for ii in range(self.N):
-            idx_row = 4 * self.N + ii
-            # for qd0
-            A_eq[idx_row, ii * Nt : (ii+1)*Nt] = self.D[0, :]
-            # for qdf
-            A_eq[idx_row + self.N, ii * Nt : (ii+1)*Nt] = self.D[-1, :]
+    #     # Filling velocities
+    #     for ii in range(self.N):
+    #         idx_row = 4 * self.N + ii
+    #         # for qd0
+    #         A_eq[idx_row, ii * Nt : (ii+1)*Nt] = self.D[0, :]
+    #         # for qdf
+    #         A_eq[idx_row + self.N, ii * Nt : (ii+1)*Nt] = self.D[-1, :]
 
-        # Inequality constraints
-        A_ub = np.zeros(shape = ( Nt * 2 * self.N, n_dvs ) )
-        b_ub = np.zeros(Nt * 2 * self.N)
-        A_ub[:, -1] = -1
-        B_block = block_diag( *( [self.D2]*self.N ) )
-        A_ub[ 0 : Nt * self.N, 0 : Nt * self.N ] = B_block
-        A_ub[ Nt * self.N : 2 * Nt * self.N, 0 : Nt * self.N ] = -B_block
-        # This is only bounding the accelerations in D^2 @ Xi
+    #     # Inequality constraints
+    #     A_ub = np.zeros(shape = ( Nt * 2 * self.N, n_dvs ) )
+    #     b_ub = np.zeros(Nt * 2 * self.N)
+    #     A_ub[:, -1] = -1
+    #     B_block = block_diag( *( [self.D2]*self.N ) )
+    #     A_ub[ 0 : Nt * self.N, 0 : Nt * self.N ] = B_block
+    #     A_ub[ Nt * self.N : 2 * Nt * self.N, 0 : Nt * self.N ] = -B_block
+    #     # This is only bounding the accelerations in D^2 @ Xi
 
-        # Bounds
-        MAG = 5
-        bounds = [(-MAG, MAG) for ii in range(n_dvs)]
+    #     # ipdb.set_trace()
+    #     Xi = self.encode(self.generate_ps_traj_line())
+    #     Z = np.concatenate( (Xi.T.flatten(), np.array([100]) ) )
+    #     np.set_printoptions(linewidth=200)
 
-        # ipdb.set_trace()
-        Xi = self.encode(self.generate_ps_traj_line())
-        Z = np.concatenate( (Xi.T.flatten(), np.array([100]) ) )
-        np.set_printoptions(linewidth=200)
+    #     # solve linear program
+    #     res = linprog(c=c, A_eq=A_eq, b_eq=b_eq, A_ub=A_ub, b_ub=b_ub, bounds=[None, None])
+    #     x_vec = res.x[:-1]
+    #     sol = x_vec.reshape( (2*self.N, self.p+1) ).T
 
-        # solve linear program
-        res = linprog(c=c, A_eq=A_eq, b_eq=b_eq, A_ub=A_ub, b_ub=b_ub, bounds=bounds)
-        x_vec = res.x[:-1]
-        sol = x_vec.reshape( (2*self.N, self.p+1) ).T
-
-        ipdb.set_trace()
+    #     ipdb.set_trace()
 
     def generate_random_ps_traj(self):
         """
