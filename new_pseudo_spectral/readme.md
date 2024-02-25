@@ -6,7 +6,7 @@
 2. Install Sundials version 6.7.0 from [here](https://github.com/LLNL/sundials/releases) follwing these[instructions](https://sundials.readthedocs.io/en/latest/Install_link.html).
 3. Create and activate a conda environment
 4. Install pinocchio using conda `conda install pinocchio -c conda-forge`
-5. Install scikits.odes 2.7.0 using pip. *NOTE:* the official installation [instructions](https://scikits-odes.readthedocs.io/en/stable/installation.html) say that you require Sundials 5.1.0 but that is wrong!
+5. Install scikits.odes 2.7.0 using pip. *NOTE:* the official installation [instructions](https://scikits-odes.readthedocs.io/en/stable/installation.html) say that you require Sundials 5.1.0 but that is wrong! You need **Sundials 6.7.0** as specified in step 2.
 6. Install other required libraries in python using pip(about the specific version I am not sure, the latest or any that resolves dependency issues should work):
     - pebble
     - numpy
