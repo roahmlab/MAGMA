@@ -30,16 +30,16 @@ import pinocchio as pin
 #------ Best parameters from a grid search
 
 #---------- old best with minimizing acceleration
-# s_max = 0.4
-# k = 5_000
-# p = 25
+s_max = 0.4
+k = 5_000
+p = 25
 # u_sq 3k
 #---------- old best with minimizing acceleration
 
 #
-s_max = 0.3
-k = 1000
-p = 18
+# s_max = 0.3
+# k = 4_000
+# p = 18
 # u_sq 2.6k
 
 #---- good
