@@ -36,13 +36,12 @@ from ps_aghf.post_processing import PostProcessing
 S_MAX_VEC = [100]
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
-K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9,
-         1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16]
-P_VEC = [15, 16, 17, 18, 19, 20, 25,  30, 35, 40, 45, 50, 100]
+K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9]
+P_VEC = [5, 10, 15, 16, 17, 18, 19, 20, 25,  30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100]
 N_LINKS = [5]
 # FN_FOLDER = "5_pend_varying_p"
 FN_FOLDER = "5pend_largest_search_space"
-TIMEOUT = 60 * 15 # time in seconds
+TIMEOUT = 60 * 30 # time in seconds
 SET_OBSTACLES = False
 PRINT_DEBUG = False
 FP_FOLDER_STORE = os.path.join(os.getcwd(), "storage/", FN_FOLDER)
