@@ -51,12 +51,15 @@ METHOD_NAME = "cvode"
 MAX_STEPS = int(1e8)
 
 FP_FOLDER_INPUT = os.path.join(os.getcwd(), "storage/", FN_FOLDER)
-FN_FOLDER_OUTPUT = "5_pend_LARGEST_search_space_csv"
+FN_FOLDER_OUTPUT = "5_pend_min_accel_csv"
 FP_FOLDER_OUTPUT = os.path.join(os.getcwd(), "storage/", FN_FOLDER_OUTPUT)
 
 FN_TABLE = "result_5_min_accel.csv"
 FN_ALL = "result_5_min_accel.pkl"
 MAX_WORKERS = 24
+
+# dt to be used when creating the trajectories for all time.
+DT = 1e-2
 
 def main():
     cleanup_folder(FP_FOLDER_STORE)
@@ -83,7 +86,7 @@ def main():
     experiment.run_parallel(max_workers=MAX_WORKERS)
 
     # TO POST PROCESSING
-    pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=1e-2)
+    pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
     _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
 
 if __name__ == "__main__":
