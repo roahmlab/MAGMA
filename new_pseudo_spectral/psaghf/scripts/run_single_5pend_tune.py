@@ -22,10 +22,19 @@ import matplotlib.pyplot as plt
 import os
 import pinocchio as pin
 
-s_max = 0.123284673944207
-# k = 100_000
-k = 1000
-p = 17
+#------Best parameters from a grid search
+# s_max = 0.123284673944207
+# k = 1000
+# p = 17
+#------ Best parameters from a grid search
+
+s_max = 0.4
+k = 5_000
+p = 25
+
+print("s_max: ", s_max)
+print("k: ", k)
+print("p: ", p)
 
 abs_tol = 1e-4
 rel_tol = 1e-4
@@ -50,6 +59,9 @@ pset = ParameterSetBase(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k,
                           rel_tol=rel_tol, method_name=method_name, max_steps=max_steps, ns_points=ns_points,
                           j_type=j_type, fp_urdf=fp_urdf)
 
+# OVerride with the new initial condition that minimizes acceleration
+pset.init_ps_values = pset.generate_ps_traj_min_accel_v2()
+
 # adding state constraints
 # state_constraints = {
 #     'tau': 1e-2,
@@ -65,15 +77,15 @@ print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result)
 
-action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
-               u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
+# Uncommnet this block to plot the quantities along the s-span
+#### -------------- /#####
+# action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+#                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
-# ipdb.set_trace()
-
-plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-                                Qd_mat, Qdd_mat, U_mat, result, post_aghf)
-
+# plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
+#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
+#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+#### -------------- /#####
 
 # Let us try forward simulating the AGHF solution that used as initial trajectory the Crocoddyl solution
 ps_values = sol[-1, :]
@@ -124,4 +136,4 @@ u_sq_real = dt * np.sum(norm_u_real)
 print("u^2 real when using a controller: ", u_sq_real)
 plt.show()
 
-ipdb.set_trace()
+# ipdb.set_trace()
