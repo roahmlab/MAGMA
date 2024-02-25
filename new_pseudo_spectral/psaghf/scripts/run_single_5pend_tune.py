@@ -23,22 +23,39 @@ import os
 import pinocchio as pin
 
 #------Best parameters from a grid search
-# s_max = 0.123284673944207
+# s_max = 0.1
 # k = 1000
 # p = 17
+## u_sq = 5k
 #------ Best parameters from a grid search
 
+#---------- old best with minimizing acceleration
 s_max = 0.4
 k = 5_000
 p = 25
+# u_sq 3k
+#---------- old best with minimizing acceleration
+
+# another good one
+# s_max = 0.1
+# k = 5_000
+# p = 50
+# # usq 3.5k
+
+# s_max = 1e-1
+# k = 10_000
+# p = 60
+
 
 print("s_max: ", s_max)
 print("k: ", k)
 print("p: ", p)
 
+
 abs_tol = 1e-4
 rel_tol = 1e-4
 N = 5
+
 timeout = 200
 set_obstacles = False
 print_debug = False
