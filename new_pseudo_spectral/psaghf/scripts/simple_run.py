@@ -22,7 +22,7 @@ import pinocchio as pin
 
 # Parameters
 s_max = 100
-k = 5_000
+k = 4_000
 p  = 5
 abs_tol = 1e-4
 rel_tol = 1e-4
