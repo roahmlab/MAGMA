@@ -89,34 +89,34 @@ class Aghf(Cheb):
                 print(log_string, file=log_file)
         return d_ps_values_ds
 
-    # def rhs_pde_scikits_doubleint(self, s, ps_values, d_ps_values_ds_sk):
-    #     d_ps_values_ds = self.rhs_pde_doubleint(s, ps_values)
-    #     for ii in range( (self.p - 1) * 2 * self.N):
-    #         d_ps_values_ds_sk[ii] = d_ps_values_ds[ii][0]
+    def rhs_pde_scikits_doubleint(self, s, ps_values, d_ps_values_ds_sk):
+        d_ps_values_ds = self.rhs_pde_doubleint(s, ps_values)
+        for ii in range( (self.p - 1) * 2 * self.N):
+            d_ps_values_ds_sk[ii] = d_ps_values_ds[ii][0]
 
-    # def rhs_pde_doubleint(self, s, ps_values):
-    #     """
-    #     Args:
-    #         s: float: value of how far along we are in the deformation
-    #         ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
-    #     Retuns:
-    #         d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
-    #     """
-    #     Xi = self.encode(ps_values)
-    #     dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
-    #     ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
+    def rhs_pde_doubleint(self, s, ps_values):
+        """
+        Args:
+            s: float: value of how far along we are in the deformation
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+        Retuns:
+            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+        """
+        Xi = self.encode(ps_values)
+        dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
+        ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
         
-    #     self.aghf_wrapper.update_NMT_doubleint(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-    #     d_ps_values_ds = self.decode(self.dXi_ds)
+        self.aghf_wrapper.update_NMT_doubleint(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        d_ps_values_ds = self.decode(self.dXi_ds)
 
-    #     if self.print_debug:
-    #         # means we compute the lagrangian and print stuff for all attempted steps
-    #         action_functional = self.get_action_functional(Xi, dXi)
-    #         log_string = "s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(d_ps_values_ds), action_functional)
-    #         print(log_string)
-    #         with open(self.log_fn, 'a') as log_file:
-    #             print(log_string, file=log_file)
-    #     return d_ps_values_ds
+        if self.print_debug:
+            # means we compute the lagrangian and print stuff for all attempted steps
+            action_functional = self.get_action_functional(Xi, dXi)
+            log_string = "s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(d_ps_values_ds), action_functional)
+            print(log_string)
+            with open(self.log_fn, 'a') as log_file:
+                print(log_string, file=log_file)
+        return d_ps_values_ds
 
     def get_action_functional(self, Xi, dXi):
         integrand_lam = lambda t: self.integrand_action_functional(t, Xi, dXi)

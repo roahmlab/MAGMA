@@ -1,19 +1,35 @@
 # Pseudo - Spectral Affine Geometric Heat Flow
 
 ## Installation instructions
+1. Create a conda environment using the provided yaml file by running `conda env create --name ps_aghf -f ps_aghf_v1_env.yml`. This should install pinnochio and all the dependencies
+2. Activate the conda environment using `conda activate ps_aghf`
+3. Install Sundials version 6.7.0 from [here](https://github.com/LLNL/sundials/releases) following Section 15 [here](https://sundials.readthedocs.io/en/latest/Install_link.html). After uncompressing the sundials solver source files follow the instructions [here](https://sundials.readthedocs.io/en/latest/Install_link.html#configuring-building-and-installing-on-unix-like-systems) for Linux system and Section 15.1.7 [here](https://sundials.readthedocs.io/en/latest/Install_link.html#configuring-building-and-installing-on-windows) for Windows.
+4. To test that it has been installed correctly run the following:
+    - `cd <your_sundials_install_dir>/examples/sunnonlinsol/newton`
+    - `make`
+    - `./test_sunnonlinsol_newton`
+    - If the installation was successful you will see the following output message:
+     ```Solution:
+            y1 = 0.779412
+            y2 = 0.496611
+            y3 = 0.369923
+            Solution Error:
+            e1 = -0.00578453
+            e2 = 1.0143e-08
+            e3 = 1.47767e-08
+            Number of nonlinear iterations: 6
+            SUCCESS```
+5. Next install scikits.odes 2.7.0 using pip. *NOTE:* the official installation [instructions](https://scikits-odes.readthedocs.io/en/stable/installation.html) say that you require Sundials 5.1.0 but that is wrong!
+*ADDITIONAL NOTE:* if you installed Sundials in a non standard location such as `/usr/` or `/usr/local/` then be sure to do the following before installing scikits.odes so that scikits.odes knows where to find your sundials installation:
+    - In the terminal, run `export SUNDIALS_INT = <your_sundials_install_dir>`
+    - Add the following line to your bashrc: `export LD_LIBRARY_PATH="<your_sundials_install_dir>/lib/:$LD_LIBRARY_PATH"`
+    - Run `pip install scikits.odes` to install scikits odes
 
-1. Build and install Pinocchio from [source](https://stack-of-tasks.github.io/pinocchio/download.html)
-2. Install Sundials version 6.7.0 from [here](https://github.com/LLNL/sundials/releases) follwing these[instructions](https://sundials.readthedocs.io/en/latest/Install_link.html).
-3. Create and activate a conda environment
-4. Install pinocchio using conda `conda install pinocchio -c conda-forge`
-5. Install scikits.odes 2.7.0 using pip. *NOTE:* the official installation [instructions](https://scikits-odes.readthedocs.io/en/stable/installation.html) say that you require Sundials 5.1.0 but that is wrong! You need **Sundials 6.7.0** as specified in step 2.
-6. Install other required libraries in python using pip(about the specific version I am not sure, the latest or any that resolves dependency issues should work):
-    - pebble
-    - numpy
-    - pandas
-    - tqdm
-    - (probably others that I forgot).
-7. Go to cpp and compile using the Makefile.
-8. (optional) Run the tests in psaghf/tests/*
-9. Now you can use the module ps_aghf
-10. In scripts/ you will see examples of its usage.
+6. To test that sundials and scikits.odes were correctly installed run `python3 new_pseudo_spectral/installation_tests/scikits_odes_test.py`. If it runs successfully you should see a plot of the vanderpol oscillator dynamics pop up.
+7. Go to `new_pseudo_spectral/cpp` and compile the Makefile
+8. To ensure that the AGHF modules are on your python search path run `export PYTHONPATH="<path_to_psasghf_directory>:$PYTHONPATH"`
+9. Run the following from the `psaghf` directory to ensure that all the AGHF functionalities are working correctly. You should pass each of these unittests:
+    - `python tests/test_utils.py`
+    - `python tests/test_cheb.py`
+    - `python tests/test_experiment.py`
+    - `python tests/test_lti.py`

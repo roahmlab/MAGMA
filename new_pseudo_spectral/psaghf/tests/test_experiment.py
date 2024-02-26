@@ -71,8 +71,9 @@ class TestExperimentPendulumSequentialSingle(unittest.TestCase):
         u_ini = post_aghf.compute_u_sq(q_ini, qd_ini, qdd_ini, dt)
         u_fin = post_aghf.compute_u_sq(q_fin, qd_fin, qdd_fin, dt)
         sol = post_aghf.first_result.sol
+        # import ipdb; ipdb.set_trace()
         action_functional_vec, vel_dif_vec, accel_dif_vec, \
-            norm_ps_values_ds_vec, u_sq_vec, real_s_span, _, _, _ = \
+            norm_ps_values_ds_vec, u_sq_vec, real_s_span, _, _, _, _ = \
             post_aghf.compute_along_s(dt, sol)
         # ipdb.set_trace()
 
@@ -96,7 +97,7 @@ class TestExperimentPendulumSequentialSingle(unittest.TestCase):
 
         plt.xlabel("X Label")  # Common x-axis label
         plt.show()
-        ipdb.set_trace()
+        # ipdb.set_trace()
 
 # class TestExperimentPendulumParallel(unittest.TestCase):
 #     def setUp(self):
