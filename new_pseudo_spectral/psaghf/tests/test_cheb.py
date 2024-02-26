@@ -144,6 +144,7 @@ class TestChebFunctions(unittest.TestCase):
 
         res_ub = A_ub@Z <= b_ub
         np.testing.assert_array_almost_equal(res_ub, np.ones_like(res_ub))
+        # import ipdb; ipdb.set_trace()
 
 
 

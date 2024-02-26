@@ -26,9 +26,10 @@
     - Run `pip install scikits.odes` to install scikits odes
 
 6. To test that sundials and scikits.odes were correctly installed run `python3 new_pseudo_spectral/installation_tests/scikits_odes_test.py`. If it runs successfully you should see a plot of the vanderpol oscillator dynamics pop up.
-7. Go to `new_pseudo_spectral/cpp` and compile the Makefile
-8. To ensure that the AGHF modules are on your python search path run `export PYTHONPATH="<path_to_psasghf_directory>:$PYTHONPATH"`
-9. Run the following from the `psaghf` directory to ensure that all the AGHF functionalities are working correctly. You should pass each of these unittests:
+7. In `new_pseudo_spectral/psaghf` create the directory `pybindind_lib` and create an empty `__init__.py` script so that that folder can be found on the python path
+8. Go to `new_pseudo_spectral/cpp` and compile the Makefile
+9. To ensure that the AGHF modules are on your python search path run `export PYTHONPATH="<path_to_psasghf_directory>:$PYTHONPATH"`
+10. Run the following from the `new_pseudo_spectral/psaghf` directory to ensure that all the AGHF functionalities are working correctly. You should pass each of these unittests:
     - `python tests/test_utils.py`
     - `python tests/test_cheb.py`
     - `python tests/test_experiment.py`

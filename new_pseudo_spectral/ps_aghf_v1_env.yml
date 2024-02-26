@@ -15,8 +15,7 @@ dependencies:
   - conda-forge::pinocchio #install pinnochio
   - cmake # to be able to compile C++ files
   - pybind11 #to be able to use pybinds
-  - pdb
-  - ipdb
+  - ipdb #for python debugging
   - pip:
     - nose # To run the tests to see if scikits odes is working correctly
     - ipdb # Python debugger
