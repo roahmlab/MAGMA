@@ -80,6 +80,11 @@ problem = crocoddyl.ShootingProblem(x0, [runningModel] * T, terminalModel)
 
 # Creating the DDP solver for this OC problem, defining a logger
 solver = crocoddyl.SolverFDDP(problem)
+
+vals_var = [val for val in solver.xs]
+
+import pdb; pdb.set_trace()
+
 if WITHPLOT:
     solver.setCallbacks(
         [
@@ -87,11 +92,23 @@ if WITHPLOT:
             crocoddyl.CallbackLogger(),
         ]
     )
+    print('here')
+    test = crocoddyl.CallbackLogger()
 else:
     solver.setCallbacks([crocoddyl.CallbackVerbose()])
-
+    
 # Solving it with the solver algorithm
 solver.solve()
+
+#Challen Added: get and print attributes for the log object
+log = solver.getCallbacks()[1]
+attributes = [attribute for attribute in dir(log) if not callable(getattr(log, attribute)) and not attribute.startswith("__")]
+
+for attribute in attributes:
+    print(attribute)
+    
+
+import pdb; pdb.set_trace()
 
 print(
     "Finally reached = ",

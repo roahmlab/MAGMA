@@ -3,7 +3,8 @@ CXX = g++
 CXXFLAGS = -std=c++14 -O3 -DPINOCCHIO_WITH_URDFDOM -fPIC
 
 # Get the prefix of the active Conda environment.
-CONDA_PREFIX ?= $(shell conda info --json | python -c "import sys, json; print(json.load(sys.stdin)['active_prefix'])")
+# CONDA_PREFIX ?= $(shell conda info --json | python -c "import sys, json; print(json.load(sys.stdin)['active_prefix'])")
+CONDA_PREFIX ?= $(shell conda info --json | python -c "import sys, json; print(json.load(sys.stdin)[\"active_prefix\"])")
 
 INCLUDE_DIRS_dondozo = -I/usr/include/eigen3 \
 	-I/home/cesarch/installs/pino_install/include \
@@ -11,9 +12,10 @@ INCLUDE_DIRS_dondozo = -I/usr/include/eigen3 \
 	-I include
 LIB_DIRS_dondozo = -L/home/cesarch/installs/pino_install/lib
 
+#fourth line ensures that all the utils in the conda environment can be found by the makefile
 INCLUDE_DIRS = -I/usr/local/lib/pkgconfig/../../include \
                -I/usr/include/eigen3 \
-               -I/usr/lib/x86_64-linux-gnu/pkgconfig/../../../include \ #ensure that all the utils in the conda environment can be found by the makefile
+               -I/usr/lib/x86_64-linux-gnu/pkgconfig/../../../include \
 			   -I$(CONDA_PREFIX)/include \
 			   -Iinclude
 PYTHON_INCLUDE = $(shell python3-config --includes)

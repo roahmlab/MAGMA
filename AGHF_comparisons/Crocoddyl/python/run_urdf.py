@@ -16,7 +16,7 @@ import pickle
 
 def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
                        robot_name="custom_double_pendulum", dt=1e-2,
-                       N=100):
+                       N=100, init_xs=None, init_us=None):
     # If the following line fails, read the Note at the beginning of the 
     # script
     """
@@ -38,6 +38,14 @@ def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
     X
     U
     """
+    
+    #Determine whether to pass in the initial value
+    if init_xs is not None and init_us is not None:
+        pass_init_val = 1
+    else:
+        pass_init_val = 0
+        
+        
 
     robot_model = example_robot_data.load(robot_name).model
     state = crocoddyl.StateMultibody(robot_model)
@@ -79,6 +87,12 @@ def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
     # Generate the OCP
     problem = crocoddyl.ShootingProblem(x0, [runningModel] * N, terminalModel)
     solver = crocoddyl.SolverFDDP(problem)
+    
+    init_xs_default = [val for val in solver.xs]
+    init_us_default = [val for val in solver.us]
+    
+    # import pdb; pdb.set_trace()
+    
     # Set callbacks
     solver.setCallbacks(
         [
@@ -86,11 +100,19 @@ def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
             crocoddyl.CallbackLogger(),
         ]
     )
-    # Solve
-    t_ini = time.time()
-    solver.solve()
-    t_solve = time.time() - t_ini
-
+    
+    # Solve with either init_xs and init_us passed in or by using the default values to solve these
+    if pass_init_val:
+        t_ini = time.time()
+        # import pdb; pdb.set_trace()
+        solver.solve(init_xs,init_us)
+        t_solve = time.time() - t_ini
+    else:
+        t_ini = time.time()
+        solver.solve()
+        t_solve = time.time() - t_ini
+        
+        
     # Get solutions
     log = solver.getCallbacks()[0]
     U = np.array(log.us)
@@ -101,7 +123,7 @@ def store_result(dict_parameters, fp):
     savemat(fp, dict_parameters)
 
 def make_dict_storage(x0, xf, weight_x, weight_u, weight_xf, robot_name, dt,
-                       N, X, U, t_solve, cost_helper):
+                       N, X, U, t_solve, cost_helper, init_xs=[], init_us=[]):
     dict_parameters = {
         'x0': x0,
         'xf': xf,
@@ -115,6 +137,8 @@ def make_dict_storage(x0, xf, weight_x, weight_u, weight_xf, robot_name, dt,
         'U': U,
         't_solve': t_solve,
         'cost_helper': cost_helper,
+        'init_xs': init_xs,
+        'init_us': init_us,
     }
     return dict_parameters
 

@@ -16,9 +16,15 @@ import numpy as np
 import matplotlib.pyplot as plt
 import os
 
-fp_aghf = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/1_5_pend_gs_BIG/name=grid-search-pendulums-p=4-s_max=100-k=100.0-abs_tol=1e-10-rel_tol=1e-10-method_name=cvode-N=5-t_solve=3.390838623046875-fn_urdf=pen-5.urdf.pkl"
+# fp_aghf = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/1_5_pend_gs_BIG/name=grid-search-pendulums-p=4-s_max=100-k=100.0-abs_tol=1e-10-rel_tol=1e-10-method_name=cvode-N=5-t_solve=3.390838623046875-fn_urdf=pen-5.urdf.pkl"
+fp_aghf = os.path.join(os.getcwd(),"storage/5pend_largest_search_space/name=grid-search-pendulum-5-LINK-lowacc-p=5-s_max=100-k=100.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=5-t_solve=6.283141613006592-fn_urdf=pen-5.urdf.pkl")
 
-fp_pickle = os.path.join(os.getcwd(), "temp_storage_croco", "expe_pendulum_swingup_small_batch", 
+# fp_pickle = os.path.join(os.getcwd(), "temp_storage_croco", "expe_pendulum_swingup_small_batch", 
+#                          "ps-aghf_n-links=5-trail=1-dt=0.01.pkl")
+
+import pdb; pdb.set_trace()
+#line below assumes you run this script from AGHF/new_pseudo_spectral/psaghf
+fp_pickle = os.path.join(os.getcwd(), "../../AGHF_comparisons/Crocoddyl/storage_5link/",
                          "ps-aghf_n-links=5-trail=1-dt=0.01.pkl")
 result_dict = load_from_pickle(fp_pickle)
 
