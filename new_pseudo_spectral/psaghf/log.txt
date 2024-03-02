@@ -1,0 +1,17 @@
+s_value value: 0.000000 norm(dxds): nan Actional: 1669.421412
+s_value value: 0.000000 norm(dxds): nan Actional: 1669.421412
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan
+s_value value: 0.000000 norm(dxds): nan Actional: nan

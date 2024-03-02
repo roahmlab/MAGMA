@@ -39,8 +39,8 @@ class Experiment:
             save_to_pickle(result, fp_file)
     
     @staticmethod
-    def run_single_static(pset, timeout, mode="general", state_constraints=None):
-        aghf = Aghf(pset=pset, mode=mode, state_constraints=state_constraints)
+    def run_single_static(pset, timeout, mode="general", state_constraints=None, print_debug=False):
+        aghf = Aghf(pset=pset, mode=mode, state_constraints=state_constraints, print_debug=print_debug)
         # ipdb.set_trace()
         # run the integration
         try:

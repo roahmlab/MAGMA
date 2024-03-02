@@ -5,7 +5,6 @@ import os
 import unittest
 
 from ps_aghf.aghf import PostAghf
-from ps_aghf.parameter_set import generate_parameter_sets
 from ps_aghf.parameter_set import ParameterSetBase
 from ps_aghf.experiment import Experiment
 from ps_aghf.utils import cleanup_folder

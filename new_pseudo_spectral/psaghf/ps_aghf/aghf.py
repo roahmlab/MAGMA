@@ -36,6 +36,10 @@ class Aghf(Cheb):
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
         elif mode == "spiral":
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
+        elif mode == "doubleint_vel_cons":
+            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
+        else:
+            raise ValueError("mode has to be general, doubleint, spiral, or doubleint_vel_cons")
 
         self.log_fn = log_fn
         self.abs_tol_lagr = abs_tol_lagr
@@ -77,8 +81,11 @@ class Aghf(Cheb):
             self.aghf_wrapper.update_NMT_spiral(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
         elif self.mode == "doubleint":
             self.aghf_wrapper.update_NMT_doubleint(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        elif self.mode == "doubleint_vel_cons":
+            self.aghf_wrapper.update_NMT_doubleint_vel_cons(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
 
         d_ps_values_ds = self.decode(self.dXi_ds)
+        # ipdb.set_trace()
 
         if self.print_debug:
             # means we compute the lagrangian and print stuff for all attempted steps
