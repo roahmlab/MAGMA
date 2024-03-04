@@ -106,11 +106,17 @@ public:
                     const int num_samples,
                     Eigen::Ref<MatX> NMT);
 
-    void update_NMT_doubleint(const Eigen::Ref<MatX> x, 
-                              const Eigen::Ref<MatX> xd, 
-                              const Eigen::Ref<MatX> xdd, 
+    void update_NMT_doubleint(const Eigen::Ref<MatX> x,
+                              const Eigen::Ref<MatX> xd,
+                              const Eigen::Ref<MatX> xdd,
                               const int num_samples,
                               Eigen::Ref<MatX> NMT);
+
+    void update_NMT_doubleint_vel_cons(const Eigen::Ref<MatX> x,
+                                       const Eigen::Ref<MatX> xd,
+                                       const Eigen::Ref<MatX> xdd,
+                                       const int num_samples,
+                                       Eigen::Ref<MatX> NMT);                              
 
     void update_NMT_spiral(const Eigen::Ref<MatX> x, 
                            const Eigen::Ref<MatX> xd, 

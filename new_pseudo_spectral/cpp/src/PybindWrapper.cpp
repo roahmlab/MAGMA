@@ -415,6 +415,81 @@ void AghfPybindWrapper::update_NMT_doubleint(const Eigen::Ref<MatX> x,
     }
 }
 
+void AghfPybindWrapper::update_NMT_doubleint_vel_cons(const Eigen::Ref<MatX> x,
+                                                      const Eigen::Ref<MatX> xd,
+                                                      const Eigen::Ref<MatX> xdd,
+                                                      const int num_samples,
+                                                      Eigen::Ref<MatX> NMT)
+{
+    int N = x.cols() / 2;
+    // Allocate joint configuration as well as joint velocity and torque
+    q = VecX::Zero(N);
+    v = VecX::Zero(N);
+    xdp1 = VecX::Zero(N);
+    xdp2 = VecX::Zero(N);
+    xddp1 = VecX::Zero(N);
+    xddp2 = VecX::Zero(N);
+    
+    VecX NMT_i = VecX::Zero(2 * N);
+    for (size_t i = 0; i < num_samples; i++) {
+        // print i value
+        std::cout << "i: " << i << std::endl;
+
+        // get x information at each sample
+        q = x.row(i).head(N);
+        v = x.row(i).tail(N);
+        xdp1 = xd.row(i).head(N);
+        xdp2 = xd.row(i).tail(N);
+        xddp1 = xdd.row(i).head(N);
+        xddp2 = xdd.row(i).tail(N);
+
+        //print read values
+        std::cout << "q: " << q.transpose() << std::endl;
+        std::cout << "v: " << v.transpose() << std::endl;
+        std::cout << "xdp1: " << xdp1.transpose() << std::endl;
+        std::cout << "xdp2: " << xdp2.transpose() << std::endl;
+        std::cout << "xddp1: " << xddp1.transpose() << std::endl;
+        std::cout << "xddp2: " << xddp2.transpose() << std::endl;
+
+
+        // Calculate t2, t3, t4, and t5
+        Eigen::VectorXd t2 = v.array() * 2.0;
+        Eigen::VectorXd t3 = v.array() * 5.0e+1;
+        Eigen::VectorXd t4 = t3.array() + 2.5e+2;
+        Eigen::VectorXd t5 = t3.array() - 2.5e+2;
+
+        // Calculate t6 and t7 using the hyperbolic tangent function (tanh)
+        Eigen::VectorXd t6 = Eigen::tanh(t4.array());
+        Eigen::VectorXd t7 = Eigen::tanh(t5.array());
+
+        // Displaying the results
+        std::cout << "t2: " << t2.transpose() << std::endl;
+        std::cout << "t3: " << t3.transpose() << std::endl;
+        std::cout << "t4: " << t4.transpose() << std::endl;
+        std::cout << "t5: " << t5.transpose() << std::endl;
+        std::cout << "t6: " << t6.transpose() << std::endl;
+        std::cout << "t7: " << t7.transpose() << std::endl;
+
+
+        VecX a = xddp2.array() * 2.0 -
+                    k * (v - xdp1).array() * 2.0 -
+                    k * (t6.array().pow(2) * 2.5e+1 - 2.5e+1) * (v.array() + 5.0).pow(2) +
+                    k * (t7.array().pow(2) * 2.5e+1 - 2.5e+1) * (v.array() - 5.0).pow(2) +
+                    k * (t6.array() / 2.0 - 1.0 / 2.0) * (t2.array() + 1.0e+1) -
+                    k * (t7.array() / 2.0 + 1.0 / 2.0) * (t2.array() - 1.0e+1);
+
+        // print a
+        std::cout << "a: " << a.transpose() << std::endl;
+
+        // compute NMT
+        NMT_i << xdp2 * (-2.0) + xddp1 * 2.0,
+                 a;
+
+        NMT.row(i) = NMT_i;        
+    }
+
+}
+
 void AghfPybindWrapper::update_NMT_spiral(const Eigen::Ref<MatX> x, 
                                           const Eigen::Ref<MatX> xd, 
                                           const Eigen::Ref<MatX> xdd, 
