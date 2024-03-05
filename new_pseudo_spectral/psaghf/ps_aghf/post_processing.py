@@ -47,6 +47,8 @@ class PostProcessing:
         N = post_aghf.N
         # t_solve
         t_solve = post_aghf.first_result.t_solve
+        run_name = post_aghf.pset.name
+        ic_type = post_aghf.pset.IC_type
         
         # cout_ini, cout_fin, action_function_ini, action_function_fin
         # dif_velocities_ini, dif_velocities_end
@@ -73,7 +75,11 @@ class PostProcessing:
                 'norm_ps_values_ds_fin': 0,
                 'norm_u2_ini': 0,
                 'norm_u2_fin': 0,
-                'fp': fp
+                'fp': fp,
+                'name': run_name,
+                'ic_type': ic_type,
+                'x0': str(post_aghf.X0),
+                'xf': str(post_aghf.Xf),
             }
         else:
             action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec,\
@@ -103,6 +109,10 @@ class PostProcessing:
                 'norm_u2_fin': u_sq_vec[-1],
                 'fp': fp,
                 'real_s_span': real_s_span,
+                'name': run_name,
+                'ic_type': ic_type,
+                'x0': str(post_aghf.X0),
+                'xf': str(post_aghf.Xf),                
             }
 
             # add vectors of values along the way for plotting
@@ -138,9 +148,6 @@ class PostProcessing:
     def run(self, fn_table, fn_all, max_workers=24):
         files = os.listdir(self.fp_folder_input)
         fps = [os.path.join(self.fp_folder_input, f) for f in files]
-        
-        # NOTE
-        # self.process_pickle(fps[0])
 
         with ProcessPoolExecutor(max_workers) as executor:
             # ipdb.set_trace()
@@ -163,3 +170,7 @@ class PostProcessing:
         df_all = pd.DataFrame(results)
         save_to_pickle( df_all, os.path.join(self.fp_folder_output, fn_all) )
         return df, df_all
+
+    def run_simple_csv(self, fn_table, max_workers=24):
+        files = os.listdir(self.fp_folder_input)
+        fps = [os.path.join(self.fp_folder_input, f) for f in files]

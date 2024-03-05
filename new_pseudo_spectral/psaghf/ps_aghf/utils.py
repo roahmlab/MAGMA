@@ -105,3 +105,17 @@ def cleanup_folder(fp_folder_store):
     else:
         # If folder does not exist, create it
         os.makedirs(fp_folder_store)
+
+def generate_random_float(min_val: float, max_val: float) -> float:
+    """
+    Generate a random float number between min_val and max_val.
+
+    Args:
+        min_val (float): The minimum value of the range.
+        max_val (float): The maximum value of the range.
+
+    Returns:
+        float: A random float number sampled from a uniform distribution
+               between min_val and max_val.
+    """
+    return np.random.uniform(min_val, max_val)

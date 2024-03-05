@@ -447,7 +447,7 @@ class PostAghf(Aghf):
         U_mat = np.zeros(shape=(num_trajectories, num_points, self.N))
 
         for ii in range(num_trajectories):
-            print(f"{ii} /  {len(real_s_span)}")
+            # print(f"{ii} /  {len(real_s_span)}")
             ps_values = sol[ii, :]
             Xi = self.encode(ps_values)
             dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
