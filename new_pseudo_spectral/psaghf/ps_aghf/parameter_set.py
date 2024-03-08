@@ -34,6 +34,8 @@ class ParameterSetBase(Cheb):
             # import ipdb; ipdb.set_trace()
             self.init_ps_values = self.generate_ps_traj_min_accel_v2()
             print('LP solved for initial acceleration initial condition')
+        else:
+            raise ValueError(f"IC_type: {self.IC_type} not recognized")
         
         #compute s_span    
         self.s_span = self._compute_s_span()

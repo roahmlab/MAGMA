@@ -30,35 +30,9 @@ import pinocchio as pin
 #------ Best parameters from a grid search
 
 #---------- old best with minimizing acceleration
-s_max = 0.4
-k = 5_000
-p = 25
-# u_sq 3k
-#---------- old best with minimizing acceleration
-
-#
-# s_max = 0.3
-# k = 4_000
-# p = 18
-# u_sq 2.6k
-
-#---- good
-# s_max = 0.1
-# k = 3_000
-# p = 9
-# u_sq 3.3k
-#---------- old best with minimizing acceleration
-
-# another good one
-# s_max = 0.1
-# k = 5_000
-# p = 50
-# # usq 3.5k
-
-# s_max = 1e-1
-# k = 10_000
-# p = 60
-
+s_max = 10
+k = 50000
+p = 15
 
 print("s_max: ", s_max)
 print("k: ", k)
@@ -78,19 +52,41 @@ method_name = "cvode"
 max_steps = 1e8
 fp_urdf = os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(N)}.urdf")
 dt = 1e-2
+ic_type = "low_acc"
 
 X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
 X0[0] = -np.pi/2
 Xf = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
 Xf[0] = np.pi/2
+
+# X0 = np.array([[-2.07073383],
+#  [-0.35125711],
+#  [ 0.12929042],
+#  [ 0.27571137],
+#  [-0.27427786],
+#  [ 0.        ],
+#  [ 0.        ],
+#  [ 0.        ],
+#  [ 0.        ],
+#  [ 0.        ]])
+
+# Xf = np.array([[-1.22895403],
+#  [-0.09712026],
+#  [-0.40338622],
+#  [-0.10223486],
+#  [-0.2670857 ],
+#  [ 0.        ],
+#  [ 0.        ],
+#  [ 0.        ],
+#  [ 0.        ],
+#  [ 0.        ]])
+
+
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 
 pset = ParameterSetBase(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, 
                           rel_tol=rel_tol, method_name=method_name, max_steps=max_steps, ns_points=ns_points,
-                          j_type=j_type, fp_urdf=fp_urdf)
-
-# OVerride with the new initial condition that minimizes acceleration
-pset.init_ps_values = pset.generate_ps_traj_min_accel_v2()
+                          j_type=j_type, fp_urdf=fp_urdf, IC_type=ic_type)
 
 # adding state constraints
 # state_constraints = {
@@ -164,6 +160,9 @@ norm_u_real = np.sum(U_actual * U_actual, axis=1)
 u_sq_real = dt * np.sum(norm_u_real)
 # print("u_sq_aghf: ", u_sq_aghf)
 print("u^2 real when using a controller: ", u_sq_real)
-plt.show()
 
+# compute the abs difference between the final state of the forward simulation and Xf
+# ipdb.set_trace()
+print("abs-dif(fwd simul and Xf): ", np.abs(solution.y[:, -1] - Xf.squeeze()))
+plt.show()
 # ipdb.set_trace()

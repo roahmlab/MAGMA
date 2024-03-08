@@ -50,11 +50,21 @@ for N in N_LINKS_VEC:
             all_psets = all_psets + curr_psets
 
 print("number of cases: ", len(all_psets))
+ipdb.set_trace()
 
-cleanup_folder(FP_FOLDER_STORE)
-experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
-experiment.run_parallel(max_workers=MAX_WORKERS)
 
-# post-processing
-pp = PostProcessing(FP_FOLDER_STORE, FP_FOLDER_OUTPUT, dt=1e-2)
-_ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
+# cleanup_folder(FP_FOLDER_STORE)
+# experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
+# experiment.run_parallel(max_workers=MAX_WORKERS)
+
+# # post-processing
+# pp = PostProcessing(FP_FOLDER_STORE, FP_FOLDER_OUTPUT, dt=1e-2)
+# _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
+
+"""
+We are missing the code to forward simulate the solution and compare
+the absolute difference of the final integreated state versus
+the boundary condition.
+
+Also, we need to add the code to add u_sq after the forward simulation.
+"""

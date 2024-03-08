@@ -81,6 +81,7 @@ class TestChebFunctions(unittest.TestCase):
         """
         get_joints_trajectory: Generates a trajectory from ps_values and t
             TEST: make sure that the ps_values are part of the trajectory at times
+        NOTE: This test might not be extensive enough as we don't check that the boundary conditions are satisfied.
         """
         n_ps = (self.p-1) * 2 * self.N
         ps_values = np.random.randn(n_ps, 1)

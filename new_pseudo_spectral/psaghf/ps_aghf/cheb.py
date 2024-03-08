@@ -157,6 +157,11 @@ class Cheb:
             qd_states:  np.ndarray : (t.shape[0], N): qd_states[i, j] represents the speed of joint `j` at time
                 t[i]
         """
+
+        # make sure that t first value is -1 and last value is 1, else raise an exception
+        if t[0] != -1 or t[-1] != 1:
+            raise Exception("t has to be from -1 to 1")
+
         Xi = self.encode(ps_values)
         result_traj = np.zeros(shape=(t.shape[0], 2*self.N))
         q_mat = self.get_q_mat(t)
