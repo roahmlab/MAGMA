@@ -12,6 +12,45 @@ import time
 import inspect
 import timeit
 import pickle
+import ipdb
+
+# This might be the wrong way to do this
+import sys
+sys.path.append("/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/")
+from ps_aghf.cheb import Cheb
+
+def gen_init_guess(X0, Xf, ic_type, num_times, N, p):
+    """
+    Generate initial guess for crocoddyl.
+    NOTE: we assume that the initial guess for us is 0 for all time.
+    Args:
+    -----
+    X0: np.array(2*N, 1): [q; qd] : initial condition
+    Xf: np.array(2*N, 1): [q; qd] : final condition
+    ic_type: str: type of initial condition
+    num_times: int: number of nodes
+    t_final: float: final time
+    N: int: number of bodies
+    """
+    cheb_ins = Cheb(p=p, N=N, X0=X0, Xf=Xf)
+
+    if ic_type == "line":
+        init_ps_values = cheb_ins.generate_ps_traj_line()
+    elif ic_type == "low_acc":
+        init_ps_values = cheb_ins.generate_ps_traj_min_accel_v2()
+    else:
+        raise ValueError(f"ic_type: {ic_type} not recognized")
+    
+    # time from 0 to t_final, with num_times nodes
+    t_x = np.linspace(-1, 1, num_times)
+
+    result_traj, _, _ = cheb_ins.get_joints_trajectory(init_ps_values, t_x)
+    inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
+    inits_us = [np.zeros(shape=(N, 1)) for _ in range(num_times-1)]
+    # ipdb.set_trace()
+    return inits_xs, inits_us
+
+
 
 
 def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
@@ -105,7 +144,7 @@ def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
     if pass_init_val:
         t_ini = time.time()
         # import pdb; pdb.set_trace()
-        solver.solve(init_xs,init_us)
+        solver.solve(init_xs, init_us)
         t_solve = time.time() - t_ini
     else:
         t_ini = time.time()
