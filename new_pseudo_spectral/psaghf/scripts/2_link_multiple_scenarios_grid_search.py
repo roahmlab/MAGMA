@@ -175,7 +175,7 @@ P_VEC = [5, 10, 15, 16, 17, 18, 19, 20, 25,  30, 35, 40, 50, 60, 70, 80, 90, 100
 IC_TYPE_VEC = ["low_acc"]
 N_LINKS_VEC = [2]
 MAX_WORKERS = mp.cpu_count()
-TIMEOUT = 60 * 50
+TIMEOUT = 60 * 50 # seconds
 SET_OBSTACLES = False
 PRINT_DEBUG = False
 
