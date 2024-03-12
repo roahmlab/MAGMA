@@ -132,7 +132,7 @@ def add_fwd_simulation(df_csv, max_workers, dt, timeout):
                 unhandled_errors += 1
             
     print("Number of unhandled errors while fwd simulating: ", unhandled_errors)
-    print("Number of timeouts while fwd simulatin: ", timeouts)
+    print("Number of timeouts while fwd simulating: ", timeouts)
 
     # create a dataframe with the extra data
     df_extra = pd.DataFrame({'fp': fp_list, 'u_sq_real': u_sq_real_list, 'abs_diff_q_1': abs_diff_q_1_list,
@@ -163,9 +163,15 @@ METHOD_NAME = "cvode"
 MAX_STEPS = int(1e8)
 NS_POINTS = int(50)
 
+
 S_MAX_VEC = [100]
 K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6]
 P_VEC = [5, 10, 15, 16, 17, 18, 19, 20, 25,  30, 35, 40, 50, 60, 70, 80, 90, 100, 110, 120]
+
+# S_MAX_VEC = [1] # NOTE: for a test run
+# K_VEC = [1e2, 1] # NOTE: for a test run
+# P_VEC = [5, 6] # NOTE: for a test run
+
 IC_TYPE_VEC = ["low_acc"]
 N_LINKS_VEC = [2]
 MAX_WORKERS = mp.cpu_count()
