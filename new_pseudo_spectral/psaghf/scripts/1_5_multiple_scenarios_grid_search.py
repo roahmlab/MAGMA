@@ -12,23 +12,26 @@ FP_DATA = os.path.join(os.getcwd(), "storage/", "data_all_pendulum_easy_hard", "
 data = load_from_pickle(FP_DATA)
 # keys 1, 2, 3, 4, 5; first element is X0_mat, second Xf_mat
 
-FP_FOLDER_STORE = os.path.join(os.getcwd(), "storage/", "data_1_5_multiple_scenarios")
-FP_FOLDER_OUTPUT = os.path.join(os.getcwd(), "storage/", "data_1_5_multiple_scenarios_csv")
-FN_TABLE = "result_1_5_multiple_scenarios.csv"
-FN_ALL = "result_1_5_multiple_scenarios_all.pkl"
+FP_FOLDER_STORE = os.path.join(os.getcwd(), "storage/", "data_1_LINK_multiple_scenarios")
+FP_FOLDER_OUTPUT = os.path.join(os.getcwd(), "storage/", "data_1_LINK_multiple_scenarios_csv")
+FN_TABLE = "result_1_LINK_multiple_scenarios.csv"
+FN_ALL = "result_1_LINK_multiple_scenarios_all.pkl"
 
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 METHOD_NAME = "cvode"
 MAX_STEPS = int(1e8)
 NS_POINTS = int(50)
-S_MAX_VEC = [10.0]
+# S_MAX_VEC = [10.0]
+S_MAX_VEC = [100]
 K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6]
 P_VEC = [5, 10, 15, 16, 17, 18, 19, 20, 25,  30, 35, 40]
-IC_TYPE_VEC = [None, "low_acc"]
-N_LINKS_VEC = [1, 2, 3, 4, 5]
-MAX_WORKERS = 24    
-TIMEOUT = 60*3
+# IC_TYPE_VEC = [None, "low_acc"]
+IC_TYPE_VEC = ["low_acc"]
+# N_LINKS_VEC = [1, 2, 3, 4, 5]
+N_LINKS_VEC = [1]
+MAX_WORKERS = 24
+TIMEOUT = 60*30
 SET_OBSTACLES = False
 PRINT_DEBUG = False
 
@@ -50,16 +53,13 @@ for N in N_LINKS_VEC:
             all_psets = all_psets + curr_psets
 
 print("number of cases: ", len(all_psets))
-ipdb.set_trace()
 
+cleanup_folder(FP_FOLDER_STORE)
+experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
+experiment.run_parallel(max_workers=MAX_WORKERS)
 
-# cleanup_folder(FP_FOLDER_STORE)
-# experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
-# experiment.run_parallel(max_workers=MAX_WORKERS)
-
-# # post-processing
-# pp = PostProcessing(FP_FOLDER_STORE, FP_FOLDER_OUTPUT, dt=1e-2)
-# _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
+pp = PostProcessing(FP_FOLDER_STORE, FP_FOLDER_OUTPUT, dt=1e-2)
+_ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
 
 """
 We are missing the code to forward simulate the solution and compare

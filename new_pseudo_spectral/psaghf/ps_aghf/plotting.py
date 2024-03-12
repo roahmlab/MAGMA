@@ -134,7 +134,7 @@ def plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_ve
     # plt.xlabel("time")  # Common x-axis label
 
     # plt.show(block=False)        
-    plt.show()
+    # plt.show()
 
 def plot_along_s_span(df, fp_str, s_max=None):
     # load actual result

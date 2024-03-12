@@ -15,6 +15,7 @@ from ps_aghf.experiment import Experiment
 from ps_aghf.parameter_set import ParameterSetBase
 from ps_aghf.plotting import plot_along_s_span_from_vecs
 
+from collections.abc import Iterable
 
 import ipdb
 import numpy as np
@@ -22,17 +23,17 @@ import matplotlib.pyplot as plt
 import os
 import pinocchio as pin
 
-#------Best parameters from a grid search
-# s_max = 0.1
-# k = 1000
-# p = 17
-## u_sq = 5k
-#------ Best parameters from a grid search
+# data that was used to run the 10 scenarios
+FP_DATA_ICS = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/data_all_pendulum_easy_hard/pendulum_ic_easy_hard.pkl"
+# Load the test cases
+data = load_from_pickle(FP_DATA_ICS)
 
 #---------- old best with minimizing acceleration
-s_max = 10
-k = 50000
-p = 15
+s_max = 100
+k = 100
+p = 10 # it was 5 in the csv
+trial_idx = 1
+N = 2
 
 print("s_max: ", s_max)
 print("k: ", k)
@@ -41,7 +42,6 @@ print("p: ", p)
 
 abs_tol = 1e-4
 rel_tol = 1e-4
-N = 5
 
 timeout = 200
 set_obstacles = False
@@ -54,10 +54,14 @@ fp_urdf = os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen
 dt = 1e-2
 ic_type = "low_acc"
 
-X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
-X0[0] = -np.pi/2
-Xf = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
-Xf[0] = np.pi/2
+X0_mat = data[N][0]
+Xf_mat = data[N][1]
+X0 = X0_mat[:, trial_idx].reshape(-1, 1)
+Xf = Xf_mat[:, trial_idx].reshape(-1, 1)
+# X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
+# X0[0] = -np.pi/2
+# Xf = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
+# Xf[0] = np.pi/2
 
 # X0 = np.array([[-2.07073383],
 #  [-0.35125711],
@@ -99,21 +103,23 @@ pset = ParameterSetBase(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k,
 # result = Experiment.run_single_static(pset=pset, timeout=timeout, state_constraints=state_constraints)
 # ipdb.set_trace()
 result = Experiment.run_single_static(pset=pset, timeout=timeout)
-print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result)
+print(f"Finished solving in: {result.t_solve} seconds.")
 
-# Uncommnet this block to plot the quantities along the s-span
+# Uncomment this block to plot the quantities along the s-span
 #### -------------- /#####
-# action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
-#                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
+action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+               u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
-# plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
+                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
+                                Qd_mat, Qdd_mat, U_mat, result, post_aghf)
 #### -------------- /#####
 
-# Let us try forward simulating the AGHF solution that used as initial trajectory the Crocoddyl solution
+print("final norm_dps_values_ds_vec: ", norm_dps_values_ds_vec[-1])
+
+# We get the final solution of AGHF, i.e, the one at s = s_max
 ps_values = sol[-1, :]
 t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
 
@@ -134,6 +140,9 @@ solution = solve_ivp(lam_ode, t_simul, x0.squeeze(), method='RK45', t_eval=t_int
 
 # Plot all states (q,)
 fig, axs = plt.subplots(post_aghf.N, 1, figsize=(10, 6*post_aghf.N))
+if not isinstance(axs, Iterable):
+    axs = [axs]
+
 for ii, ax in enumerate(axs):
     ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
     ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
@@ -142,6 +151,9 @@ plt.tight_layout()
 
 # Plot all velocities (qd)
 fig, axs = plt.subplots(post_aghf.N, 1, figsize=(10, 6*post_aghf.N))
+if not isinstance(axs, Iterable):
+    axs = [axs]
+
 for ii, ax in enumerate(axs):
     idx = ii + post_aghf.N  # Adjusted index for the second set of trajectories
     ax.plot(solution.t, solution.y[idx, :], label=f'Integrated Trajectory qd_{ii+1}')

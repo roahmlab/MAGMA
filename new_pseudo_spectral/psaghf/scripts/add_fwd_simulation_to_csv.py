@@ -19,8 +19,7 @@ from scipy.integrate import solve_ivp
 import ipdb
 from pebble import ProcessPool
 
-K_POS = 10
-K_VEL = 10
+
 
 def process_pickle_fwd_sim(fp, best_idx, dt):
     post_aghf = PostAghf(fp)
@@ -73,11 +72,13 @@ def process_pickle_fwd_sim(fp, best_idx, dt):
             'abs_diff_qd_1': abs_diff_qd_1, 'abs_diff_qd_2': abs_diff_qd_2, 'abs_diff_qd_3': abs_diff_qd_3,
             'abs_diff_qd_4': abs_diff_qd_4, 'abs_diff_qd_5': abs_diff_qd_5, 'fp': fp}
 
+K_POS = 10
+K_VEL = 10
 # FP_DF_ALL = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/data_1_5_multiple_scenarios_csv/result_1_5_multiple_scenarios_all.pkl"
-FP_CSV = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/data_1_5_multiple_scenarios_csv/result_1_5_corrected.csv"
-MAX_WORKERS = 20
+FP_CSV = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/data_1_LINK_multiple_scenarios_csv/result_1_LINK_multiple_scenarios_corrected.csv"
+MAX_WORKERS = 24
 DT = 1e-2
-TIMEOUT = 120 # NOTE CHANGE THIS FOR A REAL RUN
+TIMEOUT = 60 * 30 # NOTE CHANGE THIS FOR A REAL RUN
 
 df_csv = pd.read_csv(FP_CSV)
 # df_all = load_from_pickle(FP_DF_ALL)
@@ -100,8 +101,6 @@ abs_diff_qd_5_list = []
 timeouts = 0
 unhandled_errors = 0
 print("about to start the process pool")
-
-
 
 with ProcessPool(max_workers=MAX_WORKERS) as pool:
     future_tasks = []
@@ -150,7 +149,7 @@ df_extra = pd.DataFrame({'fp': fp_list, 'u_sq_real': u_sq_real_list, 'abs_diff_q
 df = pd.merge(df_csv, df_extra, on='fp')
 
 # save dataframe to csv
-fp_csv_out = os.path.join(os.path.dirname(FP_CSV), "result_1_5_corrected_with_fwd_sim.csv")
+fp_csv_out = os.path.join(os.path.dirname(FP_CSV), "result_1_LINK_corrected_with_fwd_sim.csv")
 df.to_csv(fp_csv_out, index=False)
 
 
