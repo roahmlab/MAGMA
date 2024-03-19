@@ -33,7 +33,7 @@ import pinocchio as pin
 N = 1
 ic_type = "line"
 dt = 0.0001
-idx_type = 7
+idx_type = 9
 p_croco = 18
 weight_xf = 1000000
 
@@ -53,7 +53,7 @@ t_croco = np.linspace(-1, 1, X_croco.shape[0])
 t_u = np.linspace(-1, 1, X_croco.shape[0]-1)
 
 # Parameters for the aghf
-p_aghf = 5 # 15 also looks similar enough
+p_aghf = 11 # 15 also looks similar enough
 N_aghf = 1
 X0 = X0_croco.copy()
 Xf = Xf_croco.copy()
@@ -76,11 +76,14 @@ X_interp = interpolate_matrix(X_croco, t_croco, pset.cheb_t)
 # Override initial values with croco's
 pset.init_ps_values = pset.decode(X_interp)
 
+ipdb.set_trace()
+
 t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
 q_ini, qd_ini, qdd_ini = pset.get_q_qd_qdd(pset.init_ps_values, t_interp)
 model = pin.buildModelFromUrdf(pset.fp_urdf)
 tau = PostAghf.compute_u_matrix_static(q_ini, qd_ini, qdd_ini, model)
 u_sq_aghf_ini = np.sum(tau * tau) * dt
+ipdb.set_trace()
 u_sq_croco_sol = np.sum(U_croco * U_croco) * dt_croco
 
 # norm_u_real = np.sum(tau * tau, axis=1)
