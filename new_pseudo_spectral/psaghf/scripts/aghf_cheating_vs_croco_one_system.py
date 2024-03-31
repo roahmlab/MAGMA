@@ -86,13 +86,14 @@ def filter_by_abs_diff(df, N_links, TH_ABS_DIF):
     curr_df = df.copy()
     for N in N_links:
         for ii in range(N):
+            # import pdb; pdb.set_trace()
             curr_df = curr_df[(np.abs(curr_df[f'abs_diff_q_{ii+1}']) < TH_ABS_DIF) | ( curr_df[f'abs_diff_q_{ii+1}'].isnull() )]
             curr_df = curr_df[(np.abs(curr_df[f'abs_diff_qd_{ii+1}']) < TH_ABS_DIF) | ( curr_df[f'abs_diff_qd_{ii+1}'].isnull() )]
     return curr_df
 
 def get_best_parameters_per_N_trial_idx(base_df, col_sort="u_sq_real", cols_groupby=['p', 'k'], th_abs_dif=0.5):
     df_copy = base_df.copy()
-
+    # import pdb; pdb.set_trace()
     # filter by maximum absolute difference across all final states errors
     df = filter_by_abs_diff(df_copy, [1, 2, 3, 4, 5], TH_ABS_DIF)
 
@@ -122,11 +123,11 @@ def get_best_parameters_per_N_trial_idx(base_df, col_sort="u_sq_real", cols_grou
     # ------------------------------------------------------------------ #
     return best_p, best_k, df_res
 
-FP_CROCO = "/home/cesarramos/repos/AGHF/AGHF_comparisons/Crocoddyl/data_1_5_csv/data_1_5_no_timeout.csv" # will change this with the other csv when it finishes running
-FP_AGHF = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/data_1_5_multiple_scenarios_csv/result_1_5_corrected_with_fwd_sim.csv"
+# FP_CROCO = "/home/cesarramos/repos/AGHF/AGHF_comparisons/Crocoddyl/data_1_5_csv/data_1_5_no_timeout.csv" # will change this with the other csv when it finishes running
+# FP_AGHF = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/data_1_5_multiple_scenarios_csv/result_1_5_corrected_with_fwd_sim.csv"
 # FP_AGHF = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/data_1_LINK_multiple_scenarios_csv/result_1_LINK_corrected_with_fwd_sim.csv"
-
-
+FP_AGHF = "/home/enninful/Desktop/Mich_PhD/AGHF/new_pseudo_spectral/psaghf/storage/data_2_LINK_multiple_scenarios_csv/result_2_LINK_multiple_scenarios_corrected_with_fwd_sim.csv"
+FP_CROCO = "/home/enninful/Desktop/Mich_PhD/AGHF/AGHF_comparisons/Crocoddyl/data_1_5_csv/data_1_5_no_timeout.csv"
 TH_ABS_DIF = 0.5 # This will enforce that all joint absolute difference error will be below TH_ABS_DIF
 N_links = [2]
 
@@ -148,7 +149,8 @@ ic_types = ['low_acc']
 # ic_types = ["line"]
 COLS_BOXPLOT = ["t_solve", "u_sq_real"]
 TOP_AGHF = 10
-COL_SORT = "u_sq_real"
+# COL_SORT = "u_sq_real"
+COL_SORT = "t_solve"
 PROD_FACTOR_TIME_AGHF = 10 # 100 means that we will allow aghf times that are at most 10 times the croco best time
 TOTAL_CASES = 108 # 9 * 12 (k, p)
 COLS_BOXPLOT = ["u_sq_real", "t_solve"]
