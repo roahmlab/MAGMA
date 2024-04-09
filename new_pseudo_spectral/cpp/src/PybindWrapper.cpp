@@ -92,6 +92,18 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     barriers_vec.clear();
 }
 
+AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename, 
+                      double k_val, 
+                      const Eigen::Ref<VecX> j_type_val,
+                      double k_cons_val)
+{
+    // Initialization
+    k_cons = k_cons_val;
+    AghfPybindWrapper(const std::string& urdf_filename,
+                                     double k_val,
+                                     const Eigen::Ref<VecX> j_type_val);
+}
+
 void AghfPybindWrapper::set_obstacles(const py::array_t<double> obstaclesInfo_inp,
                                       const double tau) {
     py::buffer_info info = obstaclesInfo_inp.request();

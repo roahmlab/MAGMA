@@ -33,6 +33,7 @@ public:
     pino::Model model;
     pino::Data data; 
     double k = 1;
+    double k_cons = 1; // Penalty weight for the inequality constraints
     int N = 1;
     Eigen::VectorXd j_type;
 
@@ -89,6 +90,13 @@ public:
                       const Eigen::Ref<VecX> j_type_val);
 
     AghfPybindWrapper(double k_val, int N_val); // constructor for double integrator and spiral system
+
+    // Constructor for the AGHF where the lagrangian has been augmentes with inequality constraints
+    // that utilize an activation function \sum_i k_cons * g_i(x)^2 * S (g_i(x))
+    AghfPybindWrapper(const std::string& urdf_filename, 
+                      double k_val, 
+                      const Eigen::Ref<VecX> j_type_val,
+                      double k_cons_val);
 
     void set_obstacles(const py::array_t<double> obstaclesInfo_inp,
                        const double tau);
