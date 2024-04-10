@@ -497,7 +497,7 @@ void AghfPybindWrapper::update_NMT_doubleint_vel_cons(const Eigen::Ref<MatX> x,
         NMT_i << xdp2 * (-2.0) + xddp1 * 2.0,
                  a;
 
-        NMT.row(i) = NMT_i;        
+        NMT.row(i) = NMT_i;
     }
 
 }

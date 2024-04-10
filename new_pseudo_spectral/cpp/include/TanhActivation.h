@@ -13,7 +13,7 @@ public:
 
     TanhActivation(const double c_inp);
 
-    ~TanhActivatoin() = default;
+    ~TanhActivation() = default;
 
     double compute_value(const VecX& x) override;
 
