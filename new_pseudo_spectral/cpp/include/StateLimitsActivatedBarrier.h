@@ -1,6 +1,0 @@
-#ifndef STATE_LIMITS_ACTIVATED_BARRIER
-#define STATE_LIMITS_ACTIVATED_BARRIER
-
-class StateLimitActivatedBarrier
-
-#endif

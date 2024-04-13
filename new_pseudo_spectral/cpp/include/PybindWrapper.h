@@ -100,10 +100,19 @@ public:
 
     void set_obstacles(const py::array_t<double> obstaclesInfo_inp,
                        const double tau);
+    
+    void set_activated_obstacles(const py::array_t<double> obstaclesInfo_inp,
+                                 const double c_cons_inp,
+                                 const double k_cons_inp);
 
     void set_state_limits(const Eigen::Ref<VecX> stateLimitsLower_inp, 
                           const Eigen::Ref<VecX> stateLimitsUpper_inp, 
                           const double tau);
+
+    void set_activated_state_limits(const Eigen::Ref<VecX> stateLimitsLower_inp,
+                                    const Eigen::Ref<VecX> stateLimitsUpper_inp,
+                                    const double c_cons_inp,
+                                    const double k_cons_inp);
     
     void update_D_D_dot(const Eigen::Ref<VecX> q, 
                         const Eigen::Ref<VecX> v); 
@@ -113,6 +122,12 @@ public:
                     const Eigen::Ref<MatX> xdd, 
                     const int num_samples,
                     Eigen::Ref<MatX> NMT);
+
+    void update_NMT_aug(const Eigen::Ref<MatX> x, 
+                        const Eigen::Ref<MatX> xd, 
+                        const Eigen::Ref<MatX> xdd, 
+                        const int num_samples,
+                        Eigen::Ref<MatX> NMT);
 
     void update_NMT_doubleint(const Eigen::Ref<MatX> x,
                               const Eigen::Ref<MatX> xd,

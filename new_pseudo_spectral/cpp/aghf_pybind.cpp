@@ -17,6 +17,7 @@ PYBIND11_MODULE(aghf_pybind, m) {
         .def( "update_NMT", &AghfPybindWrapper::update_NMT )
         .def( "update_NMT_doubleint", &AghfPybindWrapper::update_NMT_doubleint)
         .def( "update_NMT_spiral", &AghfPybindWrapper::update_NMT_spiral)
-        .def( "update_NMT_doubleint_vel_cons", &AghfPybindWrapper::update_NMT_doubleint_vel_cons);
+        .def( "update_NMT_doubleint_vel_cons", &AghfPybindWrapper::update_NMT_doubleint_vel_cons)
+        .def( "set_activated_state_limits", &AghfPybindWrapper::set_activated_state_limits);
         // .def( "update_L_barr", &AghfPybindWrapper::update_L_barr);
 }

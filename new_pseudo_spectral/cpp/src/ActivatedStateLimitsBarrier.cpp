@@ -5,45 +5,56 @@
 
 #include "ActivatedStateLimitsBarrier.h"
 #include "TanhActivation.h"
-#include "DifferenceInequalityConstraint.h"
+#include "LowerDifferenceInequalityConstraint.h"
+#include "UpperDifferenceInequalityConstraint.h"
 
-ActivatedStateLimitsBarrier::ActivatedStateLimitsBarrier(const VecX& stateLimitsLower_inp, 
-                                                         const VecX& stateLimitsUpper_inp, 
+ActivatedStateLimitsBarrier::ActivatedStateLimitsBarrier(const VecX& stateLimits_inp,
                                                          const double c_cons_inp,
                                                          const double k_cons_inp) {
-    stateLimitsLower = stateLimitsLower_inp;
-    stateLimitsUpper = stateLimitsUpper_inp;
+    stateLimits = stateLimits_inp;
     c_cons = c_cons_inp;
     k_cons = k_cons_inp;
     activation_ins = TanhActivation(c_cons_inp);
-    ineq_cons_ins = DifferenceInequalityConstraint();
+
+    if ( stateLimits(0) < 0 ) {
+        ineq_cons_ins = LowerDifferenceInequalityConstraint();
+    }
+    else {
+        ineq_cons_ins = UpperDifferenceInequalityConstraint();
+    }
 }
 
 double ActivatedStateLimitsBarrier::compute_value(const VecX& x) {
-    if (x.size() != stateLimitsLower.size() || x.size() != stateLimitsUpper.size()) {
+    if ( x.size() != stateLimits.size() ) {
         throw std::invalid_argument("x has wrong row dimensions or state limits not initialized!");
     }
     double total_barrier_value = 0;
     double curr_g = 0;
     double curr_S = 0;
     for (int ii = 0; ii < x.size(); ii++) {
-        curr_g = pow(ineq_cons_ins.compute_value(x(ii), stateLimitsLower(i), stateLimitsUpper(i)), 2);
-        curr_S = activation_ins.compute_value(x(ii));
-        total_barrier_value += k_cons * curr_g * curr_S;
+        curr_g = ineq_cons_ins.compute_value(x(ii), stateLimits(i));
+        curr_S = activation_ins.compute_value(curr_g);
+        total_barrier_value += k_cons * pow(curr_g, 2) * curr_S;
     }
     return total_barrier_value;
 }
 
 VecX ActivatedStateLimitsBarrier::compute_derivative(const VecX& x) {
-    if (x.size() != stateLimitsLower.size() || 
-        x.size() != stateLimitsUpper.size()) {
+    if ( x.size() != stateLimits.size() ) {
         throw std::invalid_argument("x has wrong row dimensions or state limits not initialized!");
     }
 
     VecX barrier_derivative = VecX::Zero(x.size());
+    double curr_g = 0;
+    double curr_S = 0;
+    double dg_dx = 0;
     for (int ii = 0; ii < s.size(); ii++) {
-        
+        curr_g = ineq_cons_ins.compute_value(x(ii), stateLimits(i));
+        curr_S = activation_ins.compute_value(curr_g);
+        dg_dx = ineq_cons_ins.compute_derivative(x(ii), stateLimits(i));
+        barrier_derivative(ii) = k_cons * ( curr_g * dg_dx * ( 2.0 * curr_s + (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
     }
+    return barrier_derivative;
 }
 
 #endif

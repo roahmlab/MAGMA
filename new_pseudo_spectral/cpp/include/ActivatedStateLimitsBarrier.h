@@ -3,6 +3,9 @@
 
 #include "ActivatedBarrier.h"
 #include "Activation.h"
+#include "InequalityConstraint.h"
+#include "Activation.h"
+
 
 class ActivatedStateLimitsBarrier : public ActivatedBarrier {
 public:
@@ -12,21 +15,22 @@ public:
 
     ActivatedStateLimitsBarrier() = default;
 
-    ActivatedStateLimitsBarrier(const VecX& stateLimitsLower_inp, 
-                       const VecX& stateLimitsUpper_inp, 
-                       const double c_cons_inp,
-                       const double k_cons_inp);
+    ActivatedStateLimitsBarrier(const VecX& stateLimits_inp,
+                                const double c_cons_inp,
+                                const double k_cons_inp);
 
     ~ActivatedStateLimitsBarrier() = default;
 
-    double compute_value(const VecX& x) override;
-    VecX compute_derivative(const VecX& x) override;
+    double compute_value(const VecX& x);
+    VecX compute_derivative(const VecX& x);
 
-    VecX stateLimitsLower;
-    VecX stateLimitsUpper;
+    VecX stateLimits;
     double c_cons;
     double k_cons;
 
+private:
+    InequalityConstraint ineq_cons_ins;
+    Activation activation_ins;
 }
 
 

@@ -14,6 +14,7 @@ public:
     ~InequalityConstraint() = default;
 
     virtual double compute_value(double x, double x_min, double x_max) = 0;
+    virtual double compute_derivative(double x, double x_min, double x_max) = 0;
     
 
 }
