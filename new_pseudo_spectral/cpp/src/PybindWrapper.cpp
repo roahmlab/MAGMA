@@ -90,6 +90,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     G_inv_d_dt_dLprime_dxd = VecX::Zero(2*model.nv);
 
     barriers_vec.clear();
+    activated_barriers_vec.clear(); // for the new formulation of the constraints
 }
 
 AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename, 
@@ -99,14 +100,12 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
 {
     // Initialization
     k_cons = k_cons_val;
-    AghfPybindWrapper(const std::string& urdf_filename,
-                                     double k_val,
-                                     const Eigen::Ref<VecX> j_type_val);
+    AghfPybindWrapper(urdf_filename, k_val, j_type_val);
 }
 
 void AghfPybindWrapper::set_activated_obstacles(const py::array_t<double> obstaclesInfo_inp,
-                                 const double c_cons_inp,
-                                 const double k_cons_inp) {
+                                                const double c_cons_inp,
+                                                const double k_cons_inp) {
     py::buffer_info info = obstaclesInfo_inp.request();
 
     if (info.ndim != 2) {
@@ -117,17 +116,13 @@ void AghfPybindWrapper::set_activated_obstacles(const py::array_t<double> obstac
         throw std::invalid_argument("obstaclesInfo has wrong column dimensions!");
     }
 
-    if (tau <= 0) {
-        throw std::invalid_argument("tau must be positive!");
-    }
-
     MatX obstaclesInfo = MatX::Map((double*)info.ptr, info.shape[0], info.shape[1]);
 
-    // barriers_vec.push_back(std::make_unique<SphereObstacleAvoidanceBarrier>(model, 
-    //                                                                         data, 
-    //                                                                         tau, 
-    //                                                                         obstaclesInfo));    
-
+    activated_barriers_vec.push_back(std::make_unique<ActivatedSphereAvoidanceBarrier>(model, 
+                                                                             data, 
+                                                                             k_cons_inp,
+                                                                             c_cons_inp, 
+                                                                             obstaclesInfo));
 }
 
 void AghfPybindWrapper::set_obstacles(const py::array_t<double> obstaclesInfo_inp,
@@ -189,12 +184,12 @@ void AghfPybindWrapper::set_activated_state_limits(const Eigen::Ref<VecX> stateL
     }
 
     // lower limit on the state
-    barriers_vec.push_back(std::make_unique<ActivatedStateLimitsBarrier>(stateLimitsLower_inp,
+    activated_barriers_vec.push_back(std::make_unique<ActivatedStateLimitsBarrier>(stateLimitsLower_inp,
                                                                          c_cons_inp,
                                                                          k_cons_inp));
 
     // upper limit on the state
-    barriers_vec.push_back(std::make_unique<ActivatedStateLimitsBarrier>(stateLimitsUpper_inp,
+    activated_barriers_vec.push_back(std::make_unique<ActivatedStateLimitsBarrier>(stateLimitsUpper_inp,
                                                                          c_cons_inp,
                                                                          k_cons_inp));                                                                         
 }
@@ -407,9 +402,8 @@ void AghfPybindWrapper::update_NMT_aug(const Eigen::Ref<MatX> x,
         // compute barriers
         // double barrier_value = 1;
         VecX d_barrier_dx = VecX::Zero(2 * model.nv);
-        for (size_t bid = 0; bid < barriers_vec.size(); bid++) {
-            // barrier_value += barriers_vec[bid]->compute_value(x.row(i));
-            d_barrier_dx += barriers_vec[bid]->compute_derivative(x.row(i));
+        for (size_t bid = 0; bid < activated_barriers_vec.size(); bid++) {
+            d_barrier_dx += activated_barriers_vec[bid]->compute_derivative(x.row(i));
         }
         // double d_barrier_dt = xd.row(i) * d_barrier_dx;
 

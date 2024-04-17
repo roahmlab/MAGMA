@@ -8,6 +8,8 @@
 #include "Spatial.h"
 #include "SphereObstacleAvoidanceBarrier.h"
 #include "StateLimitsBarrier.h"
+#include "ActivatedSphereAvoidanceBarrier.h"
+#include "ActivatedStateLimitsBarrier.h"
 
 #include "pinocchio/parsers/urdf.hpp"
 #include "pinocchio/bindings/python/parsers/urdf.hpp"
@@ -38,6 +40,7 @@ public:
     Eigen::VectorXd j_type;
 
     std::vector<std::unique_ptr<Barriers>> barriers_vec;
+    std::vector<std::unique_ptr<ActivatedBarrier>> activated_barriers_vec;
 
     Eigen::Array<Matrix6, 1, Eigen::Dynamic> Xtree;
     Eigen::Array<Matrix6, 1, Eigen::Dynamic> I;

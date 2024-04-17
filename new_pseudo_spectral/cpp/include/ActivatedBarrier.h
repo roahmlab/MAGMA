@@ -12,6 +12,7 @@
 class ActivatedBarrier {
 
 public:
+    using Vec3 = Eigen::Vector3d;
     using VecX = Eigen::VectorXd;
     using MatX = Eigen::MatrixXd;
 
@@ -23,10 +24,10 @@ public:
 
     virtual VecX compute_derivative(const VecX& x) = 0;
 
-private:
-    Activation activation_ins;
-    InequalityConstraint ineq_cons_ins;
+// private:
+//     Activation activation_ins;
+//     InequalityConstraint ineq_cons_ins;
 
-}
+};
 
 #endif // ACTIVATED_BARRIER_H

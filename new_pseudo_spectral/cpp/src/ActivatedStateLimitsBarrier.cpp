@@ -14,13 +14,13 @@ ActivatedStateLimitsBarrier::ActivatedStateLimitsBarrier(const VecX& stateLimits
     stateLimits = stateLimits_inp;
     c_cons = c_cons_inp;
     k_cons = k_cons_inp;
-    activation_ins = TanhActivation(c_cons_inp);
+    activation_ins = std::make_unique<TanhActivation>(c_cons_inp);
 
     if ( stateLimits(0) < 0 ) {
-        ineq_cons_ins = LowerDifferenceInequalityConstraint();
+        ineq_cons_ins = std::make_unique<LowerDifferenceInequalityConstraint>();
     }
     else {
-        ineq_cons_ins = UpperDifferenceInequalityConstraint();
+        ineq_cons_ins = std::make_unique<UpperDifferenceInequalityConstraint>();
     }
 }
 
@@ -48,11 +48,11 @@ VecX ActivatedStateLimitsBarrier::compute_derivative(const VecX& x) {
     double curr_g = 0;
     double curr_S = 0;
     double dg_dx = 0;
-    for (int ii = 0; ii < s.size(); ii++) {
+    for (int ii = 0; ii < x.size(); ii++) {
         curr_g = ineq_cons_ins.compute_value(x(ii), stateLimits(i));
         curr_S = activation_ins.compute_value(curr_g);
         dg_dx = ineq_cons_ins.compute_derivative(x(ii), stateLimits(i));
-        barrier_derivative(ii) = k_cons * ( curr_g * dg_dx * ( 2.0 * curr_s + (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
+        barrier_derivative(ii) = k_cons * ( curr_g * dg_dx * ( 2.0 * curr_S + (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
     }
     return barrier_derivative;
 }

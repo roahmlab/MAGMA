@@ -20,7 +20,7 @@ public:
 
     virtual VecX compute_derivative(const VecX& x) = 0;
 
-}
+};
 
 
 #endif // ACTIVATION_H

@@ -20,6 +20,6 @@ public:
     VecX compute_derivative(const VecX& x) override;
 
     double c_constant = 1; 
-}
+};
 
 #endif // TANH_ACTIVATION_H
