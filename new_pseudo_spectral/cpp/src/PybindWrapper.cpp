@@ -103,7 +103,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
 {
     // This and the other constructor(the one above) are almost the same.
     // THink of a way to not repeat code.
-    
+
     // Initialization
     k_cons = k_cons_val;
     // AghfPybindWrapper(urdf_filename, k_val, j_type_val);
@@ -113,7 +113,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     
     pino::urdf::buildModel(urdf_filename, model);
 
-    std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
+    // std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
     
     data = pino::Data(model);
 
@@ -272,6 +272,14 @@ void AghfPybindWrapper::set_activated_state_limits(const Eigen::Ref<VecX> stateL
         throw std::invalid_argument("k_cons_inp must be positive!");
     }
 
+    // print state limits, c_cons_inp and k_cons_inp
+    // std::cout << "stateLimitsLower_inp: " << stateLimitsLower_inp.transpose() << std::endl;
+    // std::cout << "stateLimitsUpper_inp: " << stateLimitsUpper_inp.transpose() << std::endl;
+    // std::cout << "c_cons_inp: " << c_cons_inp << std::endl;
+    // std::cout << "k_cons_inp: " << k_cons_inp << std::endl;
+
+
+
     // lower limit on the state
     activated_barriers_vec.push_back(std::make_unique<ActivatedStateLimitsBarrier>(stateLimitsLower_inp,
                                                                          c_cons_inp,
@@ -280,10 +288,10 @@ void AghfPybindWrapper::set_activated_state_limits(const Eigen::Ref<VecX> stateL
     // upper limit on the state
     activated_barriers_vec.push_back(std::make_unique<ActivatedStateLimitsBarrier>(stateLimitsUpper_inp,
                                                                          c_cons_inp,
-                                                                         k_cons_inp));                                                                         
+                                                                         k_cons_inp));                                                       
 }
 
-void AghfPybindWrapper::update_D_D_dot(const Eigen::Ref<VecX> q, 
+void AghfPybindWrapper::update_D_D_dot(const Eigen::Ref<VecX> q,
                                        const Eigen::Ref<VecX> v)
 {
     Matrix6 XJ, dXJdq;
@@ -493,6 +501,8 @@ void AghfPybindWrapper::update_NMT_aug(const Eigen::Ref<MatX> x,
         VecX d_barrier_dx = VecX::Zero(2 * model.nv);
         for (size_t bid = 0; bid < activated_barriers_vec.size(); bid++) {
             d_barrier_dx += activated_barriers_vec[bid]->compute_derivative(x.row(i));
+            // std::cout << "bid: " << bid << " value: " << d_barrier_dx.transpose() << std::endl;
+            // std::cout << std::fixed << std::setprecision(20) <<  d_barrier_dx.transpose() << std::endl;
         }
         // double d_barrier_dt = xd.row(i) * d_barrier_dx;
 
@@ -504,7 +514,14 @@ void AghfPybindWrapper::update_NMT_aug(const Eigen::Ref<MatX> x,
         // compute NMT
         // G_inv_dLprime_dx = G_inv * d_barrier_dx * L + barrier_value * G_inv_dL_dx;
         // G_inv_d_dt_dLprime_dxd = d_barrier_dt * G_inv_dL_dxd + barrier_value * G_inv_d_dt_dL_dxd;
-        NMT.row(i) = G_inv_d_dt_dL_dxd - G_inv_dL_dx - d_barrier_dx;
+        NMT.row(i) = G_inv_d_dt_dL_dxd - G_inv_dL_dx - G_inv * d_barrier_dx;
+
+        // Print the 3 components that make up NMT
+        // std::cout << "NMT.row(i): " << NMT.row(i) << std::endl;
+        // std::cout << "G_inv_d_dt_dL_dxd: " << G_inv_d_dt_dL_dxd.transpose() << std::endl;
+        // std::cout << "G_inv_dL_dx: " << G_inv_dL_dx.transpose() << std::endl;
+        // std::cout << "d_barrier_dx: " << d_barrier_dx.transpose() << std::endl;
+        // std::cout << std::endl;
 
         // std::cout << "\tL: " << L << std::endl;
         // std::cout << "\tG_inv_dL_dx:" <<  G_inv_dL_dx.transpose() << std::endl;

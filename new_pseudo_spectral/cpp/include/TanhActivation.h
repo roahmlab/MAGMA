@@ -21,7 +21,7 @@ public:
 
     double compute_derivative(double x) override;
 
-    double c_constant = 1; 
+    double c_constant = 1.0; 
 };
 
 #endif // TANH_ACTIVATION_H

@@ -15,7 +15,10 @@ double TanhActivation::compute_value(double x) {
 double TanhActivation::compute_derivative(double x) {
     // In the future add a size check on x
     // VecX activation_derivative = VecX::Zero(x.size());
-    double activation_derivative = (c_constant / 2.0) * pow((1.0 / cos(c_constant * x)), 2);
+    // double activation_derivative = (c_constant / 2.0) * pow((1.0 / cos(c_constant * x)), 2);
+
+
+    double activation_derivative = (c_constant / 2.0) * (1 - pow(tanh(c_constant * x), 2));
     return activation_derivative;
 }
 

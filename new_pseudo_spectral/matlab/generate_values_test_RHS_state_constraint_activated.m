@@ -24,7 +24,7 @@ p = 11; % degree of the polynomial
 % D2 = D^2; %% use this to compute the second derivative
 
 %% Create test cases
-num_tests = 10000;
+num_tests = 1e4;
 test_X = rand(num_tests, 2*N);
 test_Xd = rand(num_tests, 2*N);
 test_Xdd = rand(num_tests, 2*N);
@@ -33,10 +33,11 @@ test_Xdd = rand(num_tests, 2*N);
 % test_Xdd = rand(2*N, num_tests);
 
 test_k = rand(1, num_tests) .* 1e5;
-test_x_max = rand(2 * N, num_tests);
+test_x_max = abs( rand(2 * N, num_tests) );
 rhs_res = zeros(2*N, num_tests);
 c_cons = 50;
 
+%%
 for ii = 1 : num_tests
     x = test_X(ii, :);
     dx = test_Xd(ii, :);
@@ -48,13 +49,35 @@ for ii = 1 : num_tests
         dx(:,1),dx(:,2),dx(:,3),dx(:,4),...
         ddx(:,1),ddx(:,2),ddx(:,3),ddx(:,4),  x_max);
     rhs_res(:, ii) = res;
+     db_dx = get_db_dx_state_cons(k_cons, x(:,1), x(:,2), x(:,3), x(:,4), x_max).';
+
+     G_inv_dL_dx = get_G_inv_dL_dx(k, x(:,1), x(:,2), x(:,3), x(:,4), ...
+        dx(:,1),dx(:,2),dx(:,3),dx(:,4)).';
+
+     G_inv_d_dt_dL_dxd = get_G_inv_d_dt_dL_dxd(x(:,1), x(:,2), x(:,3), x(:,4), ...
+        dx(:,1),dx(:,2),dx(:,3),dx(:,4),...
+        ddx(:,1),ddx(:,2),ddx(:,3),ddx(:,4));
+
+
 end
 
 fp_store = "../psaghf/tests/matlab_files/data_aghf_state_constraint_activated.mat";
 save(fp_store, "num_tests", "test_X", "test_Xd", "test_Xdd", "test_k", "rhs_res", "num_tests", ...
     "c_cons", "test_x_max");
 
-%% Create multiple aps_flat
+%%
+
+%% Test db_dx
+% for ii = 1 : num_tests
+%     x = test_X(ii, :);
+%     dx = test_Xd(ii, :);
+%     ddx = test_Xdd(ii, :);
+%     x_max = test_x_max(:, ii);
+%     k = test_k(1, ii);
+%     k_cons = k;
+% 
+% 
+% end
 % num_tests = 1e3;
 % 
 % 

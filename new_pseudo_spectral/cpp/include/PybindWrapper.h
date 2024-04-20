@@ -23,6 +23,7 @@
 #include <fstream>
 #include <chrono>
 #include <memory>
+#include <iomanip>
 
 namespace py = pybind11;
 namespace pino = pinocchio;

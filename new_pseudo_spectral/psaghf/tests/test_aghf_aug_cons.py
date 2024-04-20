@@ -50,6 +50,7 @@ class TestAghfActivatedConstraintsDoublePendulum(unittest.TestCase):
             aghf_wrapper.update_NMT_aug(X, Xd, Xdd, 1, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         
+        # ipdb.set_trace()
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
 
 if __name__ == "__main__":

@@ -46,16 +46,23 @@ Eigen::VectorXd ActivatedStateLimitsBarrier::compute_derivative(const VecX& x) {
     }
 
     VecX barrier_derivative = VecX::Zero(x.size());
-    double curr_g = 0;
-    double curr_S = 0;
-    double dg_dx = 0;
-    double dS_dg = 0;
+    double curr_g = 0.0;
+    double curr_S = 0.0;
+    double dg_dx = 0.0;
+    double dS_dg = 0.0;
     for (int ii = 0; ii < x.size(); ii++) {
         curr_g = ineq_cons_ins->compute_value(x(ii), stateLimits(ii));
         curr_S = activation_ins->compute_value(curr_g);
         dg_dx = ineq_cons_ins->compute_derivative(x(ii), stateLimits(ii));
         dS_dg = activation_ins->compute_derivative(curr_g);
-        barrier_derivative(ii) = k_cons * ( curr_g * ( 2 * dg_dx * curr_S + curr_g * dS_dg * dg_dx ) );
+        // Print iteration value, curr_g, curr_S, dg_dx, dS_dg
+        // std::cout << "Iteration: " << ii << " curr_g: " << curr_g << " curr_S: " << curr_S << " dg_dx: " << dg_dx << " dS_dg: " << dS_dg << std::endl;
+
+        barrier_derivative(ii) = k_cons * ( curr_g * ( 2.0 * dg_dx * curr_S + curr_g * dS_dg * dg_dx ) );
+
+        // print the value of barrier_derivative(ii) and also the data type
+        // std::cout << "barrier_derivative(ii): " << barrier_derivative(ii) << " data type: " << typeid(barrier_derivative(ii)).name() << std::endl;
+
         // barrier_derivative(ii) = k_cons * ( curr_g * dg_dx * ( 2.0 * curr_S + (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
     }
     return barrier_derivative;
