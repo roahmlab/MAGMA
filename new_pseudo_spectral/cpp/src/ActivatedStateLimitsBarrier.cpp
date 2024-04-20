@@ -1,7 +1,7 @@
 #ifndef ACTIVATED_STATE_LIMITS_BARRIER_CPP
 #define ACTIVATED_STATE_LIMITS_BARRIER_CPP
 
-#include <cmath>
+
 
 #include "ActivatedStateLimitsBarrier.h"
 #include "TanhActivation.h"
@@ -32,14 +32,15 @@ double ActivatedStateLimitsBarrier::compute_value(const VecX& x) {
     double curr_g = 0;
     double curr_S = 0;
     for (int ii = 0; ii < x.size(); ii++) {
-        curr_g = ineq_cons_ins.compute_value(x(ii), stateLimits(i));
-        curr_S = activation_ins.compute_value(curr_g);
+        curr_g = ineq_cons_ins->compute_value(x(ii), stateLimits(ii));
+        curr_S = activation_ins->compute_value(curr_g);
         total_barrier_value += k_cons * pow(curr_g, 2) * curr_S;
     }
     return total_barrier_value;
 }
 
-VecX ActivatedStateLimitsBarrier::compute_derivative(const VecX& x) {
+// VecX
+Eigen::VectorXd ActivatedStateLimitsBarrier::compute_derivative(const VecX& x) {
     if ( x.size() != stateLimits.size() ) {
         throw std::invalid_argument("x has wrong row dimensions or state limits not initialized!");
     }
@@ -48,11 +49,14 @@ VecX ActivatedStateLimitsBarrier::compute_derivative(const VecX& x) {
     double curr_g = 0;
     double curr_S = 0;
     double dg_dx = 0;
+    double dS_dg = 0;
     for (int ii = 0; ii < x.size(); ii++) {
-        curr_g = ineq_cons_ins.compute_value(x(ii), stateLimits(i));
-        curr_S = activation_ins.compute_value(curr_g);
-        dg_dx = ineq_cons_ins.compute_derivative(x(ii), stateLimits(i));
-        barrier_derivative(ii) = k_cons * ( curr_g * dg_dx * ( 2.0 * curr_S + (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
+        curr_g = ineq_cons_ins->compute_value(x(ii), stateLimits(ii));
+        curr_S = activation_ins->compute_value(curr_g);
+        dg_dx = ineq_cons_ins->compute_derivative(x(ii), stateLimits(ii));
+        dS_dg = activation_ins->compute_derivative(curr_g);
+        barrier_derivative(ii) = k_cons * ( curr_g * ( 2 * dg_dx * curr_S + curr_g * dS_dg * dg_dx ) );
+        // barrier_derivative(ii) = k_cons * ( curr_g * dg_dx * ( 2.0 * curr_S + (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
     }
     return barrier_derivative;
 }

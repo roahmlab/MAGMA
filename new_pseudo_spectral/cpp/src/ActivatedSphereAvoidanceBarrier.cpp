@@ -64,7 +64,8 @@ double ActivatedSphereAvoidanceBarrier::compute_value(const VecX& x) {
     return total_barrier_value;
 }
 
-VecX ActivatedSphereAvoidanceBarrier::compute_derivative(const VecX& x) {
+// VecX
+Eigen::VectorXd ActivatedSphereAvoidanceBarrier::compute_derivative(const VecX& x) {
     const VecX& q = x.head(model.nv);
     pino::computeJointJacobians(model, data, q);
     pino::updateFramePlacements(model, data);
@@ -74,6 +75,7 @@ VecX ActivatedSphereAvoidanceBarrier::compute_derivative(const VecX& x) {
     VecX total_barrier_derivative = VecX::Zero(x.size());
     double curr_g = 0;
     double curr_S = 0;
+    double dS_dg = 0;
     VecX dg_dx = VecX::Zero(x.size());
 
 
@@ -100,7 +102,9 @@ VecX ActivatedSphereAvoidanceBarrier::compute_derivative(const VecX& x) {
             curr_g = sphere_ineq_cons.compute_value(obstacleRadii(j), frame_position, obstacleCenters(j));
             curr_S = activation_ins.compute_value(curr_g);
             dg_dx = sphere_ineq_cons.compute_derivative(frame_position, obstacleCenters(j), frame_position_jacobian);
-            total_barrier_derivative += k_cons * ( curr_g * dg_dx * ( 2.0 * curr_S + (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
+            dS_dg = activation_ins.compute_derivative(curr_g);
+            total_barrier_derivative += k_cons * ( curr_g * ( 2 * dg_dx * curr_S + curr_g * dS_dg * dg_dx ) );
+            // total_barrier_derivative += k_cons * ( curr_g * dg_dx * ( 2.0 * curr_S + (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
         }              
     }
 

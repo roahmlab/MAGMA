@@ -16,9 +16,9 @@ public:
 
     ~Activation() = default;
 
-    virtual double compute_value(const VecX& x) = 0;
+    virtual double compute_value(double x) = 0;
 
-    virtual VecX compute_derivative(const VecX& x) = 0;
+    virtual double compute_derivative(double x) = 0;
 
 };
 

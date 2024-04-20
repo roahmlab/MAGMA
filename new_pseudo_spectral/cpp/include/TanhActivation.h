@@ -3,6 +3,8 @@
 
 #include "Activation.h"
 
+#include <cmath>
+
 class TanhActivation : public Activation {
 public:
     using Vec3 = Eigen::Vector3d;
@@ -15,9 +17,9 @@ public:
 
     ~TanhActivation() = default;
 
-    double compute_value(const VecX& x) override;
+    double compute_value(double x) override;
 
-    VecX compute_derivative(const VecX& x) override;
+    double compute_derivative(double x) override;
 
     double c_constant = 1; 
 };

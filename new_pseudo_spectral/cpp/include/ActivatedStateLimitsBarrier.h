@@ -4,6 +4,10 @@
 #include "ActivatedBarrier.h"
 #include "Activation.h"
 #include "StateInequalityConstraint.h"
+#include <memory>
+#include <cmath>
+#include <Eigen/Dense>
+
 
 
 class ActivatedStateLimitsBarrier : public ActivatedBarrier {

@@ -1,6 +1,7 @@
 #ifndef ACTIVATED_SPHERE_AVOIDANCE_BARRIER
 #define ACTIVATED_SPHERE_AVOIDANCE_BARRIER
 
+// #include <Eigen/Dense>
 #include "ActivatedBarrier.h"
 #include "SphereInequalityConstraint.h"
 #include "TanhActivation.h"
@@ -16,6 +17,9 @@ class ActivatedSphereAvoidanceBarrier : public ActivatedBarrier {
 public:
     using Model = pino::Model;
     using Data = pino::Data;
+    // using Vec3 = Eigen::Vector3d;
+    // using VecX = Eigen::VectorXd;
+    // using MatX = Eigen::MatrixXd;
 
     ActivatedSphereAvoidanceBarrier() = default;
     ActivatedSphereAvoidanceBarrier(const Model& model_inp, 

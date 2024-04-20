@@ -18,6 +18,9 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     j_type = j_type_val;
     
     pino::urdf::buildModel(urdf_filename, model);
+
+    std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
+
     data = pino::Data(model);
 
     // define gravity explicitly
@@ -98,9 +101,93 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
                       const Eigen::Ref<VecX> j_type_val,
                       double k_cons_val)
 {
+    // This and the other constructor(the one above) are almost the same.
+    // THink of a way to not repeat code.
+    
     // Initialization
     k_cons = k_cons_val;
-    AghfPybindWrapper(urdf_filename, k_val, j_type_val);
+    // AghfPybindWrapper(urdf_filename, k_val, j_type_val);
+    // Initialization
+    k = k_val;
+    j_type = j_type_val;
+    
+    pino::urdf::buildModel(urdf_filename, model);
+
+    std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
+    
+    data = pino::Data(model);
+
+    // define gravity explicitly
+    model.gravity.linear()(2) = -9.81;
+
+    // Define a Roy Featherstone model to compute D_dot
+    Xtree.resize(model.nv);
+    I.resize(model.nv);
+    Xup.resize(model.nv);
+    dXupdt.resize(model.nv);
+    S.resize(model.nv);
+    IC.resize(model.nv);
+    dICdt.resize(model.nv);
+    for (size_t i = 0; i < model.nv; i++) {
+        int pid = i + 1;
+        Xtree(i).setZero();
+        Xtree(i).topLeftCorner<3,3>() = model.jointPlacements[pid].rotation().transpose();
+        Xtree(i).bottomRightCorner<3,3>() = model.jointPlacements[pid].rotation().transpose();
+        Xtree(i).bottomLeftCorner<3,3>() = -model.jointPlacements[pid].rotation().transpose() * skew(model.jointPlacements[pid].translation());
+
+        I(i).setZero();
+        Eigen::Matrix3d C = skew(model.inertias[pid].lever());
+        I(i).topLeftCorner<3,3>() = model.inertias[pid].inertia().matrix() + model.inertias[pid].mass() * C * C.transpose();
+        I(i).topRightCorner<3,3>() = model.inertias[pid].mass() * C;
+        I(i).bottomLeftCorner<3,3>() = model.inertias[pid].mass() * C.transpose();
+        I(i).bottomRightCorner<3,3>() = model.inertias[pid].mass() * Eigen::Matrix3d::Identity();
+    }
+
+    // Preallocate memory for the intermediate variables
+    zero_vec = VecX::Zero(model.nv);
+
+    // Allocate joint configuration as well as joint velocity and torque
+    q = VecX::Zero(model.nv);;
+    v = VecX::Zero(model.nv);
+    xdp1 = VecX::Zero(model.nv);
+    xdp2 = VecX::Zero(model.nv);
+    xddp1 = VecX::Zero(model.nv);
+    xddp2 = VecX::Zero(model.nv);
+
+    k_diag = MatX::Identity(model.nv, model.nv)*k;
+    k_inv_diag = MatX::Identity(model.nv, model.nv)/k;
+
+    FD_bot = VecX::Zero(model.nv);
+    dFD_dq = MatX::Zero(model.nv, model.nv);
+    dFD_dqd = MatX::Zero(model.nv, model.nv);
+
+    D = MatX::Zero(model.nv, model.nv);
+    D_dot = MatX::Zero(model.nv, model.nv);
+    D_inv = MatX::Zero(model.nv, model.nv);
+
+    dCbar_dq = MatX::Zero(model.nv, model.nv);
+    C_bar = VecX::Zero(model.nv);
+    Cbar_dot = VecX::Zero(model.nv);
+    dCbar_dv = MatX::Zero(model.nv, model.nv);
+
+    rnea_partial_dq = MatX::Zero(model.nv, model.nv);
+    rnea_partial_dv = MatX::Zero(model.nv, model.nv);
+    rnea_partial_da = MatX::Zero(model.nv, model.nv);
+
+    // N_p2p3p4 = VecX::Zero(2*model.nv);
+
+    G = MatX::Zero(2*model.nv, 2*model.nv);
+    G.topLeftCorner(model.nv, model.nv) = k_diag;
+    G_inv = MatX::Zero(2*model.nv, 2*model.nv);
+    G_inv.topLeftCorner(model.nv, model.nv) = k_inv_diag;
+    G_inv_dL_dx = VecX::Zero(2*model.nv);
+    G_inv_dL_dxd = VecX::Zero(2*model.nv);
+    G_inv_d_dt_dL_dxd = VecX::Zero(2*model.nv);
+    G_inv_dLprime_dx = VecX::Zero(2*model.nv);
+    G_inv_d_dt_dLprime_dxd = VecX::Zero(2*model.nv);
+
+    barriers_vec.clear();
+    activated_barriers_vec.clear(); // for the new formulation of the constraints
 }
 
 void AghfPybindWrapper::set_activated_obstacles(const py::array_t<double> obstaclesInfo_inp,
@@ -172,6 +259,8 @@ void AghfPybindWrapper::set_activated_state_limits(const Eigen::Ref<VecX> stateL
                                                    const double k_cons_inp) {
     if (stateLimitsLower_inp.size() != model.nq + model.nv || 
         stateLimitsUpper_inp.size() != model.nq + model.nv) {
+        std::cout << "size lower limit: " << stateLimitsLower_inp.size() << " size upper inp: " << stateLimitsUpper_inp.size() << std::endl;
+        std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
         throw std::invalid_argument("lower state limits or upper state limits has wrong dimensions!");
     }
 

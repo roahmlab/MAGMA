@@ -4,7 +4,7 @@
 #include <Eigen/Dense>
 #include <iostream>
 
-#include "Activation.h"
+// #include "Activation.h"
 #include "InequalityConstraint.h"
 
 // Base class for a barrier function that utilizes an activation function
