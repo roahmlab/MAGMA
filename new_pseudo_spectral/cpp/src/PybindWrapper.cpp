@@ -205,8 +205,8 @@ void AghfPybindWrapper::set_activated_obstacles(const py::array_t<double> obstac
 
     MatX obstaclesInfo = MatX::Map((double*)info.ptr, info.shape[0], info.shape[1]);
 
-    activated_barriers_vec.push_back(std::make_unique<ActivatedSphereAvoidanceBarrier>(model, 
-                                                                             data, 
+    activated_barriers_vec.push_back(std::make_unique<ActivatedSphereAvoidanceBarrier>(model,
+                                                                             data,
                                                                              k_cons_inp,
                                                                              c_cons_inp, 
                                                                              obstaclesInfo));

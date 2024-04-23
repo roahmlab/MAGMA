@@ -17,6 +17,7 @@ public:
     using MatX = Eigen::MatrixXd;
     using Vec3 = Eigen::Vector3d;
     using Model = pino::Model;
+    Model model;
 
     SphereInequalityConstraint() = default;
 
@@ -28,7 +29,6 @@ public:
     VecX compute_derivative(const VecX& FK, 
                             const VecX& obs_center, 
                             const MatX& frame_position_jacobian);
-    Model model;
 
 };
 

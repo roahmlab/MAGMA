@@ -5,6 +5,7 @@
 #include "ActivatedBarrier.h"
 #include "SphereInequalityConstraint.h"
 #include "TanhActivation.h"
+#include <memory>
 
 #include "pinocchio/algorithm/joint-configuration.hpp"
 #include "pinocchio/algorithm/kinematics-derivatives.hpp"
@@ -17,9 +18,9 @@ class ActivatedSphereAvoidanceBarrier : public ActivatedBarrier {
 public:
     using Model = pino::Model;
     using Data = pino::Data;
-    // using Vec3 = Eigen::Vector3d;
-    // using VecX = Eigen::VectorXd;
-    // using MatX = Eigen::MatrixXd;
+    using Vec3 = Eigen::Vector3d;
+    using VecX = Eigen::VectorXd;
+    using MatX = Eigen::MatrixXd;
 
     ActivatedSphereAvoidanceBarrier() = default;
     ActivatedSphereAvoidanceBarrier(const Model& model_inp, 
@@ -35,8 +36,9 @@ public:
 
     Model model;
     Data data;
-    SphereInequalityConstraint sphere_ineq_cons;
-    TanhActivation activation_ins;
+    // SphereInequalityConstraint sphere_ineq_cons;
+    std::unique_ptr<SphereInequalityConstraint> sphere_ineq_cons;
+    std::unique_ptr<Activation> activation_ins;
 
     double c_cons;
     double k_cons;

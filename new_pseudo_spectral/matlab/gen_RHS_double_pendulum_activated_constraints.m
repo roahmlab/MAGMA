@@ -1,5 +1,5 @@
 % generate the AGHF dynamics for the double pendulum
-% with constraints only on ONE of the velocity states using the activated
+% with constraints on all the states
 % constraints formulation b(x) = k_cons * (g(x)^2) * S(g(x))
 % NOTE: this is mostly a copy of
 % /AGHF/symbolic_math_AGHF/symbolic_verify_NM_cons.mlx
