@@ -259,8 +259,8 @@ void AghfPybindWrapper::set_activated_state_limits(const Eigen::Ref<VecX> stateL
                                                    const double k_cons_inp) {
     if (stateLimitsLower_inp.size() != model.nq + model.nv || 
         stateLimitsUpper_inp.size() != model.nq + model.nv) {
-        std::cout << "size lower limit: " << stateLimitsLower_inp.size() << " size upper inp: " << stateLimitsUpper_inp.size() << std::endl;
-        std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
+        // std::cout << "size lower limit: " << stateLimitsLower_inp.size() << " size upper inp: " << stateLimitsUpper_inp.size() << std::endl;
+        // std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
         throw std::invalid_argument("lower state limits or upper state limits has wrong dimensions!");
     }
 

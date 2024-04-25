@@ -64,30 +64,6 @@ class ParameterSetBase(Cheb):
             info_list.append(f"{field_name}: {field_value}")
         return ", ".join(info_list)
 
-# generate_parameter_sets: might move it somewhere else or make it a class method.
-# not sure yet
-def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, method_name, max_steps,
-                            ns_points, N, j_type, fp_urdf, X0, Xf, fp_world=None, fp_trail=None, 
-                            class_cons=ParameterSetBase, obs_tau=None, num_obstacles=None, IC_type = None):
-    parameter_sets = []
-    for p, s_max, k, abs_tol, rel_tol in product(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v):
-        if (fp_world is None) and (fp_trail is None):
-            # import ipdb; ipdb.set_trace()
-            curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
-                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
-                                        ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
-                                        X0=X0, Xf=Xf, IC_type = IC_type)
-            
-            parameter_sets.append(curr_param_set)
-        else:
-            curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
-                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
-                                        ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
-                                        X0=X0, Xf=Xf, fp_world=fp_world, fp_trail=fp_trail, IC_type = IC_type)
-            if (obs_tau is not None) and (num_obstacles is not None):
-                curr_param_set.update_obstacles(num_obstacles, obs_tau)
-            parameter_sets.append(curr_param_set)
-    return parameter_sets
 
 class ParameterSetWorld(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
@@ -146,3 +122,41 @@ class ParameterSetWorld(ParameterSetBase):
         qd_end = self.data_trail['q_d'][-1, :].reshape(self.N, 1)
         self.X0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
         self.Xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+
+
+class ParameterSetActivatedState(ParameterSetBase):
+    def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
+                 j_type, fp_urdf, c_cons, k_cons, x_lower, x_upper):
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
+                 j_type, fp_urdf)
+        self.c_cons = c_cons
+        self.k_cons = k_cons
+        self.x_lower = x_lower
+        self.x_upper = x_upper
+
+
+
+# generate_parameter_sets: might move it somewhere else or make it a class method.
+# not sure yet
+def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, method_name, max_steps,
+                            ns_points, N, j_type, fp_urdf, X0, Xf, fp_world=None, fp_trail=None, 
+                            class_cons=ParameterSetBase, obs_tau=None, num_obstacles=None, IC_type = None):
+    parameter_sets = []
+    for p, s_max, k, abs_tol, rel_tol in product(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v):
+        if (fp_world is None) and (fp_trail is None):
+            # import ipdb; ipdb.set_trace()
+            curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
+                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
+                                        ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
+                                        X0=X0, Xf=Xf, IC_type = IC_type)
+            
+            parameter_sets.append(curr_param_set)
+        else:
+            curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
+                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
+                                        ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
+                                        X0=X0, Xf=Xf, fp_world=fp_world, fp_trail=fp_trail, IC_type = IC_type)
+            if (obs_tau is not None) and (num_obstacles is not None):
+                curr_param_set.update_obstacles(num_obstacles, obs_tau)
+            parameter_sets.append(curr_param_set)
+    return parameter_sets
