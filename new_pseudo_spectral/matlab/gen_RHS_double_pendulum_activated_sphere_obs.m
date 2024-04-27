@@ -179,11 +179,15 @@ NMT_sym = G_inv_dt_pL_cons_pxd - G_inv_pL_cons_px;
 
 
 %% Store NMT symbolic
+
 fp_nmt_sphere_cons = "sym_generated/get_nmt_sphere_cons.m";
+fp_b_value_sphere_cons = "sym_generated/get_b_value_sphere_cons.m";
 matlabFunction(NMT_sym.', "Vars", {k, k_cons, x_s(1), x_s(2), x_s(3), x_s(4), xd_s(1), ...
     xd_s(2), xd_s(3), xd_s(4),...
     xdd_s(1),xdd_s(2),xdd_s(3),xdd_s(4), ...
     obs_mat_s}, "File", fp_nmt_sphere_cons);
+
+matlabFunction(b, "Vars", {k_cons, x_s(1), x_s(2), obs_mat_s}, "File", fp_b_value_sphere_cons);
 
 
 %% Create values for testing

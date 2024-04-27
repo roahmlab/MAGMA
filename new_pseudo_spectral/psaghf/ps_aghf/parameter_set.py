@@ -135,6 +135,22 @@ class ParameterSetActivatedState(ParameterSetBase):
         self.x_upper = x_upper
 
 
+# This class was written for the express purpose of comparing the matlab with the python implementation
+# Thus, does not consider the case where we load a initial guess trajectory from matlab and interpolate from it.
+class ParameterSetActivatedSimpleSphere(ParameterSetBase):
+    def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
+                 j_type, fp_urdf, c_cons, k_cons, obs_mat):
+        """
+        Input:
+        -----
+        obs_mat: np.array: (4, num_obstacles) where each column is [x, y, z, r] (center and radius of the sphere)
+        
+        """
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
+                 j_type, fp_urdf)
+        self.c_cons = c_cons
+        self.k_cons = k_cons
+        self.obs_mat = obs_mat
 
 # generate_parameter_sets: might move it somewhere else or make it a class method.
 # not sure yet

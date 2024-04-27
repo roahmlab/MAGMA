@@ -15,7 +15,7 @@ addpath('../AGHF_pinnochio/differentiate/pinocchio');
 NB = 2;
 x0 = [-pi/2; 0.0; 0; 0]; % initial angle and velocity at t = -1
 xf = [ pi/2; 0.0; 0; 0];
-s_max = 100;
+s_max = 1;
 K = 1e6;
 N = 11;
 
@@ -26,7 +26,7 @@ rel_tol = 1e-10;
 urdf_fn = 'dpend_v6.urdf';
 dt = 1e-3;
 t = (-1:dt:1)';
-output = 0;
+output = 1;
 
 % n_obstacles = 1;
 % obs_mat_values = [
@@ -40,13 +40,13 @@ output = 0;
 % ];
 
 % obs_mat_values = [1e5; 0; 0; 0.5];
-% obs_mat_values = [0; 0; 0; 0.5];
-obs_mat_values = [
-  0.0 , 1.75, 0.75, 1;
-  0.0, 0.75, 2.0, -0.5;
-  0.0, 0.0, 0.0, 0.0;
-  0.5, 0.5, 0.5, 0.5
-];
+obs_mat_values = [1.75; 0.75; 0; 0.5];
+% obs_mat_values = [
+%   0.0 , 1.75, 0.75, 1;
+%   0.0, 0.75, 2.0, -0.5;
+%   0.0, 0.0, 0.0, 0.0;
+%   0.5, 0.5, 0.5, 0.5
+% ];
 tau = 1e-2;
 
 % Generate the functions related the the barrier
