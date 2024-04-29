@@ -12,8 +12,8 @@ robot = importrobot(fp_urdf);
 robot.DataFormat = 'col';
 model = create_model_from_urdf(fp_urdf);
 
-% ini_res = load("init_kinova_result.mat");
-% final_res = load('kinova_result.mat');
+ini_res = load("init_kinova_result.mat");
+final_res = load('kinova_result.mat');
 
 q_ini = ini_res.q;
 qd_ini = ini_res.q_d;
@@ -28,11 +28,11 @@ qd_fin = final_res.q_d;
 %%
 % load('kinova_result_armour.mat');
 % 
-% obstacles = [[0, 0, 0.9, 0.1]
-%              [0, -0.3, 0.9, 0.1]
-%              [0, -0.6, 0.9, 0.1]
-%              [0, 0.3, 0.9, 0.1]
-%              [0, 0.6, 0.9, 0.1]];
+obstacles = [[0, 0, 0.9, 0.1]
+             [0, -0.3, 0.9, 0.1]
+             [0, -0.6, 0.9, 0.1]
+             [0, 0.3, 0.9, 0.1]
+             [0, 0.6, 0.9, 0.1]];
 % obstacles = [0, 0, 0.9, 0.1];
 obstacles = [];
 % obstacles = [[0.05, -0.07, 0.5]];
@@ -152,3 +152,23 @@ function h = draw_sphere(center, radius)
     z = center(3) + radius * cos(phi);
     h = surf(x, y, z, 'EdgeColor', 'none', 'FaceColor', [1, 0, 0], 'FaceAlpha', 0.3, 'EdgeAlpha', 0.01);
 end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
