@@ -34,15 +34,65 @@ n_times = length(chebnodes);
 init_q = interp1( [-1, 1], [qf, q0].', chebnodes );
 
 % Obstacles, each column is (x, y, z, R)
-obs_mat_values = [-0.0736272; 0.0; 1.44766; 0.1];
+obs_mat_values = [-0.0736272, -0.0054;
+                  0.0, 0.0; 
+                  1.44766, 0.2848; 
+                  0.1, 0.1];
+
+n_obstacles = size( obs_mat_values, 2);
+
 
 %% Do FK for all joints for all time
 fk_sto = zeros( n_times, NB, 3);
 
-%% Test FK
+for ii = 1 : model.NB
+    for jj = 1 : n_times
+        [~, fk_sto(jj, ii, :)] = spatialForwardKinematics(model, init_q(jj, :), ii, 0);
+    end
+end
 
-[~, p] = spatialForwardKinematics(model, q0.', 1, 0);
-p
+%% Visualize FK
+figure;
+view(3);
+axis equal;
+hold on;
+
+% Draw obstacles
+for ii = 1 : size(obs_mat_values, 2)
+    draw_sphere(obs_mat_values(1 : 3, ii).', obs_mat_values(4, ii));
+end
+
+% Plot joint paths at the chebnodes
+for ii = 1 : model.NB
+    x = fk_sto(:, ii, 1);
+    y = fk_sto(:, ii, 2);
+    z = fk_sto(:, ii, 3);
+    plot3(x, y, z, 'b.');
+end
+
+%% Collision checking
+obs_diff = zeros(n_times, n_obstacles, NB, 3);
+obs_dist = zeros( n_times, n_obstacles, NB );
+obs_check = zeros( n_times, n_obstacles, NB );
+
+% This could be improved if I vectorize a bit more( I think the loop over
+% n_times could be avoided)
+for ii = 1 : n_times
+    for jj = 1 : n_obstacles
+        obs_center = obs_mat_values(1 : 3, jj).';
+        obs_radius = obs_mat_values( 4, jj ).';
+        curr_mat = squeeze( fk_sto(1, :, : ) );
+        curr_diff = curr_mat - obs_center;
+        obs_diff(ii, jj, :, :) = curr_diff;
+        obs_dist(ii, jj, :) = vecnorm(curr_diff, 2, 2); % l2 norm 
+        obs_check(ii, jj, :) = obs_dist(ii, jj, :) < obs_radius;
+    end
+end
+
+
+
+% [~, p] = spatialForwardKinematics(model, q0.', 1, 0);
+% p
 % fk_positions = cell(1, model.NB);
 % for ii = 1 : model.NB
 %     positions{ ii } = zeros(3, )
@@ -50,7 +100,15 @@ p
 % 
 
 %% Helper functions
-
+function h = draw_sphere(center, radius) 
+    theta = linspace(0, 2*pi, 100);
+    phi = linspace(0, pi, 50);
+    [theta, phi] = meshgrid(theta, phi);
+    x = center(1) + radius * sin(phi) .* cos(theta);
+    y = center(2) + radius * sin(phi) .* sin(theta);
+    z = center(3) + radius * cos(phi);
+    h = surf(x, y, z, 'EdgeColor', 'none', 'FaceColor', [1, 0, 0], 'FaceAlpha', 0.3, 'EdgeAlpha', 0.01);
+end
 
 
 
