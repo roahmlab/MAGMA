@@ -14,7 +14,7 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/base_link.STL"/>
+        <mesh filename="meshes/base_link.STL"/>
       </geometry>
       <material name="">
         <color rgba="0.75294 0.75294 0.75294 1"/>
@@ -23,7 +23,7 @@
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/base_link.STL"/>
+        <mesh filename="meshes/base_link.STL"/>
       </geometry>
     </collision>
   </link>
@@ -36,7 +36,7 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/shoulder_link.STL"/>
+        <mesh filename="meshes/shoulder_link.STL"/>
       </geometry>
       <material name="">
         <color rgba="0.75294 0.75294 0.75294 1"/>
@@ -45,7 +45,7 @@
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/shoulder_link.STL"/>
+        <mesh filename="meshes/shoulder_link.STL"/>
       </geometry>
     </collision>
   </link>
@@ -54,7 +54,7 @@
     <parent link="base_link"/>
     <child link="shoulder_link"/>
     <axis xyz="0 0 1"/>
-    <limit effort="39" velocity="1.3963"/>
+    <limit effort="39" lower="-6.28" upper="6.28" velocity="1.3963"/>
     <dynamics friction="0.5217383101288284" damping="10.5"/>
   </joint>
   <link name="half_arm_1_link">
@@ -66,7 +66,7 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/half_arm_1_link.STL"/>
+        <mesh filename="meshes/half_arm_1_link.STL"/>
       </geometry>
       <material name="">
         <color rgba="0.75294 0.75294 0.75294 1"/>
@@ -75,7 +75,7 @@
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/half_arm_1_link.STL"/>
+        <mesh filename="meshes/half_arm_1_link.STL"/>
       </geometry>
     </collision>
   </link>
@@ -84,7 +84,7 @@
     <parent link="shoulder_link"/>
     <child link="half_arm_1_link"/>
     <axis xyz="0 0 1"/>
-    <limit effort="39" lower="-2.41" upper="2.41" velocity="1.3963"/>
+    <limit effort="39" lower="-2.25" upper="2.25" velocity="1.3963"/>
     <dynamics friction="0.5769579059927288" damping="7.406484581723072"/>
   </joint>
   <link name="half_arm_2_link">
@@ -96,7 +96,7 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/half_arm_2_link.STL"/>
+        <mesh filename="meshes/half_arm_2_link.STL"/>
       </geometry>
       <material name="">
         <color rgba="0.75294 0.75294 0.75294 1"/>
@@ -105,7 +105,7 @@
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/half_arm_2_link.STL"/>
+        <mesh filename="meshes/half_arm_2_link.STL"/>
       </geometry>
     </collision>
   </link>
@@ -114,7 +114,7 @@
     <parent link="half_arm_1_link"/>
     <child link="half_arm_2_link"/>
     <axis xyz="0 0 1"/>
-    <limit effort="39" velocity="1.3963"/>
+    <limit effort="39" lower="-6.28" upper="6.28" velocity="1.3963"/>
     <dynamics friction="0.4213397946418778" damping="9.972763340817286"/>
   </joint>
   <link name="forearm_link">
@@ -126,7 +126,7 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/forearm_link.STL"/>
+        <mesh filename="meshes/forearm_link.STL"/>
       </geometry>
       <material name="">
         <color rgba="0.75294 0.75294 0.75294 1"/>
@@ -135,7 +135,7 @@
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/forearm_link.STL"/>
+        <mesh filename="meshes/forearm_link.STL"/>
       </geometry>
     </collision>
   </link>
@@ -144,7 +144,7 @@
     <parent link="half_arm_2_link"/>
     <child link="forearm_link"/>
     <axis xyz="0 0 1"/>
-    <limit effort="39" lower="-2.66" upper="2.66" velocity="1.3963"/>
+    <limit effort="39" lower="-2.58" upper="2.58" velocity="1.3963"/>
     <dynamics friction="0.4945515376566732" damping="8.266795082250392"/>
   </joint>
   <link name="spherical_wrist_1_link">
@@ -156,7 +156,7 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/spherical_wrist_1_link.STL"/>
+        <mesh filename="meshes/spherical_wrist_1_link.STL"/>
       </geometry>
       <material name="">
         <color rgba="0.75294 0.75294 0.75294 1"/>
@@ -165,7 +165,7 @@
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/spherical_wrist_1_link.STL"/>
+        <mesh filename="meshes/spherical_wrist_1_link.STL"/>
       </geometry>
     </collision>
   </link>
@@ -174,7 +174,7 @@
     <parent link="forearm_link"/>
     <child link="spherical_wrist_1_link"/>
     <axis xyz="0 0 1"/>
-    <limit effort="9" velocity="1.2218"/>
+    <limit effort="9" lower="-6.28" upper="6.28" velocity="1.2218"/>
     <dynamics friction="0.16110705026613545" damping="8.857224902652815"/>
   </joint>
   <link name="spherical_wrist_2_link">
@@ -186,7 +186,7 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/spherical_wrist_2_link.STL"/>
+        <mesh filename="meshes/spherical_wrist_2_link.STL"/>
       </geometry>
       <material name="">
         <color rgba="0.75294 0.75294 0.75294 1"/>
@@ -195,7 +195,7 @@
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/spherical_wrist_2_link.STL"/>
+        <mesh filename="meshes/spherical_wrist_2_link.STL"/>
       </geometry>
     </collision>
   </link>
@@ -204,7 +204,7 @@
     <parent link="spherical_wrist_1_link"/>
     <child link="spherical_wrist_2_link"/>
     <axis xyz="0 0 1"/>
-    <limit effort="9" lower="-2.23" upper="2.23" velocity="1.2218"/>
+    <limit effort="9" lower="-2.1" upper="2.1" velocity="1.2218"/>
     <dynamics friction="0.13334911855141302" damping="8.711083156933284"/>
   </joint>
   <link name="bracelet_link">
@@ -216,7 +216,7 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/bracelet_no_vision_link.STL"/>
+        <mesh filename="meshes/bracelet_no_vision_link.STL"/>
       </geometry>
       <material name="">
         <color rgba="0.75294 0.75294 0.75294 1"/>
@@ -225,7 +225,7 @@
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/bracelet_no_vision_link.STL"/>
+        <mesh filename="meshes/bracelet_no_vision_link.STL"/>
       </geometry>
     </collision>
   </link>
@@ -234,7 +234,7 @@
     <parent link="spherical_wrist_2_link"/>
     <child link="bracelet_link"/>
     <axis xyz="0 0 1"/>
-    <limit effort="9" velocity="1.2218"/>
+    <limit effort="9" lower="-6.28" upper="6.28" velocity="1.2218"/>
     <dynamics friction="0.143444018171737" damping="8.888190363830693"/>
   </joint>
   <link name="end_effector_link">
@@ -246,7 +246,7 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/end_effector_link.STL"/>
+        <mesh filename="meshes/end_effector_link.STL"/>
       </geometry>
       <material name="">
         <color rgba="0.75294 0.75294 0.75294 1"/>
@@ -255,7 +255,7 @@
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://example-robot-data/robots/kinova_gen3/meshes/end_effector_link.STL"/>
+        <mesh filename="meshes/end_effector_link.STL"/>
       </geometry>
     </collision>
   </link>
