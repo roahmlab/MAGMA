@@ -42,6 +42,8 @@ obs_mat_values = [-0.0736272, -0.0054;
 n_obstacles = size( obs_mat_values, 2);
 
 
+
+
 %% Do FK for all joints for all time
 fk_sto = zeros( n_times, NB, 3);
 
@@ -51,6 +53,18 @@ for ii = 1 : model.NB
     end
 end
 
+%% Do FK and IK for a single configuration
+q_rand = robot.randomConfiguration;
+[R_rand, p_rand] = spatialForwardKinematics(model, q_rand, model.NB, 0);
+
+ik_solver = inverseKinematics("RigidBodyTree", robot);
+
+name_body = "shoulder_link";
+pose_rand = get_pose_from_R_p(R_rand, p_rand);
+weights_ik = ones(6, 1);
+guess_ik = q_rand + 0.1;
+
+[config_sol, sol_info] = ik_solver(name_body, pose_rand, weights_ik, guess_ik);
 %% Visualize FK
 figure;
 view(3);
@@ -110,8 +124,13 @@ function h = draw_sphere(center, radius)
     h = surf(x, y, z, 'EdgeColor', 'none', 'FaceColor', [1, 0, 0], 'FaceAlpha', 0.3, 'EdgeAlpha', 0.01);
 end
 
+function pose = get_pose_from_R_p(R, p)
+pose = zeros(4, 4);
+pose(end, end) = 1;
+pose(1:3, 1:3) = R;
+pose(1:3, 4) = p;
 
-
+end
 
 
 
