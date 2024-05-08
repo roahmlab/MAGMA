@@ -34,42 +34,45 @@ n_times = length(chebnodes);
 init_q = interp1( [-1, 1], [qf, q0].', chebnodes );
 
 % Obstacles, each column is (x, y, z, R)
-obs_mat_values = [-0.0736272, -0.0054;
-                  0.0, 0.0; 
-                  1.44766, 0.2848; 
-                  0.1, 0.1];
+obs_mat_values = [-0.0117, -0.3261;
+                  -0.2104, -0.4211; 
+                  0.2848, 0.4035; 
+                  0.05, 0.05];
 
 n_obstacles = size( obs_mat_values, 2);
 
-
-
-
 %% Do FK for all joints for all time
-fk_sto = zeros( n_times, NB, 3);
+pos_fk_sto = zeros( n_times, NB, 3);
+R_fk_sto = zeros( n_times, NB, 3, 3);
 
 for ii = 1 : model.NB
     for jj = 1 : n_times
-        [~, fk_sto(jj, ii, :)] = spatialForwardKinematics(model, init_q(jj, :), ii, 0);
+        [R_fk_sto(jj, ii, :, :), pos_fk_sto(jj, ii, :)] = spatialForwardKinematics(model, init_q(jj, :), ii, 0);
     end
 end
 
-%% Do FK and IK for a single configuration
-q_rand = robot.randomConfiguration;
-[R_rand, p_rand] = spatialForwardKinematics(model, q_rand, model.NB, 0);
+%% Obtaining a position of the joints that does not collide
+[new_pos_fk_f, ~, ~, obs_check] = get_new_fk(obs_mat_values, pos_fk_sto, 1.5);
+should_move = get_should_move_mat(obs_check);
 
-ik_solver = inverseKinematics("RigidBodyTree", robot);
+% Solve IK for all joint 3D position constraints and for a single instant of time
+idx_time = 1;
+curr_pos_fk = squeeze( new_pos_fk_f(idx_time, :, :) );
+vec_should_move = should_move(idx_time, :).';
 
-name_body = "shoulder_link";
-pose_rand = get_pose_from_R_p(R_rand, p_rand);
-weights_ik = ones(6, 1);
-guess_ik = q_rand + 0.1;
+q_guess = init_q(1, :).';
+% create a generalized ik solver
+ik_parameters = struct("MaxIterations", 1e6, "EnforceJointLimits", true, "SolutionTolerance", 1e-5, "MaxTime", 5 );
 
-[config_sol, sol_info] = ik_solver(name_body, pose_rand, weights_ik, guess_ik);
+
+[config_sol, sol_info, after_check, new_pos_fk] =  solve_gik_w_obstacles(curr_pos_fk, vec_should_move, q_guess, robot, ik_parameters, model, obs_mat_values);
+after_check
 %% Visualize FK
 figure;
 view(3);
 axis equal;
 hold on;
+grid on;
 
 % Draw obstacles
 for ii = 1 : size(obs_mat_values, 2)
@@ -77,60 +80,47 @@ for ii = 1 : size(obs_mat_values, 2)
 end
 
 % Plot joint paths at the chebnodes
+colors = lines(NB); % Generates NB distinguishable colors
+
 for ii = 1 : model.NB
-    x = fk_sto(:, ii, 1);
-    y = fk_sto(:, ii, 2);
-    z = fk_sto(:, ii, 3);
-    plot3(x, y, z, 'b.');
+    x = pos_fk_sto(idx_time, ii, 1);
+    y = pos_fk_sto(idx_time, ii, 2);
+    z = pos_fk_sto(idx_time, ii, 3);    
+    % plot3(x, y, z, 'b.');
+    plot3(x, y, z, 'o', 'MarkerEdgeColor', colors(ii, :), 'MarkerFaceColor', colors(ii, :)); % Filled circular marker
+    text(x, y, z, num2str(ii), 'Color', colors(ii, :), 'FontSize', 12, 'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom');
+
+    
 end
 
-%% Collision checking
-obs_diff = zeros(n_times, n_obstacles, NB, 3);
-obs_dist = zeros( n_times, n_obstacles, NB );
-obs_check = zeros( n_times, n_obstacles, NB );
+%% visualize fk of the solution
+figure;
+view(3);
+axis equal;
+hold on;
+grid on;
 
-% This could be improved if I vectorize a bit more( I think the loop over
-% n_times could be avoided)
-for ii = 1 : n_times
-    for jj = 1 : n_obstacles
-        obs_center = obs_mat_values(1 : 3, jj).';
-        obs_radius = obs_mat_values( 4, jj ).';
-        curr_mat = squeeze( fk_sto(1, :, : ) );
-        curr_diff = curr_mat - obs_center;
-        obs_diff(ii, jj, :, :) = curr_diff;
-        obs_dist(ii, jj, :) = vecnorm(curr_diff, 2, 2); % l2 norm 
-        obs_check(ii, jj, :) = obs_dist(ii, jj, :) < obs_radius;
-    end
+% Draw obstacles
+for ii = 1 : size(obs_mat_values, 2)
+    draw_sphere(obs_mat_values(1 : 3, ii).', obs_mat_values(4, ii));
+end
+
+% Plot joint paths at the chebnodes
+colors = lines(NB); % Generates NB distinguishable colors
+
+for ii = 1 : model.NB
+    x = new_pos_fk(ii, 1);
+    y = new_pos_fk(ii, 2);
+    z = new_pos_fk(ii, 3);    
+    % plot3(x, y, z, 'b.');
+    plot3(x, y, z, 'o', 'MarkerEdgeColor', colors(ii, :), 'MarkerFaceColor', colors(ii, :)); % Filled circular marker
+    text(x, y, z, num2str(ii), 'Color', colors(ii, :), 'FontSize', 12, 'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom');
+
+    
 end
 
 
 
-% [~, p] = spatialForwardKinematics(model, q0.', 1, 0);
-% p
-% fk_positions = cell(1, model.NB);
-% for ii = 1 : model.NB
-%     positions{ ii } = zeros(3, )
-% end
-% 
-
-%% Helper functions
-function h = draw_sphere(center, radius) 
-    theta = linspace(0, 2*pi, 100);
-    phi = linspace(0, pi, 50);
-    [theta, phi] = meshgrid(theta, phi);
-    x = center(1) + radius * sin(phi) .* cos(theta);
-    y = center(2) + radius * sin(phi) .* sin(theta);
-    z = center(3) + radius * cos(phi);
-    h = surf(x, y, z, 'EdgeColor', 'none', 'FaceColor', [1, 0, 0], 'FaceAlpha', 0.3, 'EdgeAlpha', 0.01);
-end
-
-function pose = get_pose_from_R_p(R, p)
-pose = zeros(4, 4);
-pose(end, end) = 1;
-pose(1:3, 1:3) = R;
-pose(1:3, 4) = p;
-
-end
 
 
 
