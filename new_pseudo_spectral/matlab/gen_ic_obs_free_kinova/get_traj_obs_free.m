@@ -43,85 +43,22 @@ n_obstacles = size( obs_mat_values, 2);
 
 %% Do FK for all joints for all time
 pos_fk_sto = zeros( n_times, NB, 3);
-R_fk_sto = zeros( n_times, NB, 3, 3);
 
 for ii = 1 : model.NB
     for jj = 1 : n_times
-        [R_fk_sto(jj, ii, :, :), pos_fk_sto(jj, ii, :)] = spatialForwardKinematics(model, init_q(jj, :), ii, 0);
+        [~, pos_fk_sto(jj, ii, :)] = spatialForwardKinematics(model, init_q(jj, :), ii, 0);
     end
 end
 
-%% Obtaining a position of the joints that does not collide
-[new_pos_fk_f, ~, ~, obs_check] = get_new_fk(obs_mat_values, pos_fk_sto, 1.5);
-should_move = get_should_move_mat(obs_check);
-
-% Solve IK for all joint 3D position constraints and for a single instant of time
-idx_time = 1;
-curr_pos_fk = squeeze( new_pos_fk_f(idx_time, :, :) );
-vec_should_move = should_move(idx_time, :).';
-
-q_guess = init_q(1, :).';
-% create a generalized ik solver
+%% Obtain solution for all joints
+scaling = 2.5;
 ik_parameters = struct("MaxIterations", 1e6, "EnforceJointLimits", true, "SolutionTolerance", 1e-5, "MaxTime", 5 );
 
+[n_pos_fk_sto, q_sto, after_check_sto] = solve_for_trajectory(obs_mat_values, pos_fk_sto, init_q, ik_parameters, robot, model, scaling);
 
-[config_sol, sol_info, after_check, new_pos_fk] =  solve_gik_w_obstacles(curr_pos_fk, vec_should_move, q_guess, robot, ik_parameters, model, obs_mat_values);
-after_check
-%% Visualize FK
-figure;
-view(3);
-axis equal;
-hold on;
-grid on;
-
-% Draw obstacles
-for ii = 1 : size(obs_mat_values, 2)
-    draw_sphere(obs_mat_values(1 : 3, ii).', obs_mat_values(4, ii));
-end
-
-% Plot joint paths at the chebnodes
-colors = lines(NB); % Generates NB distinguishable colors
-
-for ii = 1 : model.NB
-    x = pos_fk_sto(idx_time, ii, 1);
-    y = pos_fk_sto(idx_time, ii, 2);
-    z = pos_fk_sto(idx_time, ii, 3);    
-    % plot3(x, y, z, 'b.');
-    plot3(x, y, z, 'o', 'MarkerEdgeColor', colors(ii, :), 'MarkerFaceColor', colors(ii, :)); % Filled circular marker
-    text(x, y, z, num2str(ii), 'Color', colors(ii, :), 'FontSize', 12, 'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom');
-
-    
-end
-
-%% visualize fk of the solution
-figure;
-view(3);
-axis equal;
-hold on;
-grid on;
-
-% Draw obstacles
-for ii = 1 : size(obs_mat_values, 2)
-    draw_sphere(obs_mat_values(1 : 3, ii).', obs_mat_values(4, ii));
-end
-
-% Plot joint paths at the chebnodes
-colors = lines(NB); % Generates NB distinguishable colors
-
-for ii = 1 : model.NB
-    x = new_pos_fk(ii, 1);
-    y = new_pos_fk(ii, 2);
-    z = new_pos_fk(ii, 3);    
-    % plot3(x, y, z, 'b.');
-    plot3(x, y, z, 'o', 'MarkerEdgeColor', colors(ii, :), 'MarkerFaceColor', colors(ii, :)); % Filled circular marker
-    text(x, y, z, num2str(ii), 'Color', colors(ii, :), 'FontSize', 12, 'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom');
-
-    
-end
-
-
-
-
+%% Plot before and after for `idx_time`
+idx_time = 1;
+plot_two_configs(squeeze( pos_fk_sto(idx_time, :, :) ), squeeze( n_pos_fk_sto(idx_time, :, :) ), obs_mat_values );
 
 
 

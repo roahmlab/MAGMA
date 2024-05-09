@@ -1,4 +1,5 @@
 function [new_pos_fk, obs_diff, obs_dist, obs_check] = get_new_fk(obs_mat_values, pos_fk_sto, scaling)
+% Given the obstacles generates an FK that is not in collision.
 % Output:
 % -----
 % obs_dist: (n_times, n_obstacles, n_joints)
