@@ -53,6 +53,12 @@ public:
     
     Eigen::VectorXd zero_vec;
 
+    //Additional variables to compute dD_dq and ddD_ddq
+    Eigen::Array<Matrix6, 1, Eigen::Dynamic> dXupdq;
+    Eigen::Array<Matrix6, 1, Eigen::Dynamic> ddXupddq;
+    Eigen::Array<Eigen::Tensor<double, 3>, 1, Eigen::Dynamic> dICdq;
+    Eigen::Array<Eigen::Tensor<double, 4>, 1, Eigen::Dynamic> ddICddq;
+
     VecX q;
     VecX v;
     VecX xdp1;
@@ -120,6 +126,13 @@ public:
     
     void update_D_D_dot(const Eigen::Ref<VecX> q, 
                         const Eigen::Ref<VecX> v); 
+    
+    void get_D_partials(const Eigen::Ref<VecX> q, 
+                                       const Eigen::Ref<VecX> v,
+                                       Eigen::Ref<MatX> D_n,
+                                       Eigen::Ref<MatX> D_dot_n,
+                                       Eigen::Tensor<double, 3>& dD_dq,
+                                       Eigen::Tensor<double, 4>& ddD_ddq);
 
     void update_NMT(const Eigen::Ref<MatX> x, 
                     const Eigen::Ref<MatX> xd, 

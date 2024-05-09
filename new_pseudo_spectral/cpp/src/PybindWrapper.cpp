@@ -49,6 +49,12 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
         I(i).bottomRightCorner<3,3>() = model.inertias[pid].mass() * Eigen::Matrix3d::Identity();
     }
 
+    // Add other Roy Featherstone model properties to compute dD/dq and ddD/ddq
+    dXupdq.resize(model.nv);
+    ddXupddq.resize(model.nv);
+
+    
+
     // Preallocate memory for the intermediate variables
     zero_vec = VecX::Zero(model.nv);
 
@@ -334,6 +340,375 @@ void AghfPybindWrapper::update_D_D_dot(const Eigen::Ref<VecX> q,
         }
     }
 }
+
+void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q, 
+                                       const Eigen::Ref<VecX> v,
+                                       Eigen::Ref<MatX> D_n,
+                                       Eigen::Ref<MatX> D_dot_n,
+                                       Eigen::Tensor<double, 3>& dD_dq,
+                                       Eigen::Tensor<double, 4>& ddD_ddq)
+{
+
+    Matrix6 XJ, dXJdq, ddXJddq; // Derivatives of joint transforms
+    for (size_t j = 0; j < model.nv; j++) {
+        d_jcalc(XJ, dXJdq, ddXJddq, S(j), j_type(j), q(j));
+        Xup(j) = XJ * Xtree(j);
+        dXupdq(j) = dXJdq * Xtree(j);
+        ddXupddq(j) = ddXJddq * Xtree(j);
+    }
+
+    // Set composite interia to be urdf inertia
+    IC = I;
+
+    // Resize the dICdq and ddICddq Arrays to have 'model.nv' elements
+    dICdq.resize(model.nv);
+    ddICddq.resize(model.nv);
+
+
+    for (size_t j = 0; j < model.nv; j++) {
+        dICdq(j) = Eigen::Tensor<double,3> (6,6,model.nv);
+        ddICddq(j) = Eigen::Tensor<double,4> (6,6,model.nv,model.nv);
+        dICdq(j).setZero();
+        ddICddq(j).setZero();
+    }
+
+    //Initialize temporary matrices and tensors that will be overwritten during recursion
+    Eigen::Tensor<double, 2> dICdq_ii_jj_tens(6,6);
+    Eigen::MatrixXd dICdq_parent_ii_jj = Eigen::MatrixXd::Zero(6, 6);
+    Eigen::Tensor<double, 2> ddICddq_ii_k1_k2_tens(6,6);
+    Eigen::MatrixXd ddICddq_parent_ii_k1_k2 = Eigen::MatrixXd::Zero(6, 6);
+    
+    //Calculate composite inertia and its derivatives recursively
+    for (int ii = model.nv - 1; ii >= 0; ii--) {
+        if (model.parents[ii] >= 0 && model.parents[ii] != ii) {
+            IC(model.parents[ii]) += Xup(ii).transpose() * IC(ii) * Xup(ii);
+            
+            // Compute first derivative of composite inertia
+            for (int jj = model.nv - 1; jj >= 0; jj--) {
+                // convert necessary tensors to matrix for multiplication
+                dICdq_ii_jj_tens = dICdq(ii).chip<2>(jj); //equivalent to matlab dICdq(:,:,jj)
+                Eigen::Map<Eigen::MatrixXd> dICdq_ii_jj(dICdq_ii_jj_tens.data(), 6, 6);
+
+                // Compute dICdq recursively
+                if (ii == jj) {
+                    dICdq_parent_ii_jj = dXupdq(ii).transpose() * IC(ii) * Xup(ii) +
+                                         Xup(ii).transpose() * dICdq_ii_jj * Xup(ii) +
+                                         Xup(ii).transpose() * IC(ii) * dXupdq(ii);
+
+                } else{
+                    dICdq_parent_ii_jj = Xup(ii).transpose() * dICdq_ii_jj * Xup(ii);
+                }
+
+                // std::cout << "(ii,jj) = (" << ii << ", " << jj << ")" << std::endl;
+                // std::cout << dICdq_parent_ii_jj << std::endl;
+
+                //Map matrix back to tensor for each links contribution to be added to the derivative of composite inertia tensor
+                Eigen::TensorMap<Eigen::Tensor<const double, 2>> dICdq_parent_ii_jj_tensor(dICdq_parent_ii_jj.data(), model.nv, model.nv);
+                dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
+            }
+
+            /*#######################################################################*/
+            // Compute second derivative of composite inertia
+            for (int k1 = model.nv - 1; k1 >= 0; k1--)  {
+                for (int k2 = model.nv -1; k2 >= k1; k2--) {
+
+                    //Convert indexed tensors to matrices for easy matrix multiplication
+                    ddICddq_ii_k1_k2_tens = ddICddq(ii).chip<3>(k2).chip<2>(k1); //equivalent to matlab ddICddq(:,:,k1,k2)
+                    Eigen::Map<Eigen::MatrixXd> ddICddq_ii_k1_k2(ddICddq_ii_k1_k2_tens.data(), 6, 6);
+                
+
+                    // Compute ddICddq recursively
+                    if (k1 == k2) {
+                        if (k1 == ii) {
+                            //Convert indexed tensors to matrices for easy matrix multiplication
+                            dICdq_ii_jj_tens = dICdq(ii).chip<2>(k2); //equivalent to matlab dICdq(:,:,k2)
+                            Eigen::Map<Eigen::MatrixXd> dICdq_ii_k2(dICdq_ii_jj_tens.data(), 6, 6);
+
+                            ddICddq_parent_ii_k1_k2 = ddXupddq(ii).transpose() * IC(ii) * Xup(ii) +         // ddXupddq{i}'*IC{i}*Xup{i}
+                                                      dXupdq(ii).transpose() * dICdq_ii_k2 * Xup(ii) +      // dXupdq{i}'*dICdq{i}(:,:,k2)*Xup{i}   
+                                                      dXupdq(ii).transpose() * IC(ii) * dXupdq(ii) +        // dXupdq{i}'*IC{i}*dXupdq{i}
+                                                      dXupdq(ii).transpose() * dICdq_ii_k2 * Xup(ii) +      // dXupdq{i}'*dICdq{i}(:,:,k1)*Xup{i} (since k1=k2 just use k2 version)
+                                                      Xup(ii).transpose() * ddICddq_ii_k1_k2 * Xup(ii) +    // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}   
+                                                      Xup(ii).transpose() * dICdq_ii_k2 * dXupdq(ii) +      // Xup{i}'*dICdq{i}(:,:,k1)*dXupdq{i} (since k1=k2 just use k2 version)
+                                                      dXupdq(ii).transpose() * IC(ii) * dXupdq(ii) +        // dXupdq{i}'*IC{i}*dXupdq{i}
+                                                      Xup(ii).transpose() * dICdq_ii_k2 * dXupdq(ii) +      // Xup{i}'*dICdq{i}(:,:,k2)*dXupdq{i}
+                                                      Xup(ii).transpose() * IC(ii) * ddXupddq(ii);          // Xup{i}'*IC{i}*ddXupddq{i}
+                        } else{
+                            ddICddq_parent_ii_k1_k2 = Xup(ii).transpose() * ddICddq_ii_k1_k2 * Xup(ii);     // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
+                        }
+
+                        //Map matrix back to tensor for each links contribution to be added to the double derivative of composite inertia tensor
+                        Eigen::TensorMap<Eigen::Tensor<const double, 2>> ddICddq_parent_ii_k1_k2_tensor(ddICddq_parent_ii_k1_k2.data(), model.nv, model.nv);
+                        ddICddq(model.parents[ii]).chip<3>(k2).chip<2>(k1) += ddICddq_parent_ii_k1_k2_tensor;
+
+                    } else{
+                        if (k1 == ii) {
+                            //Convert indexed tensors to matrices for easy matrix multiplication
+                            dICdq_ii_jj_tens = dICdq(ii).chip<2>(k2); //equivalent to matlab dICdq(:,:,k2)
+                            Eigen::Map<Eigen::MatrixXd> dICdq_ii_k2(dICdq_ii_jj_tens.data(), 6, 6);
+
+                            ddICddq_parent_ii_k1_k2 = dXupdq(ii).transpose() * dICdq_ii_k2 * Xup(ii) +           // dXupdq{i}'*dICdq{i}(:,:,k2)*Xup{i}
+                                                      Xup(ii).transpose() * ddICddq_ii_k1_k2 * Xup(ii) +         // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
+                                                      Xup(ii).transpose() * dICdq_ii_k2 * dXupdq(ii);            // Xup{i}'*dICdq{i}(:,:,k2)*dXupdq{i}
+
+                        } else{
+                            if (k2 == ii) {
+                                dICdq_ii_jj_tens = dICdq(ii).chip<2>(k1); //equivalent to matlab dICdq(:,:,k1)
+                                Eigen::Map<Eigen::MatrixXd> dICdq_ii_k1(dICdq_ii_jj_tens.data(), 6, 6);
+                                ddICddq_parent_ii_k1_k2 = dXupdq(ii).transpose() * dICdq_ii_k1 * Xup(ii) +           // dXupdq{i}'*dICdq{i}(:,:,k1)*Xup{i}
+                                                          Xup(ii).transpose() * ddICddq_ii_k1_k2 * Xup(ii) +         // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
+                                                          Xup(ii).transpose() * dICdq_ii_k1 * dXupdq(ii);            // Xup{i}'*dICdq{i}(:,:,k1)*dXupdq{i}
+                            } else{
+                                ddICddq_parent_ii_k1_k2 = Xup(ii).transpose() * ddICddq_ii_k1_k2 * Xup(ii);          // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
+                            }
+
+                            //Map matrix back to tensor for each links contribution to be added to the double derivative of composite inertia tensor
+                            Eigen::TensorMap<Eigen::Tensor<const double, 2>> ddICddq_parent_ii_k1_k2_tensor(ddICddq_parent_ii_k1_k2.data(), model.nv, model.nv);
+                            ddICddq(model.parents[ii]).chip<3>(k2).chip<2>(k1) += ddICddq_parent_ii_k1_k2_tensor;
+
+                            //Since the tensor is symmetric assign the values to the other side
+                            ddICddq(model.parents[ii]).chip<3>(k1).chip<2>(k2) = ddICddq(model.parents[ii]).chip<3>(k2).chip<2>(k1);
+                        }
+                    }
+                }
+            }             
+        }
+    }
+
+    // std::cout << "dICdq(model.parents[ii])(:,:,1)" << std::endl;
+    // std::cout << dICdq(model.parents[0]).chip<2>(0) << std::endl;
+    // std::cout << "dICdq(model.parents[ii])(:,:,2)" << std::endl;
+    // std::cout << dICdq(model.parents[0]).chip<2>(1) << std::endl;
+
+
+    // std::cout << "#######################################" << std::endl;
+    // std::cout << "ddICddq(model.parents[0])(:,:,1,1)" << std::endl;
+    // std::cout << ddICddq(model.parents[0]).chip<3>(0).chip<2>(0) << std::endl;
+    // std::cout << "ddICddq(model.parents[0])(:,:,2,1)" << std::endl;
+    // std::cout << ddICddq(model.parents[0]).chip<3>(0).chip<2>(1) << std::endl;
+    // std::cout << "ddICddq(model.parents[0])(:,:,1,2)" << std::endl;
+    // std::cout << ddICddq(model.parents[0]).chip<3>(1).chip<2>(0) << std::endl;
+    // std::cout << "ddICddq(model.parents[0])(:,:,2,2)" << std::endl;
+    // std::cout << ddICddq(model.parents[0]).chip<3>(1).chip<2>(1) << std::endl;
+
+    //Initialize matrices and tensors to be used in the next stage
+    Eigen::MatrixXd dfhdq = Eigen::MatrixXd::Zero(6, model.nv);
+    Eigen::Tensor<double, 3> ddfhddq(6, model.nv, model.nv);
+    Eigen::Tensor<double, 2> dfhdq_tensor(6,model.nv);
+    dfhdq_tensor.setZero();
+    ddfhddq.setZero();
+
+    //initialize temporary objects for subsequent use
+    Eigen::Tensor<double, 1> ddfhddq_ii_k1_k2_tensor(6);
+    // Eigen::MatrixXd dICdq_parent_ii_jj = Eigen::MatrixXd::Zero(6, 6);
+
+    std::cout << "#######################################" << std::endl;
+
+    // /*To debug code for ddfddq manually set ddICddq to some other non-zero values*/
+    // Eigen::Tensor<double, 2> fakeddICddq(6, 6);
+    // fakeddICddq.setValues({{6,     2,     6,     6,     3,     6},
+    //                         {1,     6,     4,     2,     1,     3},
+    //                         {6,     5,     6,     3,     1,     2},
+    //                         {1,     1,     5,     2,     1,     2},
+    //                         {4,     3,     2,     3,     5,     1},
+    //                         {5,     2,     6,     3,     5,     6}});
+    // ddICddq(0).chip<3>(1).chip<2>(0) = fakeddICddq;
+    // ddICddq(0).chip<3>(0).chip<2>(1) = fakeddICddq;
+
+
+
+    /*Recursively calculate spatial forces and compute the mass matrix and its derivatives*/
+    for (size_t ii = 0; ii < model.nv; ii++) {
+        // Recursively calculate spatial forces and compute the diagonal terms of the mass matrix and its derivatives
+        Vector6 fh = IC(ii) * S(ii);
+        D(ii, ii) = S(ii).transpose() * fh;
+
+        /*Compute dfhdq using eigens tensor contraction to avoid a for loop*/ 
+        // Define the contraction mapping.
+        Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(1, 0)};
+
+        //convert S(ii) to a 1D tensor for contraction
+        Eigen::TensorMap<Eigen::Tensor<double, 1>> S_ii_tensor(S(ii).data(), 6);
+
+        // batched matrix-vector multiplication using the contract function
+        dfhdq_tensor = dICdq(ii).contract(S_ii_tensor,contract_dims);
+        Eigen::Map<Eigen::MatrixXd> dfhdq(dfhdq_tensor.data(), 6, model.nv);
+
+        // batched matrix-vector multiplication using the contract function
+        ddfhddq = ddICddq(ii).contract(S_ii_tensor,contract_dims);
+
+        // Populate diagonal terms of the mass matrix first derivative
+         for (int k = 0; k < model.nv; k++) {
+            dD_dq(ii,ii,k) = S(ii).transpose() * dfhdq.col(k);
+         }
+
+        
+         // Populate diagonal terms of the mass matrix first derivative
+         for (int k1 = 0; k1 < model.nv; k1++) {
+            for (int k2 = 0; k2 <= k1; k2++) {
+                ddfhddq_ii_k1_k2_tensor = ddfhddq.chip<2>(k2).chip<1>(k1);
+                Eigen::Map<Eigen::VectorXd> ddfhddq_ii_k1_k2(ddfhddq_ii_k1_k2_tensor.data(), 6);
+                ddD_ddq(ii,ii,k1,k2) = S(ii).transpose() * ddfhddq_ii_k1_k2;
+
+                if (k1 != k2) {
+                    ddD_ddq(ii,ii,k2,k1) = ddD_ddq(ii,ii,k1,k2);
+                }
+            }
+         }
+
+        // std::cout << "#######################################" << std::endl;
+        // std::cout << "ddD_ddq(:,:,1,1)" << std::endl;
+        // std::cout << ddD_ddq.chip<3>(0).chip<2>(0) << std::endl;
+        // std::cout << "ddD_ddq(:,:,2,1)" << std::endl;
+        // std::cout << ddD_ddq.chip<3>(0).chip<2>(1) << std::endl;
+        // std::cout << "ddD_ddq(:,:,1,2)" << std::endl;
+        // std::cout << ddD_ddq.chip<3>(1).chip<2>(0) << std::endl;
+        // std::cout << "ddD_ddq(:,:,2,2)" << std::endl;
+        // std::cout << ddD_ddq.chip<3>(1).chip<2>(1) << std::endl;
+        
+        
+        int jj = ii;
+
+        while (model.parents[jj] >= 0 && model.parents[jj] != jj) {
+            // Backwards pass to recursively calculate spatial forces for the off-diagonal terms of the mass matrix and its derivatives
+            for (int k1 = model.nv - 1; k1 >= 0; k1--)  {
+                for (int k2 = model.nv -1; k2 >= k1; k2--) {
+
+                    //Convert indexed tensors to vectors for easy matrix multiplication
+                    ddfhddq_ii_k1_k2_tensor = ddfhddq.chip<2>(k2).chip<1>(k1); //equivalent to matlab ddfhddq(:,k1,k2)
+                    Eigen::Map<Eigen::VectorXd> ddfhddq_ii_k1_k2(ddfhddq_ii_k1_k2_tensor.data(), 6);
+                
+                    // Compute ddfhddq recursively
+                    if (k1 == k2) {
+                        if (k1 == jj) {
+                            ddfhddq_ii_k1_k2 = ddXupddq(jj).transpose() * fh  +               // ddXupddq{j}' * fh
+                                               dXupdq(jj).transpose() * dfhdq.col(k2)  +      // dXupdq{j}' * dfhdq(:,k2)
+                                               dXupdq(jj).transpose() * dfhdq.col(k1)  +      // dXupdq{j}' * dfhdq(:,k2)
+                                               Xup(jj).transpose() * ddfhddq_ii_k1_k2;        // Xup{j}' * ddfhddq(:,k1,k2)
+                        } else{
+                            ddfhddq_ii_k1_k2 = Xup(jj).transpose() * ddfhddq_ii_k1_k2;        // Xup{j}' * ddfhddq(:,k1,k2)
+                        }
+
+                        //Map matrix back to tensor for each links contribution to be added to the double derivative of spatial force
+                        Eigen::TensorMap<Eigen::Tensor<const double, 1>> ddfhddq_ii_k1_k2_tensor(ddfhddq_ii_k1_k2.data(), 6);
+                        ddfhddq.chip<2>(k2).chip<1>(k1) = ddfhddq_ii_k1_k2_tensor;
+
+                    } else{
+                        if (k1 == jj) {
+                            ddfhddq_ii_k1_k2 = dXupdq(jj).transpose() * dfhdq.col(k2) +         // dXupdq{j}' * dfhdq(:,k2)
+                                               Xup(jj).transpose() * ddfhddq_ii_k1_k2;          // Xup{j}' * ddfhddq(:,k1,k2)
+
+                        } else{
+                            if (k2 == jj) {
+                                ddfhddq_ii_k1_k2 =  dXupdq(jj).transpose() * dfhdq.col(k1) +    // dXupdq{j}' * dfhdq(:,k1)
+                                                    Xup(jj).transpose() * ddfhddq_ii_k1_k2;     // Xup{j}' * ddfhddq(:,k1,k2)
+                            } else{
+                                ddfhddq_ii_k1_k2 = Xup(jj).transpose() * ddfhddq_ii_k1_k2;      // Xup{j}' * ddfhddq(:,k1,k2)
+                            }
+
+                            //Map matrix back to tensor for each links contribution to be added to the double derivative of spatial force
+                            Eigen::TensorMap<Eigen::Tensor<const double, 1>> ddfhddq_ii_k1_k2_tensor(ddfhddq_ii_k1_k2.data(), 6);
+                            ddfhddq.chip<2>(k2).chip<1>(k1) = ddfhddq_ii_k1_k2_tensor;
+
+                            //Since the tensor is symmetric assign the values to the other side
+                            ddfhddq.chip<2>(k1).chip<1>(k2) = ddfhddq.chip<2>(k2).chip<1>(k1);
+                        }
+                    }
+                }
+            }
+
+            // std::cout << "#######################################" << std::endl;
+            // std::cout << "ddfhddq(:,:,1)" << std::endl;
+            // std::cout << ddfhddq.chip<2>(0) << std::endl;
+            // std::cout << "ddfhddq(:,:,2)" << std::endl;
+            // std::cout << ddfhddq.chip<2>(1) << std::endl;
+
+
+            for (int k = 0; k < model.nv; k++) {
+                if (k==jj){
+                    dfhdq.col(k) = dXupdq(jj).transpose() * fh + Xup(jj).transpose() * dfhdq.col(k);
+                } else{
+                    dfhdq.col(k) = Xup(jj).transpose() * dfhdq.col(k);
+                }
+                
+
+            }
+
+            fh = Xup(jj).transpose() * fh;
+            jj = model.parents[jj];
+
+            //Compute mass matrix off diagonal terms
+            D_n(jj, ii) = S(jj).transpose() * fh;
+            D_n(ii, jj) = D_n(jj, ii);
+
+            //Compute derivative of mass matrix off-diagonal terms
+            for (int k = 0; k < model.nv; k++) {
+                dD_dq(ii,jj,k) = S(jj).transpose() * dfhdq.col(k);
+                dD_dq(jj,ii,k) = dD_dq(ii,jj,k);
+            }
+
+            // std::cout << "#######################################" << std::endl;
+            // std::cout << "(ii,jj) = (" << ii << ", " << jj << ")" << std::endl;
+            // std::cout << "dD_dq(:,:,1)" << std::endl;
+            // std::cout << dD_dq.chip<2>(0) << std::endl;
+            // std::cout << "dD_dq(:,:,2)" << std::endl;
+            // std::cout << dD_dq.chip<2>(1) << std::endl;
+
+            // Populate off-diagonal terms of the mass matrix double derivative
+            for (int k1 = 0; k1 < model.nv; k1++) {
+                for (int k2 = 0; k2 <= k1; k2++) {
+                    ddfhddq_ii_k1_k2_tensor = ddfhddq.chip<2>(k2).chip<1>(k1);
+                    Eigen::Map<Eigen::VectorXd> ddfhddq_ii_k1_k2(ddfhddq_ii_k1_k2_tensor.data(), 6);
+                    
+                    ddD_ddq(ii,jj,k1,k2) = S(ii).transpose() * ddfhddq_ii_k1_k2;
+                    ddD_ddq(jj,ii,k1,k2) = ddD_ddq(ii,jj,k1,k2);
+
+                    if (k1 != k2) {
+                        ddD_ddq(ii,jj,k2,k1) = ddD_ddq(ii,jj,k1,k2);
+                        ddD_ddq(jj,ii,k2,k1) = ddD_ddq(jj,ii,k1,k2);
+                    }
+                }
+            }
+
+            // std::cout << "#######################################" << std::endl;
+            // std::cout << "(ii,jj) = (" << ii << ", " << jj << ")" << std::endl;
+            // std::cout << "ddD_ddq(:,:,1,1)" << std::endl;
+            // std::cout << ddD_ddq.chip<3>(0).chip<2>(0) << std::endl;
+            // std::cout << "ddD_ddq(:,:,2,1)" << std::endl;
+            // std::cout << ddD_ddq.chip<3>(0).chip<2>(1) << std::endl;
+            // std::cout << "ddD_ddq(:,:,1,2)" << std::endl;
+            // std::cout << ddD_ddq.chip<3>(1).chip<2>(0) << std::endl;
+            // std::cout << "ddD_ddq(:,:,2,2)" << std::endl;
+            // std::cout << ddD_ddq.chip<3>(1).chip<2>(1) << std::endl;
+
+        }
+
+
+       
+
+
+    }
+
+    // for (size_t j = 0; j < model.nv; j++) {
+    //     Vector6 fh = IC(j) * S(j);
+    //     Vector6 dfhdt = dICdt(j) * S(j);
+
+    //     D_n(j, j) = S(j).transpose() * fh;
+    //     D_dot_n(j, j) = S(j).transpose() * dfhdt;
+
+    //     size_t k = j;
+    //     while (model.parents[k] >= 0 && model.parents[k] != k) {
+    //         dfhdt = dXupdq(k).transpose() * fh + Xup(k).transpose() * dfhdt;
+    //         fh = Xup(k).transpose() * fh;
+    //         k = model.parents[k];
+    //         D_n(j, k) = S(j).transpose() * fh;
+    //         D_n(k, j) = D_n(j, k);
+    //         D_dot_n(j, k) = S(j).transpose() * dfhdt;
+    //         D_dot_n(k, j) = D_dot_n(j, k);
+    //     }
+    // }
+}
+
 
 // void AghfPybindWrapper::update_L_barr(const Eigen::Ref<MatX> x, 
 //                                  const Eigen::Ref<MatX> xd, 

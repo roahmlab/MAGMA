@@ -13,6 +13,13 @@ void jcalc(Matrix6& Xj,
            const double q,
            const double q_d);
 
+void d_jcalc(Matrix6& Xj, 
+           Matrix6& dXJdq,
+           Matrix6& ddXJddq,
+           Vector6& S, 
+           const int jtyp,
+           const double q);
+
 Eigen::Matrix3d skew(const Eigen::Vector3d& v);
 
 #endif // SPATIAL_H
