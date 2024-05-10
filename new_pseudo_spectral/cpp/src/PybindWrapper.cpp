@@ -399,9 +399,6 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                     dICdq_parent_ii_jj = Xup(ii).transpose() * dICdq_ii_jj * Xup(ii);
                 }
 
-                // std::cout << "(ii,jj) = (" << ii << ", " << jj << ")" << std::endl;
-                // std::cout << dICdq_parent_ii_jj << std::endl;
-
                 //Map matrix back to tensor for each links contribution to be added to the derivative of composite inertia tensor
                 Eigen::TensorMap<Eigen::Tensor<const double, 2>> dICdq_parent_ii_jj_tensor(dICdq_parent_ii_jj.data(), model.nv, model.nv);
                 dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
@@ -475,22 +472,6 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
         }
     }
 
-    // std::cout << "dICdq(model.parents[ii])(:,:,1)" << std::endl;
-    // std::cout << dICdq(model.parents[0]).chip<2>(0) << std::endl;
-    // std::cout << "dICdq(model.parents[ii])(:,:,2)" << std::endl;
-    // std::cout << dICdq(model.parents[0]).chip<2>(1) << std::endl;
-
-
-    // std::cout << "#######################################" << std::endl;
-    // std::cout << "ddICddq(model.parents[0])(:,:,1,1)" << std::endl;
-    // std::cout << ddICddq(model.parents[0]).chip<3>(0).chip<2>(0) << std::endl;
-    // std::cout << "ddICddq(model.parents[0])(:,:,2,1)" << std::endl;
-    // std::cout << ddICddq(model.parents[0]).chip<3>(0).chip<2>(1) << std::endl;
-    // std::cout << "ddICddq(model.parents[0])(:,:,1,2)" << std::endl;
-    // std::cout << ddICddq(model.parents[0]).chip<3>(1).chip<2>(0) << std::endl;
-    // std::cout << "ddICddq(model.parents[0])(:,:,2,2)" << std::endl;
-    // std::cout << ddICddq(model.parents[0]).chip<3>(1).chip<2>(1) << std::endl;
-
     //Initialize matrices and tensors to be used in the next stage
     Eigen::MatrixXd dfhdq = Eigen::MatrixXd::Zero(6, model.nv);
     Eigen::Tensor<double, 3> ddfhddq(6, model.nv, model.nv);
@@ -500,7 +481,6 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
 
     //initialize temporary objects for subsequent use
     Eigen::Tensor<double, 1> ddfhddq_ii_k1_k2_tensor(6);
-    // Eigen::MatrixXd dICdq_parent_ii_jj = Eigen::MatrixXd::Zero(6, 6);
 
     // std::cout << "#######################################" << std::endl;
 
@@ -555,18 +535,7 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 }
             }
          }
-
-        // std::cout << "#######################################" << std::endl;
-        // std::cout << "ddD_ddq(:,:,1,1)" << std::endl;
-        // std::cout << ddD_ddq.chip<3>(0).chip<2>(0) << std::endl;
-        // std::cout << "ddD_ddq(:,:,2,1)" << std::endl;
-        // std::cout << ddD_ddq.chip<3>(0).chip<2>(1) << std::endl;
-        // std::cout << "ddD_ddq(:,:,1,2)" << std::endl;
-        // std::cout << ddD_ddq.chip<3>(1).chip<2>(0) << std::endl;
-        // std::cout << "ddD_ddq(:,:,2,2)" << std::endl;
-        // std::cout << ddD_ddq.chip<3>(1).chip<2>(1) << std::endl;
-        
-        
+         
         int jj = ii;
 
         while (model.parents[jj] >= 0 && model.parents[jj] != jj) {
@@ -617,13 +586,6 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 }
             }
 
-            // std::cout << "#######################################" << std::endl;
-            // std::cout << "ddfhddq(:,:,1)" << std::endl;
-            // std::cout << ddfhddq.chip<2>(0) << std::endl;
-            // std::cout << "ddfhddq(:,:,2)" << std::endl;
-            // std::cout << ddfhddq.chip<2>(1) << std::endl;
-
-
             for (int k = 0; k < model.nv; k++) {
                 if (k==jj){
                     dfhdq.col(k) = dXupdq(jj).transpose() * fh + Xup(jj).transpose() * dfhdq.col(k);
@@ -647,13 +609,6 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 dD_dq(jj,ii,k) = dD_dq(ii,jj,k);
             }
 
-            // std::cout << "#######################################" << std::endl;
-            // std::cout << "(ii,jj) = (" << ii << ", " << jj << ")" << std::endl;
-            // std::cout << "dD_dq(:,:,1)" << std::endl;
-            // std::cout << dD_dq.chip<2>(0) << std::endl;
-            // std::cout << "dD_dq(:,:,2)" << std::endl;
-            // std::cout << dD_dq.chip<2>(1) << std::endl;
-
             // Populate off-diagonal terms of the mass matrix double derivative
             for (int k1 = 0; k1 < model.nv; k1++) {
                 for (int k2 = 0; k2 <= k1; k2++) {
@@ -670,43 +625,17 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 }
             }
 
-            // std::cout << "#######################################" << std::endl;
-            // std::cout << "(ii,jj) = (" << ii << ", " << jj << ")" << std::endl;
-            // std::cout << "ddD_ddq(:,:,1,1)" << std::endl;
-            // std::cout << ddD_ddq.chip<3>(0).chip<2>(0) << std::endl;
-            // std::cout << "ddD_ddq(:,:,2,1)" << std::endl;
-            // std::cout << ddD_ddq.chip<3>(0).chip<2>(1) << std::endl;
-            // std::cout << "ddD_ddq(:,:,1,2)" << std::endl;
-            // std::cout << ddD_ddq.chip<3>(1).chip<2>(0) << std::endl;
-            // std::cout << "ddD_ddq(:,:,2,2)" << std::endl;
-            // std::cout << ddD_ddq.chip<3>(1).chip<2>(1) << std::endl;
-
         }
-
-
-       
-
-
     }
 
-    // for (size_t j = 0; j < model.nv; j++) {
-    //     Vector6 fh = IC(j) * S(j);
-    //     Vector6 dfhdt = dICdt(j) * S(j);
-
-    //     D_n(j, j) = S(j).transpose() * fh;
-    //     D_dot_n(j, j) = S(j).transpose() * dfhdt;
-
-    //     size_t k = j;
-    //     while (model.parents[k] >= 0 && model.parents[k] != k) {
-    //         dfhdt = dXupdq(k).transpose() * fh + Xup(k).transpose() * dfhdt;
-    //         fh = Xup(k).transpose() * fh;
-    //         k = model.parents[k];
-    //         D_n(j, k) = S(j).transpose() * fh;
-    //         D_n(k, j) = D_n(j, k);
-    //         D_dot_n(j, k) = S(j).transpose() * dfhdt;
-    //         D_dot_n(k, j) = D_dot_n(j, k);
-    //     }
-    // }
+    // Get D_dot
+    Eigen::Tensor<double, 2> dD_dq_ii_tensor(model.nv,model.nv);
+    for(int ii = 0; ii < model.nv; ii++) {
+        dD_dq_ii_tensor = dD_dq.chip<2>(ii);
+        Eigen::Map<Eigen::MatrixXd> dD_dq_ii(dD_dq_ii_tensor.data(), model.nv, model.nv);
+        D_dot_n += dD_dq_ii * v(ii);
+    }
+    
 }
 
 
