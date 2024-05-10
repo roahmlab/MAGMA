@@ -1,4 +1,8 @@
-function [tau, sol, t_solve] = run_dp_pino(NB, x0, xf, s_max, K, N, abs_tol, rel_tol, urdf_fn, output)
+function [tau, sol, t_solve] = run_dp_pino(NB, x0, xf, s_max, K, N, abs_tol, rel_tol, urdf_fn, output, jac_fun)
+
+if nargin < 11
+    jac_fun = [];
+end
 
 s_span = [0 s_max];
 
@@ -52,13 +56,25 @@ syms c [N, 1] %
 % constant as well to make the mat function easy to use
 q = matlabFunction(chebyshevT([ 0 : N ], r));
 
-if output == 0
-    %options = odeset('AbsTol', 1e-10, 'RelTol', 1e-10 );
-    options = odeset('Stats','on', 'AbsTol', abs_tol, 'RelTol', rel_tol);
-elseif output == 1
-    options = odeset('AbsTol', abs_tol, 'RelTol', rel_tol, 'OutputFcn', ...
-        @(s,aps,flag) output_aghf_simple_NMT(s, aps, flag, q, D, D2, K, x0, xf, N, ...
-        NB, chebnodes, urdf_fn, jtype, Xtree, parent, I, transmissionInertia) );
+if isempty(jac_fun)
+    if output == 0
+        %options = odeset('AbsTol', 1e-10, 'RelTol', 1e-10 );
+        options = odeset('Stats','on', 'AbsTol', abs_tol, 'RelTol', rel_tol);
+    elseif output == 1
+        options = odeset('AbsTol', abs_tol, 'RelTol', rel_tol, 'OutputFcn', ...
+            @(s,aps,flag) output_aghf_simple_NMT(s, aps, flag, q, D, D2, K, x0, xf, N, ...
+            NB, chebnodes, urdf_fn, jtype, Xtree, parent, I, transmissionInertia) );
+    end
+else
+    if output == 0
+        % options = odeset('AbsTol', 1e-10, 'RelTol', 1e-10 );
+        options = odeset('Stats','off', 'AbsTol', abs_tol, 'RelTol', rel_tol,'Jacobian',@(t,aps) jac_fun(aps,x0,xf));
+    elseif output == 1
+        options = odeset('AbsTol', abs_tol, 'RelTol', rel_tol, 'OutputFcn', ...
+            @(s,aps,flag) output_aghf_simple_NMT(s, aps, flag, q, D, D2, K, x0, xf, N, ...
+            NB, chebnodes, urdf_fn, jtype, Xtree, parent, I, transmissionInertia),...
+            'Jacobian',@(t,aps) jac_fun(aps,x0,xf));
+    end
 end
 
 % do the actual integration

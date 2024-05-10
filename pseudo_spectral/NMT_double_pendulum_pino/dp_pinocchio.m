@@ -1,6 +1,6 @@
 clear all;
-close all;
-clc;
+% close all;
+% clc;
 
 addpath(genpath('../AGHF_pinnochio/differentiate/pinocchio'));
 addpath(genpath('../AGHF_pinnochio'));
@@ -16,17 +16,24 @@ NB = 2;
 x0 = [-pi/2; 0.0; 0; 0]; % initial angle and velocity at t = -1
 xf = [ pi/2; 0.0; 0; 0];
 s_max = 100;
-K = 1e5;
-N = 11;
-abs_tol = 1e-10;
-rel_tol = 1e-10;
+K = 1e4;
+N = 5;
+abs_tol = 1e-4;
+rel_tol = 1e-4;
 urdf_fn = 'dpend_v6.urdf';
 dt = 1e-3;
 t = (-1:dt:1)';
-output = 1;
+output = 0;
+use_jacobian = 1;
 
-[tau, sol, t_solve ] = run_dp_pino(NB, x0, xf, s_max, K, N, abs_tol, rel_tol, urdf_fn, output);
-fprintf("t solve :%f", t_solve)
+
+profile on
+if use_jacobian
+    [tau, sol, t_solve ] = run_dp_pino(NB, x0, xf, s_max, K, N, abs_tol, rel_tol, urdf_fn, output, @jac_aps_N_5);
+else
+    [tau, sol, t_solve ] = run_dp_pino(NB, x0, xf, s_max, K, N, abs_tol, rel_tol, urdf_fn, output);
+end
+ profile viewer
 
 %% Generate helper functions(used to get trajectories for any time)
 syms r % time
