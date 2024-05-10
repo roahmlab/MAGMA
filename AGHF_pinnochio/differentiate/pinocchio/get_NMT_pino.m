@@ -122,6 +122,8 @@ varargout{13} = p2_bot_N;
 varargout{14} = p4_bot_N;
 varargout{15} = G;
 varargout{16} = G_inv;
+varargout{17} = D_dot;
+varargout{18} = Cbar_dot;
 
 end 
 
