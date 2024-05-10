@@ -6,6 +6,26 @@ from ps_aghf.utils import load_from_pickle
 import ipdb
 
 # Function to handle click events
+def plot_single_state(data_mat, t, axs, label_str, data_type):
+    """
+    Plot position ,velocity and acceleration of all the joints in 3 different figures.
+    Assumes that a figure already exists.
+    data_mat: (n_times, N), where N is the number of bodies, data_mat could be thought as Q_mat, Qd_mat
+    t: timespan : len(t) == n_times
+    data_type: str: position | velocity | acceleration
+    """
+    N = data_mat.shape[1]
+    plt.xlabel("Time")
+
+    for ii in range(N):
+        axs[ii].plot(t, data_mat[:, ii], label=label_str)
+        axs[ii].legend()
+        axs[ii].grid()
+        axs[ii].set_ylabel(f"data_type={data_type}, index={ii+1}")
+    # plt.legend()
+
+
+
 
 def print_results(df, fp_str, s_query):
     result = load_from_pickle(fp_str)

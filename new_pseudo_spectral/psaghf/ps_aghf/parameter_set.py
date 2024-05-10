@@ -40,6 +40,9 @@ class ParameterSetBase(Cheb):
         #compute s_span    
         self.s_span = self._compute_s_span()
         # import ipdb; ipdb.set_trace()
+    
+    def __str__(self):
+        return "ParameterSetBase"
 
     @classmethod
     def create_instance_from_result(cls, result):
@@ -123,6 +126,8 @@ class ParameterSetWorld(ParameterSetBase):
         self.X0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
         self.Xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
+    def __str__(self):
+        return "ParameterSetWorld"
 
 class ParameterSetActivatedState(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
@@ -133,6 +138,9 @@ class ParameterSetActivatedState(ParameterSetBase):
         self.k_cons = k_cons
         self.x_lower = x_lower
         self.x_upper = x_upper
+    
+    def __str__(self):
+        return "ParameterSetActivatedState"
 
 
 # This class was written for the express purpose of comparing the matlab with the python implementation
@@ -151,28 +159,45 @@ class ParameterSetActivatedSimpleSphere(ParameterSetBase):
         self.c_cons = c_cons
         self.k_cons = k_cons
         self.obs_mat = obs_mat
+    
+    def __str__(self):
+        return "ParameterSetActivatedSimpleSphere"
 
 # generate_parameter_sets: might move it somewhere else or make it a class method.
 # not sure yet
 def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, method_name, max_steps,
                             ns_points, N, j_type, fp_urdf, X0, Xf, fp_world=None, fp_trail=None, 
-                            class_cons=ParameterSetBase, obs_tau=None, num_obstacles=None, IC_type = None):
+                            class_cons=ParameterSetBase, obs_tau=None, num_obstacles=None, IC_type = None,
+                            x_max_lower=None, x_max_upper=None, c_cons=None, k_cons=None, obs_mat=None):
     parameter_sets = []
     for p, s_max, k, abs_tol, rel_tol in product(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v):
-        if (fp_world is None) and (fp_trail is None):
+        # if (fp_world is None) and (fp_trail is None):
+        if class_cons == ParameterSetWorld:
             # import ipdb; ipdb.set_trace()
             curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
                                         rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
                                         ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
                                         X0=X0, Xf=Xf, IC_type = IC_type)
-            
-            parameter_sets.append(curr_param_set)
-        else:
+        elif class_cons == ParameterSetBase:
             curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
                                         rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
                                         ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
                                         X0=X0, Xf=Xf, fp_world=fp_world, fp_trail=fp_trail, IC_type = IC_type)
             if (obs_tau is not None) and (num_obstacles is not None):
                 curr_param_set.update_obstacles(num_obstacles, obs_tau)
-            parameter_sets.append(curr_param_set)
+        elif class_cons == ParameterSetActivatedState:
+            curr_param_set = class_cons(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol,
+                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
+                                        ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, c_cons=c_cons,
+                                        k_cons=k_cons, x_lower=x_max_lower, x_upper=x_max_upper)
+        elif class_cons == ParameterSetActivatedSimpleSphere:
+            curr_param_set = class_cons(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol,
+                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
+                                        ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, c_cons=c_cons,
+                                        k_cons=k_cons, obs_mat=obs_mat)
+        else:
+            raise("Class: ", class_cons, " is not supported")
+        
+        parameter_sets.append(curr_param_set)
+        
     return parameter_sets

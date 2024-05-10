@@ -273,7 +273,6 @@ class PostAghf(Aghf):
 
         return res
         
-
     def compute_joint_accel_dif(self, dXi, ddXi):
         """
         Args:
@@ -548,13 +547,19 @@ class PostAghf(Aghf):
         return vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec, real_s_span    
 
     def compute_ini_fin_quantities(self, dt, sol):
+        num_points = int((2 / dt) + 1)
+        t = np.linspace(-1, 1, num_points)
+
         action_functional_vec = np.zeros(shape=(2))
         vel_dif_vec = np.zeros(shape=(2))
         accel_dif_vec = np.zeros(shape=(2))
         norm_ps_values_ds_vec = np.zeros(shape=(2))
         u_sq_vec = np.zeros(shape=(2))
-        num_points = int((2 / dt) + 1)
-        t = np.linspace(-1, 1, num_points)        
+
+        Q_mat = np.zeros(shape=(2, num_points, self.N))
+        Qd_mat = np.zeros(shape=(2, num_points, self.N))
+        Qdd_mat = np.zeros(shape=(2, num_points, self.N))
+        
 
         for ii in range(2):
             idx = 0 if ii == 0 else -1
@@ -567,9 +572,12 @@ class PostAghf(Aghf):
             accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
             norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
             q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
+            Q_mat[ii, :, :] = q
+            Qd_mat[ii, :, :] = qd
+            Qdd_mat[ii, :, :] = qdd
             u_sq_vec[ii], _= self.compute_u_sq(q, qd, qdd, dt)
 
-        return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
+        return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec, Q_mat, Qd_mat, Qdd_mat, t
 
 
 if __name__ == "__main__":

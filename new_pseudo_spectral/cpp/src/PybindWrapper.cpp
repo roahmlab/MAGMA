@@ -19,7 +19,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     
     pino::urdf::buildModel(urdf_filename, model);
 
-    std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
+    // std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
 
     data = pino::Data(model);
 
@@ -502,7 +502,7 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
     Eigen::Tensor<double, 1> ddfhddq_ii_k1_k2_tensor(6);
     // Eigen::MatrixXd dICdq_parent_ii_jj = Eigen::MatrixXd::Zero(6, 6);
 
-    std::cout << "#######################################" << std::endl;
+    // std::cout << "#######################################" << std::endl;
 
     // /*To debug code for ddfddq manually set ddICddq to some other non-zero values*/
     // Eigen::Tensor<double, 2> fakeddICddq(6, 6);
