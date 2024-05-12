@@ -43,12 +43,68 @@ void copyEigenMatrixToPointer(double* a, Eigen::MatrixXd& b, size_t m, size_t n,
     }
 }
 
+void copyPointerToEigenMatrix(Eigen::MatrixXd& a, double* b, size_t m, size_t n, size_t offset = 0) {
+    for (size_t i = 0; i < m; i++) {
+        for (size_t j = 0; j < n; j++) {
+            a(i,j) = b[j * m + i + offset];
+        }
+    }
+}
+
+void copyPointerToEigenTensor3D(Eigen::Tensor<double, 3>& tensor, const double* ptr, long int dim1, long int dim2, long int dim3) {
+    for (long int k = 0; k < dim3; ++k) {
+        for (long int j = 0; j < dim2; ++j) {
+            for (long int i = 0; i < dim1; ++i) {
+                tensor(i, j, k) = ptr[(k * dim2 + j) * dim1 + i];
+                // std::cout << "(i,j,k) = (" << i << "," << j << "," << k << ")" << std::endl;
+                // std::cout << tensor(i,j,k) << std::endl;
+            }
+        }
+    }
+}
+
+void copyEigenTensor3DToPointer(double* ptr, const Eigen::Tensor<double, 3>& tensor, long int dim1, long int dim2, long int dim3) {
+    for (long int k = 0; k < dim3; ++k) {
+        for (long int j = 0; j < dim2; ++j) {
+            for (long int i = 0; i < dim1; ++i) {
+                ptr[(k * dim2 + j) * dim1 + i] = tensor(i, j, k);
+            }
+        }
+    }
+}
+
+void copyPointerToEigenTensor4D(Eigen::Tensor<double, 4>& tensor, const double* ptr, long int dim1, long int dim2, long int dim3, long int dim4) {
+    for (long int l = 0; l < dim4; ++l) {
+        for (long int k = 0; k < dim3; ++k) {
+            for (long int j = 0; j < dim2; ++j) {
+                for (long int i = 0; i < dim1; ++i) {
+                    tensor(i, j, k, l) = ptr[((l * dim3 + k) * dim2 + j) * dim1 + i];
+                    // std::cout << "(i,j,k,l) = (" << i << "," << j << "," << k << l << ")" << std::endl;
+                    // std::cout << tensor(i,j,k,l) << std::endl;
+                }
+            }
+        }
+    }
+}
+
+void copyEigenTensor4DToPointer(double* ptr, const Eigen::Tensor<double, 4>& tensor, long int dim1, long int dim2, long int dim3, long int dim4) {
+    for (long int l = 0; l < dim4; ++l) {
+        for (long int k = 0; k < dim3; ++k) {
+            for (long int j = 0; j < dim2; ++j) {
+                for (long int i = 0; i < dim1; ++i) {
+                    ptr[((l * dim3 + k) * dim2 + j) * dim1 + i] = tensor(i, j, k, l);
+                }
+            }
+        }
+    }
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     using namespace pinocchio;
 
-    if (nrhs != 7) {
+    if (nrhs != 9) {
         std::cout << nrhs;
-        mexErrMsgTxt("Expect 5 inputs: urdf_filename, q, qd,xdp1, u!\n");
+        mexErrMsgTxt("Expect 9 inputs: urdf_filename, k_num, j_type_val, xp1, xp2, xdp1, xdp2, xddp1, xddp2!\n");
     }
     
     const std::string urdf_filename = mxArrayToString(prhs[0]);
@@ -80,16 +136,26 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     size_t v_n = mxGetN(prhs[4]);
     size_t xdp1_m = mxGetM(prhs[5]);
     size_t xdp1_n = mxGetN(prhs[5]);
-    size_t qdd_m = mxGetM(prhs[6]);
-    size_t qdd_n = mxGetN(prhs[6]);
+    size_t xdp2_m = mxGetM(prhs[6]);
+    size_t xdp2_n = mxGetN(prhs[6]);
+    size_t xddp1_m = mxGetM(prhs[7]);
+    size_t xddp1_n = mxGetN(prhs[7]);
+    size_t xddp2_m = mxGetM(prhs[8]);
+    size_t xddp2_n = mxGetN(prhs[8]);
 
-    if (q_m != model.nv || v_m != model.nv || qdd_m != model.nv) {
-        mexPrintf("Expect matrix with %d rows!\n", model.nv);
+    if (q_m != model.nv || v_m != model.nv || xdp1_m != model.nv ||
+        xdp2_m != model.nv || xddp1_m != model.nv || xddp2_m != model.nv) {
+        mexPrintf("Expect matrices with %d rows!\n", model.nv);
         mexErrMsgTxt("\n");
     }
 
-    if (q_n != v_n || q_n != qdd_n || v_n != qdd_n) {
-        mexErrMsgTxt("Expect 3 matrix with same number of columns!\n");
+    
+    if (q_n != v_n || q_n != xdp1_n || q_n != xdp2_n ||
+       q_n != xddp1_n || q_n != xddp2_n || v_n != xdp1_n ||
+        v_n != xdp2_n || v_n != xddp1_n || v_n != xddp2_n ||
+       xdp1_n != xdp2_n || xdp1_n != xddp1_n || xdp1_n != xddp2_n ||
+       xdp2_n != xddp1_n || xdp2_n != xddp2_n || xddp1_n != xddp2_n) {
+        mexErrMsgTxt("Expect 6 matrices with same number of columns!\n");
     }    
     else {
         num_samples = q_n;
@@ -105,10 +171,19 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
         
     
     // Allocate joint configuration as well as joint velocity and torque
-    Eigen::VectorXd q = randomConfiguration(model);
-    Eigen::VectorXd v = Eigen::VectorXd::Zero(model.nv);
-    Eigen::VectorXd xdp1 = Eigen::VectorXd::Zero(model.nv);
-    Eigen::VectorXd acc = Eigen::VectorXd::Zero(model.nv);
+
+    Eigen::MatrixXd q = Eigen::MatrixXd::Zero(num_samples, model.nv);
+    Eigen::MatrixXd v = Eigen::MatrixXd::Zero(num_samples, model.nv);
+    Eigen::MatrixXd xdp1 = Eigen::MatrixXd::Zero(num_samples, model.nv);
+    Eigen::MatrixXd xdp2 = Eigen::MatrixXd::Zero(num_samples, model.nv);
+    Eigen::MatrixXd xddp1 = Eigen::MatrixXd::Zero(num_samples, model.nv);
+    Eigen::MatrixXd xddp2 = Eigen::MatrixXd::Zero(num_samples, model.nv);
+
+    Eigen::MatrixXd x = Eigen::MatrixXd::Zero(num_samples, 2*model.nv);
+    Eigen::MatrixXd xd = Eigen::MatrixXd::Zero(num_samples, 2*model.nv);
+    Eigen::MatrixXd xdd = Eigen::MatrixXd::Zero(num_samples, 2*model.nv);
+
+    Eigen::MatrixXd NMT_jac = Eigen::MatrixXd::Zero(num_samples, 2*model.nv);
 
     // Allocate vector of zeros that is the state dimension size to be used for subsequent computations
     Eigen::VectorXd zeros_ = Eigen::VectorXd::Zero(model.nv);
@@ -131,6 +206,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     Eigen::MatrixXd dCbar_dq = Eigen::MatrixXd::Zero(model.nv, model.nv);
     Eigen::VectorXd Cbar_dot = Eigen::VectorXd::Zero(model.nv);
     Eigen::MatrixXd dCbar_dv = Eigen::MatrixXd::Zero(model.nv, model.nv);
+    
     Eigen::MatrixXd rnea_partial_da = Eigen::MatrixXd::Zero(model.nv, model.nv);
 
     // Test double derivatives allocation
@@ -146,119 +222,21 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     tensor.setValues({{{1.0, 5.0}, {3.0, 7.0}},  // First slice (z=1)
                       {{2.0, 6.0}, {4.0, 8.0}}}); // Second slice (z=2)
 
-    for (size_t i = 0; i < num_samples; i++) {
-        // Setup joint configuration as well as joint velocity and torque
-        copyPointerToEigenVector(q, (double*)mxGetData(prhs[3]), model.nv, i * model.nv);
-        copyPointerToEigenVector(v, (double*)mxGetData(prhs[4]), model.nv, i * model.nv);
-        copyPointerToEigenVector(xdp1, (double*)mxGetData(prhs[5]), model.nv, i * model.nv);
-        copyPointerToEigenVector(acc, (double*)mxGetData(prhs[6]), model.nv, i * model.nv);
-        
-        // Compute  d_Ddot/dxp1 test 1 (doesn't yield symmetric matrices)
-        // model.gravity.setZero();
-        // ComputeRNEASecondOrderDerivatives(model, data, q, zeros_, xdp1, dtau2_dq, dtau2_dv, dtau2_dqv, dtau_dadq);
+    //############################################### HERRERERREREE
+    // Setup joint configuration as well as joint velocity and torque
+    copyPointerToEigenMatrix(q, (double*)mxGetData(prhs[3]), model.nv, model.nv, 0);
+    copyPointerToEigenMatrix(v, (double*)mxGetData(prhs[4]), model.nv, model.nv, 0);
+    copyPointerToEigenMatrix(xdp1, (double*)mxGetData(prhs[5]), model.nv, model.nv, 0);
+    copyPointerToEigenMatrix(xdp2, (double*)mxGetData(prhs[6]), model.nv, model.nv, 0);
+    copyPointerToEigenMatrix(xddp1, (double*)mxGetData(prhs[7]), model.nv, model.nv, 0);
+    copyPointerToEigenMatrix(xddp2, (double*)mxGetData(prhs[8]), model.nv, model.nv, 0);
+    
+    // Update entries for x,xd,xdd
+    x << q, v;
+    xd << xdp1, xdp2;
+    xdd << xddp1, xddp2;
 
-        // Eigen::VectorXd indicator = Eigen::VectorXd::Zero(model.nv);
-        // indicator(1) = 1;
+    // Test get_NMT_jac function
+    aghfWrapper.get_NMT_jac(x,xd,xdd,num_samples,NMT_jac);
 
-        // get D and D_dot
-        // aghfWrapper.update_D_D_dot(q, xdp1);
-        
-        std::cout << "about to dive in to custom featherstone function" << std::endl;
-        // Test argument input version of update_D_D_dot
-        aghfWrapper.get_D_partials(q,xdp1,D,D_dot,dD_dq,ddD_ddq);
-
-        // // std::cout << "dD_dq" << std::endl;
-        // // std::cout << dD_dq <<std::endl;
-        // // 
-        // // std::cout << "ddD_ddq" << std::endl;
-        // // std::cout << ddD_ddq <<std::endl;
-        // // 
-        // // // Verify ability to compute all C partials
-        // // ComputeRNEASecondOrderDerivatives(model, data, q, v, zeros_, dtau2_dq, dtau2_dv, dtau2_dqv, dtau_dadq);
-        // // // computeRNEADerivatives(model, data, q, v, zeros_, djoint_acc_dq, djoint_acc_dv, djoint_acc_dtau);
-        // // 
-        // // std::cout << "ddC_ddq" << std::endl;
-        // // std::cout << dtau2_dq <<std::endl;
-        // // 
-        // // std::cout << "dC_dqdv" << std::endl;
-        // // std::cout << dtau2_dqv <<std::endl;
-        // // 
-        // // std::cout << "dC_ddv" << std::endl;
-        // // std::cout << dtau2_dv <<std::endl;
-
-
-        //Verify computation of dDdot_dq with pino (DOESNT WORK, TENSOR MULT ON WRONG DIMENSION)
-        // model.gravity.setZero();
-        // ComputeRNEASecondOrderDerivatives(model, data, q, zeros_, xdp1, dtau2_dq, dtau2_dv, dtau2_dqv, dtau_dadq);
-        // // computeRNEADerivatives(model, data, q, v, zeros_, djoint_acc_dq, djoint_acc_dv, djoint_acc_dtau);
-        // 
-        // std::cout << "dDdot_dq" << std::endl;
-        // std::cout << dtau2_dq <<std::endl;
-
-        // std::cout << "dC_dq" << std::endl;
-        // std::cout << djoint_acc_dq <<std::endl;
-
-
-        // 
-        // for (int i = 0; i < model.nv; ++i) {
-        //     for (int j = 0; j < model.nv; ++j) {
-        //         std::cout << djoint_acc_dq(i, j) << " ";
-        //     }
-        //     std::cout << "\n"; // End of row in slice.
-        // }
-
-        // for (int k = 0; k < model.nv; ++k) {
-        //     std::cout << "Slice " << k << ":\n";
-        //     for (int i = 0; i < model.nv; ++i) {
-        //         for (int j = 0; j < model.nv; ++j) {
-        //             std::cout << dtau2_dq(i, j, k) << " ";
-        //         }
-        //         std::cout << "\n"; // End of row in slice.
-        //     }
-        //     std::cout << "\n"; // End of slice.
-        // }
-        
-        // Compute  d_Ddot/dxp1 test 1 
-        // for (size_t j = 0; j < model.nv; j++) {
-        //     Eigen::VectorXd indicator = Eigen::VectorXd::Zero(model.nv);
-        //     indicator(j) = 1;
-        //     ComputeRNEASecondOrderDerivatives(model, data, q, v, zeros_, dtau2_dq, dtau2_dv, dtau2_dqv, dtau_dadq);
-        //     std::cout << "here" << std::endl;
-        //     std::cout << dtau2_dq <<std::endl;
-        //     std::cout << "indicator" << indicator << std::endl;
-        //     // Hdot.col(j) = rnea_partial_dq * xdp1;
-        // }
-
-        // // Test D_dot
-        // // Computes the inverse dynamics (RNEA) derivatives for all the joints of the robot
-        // 
-        // Eigen::MatrixXd Hdot = Eigen::MatrixXd::Zero(model.nv, model.nv);
-        // for (size_t j = 0; j < model.nv; j++) {
-        //     Eigen::VectorXd indicator = Eigen::VectorXd::Zero(model.nv);
-        //     indicator(j) = 1;
-        //     computeRNEADerivatives(model, data, q, zeros_, indicator, djoint_acc_dq, djoint_acc_dv, djoint_acc_dtau);
-        //     std::cout << "here" << std::endl;
-        //     std::cout << djoint_acc_dq <<std::endl;
-        //     std::cout << "zeroVec" << zeros_ << std::endl;
-        //     std::cout << "indicator" << indicator << std::endl;
-        //     Hdot.col(j) = djoint_acc_dq * xdp1;
-        // }
-        // 
-        // for (int i = 0; i < model.nv; ++i) {
-        //     for (int j = 0; j < model.nv; ++j) {
-        //         std::cout << Hdot(i, j) << " ";
-        //     }
-        //     std::cout << "\n"; // End of row in slice.
-        // }
-
-        // Copy result to output array
-
-        copyEigenMatrixToPointer((double*)mxGetData(plhs[0]), D, model.nv, model.nv, i * model.nv * model.nv);
-        copyEigenMatrixToPointer((double*)mxGetData(plhs[1]), D_dot, model.nv, model.nv, i * model.nv * model.nv);
-        copyEigenMatrixToPointer((double*)mxGetData(plhs[2]), djoint_acc_dtau, model.nv, model.nv, i * model.nv * model.nv);
-        copyEigenVectorToPointer((double*)mxGetData(plhs[3]), data.nle, model.nv, i * model.nv); // C_bar
-        copyEigenVectorToPointer((double*)mxGetData(plhs[4]), Cbar_dot, model.nv, i * model.nv); // Cbar_dot
-        copyEigenVectorToPointer((double*)mxGetData(plhs[5]), ddq, model.nv, i * model.nv);// ddq
-            
-    }
 }

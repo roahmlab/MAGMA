@@ -15,6 +15,8 @@ PYBIND11_MODULE(aghf_pybind, m) {
         .def( "set_obstacles", &AghfPybindWrapper::set_obstacles)
         .def( "set_state_limits", &AghfPybindWrapper::set_state_limits)
         .def( "update_D_D_dot", &AghfPybindWrapper::update_D_D_dot)
+        .def( "get_D_partials", &AghfPybindWrapper::get_D_partials)
+        .def( "get_NMT_jac", &AghfPybindWrapper::get_NMT_jac)
         .def( "update_NMT", &AghfPybindWrapper::update_NMT )
         .def( "update_NMT_doubleint", &AghfPybindWrapper::update_NMT_doubleint)
         .def( "update_NMT_spiral", &AghfPybindWrapper::update_NMT_spiral)

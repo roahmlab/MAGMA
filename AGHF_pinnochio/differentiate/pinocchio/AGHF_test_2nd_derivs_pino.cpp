@@ -135,6 +135,14 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
         // Eigen::VectorXd indicator = Eigen::VectorXd::Zero(model.nv);
         // indicator(1) = 1;
+        std::cout << "In coriolis derivs mex function" << std::endl;
+        std::cout << "q" << std::endl;
+        std::cout << q << std::endl;
+        std::cout << "v" << std::endl;
+        std::cout << v << std::endl;
+        std::cout << "zero_vec" << std::endl;
+        std::cout << zeros_ << std::endl;
+
         ComputeRNEASecondOrderDerivatives(model, data, q, v, zeros_, dtau2_dq, dtau2_dv, dtau2_dqv, dtau_dadq);
         // computeRNEADerivatives(model, data, q, v, zeros_, djoint_acc_dq, djoint_acc_dv, djoint_acc_dtau);
 
