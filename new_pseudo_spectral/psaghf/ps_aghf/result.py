@@ -38,6 +38,13 @@ class ResultBase:
             self.obstacles = pset.obstacles
             self.num_obstacles = pset.num_obstacles
             self.obs_tau = pset.obs_tau
+        
+        if hasattr(pset, "k_cons"):
+            self.c_cons = pset.c_cons
+            self.k_cons = pset.k_cons
+        
+        if hasattr(pset, "obs_mat"):
+            self.obs_mat = pset.obs_mat
 
     def generate_uniquename(self):
 
@@ -59,6 +66,10 @@ class ResultBase:
             elems.append(f"fn_world={fn_world}")
             elems.append(f"num_obstacles={self.num_obstacles}")
             elems.append(f"obs_tau={self.obs_tau}")
+        
+        if hasattr(self, "c_cons"):
+            elems.append(f"c_cons={self.c_cons}")
+            elems.append(f"k_cons={self.k_cons}")
 
         uniquename = "-".join(elems)
 

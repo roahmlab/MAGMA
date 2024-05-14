@@ -10,6 +10,12 @@ close all;
 clear all;
 clc;
 
+%% Paths
+addpath('../../../AGHF_comparisons/urdfs/');
+addpath(genpath('../../../AGHF_pinnochio/differentiate'))
+% addpath('../../../AGHF_pinnochio/differentiate/pinocchio')
+% addpath('../../../AGHF_pinnochio/differentiate/matlab/helper_functions/')
+% addpath(genpath('../../../../DRD/spatial_v2/'))
 %% Initialization
 fp_urdf = "../../../AGHF_comparisons/urdfs/kinova.urdf";
 N = 11; % degree of polynomial

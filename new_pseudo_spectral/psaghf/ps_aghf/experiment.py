@@ -1,4 +1,5 @@
 from .aghf import Aghf
+from .aghf import PostAghf
 from .constants import ResultType
 from .error import CustomError
 from .parameter_set import ParameterSetBase
@@ -10,6 +11,7 @@ import ipdb
 import os
 from pebble import ProcessPool
 from scikits.odes.odeint import odeint
+from scipy.io import savemat
 import time
 from typing import List
 
@@ -37,6 +39,15 @@ class Experiment:
 
             fp_file = os.path.join(self.folder_store, unique_name)
             save_to_pickle(result, fp_file)
+
+            # Store a mat file that stores q_traj, obs_mat, fp_urdf
+            # This logic could be incorporated into post_processing.py
+            post_aghf = PostAghf(result)
+            q_traj_ini, q_traj_fin = post_aghf.get_q_traj_ini_fin(result.sol)
+            data_matlab = {"q_traj_ini": q_traj_ini, "q_traj_fin": q_traj_fin, "obs_mat": result.obs_mat, "fp_urdf": result.fp_urdf}
+            fp_mat = fp_file[:-4] + ".mat"
+            savemat(fp_mat, data_matlab)
+
     
     @staticmethod
     def run_single_static(pset, timeout, mode="general", state_constraints=None, print_debug=False):

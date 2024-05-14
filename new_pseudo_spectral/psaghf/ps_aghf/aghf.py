@@ -77,9 +77,7 @@ class Aghf(Cheb):
                 print("Setting activated state constraints")
                 self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, self.k_cons)
 
-            # case for obstacles
-            # missing code here
-
+            # TODO: case for obstacles
         
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
         d_ps_values_ds = self.rhs_pde(s, ps_values)
@@ -579,6 +577,21 @@ class PostAghf(Aghf):
 
         return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec, Q_mat, Qd_mat, Qdd_mat, t
 
+    def get_q_traj_ini_fin(self, sol):
+        q_traj_ini = np.zeros(shape=(self.p + 1, self.N))
+        q_traj_end = np.zeros(shape=(self.p + 1, self.N))
+        Q_mat = np.zeros(shape=(2, self.p + 1, self.N))
+        for ii in range(2):
+            idx = 0 if ii == 0 else -1
+            ps_values = sol[idx, :].reshape(-1, 1)
+            Xi = self.encode(ps_values)
+            # np.flip so that the first row corresponds to the initial time
+            Q_mat[ii, :, :] = np.flip(Xi[:, : self.N], axis=0)
+
+        q_traj_ini = np.squeeze(Q_mat[0, :, :])
+        q_traj_end = np.squeeze(Q_mat[1, :, :])
+
+        return q_traj_ini, q_traj_end
 
 if __name__ == "__main__":
     print("wola")

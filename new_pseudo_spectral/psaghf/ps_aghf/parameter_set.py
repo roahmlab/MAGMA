@@ -7,11 +7,19 @@ from itertools import product
 import numpy as np
 import os
 from scipy.io import loadmat
+import ipdb
 
 
 class ParameterSetBase(Cheb):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
-                 j_type, fp_urdf, IC_type = None):
+                 j_type, fp_urdf, IC_type = None, q_traj=None):
+        
+        """
+        Input:
+        -----
+        q_traj: (n_times_interp, N): initial trajectory in the joint space
+        """
+
         super().__init__(p, N, X0, Xf)
         self.name = name
         self.s_max = s_max
@@ -39,10 +47,28 @@ class ParameterSetBase(Cheb):
         
         #compute s_span    
         self.s_span = self._compute_s_span()
-        # import ipdb; ipdb.set_trace()
+
+        # update init_ps_values to match q_traj
+        if q_traj is not None:
+            self.q_traj = q_traj
+            self.init_ps_values = self.generate_ps_traj_from_q_traj(q_traj)
+            self.validate_initial_trajectory()
+
     
     def __str__(self):
         return "ParameterSetBase"
+    
+    def validate_initial_trajectory(self):
+        # validates that the initial trajectory q_traj satisfies the BCs given in X0, Xf
+        q_start_bc = self.X0[ 0 : self.N, 0].reshape(-1)
+        q_end_bc = self.Xf[ 0 : self.N, 0].reshape(-1)
+
+        q_end_sto = self.q_traj[0, :].reshape(-1)
+        q_start_sto = self.q_traj[-1, :].reshape(-1)
+
+        np.testing.assert_almost_equal(q_start_bc, q_start_sto, err_msg="`q_traj` start doesn't match X0")
+        np.testing.assert_almost_equal(q_end_bc, q_end_sto, err_msg="`q_traj` end doesn't match Xf")
+
 
     @classmethod
     def create_instance_from_result(cls, result):
@@ -104,7 +130,7 @@ class ParameterSetWorld(ParameterSetBase):
         obstacles = np.zeros((obstacles_array.shape[1], 4))
         for i in range(obstacles_array.shape[1]):
             obstacles[i, : 3] = obstacles_array[0, i][:, 0] # center
-            # choose the smallest generator as radius    
+            # choose the smallest generator as radius
             obstacles[i, -1] = np.min(np.diag(obstacles_array[0, i][:, 1:]))
         
         if self.num_obstacles == - 1:
@@ -131,9 +157,9 @@ class ParameterSetWorld(ParameterSetBase):
 
 class ParameterSetActivatedState(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
-                 j_type, fp_urdf, c_cons, k_cons, x_lower, x_upper):
+                 j_type, fp_urdf, c_cons, k_cons, x_lower, x_upper, q_traj=None):
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
-                 j_type, fp_urdf)
+                 j_type, fp_urdf, q_traj=q_traj)
         self.c_cons = c_cons
         self.k_cons = k_cons
         self.x_lower = x_lower
@@ -147,7 +173,7 @@ class ParameterSetActivatedState(ParameterSetBase):
 # Thus, does not consider the case where we load a initial guess trajectory from matlab and interpolate from it.
 class ParameterSetActivatedSimpleSphere(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
-                 j_type, fp_urdf, c_cons, k_cons, obs_mat):
+                 j_type, fp_urdf, c_cons, k_cons, obs_mat, q_traj=None):
         """
         Input:
         -----
@@ -155,7 +181,7 @@ class ParameterSetActivatedSimpleSphere(ParameterSetBase):
         
         """
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
-                 j_type, fp_urdf)
+                 j_type, fp_urdf, q_traj=q_traj)
         self.c_cons = c_cons
         self.k_cons = k_cons
         self.obs_mat = obs_mat
@@ -168,36 +194,56 @@ class ParameterSetActivatedSimpleSphere(ParameterSetBase):
 def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, method_name, max_steps,
                             ns_points, N, j_type, fp_urdf, X0, Xf, fp_world=None, fp_trail=None, 
                             class_cons=ParameterSetBase, obs_tau=None, num_obstacles=None, IC_type = None,
-                            x_max_lower=None, x_max_upper=None, c_cons=None, k_cons=None, obs_mat=None):
+                            x_max_lower=None, x_max_upper=None, c_cons_v=None, k_cons_v=None, obs_mat=None,
+                            q_traj=None):
+    
+    """
+    If class_cons in [ParameterSetActivatedState, ParameterSetActivatedSimpleSphere] then if k_cons_v == None, k_cons k_cons is set to k. Else,
+        k_cons is obtained from k_cons_v
+    If c_cons_v is scalar -> all parameter sets use that value.Elif c_cons_v is a list -> c_cons is obtained from c_cons_v using the cartesian product.
+
+    c_cons_v:  List[float]
+    k_cons_v: List[float], if k_cons_v == [None], then k_cons takes the value of k
+    """
+
     parameter_sets = []
-    for p, s_max, k, abs_tol, rel_tol in product(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v):
-        # if (fp_world is None) and (fp_trail is None):
-        if class_cons == ParameterSetWorld:
-            # import ipdb; ipdb.set_trace()
-            curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
-                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
-                                        ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
-                                        X0=X0, Xf=Xf, IC_type = IC_type)
-        elif class_cons == ParameterSetBase:
-            curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
-                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
-                                        ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
-                                        X0=X0, Xf=Xf, fp_world=fp_world, fp_trail=fp_trail, IC_type = IC_type)
-            if (obs_tau is not None) and (num_obstacles is not None):
-                curr_param_set.update_obstacles(num_obstacles, obs_tau)
-        elif class_cons == ParameterSetActivatedState:
-            curr_param_set = class_cons(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol,
-                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
-                                        ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, c_cons=c_cons,
-                                        k_cons=k_cons, x_lower=x_max_lower, x_upper=x_max_upper)
-        elif class_cons == ParameterSetActivatedSimpleSphere:
-            curr_param_set = class_cons(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol,
-                                        rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
-                                        ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, c_cons=c_cons,
-                                        k_cons=k_cons, obs_mat=obs_mat)
-        else:
-            raise("Class: ", class_cons, " is not supported")
-        
-        parameter_sets.append(curr_param_set)
+
+    if class_cons in [ParameterSetWorld, ParameterSetBase]:
+        for p, s_max, k, abs_tol, rel_tol in product(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v):
+            if class_cons == ParameterSetBase:
+                curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
+                                            rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
+                                            ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
+                                            X0=X0, Xf=Xf, IC_type = IC_type, q_traj=q_traj)
+            elif class_cons == ParameterSetWorld:
+                curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
+                                            rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
+                                            ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
+                                            X0=X0, Xf=Xf, fp_world=fp_world, fp_trail=fp_trail, IC_type = IC_type)
+                if (obs_tau is not None) and (num_obstacles is not None):
+                    curr_param_set.update_obstacles(num_obstacles, obs_tau)
+            parameter_sets.append(curr_param_set)
+    elif class_cons in [ParameterSetActivatedState, ParameterSetActivatedSimpleSphere]:
+        if (type(k_cons_v) == list) and ( type(c_cons_v) == list):
+            for p, s_max, k, abs_tol, rel_tol, k_cons, c_cons in product(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, k_cons_v, c_cons_v):
+                # k_cons override by k
+                if k_cons is None:
+                    k_cons = k
+
+                if class_cons == ParameterSetActivatedState:
+                    curr_param_set = class_cons(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol,
+                                                rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
+                                                ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, c_cons=c_cons,
+                                                k_cons=k_cons, x_lower=x_max_lower, x_upper=x_max_upper, q_traj=q_traj)
+                elif class_cons == ParameterSetActivatedSimpleSphere:
+                    curr_param_set = class_cons(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol,
+                                                rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
+                                                ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, c_cons=c_cons,
+                                                k_cons=k_cons, obs_mat=obs_mat, q_traj=q_traj)
+                parameter_sets.append(curr_param_set)
+    else:
+        raise("Class: ", class_cons, " is not supported")
+    
+    
         
     return parameter_sets
