@@ -18,6 +18,7 @@
 #include "pinocchio/algorithm/rnea-derivatives.hpp"
 #include "pinocchio/algorithm/rnea.hpp"
 #include "pinocchio/algorithm/crba.hpp"
+#include "pinocchio/algorithm/rnea-second-order-derivatives.hpp"
 
 #include <iostream>
 #include <fstream>
@@ -95,6 +96,18 @@ public:
     VecX G_inv_dLprime_dx;
     VecX G_inv_d_dt_dLprime_dxd;
 
+    // Jacobian Objects
+    MatX NMT_jac;
+    Eigen::Tensor<double, 3> dD_dq;
+    Eigen::Tensor<double, 4> ddD_ddq;
+    Eigen::Tensor<double, 3> ddC_ddq;
+    Eigen::Tensor<double, 3> ddC_ddv;
+    Eigen::Tensor<double, 3> ddC_dqdv;
+    Eigen::Tensor<double, 3> ddC_dvdq;
+    Eigen::Tensor<double, 3> dtau_dadq;
+    Eigen::Tensor<double, 3> Dinv_dq;
+    
+
     AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 
                       const Eigen::Ref<VecX> j_type_val);
@@ -145,6 +158,12 @@ public:
                         const Eigen::Ref<MatX> xdd, 
                         const int num_samples,
                         Eigen::Ref<MatX> NMT);
+
+    void get_NMT_jac(const Eigen::Ref<MatX> x, 
+                                   const Eigen::Ref<MatX> xd, 
+                                   const Eigen::Ref<MatX> xdd, 
+                                   const int num_samples,
+                                   Eigen::Ref<MatX> NMT_jac);
 
     void update_NMT_doubleint(const Eigen::Ref<MatX> x,
                               const Eigen::Ref<MatX> xd,

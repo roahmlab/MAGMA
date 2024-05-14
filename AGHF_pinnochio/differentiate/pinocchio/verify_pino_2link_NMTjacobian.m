@@ -168,6 +168,8 @@ xp1 = x(1:NB, :);
 xp2 = x(NB+1:2*NB, :);
 xdp1 = xd(1:NB, :);
 xdp2 = xd(NB+1:2*NB, :);
+xddp1 = xdd(1:NB, :);
+xddp2 = xdd(NB+1:2*NB, :);
 
 dD_dq_eval = double(subs(dD_dq,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
 
@@ -188,11 +190,14 @@ for i = 1:length(jtype)
 
     j_type_val(i) = jtype_num;
 end
+% 
+[D_f,D_dot_f,dFD_dtau,C_bar,...
+    Cbar_dot, Fd_bot] = AGHF_test_get_D_partials(urdf_filename, k_num, j_type_val, xp1, xp2, xdp1, xdp2);
+% 
 
 [D_f,D_dot_f,dFD_dtau,C_bar,...
-    Cbar_dot, Fd_bot] = AGHF_test_jacobianint(urdf_filename, k_num, j_type_val, xp1, xp2, xdp1, xdp2);
-
-
+    Cbar_dot, Fd_bot] = AGHF_test_jacobianint(urdf_filename, k_num, j_type_val, xp1, xp2, xdp1, xdp2,...
+                                                xddp1, xddp2);
 %% Test tensor constraction stuff
 
 % % Initialize a 3x3x1 tensor (3D array in MATLAB)
@@ -321,11 +326,13 @@ NMT_a_err = NMT_a_ana_eval - NMT_a_sym_eval;
 dDinv_dxp1_ana = sym(zeros([NB,NB,NB]));
 dDinv_dxp1_sym = sym(zeros([NB,NB,NB]));
 dDTDinv_dxp1_ana = sym(zeros([NB,NB,NB]));
+dD_dq_m_D_test = sym(zeros([NB,NB,NB]));
 Dinv = inv(D_s);
 
 for i = 1:length(xp1)
     dDinv_dxp1_sym(:,:,i) = diff(Dinv,xp1(i));
     dDinv_dxp1_ana(:,:,i) = -Dinv * dD_dq(:,:,i) * Dinv;
+    dD_dq_m_D_test(:,:,i) = D_s * dD_dq(:,:,i) * D_s;
     dDTDinv_dxp1_ana(:,:,i) = dDinv_dxp1_ana(:,:,i) * Dinv + Dinv * dDinv_dxp1_ana(:,:,i);
 end
 
@@ -335,6 +342,7 @@ dDinv_dxp1_ana_eval = double(subs(dDinv_dxp1_ana,[x_s; xd_s; xdd_s],[x(:,idx); x
 dDTDinv_dxp1_sym_eval = double(subs(dDTDinv_dxp1_sym,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
 dDTDinv_dxp1_ana_eval = double(subs(dDTDinv_dxp1_ana,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
 
+dD_dq_m_D_test_eval = double(subs(dD_dq_m_D_test,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
 
 dDinv_dxp1_sym_eval - dDinv_dxp1_ana_eval
 
@@ -423,18 +431,18 @@ ddHddq_f - ddHddq_eval;
 dCdot_dxp1 = jacobian(C_dot,xp1);
 dCdot_dxp2 = jacobian(C_dot,xp2);
 ddC_ddxp1 = sym(zeros([NB,NB,NB]));
-ddC_dxp1_dxp2 = sym(zeros([NB,NB,NB]));
+ddC_dxp2_dxp1 = sym(zeros([NB,NB,NB]));
 
 for i = 1: length(x_s(1:NB))
     %d_Cdot/dxp1
     ddC_ddxp1(:,:,i) = diff(dC_dxp1,xp1(i));
-    ddC_dxp1_dxp2(:,:,i) = diff(dC_dxp2,xp1(i));
-    dCdot_dxp1_ana(:,i) = ddC_ddxp1(:,:,i)*xdp1 + ddC_dxp1_dxp2(:,:,i)*xdp2;
+    ddC_dxp2_dxp1(:,:,i) = diff(dC_dxp2,xp1(i));
+    dCdot_dxp1_ana(:,i) = ddC_ddxp1(:,:,i)*xdp1 + ddC_dxp2_dxp1(:,:,i)*xdp2;
 
     %d_Cdot/dxp2
     ddC_ddxp2(:,:,i) = diff(dC_dxp2,xp2(i));
-    ddC_dxp2_dxp1(:,:,i) = diff(dC_dxp1,xp2(i));
-    dCdot_dxp2_ana(:,i) = ddC_dxp2_dxp1(:,:,i)*xdp1 + ddC_ddxp2(:,:,i)*xdp2;
+    ddC_dxp1_dxp2(:,:,i) = diff(dC_dxp1,xp2(i));
+    dCdot_dxp2_ana(:,i) = ddC_dxp1_dxp2(:,:,i)*xdp1 + ddC_ddxp2(:,:,i)*xdp2;
 end
 
 % jacobian(dC_dxp1*xd_s(1:NB),xp1)
@@ -443,10 +451,10 @@ dCdot_dxp1_ana - dCdot_dxp1;
 dCdot_dxp2_ana - dCdot_dxp2;
 
 %permuting ddC_dxp1_dxp2 to get ddC_dxp2_dxp1
-permute(ddC_dxp2_dxp1,[1,3,2]) - ddC_dxp1_dxp2;
+permute(ddC_dxp1_dxp2,[1,3,2]) - ddC_dxp2_dxp1;
 
 ddC_ddxp1_eval = double(subs(ddC_ddxp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
-ddC_dxp2_dxp1_eval = double(subs(ddC_dxp2_dxp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
+ddC_dxp2_dxp1_eval = double(subs(ddC_dxp1_dxp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
 ddC_ddxp2_eval = double(subs(ddC_ddxp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
 
 %% Properly computing d_gamma_b_dxp1
