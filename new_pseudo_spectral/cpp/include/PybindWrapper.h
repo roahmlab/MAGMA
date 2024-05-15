@@ -10,6 +10,9 @@
 #include "StateLimitsBarrier.h"
 #include "ActivatedSphereAvoidanceBarrier.h"
 #include "ActivatedStateLimitsBarrier.h"
+#include "tensor_utils.hpp"
+
+// #include "ID_FO_AZA.hpp"
 
 #include "pinocchio/parsers/urdf.hpp"
 #include "pinocchio/bindings/python/parsers/urdf.hpp"
@@ -106,6 +109,16 @@ public:
     Eigen::Tensor<double, 3> ddC_dvdq;
     Eigen::Tensor<double, 3> dtau_dadq;
     Eigen::Tensor<double, 3> Dinv_dq;
+
+    Eigen::Tensor<double, 3> ddID_ddq;
+    Eigen::Tensor<double, 3> ddID_ddv;
+    Eigen::Tensor<double, 3> ddID_dqdv;
+    Eigen::Tensor<double, 3> ddID_dadq;
+
+    Eigen::Tensor<double, 3> ddFD_ddq;
+    Eigen::Tensor<double, 3> ddFD_ddv;
+    Eigen::Tensor<double, 3> ddFD_dqdv;
+    Eigen::Tensor<double, 3> ddFD_dtaudq;
     
 
     AghfPybindWrapper(const std::string& urdf_filename, 
@@ -146,6 +159,18 @@ public:
                                        Eigen::Ref<MatX> D_dot_n,
                                        Eigen::Tensor<double, 3>& dD_dq,
                                        Eigen::Tensor<double, 4>& ddD_ddq);
+
+    void ABA_double_derivs(Eigen::Ref<MatX> dFD_dq,
+                           Eigen::Ref<MatX> dFD_dqd,
+                           Eigen::Ref<MatX> D_inv,
+                           Eigen::Tensor<double, 3>& ddID_ddq,
+                           Eigen::Tensor<double, 3>& ddID_ddv,
+                           Eigen::Tensor<double, 3>& ddID_dqdv,
+                           Eigen::Tensor<double, 3>& ddID_dadq,
+                           Eigen::Tensor<double, 3>& ddFD_ddq,
+                           Eigen::Tensor<double, 3>& ddFD_ddv,
+                           Eigen::Tensor<double, 3>& ddFD_dqdv,
+                           Eigen::Tensor<double, 3>& ddFD_dtaudq);
 
     void update_NMT(const Eigen::Ref<MatX> x, 
                     const Eigen::Ref<MatX> xd, 

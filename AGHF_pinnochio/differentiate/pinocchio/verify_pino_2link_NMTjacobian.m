@@ -115,6 +115,8 @@ G = F_bar_inv' * G_diag * F_bar_inv;
 L = (xd_s-Fd).'*G*(xd_s-Fd);
 G_inv = inv(G);
 
+ID = D_s*xd_s(NB+1:2*NB) + C_s;
+
 % Building d/dt (dL / dxd)
 pL_pxd = jacobian(L, xd_s).';
 pL_pxd_f = subs(pL_pxd, [x_s; xd_s], [X_t; Xd_t]);
@@ -454,7 +456,7 @@ dCdot_dxp2_ana - dCdot_dxp2;
 permute(ddC_dxp1_dxp2,[1,3,2]) - ddC_dxp2_dxp1;
 
 ddC_ddxp1_eval = double(subs(ddC_ddxp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
-ddC_dxp2_dxp1_eval = double(subs(ddC_dxp1_dxp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
+ddC_dxp1_dxp2_eval = double(subs(ddC_dxp1_dxp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
 ddC_ddxp2_eval = double(subs(ddC_ddxp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
 
 %% Properly computing d_gamma_b_dxp1
@@ -515,10 +517,14 @@ dNMT_a_dxp2_err = dNMT_a_dxp2_sym_eval - dNMT_a_dxp2_ana_eval
 
 %% COMPUTE dNMT_b_dxp1 alpha terms (Need FD derivatives)
 
-FD = D_s\C_s;
+FD = -D_s\C_s;
+% FD = D_s\C_s;
 D_2C_p_2D_xdp2 = D_s.' * (2*C_s + 2*D_s*xdp2);
 d_FD_xp1 = jacobian(FD,xp1);
 d_FD_xp2 = jacobian(FD,xp2);
+
+d_ID_xp1 = jacobian(ID,xp1);
+d_ID_xp2 = jacobian(ID,xp2);
 
 alpha1 = d_FD_xp1.'*D_2C_p_2D_xdp2;
 alpha2 = d_FD_xp2.'*D_2C_p_2D_xdp2;
@@ -538,8 +544,15 @@ dD_dxp1_2C_p_D_xdp2 = sym(zeros([NB,NB]));
 twoC_p_2D_xdp2 = 2*C_s + 2*D_s*xdp2;
 
 for i = 1:length(xp1)
-    d2_FD_xp1_xp1(:,:,i) = diff(d_FD_xp1.',xp1(i));
-    d2_FD_xp2_xp1(:,:,i) = diff(d_FD_xp2.',xp1(i));
+    d2_FD_xp1_xp1(:,:,i) = diff(d_FD_xp1,xp1(i));
+    d2_FD_xp2_xp1(:,:,i) = diff(d_FD_xp2,xp1(i));
+    % d2_FD_xp1_xp1(:,:,i) = diff(d_FD_xp1.',xp1(i));
+    % d2_FD_xp2_xp1(:,:,i) = diff(d_FD_xp2.',xp1(i));
+
+    d2_ID_xp1_xp1(:,:,i) = diff(d_ID_xp1,xp1(i));
+    d2_ID_xp1_xp2(:,:,i) = diff(d_ID_xp1,xp2(i));
+    d2_ID_xp2_xp2(:,:,i) = diff(d_ID_xp2,xp2(i));
+
     d_alpha1_xp1_a(:,i) = d2_FD_xp1_xp1(:,:,i) * D_2C_p_2D_xdp2;
     d_alpha2_xp1_a(:,i) = d2_FD_xp2_xp1(:,:,i) * D_2C_p_2D_xdp2;
 
@@ -747,8 +760,8 @@ d_alpha1_xp2_a = sym(zeros([NB,NB]));
 d_alpha2_xp2_a = sym(zeros([NB,NB]));
 
 for i = 1:length(xp1)
-    d2_FD_xp1_xp2(:,:,i) = diff(d_FD_xp1.',xp2(i));
-    d2_FD_xp2_xp2(:,:,i) = diff(d_FD_xp2.',xp2(i)); 
+    d2_FD_xp1_xp2(:,:,i) = diff(d_FD_xp1,xp2(i));
+    d2_FD_xp2_xp2(:,:,i) = diff(d_FD_xp2,xp2(i)); 
     d_alpha1_xp2_a(:,i) = d2_FD_xp1_xp2(:,:,i) * D_2C_p_2D_xdp2;
     d_alpha2_xp2_a(:,i) = d2_FD_xp2_xp2(:,:,i) * D_2C_p_2D_xdp2;
 
@@ -768,6 +781,18 @@ d_alpha2_dxp2_sym_eval = double(subs(d_alpha2_dxp2_sym,[x_s; xd_s; xdd_s],[x(:,i
 
 d_alpha1_dxp2_ana_eval - d_alpha1_dxp2_sym_eval
 d_alpha2_dxp2_ana_eval - d_alpha2_dxp2_sym_eval
+
+%% Verify and compute all FD and ID double derivs
+d2_FD_xp1_xp2_eval = double(subs(d2_FD_xp1_xp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+d2_FD_xp1_xp1_eval = double(subs(d2_FD_xp1_xp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+d2_FD_xp2_xp2_eval = double(subs(d2_FD_xp2_xp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+d_FD_xp1_eval = double(subs(d_FD_xp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+
+d2_ID_xp1_xp1_eval = double(subs(d2_ID_xp1_xp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+d2_ID_xp1_xp2_eval = double(subs(d2_ID_xp1_xp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+d2_ID_xp2_xp2_eval = double(subs(d2_ID_xp2_xp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+
+
 
 %% Verify and Compute the whole dNMT_b_xp2
 
