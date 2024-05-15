@@ -115,6 +115,18 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     ddC_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     dtau_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
 
+    //Forward Dynamics Derivatives
+    ddFD_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddFD_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddFD_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+    ddFD_dtaudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+
+    //Inverse Dynamics Derivatives
+    ddID_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddID_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddID_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+    ddID_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+
 
 }
 
@@ -223,6 +235,14 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     ddC_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     ddC_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     dtau_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+
+    //Forward Dynamics Derivatives
+    ddFD_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddFD_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddFD_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+    ddFD_dtaudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+
+
 
 
 }
@@ -650,6 +670,168 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
     
 }
 
+void AghfPybindWrapper::ABA_double_derivs(Eigen::Ref<MatX> dFD_dq,
+                                       Eigen::Ref<MatX> dFD_dqd,
+                                       Eigen::Ref<MatX> D_inv,
+                                       Eigen::Tensor<double, 3>& ddID_ddq,
+                                       Eigen::Tensor<double, 3>& ddID_ddv,
+                                       Eigen::Tensor<double, 3>& ddID_dqdv,
+                                       Eigen::Tensor<double, 3>& dD_dq,
+                                       Eigen::Tensor<double, 3>& ddFD_ddq,
+                                       Eigen::Tensor<double, 3>& ddFD_ddv,
+                                       Eigen::Tensor<double, 3>& ddFD_dqdv,
+                                       Eigen::Tensor<double, 3>& ddFD_dtaudq)
+{
+    // Adapted from code implementation of Second order derivatives of FD (Singh & Wensing)
+
+    Eigen::Tensor<double, 3> prodq(model.nv, model.nv, model.nv);
+    Eigen::Tensor<double, 3> prodv(model.nv, model.nv, model.nv);
+    Eigen::Tensor<double, 3> prodqdd(model.nv, model.nv, model.nv);
+
+    Eigen::MatrixXd mat_out(Eigen::MatrixXd::Zero(model.nv, model.nv));
+    // Some temp variables here
+
+    Eigen::VectorXd vec1(model.nv);
+    Eigen::VectorXd vec2(model.nv);
+
+    Eigen::MatrixXd mat1(model.nv, model.nv);
+    Eigen::MatrixXd mat2(model.nv, model.nv);
+    Eigen::MatrixXd mat3(model.nv, model.nv);
+    Eigen::MatrixXd mat4(model.nv, model.nv);
+
+    Eigen::MatrixXd term_in(model.nv, 4 * model.nv * model.nv);  // For DMM
+    Eigen::MatrixXd term_out(model.nv, 4 * model.nv * model.nv); // For DMM
+    Eigen::MatrixXd mat_in_id_fo_aza(model.nv, 3 * model.nv);
+
+    std::cout << "Inside function" << std::endl;
+    // std::cout << "ddID_ddq(:,:,1)" << std::endl;
+    // std::cout << ddID_ddq.chip<2>(0) <<std::endl;
+
+    // std::cout << "ddID_ddq(:,:,2)" << std::endl;
+    // std::cout << ddID_ddq.chip<2>(1) <<std::endl;
+
+    // std::cout << "dFD_dq inside" << std::endl;
+    // std::cout << dFD_dq <<std::endl;
+
+    // std::cout << "dFD_dqd inside" << std::endl;
+    // std::cout << dFD_dqd <<std::endl;
+
+
+    //--- For models N<30------------------//
+    // Inner term Compute using DTM (or DMM)
+    if (model.nv <= 30) {
+        for (int u = 0; u < model.nv; u++) {
+            pino::get_mat_from_tens3_v1(dD_dq, mat1, model.nv, u);
+            for (int w = 0; w < model.nv; w++) {
+                pino::get_mat_from_tens3_v1(dD_dq, mat2, model.nv, w);
+                vec1 = mat1 * dFD_dq.col(w);
+                vec2 = mat2 * dFD_dqd.col(u);
+                pino::hess_assign(prodq, vec1, 0, u, w, 1, model.nv); // slicing a vector in
+                pino::hess_assign(prodv, vec2, 0, w, u, 1, model.nv); // slicing a vector in
+            }
+            mat3.noalias() = mat1 * D_inv;
+            pino::hess_assign_fd2(prodqdd, mat3, model.nv, u);
+        }
+    }
+    //--- For models N>30------------------//// Used for ATLAS and talos_full_v2
+    // Inner term Compute using IDFOZA
+    // else {
+    //     mat_in_id_fo_aza << dFD_dq, dFD_dqd, D_inv; // concatenating FO partial of FD wrt q and qdot
+    //     for (int ii = 0; ii < 3 * model.nv; ii++) {
+    //         pino::computeID_FO_AZA(model, data, q, v, mat_in_id_fo_aza.col(ii), mat_out);
+    //         if (ii < model.nv) {
+    //             pino::hess_assign_fd_v1(prodq, mat_out, model.nv, ii);
+    //         } else if (ii >= model.nv && ii < 2 * model.nv) {
+    //             pino::hess_assign_fd_v1(prodv, mat_out, model.nv, ii - model.nv);
+    //         } else {
+    //             pino::hess_assign_fd_v1(prodqdd, mat_out, model.nv, ii - 2 * model.nv);
+    //         }
+    //     }
+    // }
+
+     // Inner term addition using single loop- overall cheaper than double loop inner-term add
+    for (int u = 0; u < model.nv; u++) {
+        pino::get_mat_from_tens3_v1(ddID_ddq, mat1, model.nv, u); // changed
+        pino::get_mat_from_tens2(prodq, mat2, model.nv, u);
+        pino::get_mat_from_tens3_v1(prodq, mat3, model.nv, u);
+        std::cout << "##Inside assign loop (u) = (" << u << ")" << std::endl;
+        std::cout << "Minv *mat1" << std::endl;
+        std::cout << -D_inv * mat1 << std::endl;
+        std::cout << "Minv *mat2" << std::endl;
+        std::cout << -D_inv * mat2 << std::endl;
+        std::cout << "Minv*mat3" << std::endl;
+        std::cout << -D_inv * mat3 << std::endl;
+        mat1 += mat2 + mat3;
+
+
+        term_in.middleCols(4 * u * model.nv, model.nv) = mat1;
+        // partial w.r.t v
+        pino::get_mat_from_tens3_v1(ddID_ddv, mat2, model.nv, u); // changed
+        term_in.middleCols((4 * u + 1) * model.nv, model.nv) = mat2;
+        // partial w.r.t q/v
+        pino::get_mat_from_tens3_v1(ddID_dqdv, mat3, model.nv, u); // changed
+        pino::get_mat_from_tens3_v1(prodv, mat2, model.nv, u);
+        mat3 += mat2;
+        term_in.middleCols((4 * u + 2) * model.nv, model.nv) = mat3;
+        // partial w.r.t tau/q
+        pino::get_mat_from_tens2(prodqdd, mat1, model.nv, u); // changed
+        term_in.middleCols((4 * u + 3) * model.nv, model.nv) = mat1;
+    }
+    // outer term compute using DTM
+    term_out = -D_inv * term_in; // DMM here with -D_inv
+
+    // final assign using double loop- overall cheaper than single loop assign
+    for (int u = 0; u < model.nv; u++) {
+        for (int w = 0; w < model.nv; w++) {
+            pino::hess_assign(ddFD_ddq, term_out.col(4 * u * model.nv + w), 0, w, u, 1, model.nv);
+            pino::hess_assign(ddFD_ddv, term_out.col((4 * u + 1) * model.nv + w), 0, w, u, 1, model.nv);
+            pino::hess_assign(ddFD_dqdv, term_out.col((4 * u + 2) * model.nv + w), 0, w, u, 1, model.nv);
+            pino::hess_assign(ddFD_dtaudq, term_out.col((4 * u + 3) * model.nv + w), 0, w, u, 1, model.nv);
+    
+            // std::cout << "##Inside assign loop (u,w) = " << u << ", " << w << ")" << std::endl;
+            // std::cout << "ddFD_ddq(:,:,1)" << std::endl;
+            // std::cout << ddFD_ddq.chip<2>(0) <<std::endl;
+
+            // std::cout << "ddFD_ddq(:,:,2)" << std::endl;
+            // std::cout << ddFD_ddq.chip<2>(1) <<std::endl;
+            
+            // std::cout << "ddFD_ddv(:,:,1)" << std::endl;
+            // std::cout << ddFD_ddv.chip<2>(0) <<std::endl;
+
+            // std::cout << "ddFD_ddv(:,:,2)" << std::endl;
+            // std::cout << ddFD_ddv.chip<2>(1) <<std::endl;
+
+            // std::cout << "ddFD_dqdv(:,:,1)" << std::endl;
+            // std::cout << ddFD_dqdv.chip<2>(0) <<std::endl;
+
+            // std::cout << "ddFD_dqdv(:,:,2)" << std::endl;
+            // std::cout << ddFD_dqdv.chip<2>(1) <<std::endl;
+            // std::cout << "##Leaving assign loop (u,w) = " << u << ", " << w << ")" << std::endl;
+        }
+    }
+
+    for (int idx = 0; idx < model.nv; idx++){
+        std::cout << "ddFD_ddq(:,:," << idx << ")" << std::endl;
+        std::cout << ddFD_ddq.chip<2>(idx) <<std::endl;
+    }
+
+    for (int idx = 0; idx < model.nv; idx++){
+        std::cout << "ddFD_ddv(:,:," << idx << ")" << std::endl;
+        std::cout << ddFD_ddv.chip<2>(idx) <<std::endl;
+    }
+
+    for (int idx = 0; idx < model.nv; idx++){
+        std::cout << "ddFD_dqdv(:,:," << idx << ")" << std::endl;
+        std::cout << ddFD_dqdv.chip<2>(idx) <<std::endl;
+    }
+
+    for (int idx = 0; idx < model.nv; idx++){
+        std::cout << "ddFD_dtaudq(:,:," << idx << ")" << std::endl;
+        std::cout << ddFD_dtaudq.chip<2>(idx) <<std::endl;
+    }
+
+}
+
 
 // void AghfPybindWrapper::update_L_barr(const Eigen::Ref<MatX> x, 
 //                                  const Eigen::Ref<MatX> xd, 
@@ -1002,12 +1184,11 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
     if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
         throw std::invalid_argument("xdd has wrong dimensions!");
     }
-
+    if (NMT_jac.rows() != num_samples || NMT_jac.cols() != 2*model.nv) {
+        throw std::invalid_argument("NMT has wrong dimensions!");
+    }
     std::cout << "Just entered the function" << std::endl;
 
-    // if (NMT_jac.rows() != num_samples || NMT.cols() != 2*model.nv) {
-    //     throw std::invalid_argument("NMT has wrong dimensions!");
-    // }
 
     // auto start = std::chrono::high_resolution_clock::now();
 
@@ -1030,7 +1211,7 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         pino::computeABADerivatives(model, data, q, v, zero_vec, 
                                     dFD_dq, dFD_dqd, D_inv);
 
-        std::cout << "About to run ComputeRNEASecondOrderDerivatives" << std::endl;
+        std::cout << "About to run ComputeRNEASecondOrderDerivatives for Coriolis Derivs" << std::endl;
         // Use RNEA2D to compute double derivatives of grouped Coriolis-Gravity Term
         pino::ComputeRNEASecondOrderDerivatives(model, data, q, v, zero_vec,
                                              ddC_ddq, ddC_ddv, ddC_dqdv, dtau_dadq);
@@ -1041,87 +1222,152 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         Eigen::TensorMap<Eigen::Tensor<double, 2>> Dinv_tensor(D_inv.data(), model.nv, model.nv);
         Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(1, 0)}; // Define the contraction mapping.
         Eigen::array<int, 3> shuffle_dims = {0, 2, 1}; // Define the permuation dimensions
-        Eigen::Tensor<double, 3> Dinv_dq_perm = Dinv_tensor.contract(dD_dq.contract(Dinv_tensor, contract_dims), contract_dims); //do batched matrix multiplication
+        Eigen::Tensor<double, 3> Dinv_dq_perm = -Dinv_tensor.contract(dD_dq.contract(Dinv_tensor, contract_dims), contract_dims); //do batched matrix multiplication
         Dinv_dq = Dinv_dq_perm.shuffle(shuffle_dims); // permute dimesnions to get the tensor arranged in the right order
 
-        nonLinearEffects(model, data, q, v);
-        C_bar = data.nle;
+        // Compute double derivatives of Forward dynamics 
+        std::cout << "About to run ComputeRNEASecondOrderDerivatives for ID Derivs" << std::endl;
+        // Use RNEA2D to compute double derivatives of ID
+        pino::ComputeRNEASecondOrderDerivatives(model, data, q, v, xdp2,
+                                             ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
 
-        // compute drift related terms
-        FD_bot = data.ddq;
-        VecX FD(2 * model.nv);
-        FD << v, FD_bot;
-        
-        // compute derivatives of generalized forces related terms
-        pino::computeRNEADerivatives(model, data, q, v, zero_vec, 
-                                     dCbar_dq, dCbar_dv, rnea_partial_da); 
-        Cbar_dot = dCbar_dq*xdp1 + dCbar_dv*xdp2;
-        
-        // compute G related terms
-        MatX DTD = D.transpose() * D;
-        MatX DinvTDinv = D_inv.transpose() * D_inv;
-        G.bottomRightCorner(model.nv, model.nv) = DTD;
-        G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;
 
-        // compute p
-        VecX p2_top = -k_inv_diag * dFD_dq.transpose() * D * C_bar;
-        VecX p3_top = p2_top;
-        VecX p4_top = -2 * k_inv_diag * dFD_dq.transpose() * DTD * xdp2;
-
-        VecX p2_bot = -DinvTDinv * dFD_dqd.transpose() * D * C_bar;
-        VecX p3_bot = p2_bot;
-        VecX p4_bot = -2 * DinvTDinv * dFD_dqd.transpose() * DTD * xdp2;
-
-        // compute dg
-        model.gravity.setZero(); // temporarily set gravity to zero
-        pino::computeRNEADerivatives(model, data, q, zero_vec, xdp2 - FD_bot, 
-                                     rnea_partial_dq, rnea_partial_dv, rnea_partial_da);
-        // rnea_partial_dq now stores d D*(xdp2 - FD_bot) dq
-        VecX dg_top = 2 * rnea_partial_dq.transpose() * (D * (xdp2 - FD_bot));
-        model.gravity.linear()(2) = -9.81; // set the gravity back to normal
-
-        // compute MT
-        VecX M_top = VecX::Zero(model.nv);
-        VecX M_bot = k * 2 * DinvTDinv * (xdp1 - v);
-        VecX T_top = -k_inv_diag * dg_top;
-        VecX T_bot = VecX::Zero(model.nv);
-
-        // compute L related terms
-        VecX drift = xd.row(i).transpose() - FD;
-
-        double L = drift.transpose() * G * drift;
-
-        G_inv_dL_dx.head(model.nv) = (p2_top + p3_top + p4_top) - M_top - T_top;
-        G_inv_dL_dx.tail(model.nv) = (p2_bot + p3_bot + p4_bot) - M_bot - T_bot;
-
-        G_inv_dL_dxd = 2 * drift;
-
-        G_inv_d_dt_dL_dxd.head(model.nv) = 2 * (xddp1 - xdp2);
-        G_inv_d_dt_dL_dxd.tail(model.nv) = 2 * DinvTDinv *
-                                           (D_dot * D * xdp2 + 
-                                            D_dot * C_bar + 
-                                            D.transpose() * D_dot * xdp2 + 
-                                            DTD * xddp2 + 
-                                            D.transpose() * Cbar_dot);
-
-        // compute barriers
-        double barrier_value = 1;
-        VecX d_barrier_dx = VecX::Zero(2 * model.nv);
-        for (size_t bid = 0; bid < barriers_vec.size(); bid++) {
-            barrier_value += barriers_vec[bid]->compute_value(x.row(i));
-            d_barrier_dx += barriers_vec[bid]->compute_derivative(x.row(i));
+        for (int idx = 0; idx < model.nv; idx++){
+            std::cout << "ddID_ddq(:,:," << idx << ")" << std::endl;
+            std::cout << ddID_ddq.chip<2>(idx) <<std::endl;
         }
-        double d_barrier_dt = xd.row(i) * d_barrier_dx;
 
-        // std::cout << "\tbarrier_value: " << barrier_value << std::endl;
-        // std::cout << "\td_barrier_dx: " << d_barrier_dx.transpose() << std::endl;
-        // std::cout << "\td_barrier_dt: " << d_barrier_dt << std::endl;
-        // std::cout << std::endl;
+        for (int idx = 0; idx < model.nv; idx++){
+            std::cout << "ddID_ddv(:,:," << idx << ")" << std::endl;
+            std::cout << ddID_ddv.chip<2>(idx) <<std::endl;
+        }
 
-        // compute NMT
-        G_inv_dLprime_dx = G_inv * d_barrier_dx * L + barrier_value * G_inv_dL_dx;
-        G_inv_d_dt_dLprime_dxd = d_barrier_dt * G_inv_dL_dxd + barrier_value * G_inv_d_dt_dL_dxd;
-        NMT_jac.row(i) = G_inv_d_dt_dLprime_dxd - G_inv_dLprime_dx;
+        for (int idx = 0; idx < model.nv; idx++){
+            std::cout << "ddID_dqdv(:,:," << idx << ")" << std::endl;
+            std::cout << ddID_dqdv.chip<2>(idx) <<std::endl;
+        }
+
+        for (int idx = 0; idx < model.nv; idx++){
+            std::cout << "ddID_dadq(:,:," << idx << ")" << std::endl;
+            std::cout << ddID_dadq.chip<2>(idx) <<std::endl;
+        }
+
+        for (int idx = 0; idx < model.nv; idx++){
+            std::cout << "dD_dq(:,:," << idx << ")" << std::endl;
+            std::cout << dD_dq.chip<2>(idx) <<std::endl;
+        }
+
+        std::cout << "dFD_dq" << std::endl;
+        std::cout << dFD_dq <<std::endl;
+
+        std::cout << "dFD_dqd" << std::endl;
+        std::cout << dFD_dqd <<std::endl;
+
+
+        // update and input -dFD_dq and -dFD_dqd into FD Derivs
+        // MatX dFD_dq_T = -dFD_dq.transpose();
+        // MatX dFD_dqd_T = -dFD_dqd.transpose();
+
+        // std::cout << "After transposing FD Derivs" << std::endl;
+        // std::cout << "dFD_dq_T" << std::endl;
+        // std::cout << dFD_dq_T <<std::endl;
+
+        // std::cout << "dFD_dqd_T" << std::endl;
+        // std::cout << dFD_dqd_T <<std::endl;
+
+        // std::cout << "After negation FD Derivs" << std::endl;
+        // std::cout << "neg_dFD_dq" << std::endl;
+        // std::cout << neg_dFD_dq <<std::endl;
+
+        // std::cout << "neg_dFD_dqd" << std::endl;
+        // std::cout << neg_dFD_dqd <<std::endl;
+
+        std::cout << "About to run Wensing code for FD Derivs" << std::endl;
+        // ABA_double_derivs(dFD_dq_T, dFD_dqd_T, D_inv, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, 
+        //                                             ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dtaudq);
+
+        ABA_double_derivs(dFD_dq, dFD_dqd, D_inv, ddID_ddq, ddID_ddv, ddID_dqdv, dD_dq, 
+                                                    ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dtaudq);
+        std::cout << "Done running Wensing code for FD Derivs" << std::endl;
+
+        // nonLinearEffects(model, data, q, v);
+        // C_bar = data.nle;
+
+        // // compute drift related terms
+        // FD_bot = data.ddq;
+        // VecX FD(2 * model.nv);
+        // FD << v, FD_bot;
+        
+        // // compute derivatives of generalized forces related terms
+        // pino::computeRNEADerivatives(model, data, q, v, zero_vec, 
+        //                              dCbar_dq, dCbar_dv, rnea_partial_da); 
+        // Cbar_dot = dCbar_dq*xdp1 + dCbar_dv*xdp2;
+        
+        // // compute G related terms
+        // MatX DTD = D.transpose() * D;
+        // MatX DinvTDinv = D_inv.transpose() * D_inv;
+        // G.bottomRightCorner(model.nv, model.nv) = DTD;
+        // G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;
+
+        // // compute p
+        // VecX p2_top = -k_inv_diag * dFD_dq.transpose() * D * C_bar;
+        // VecX p3_top = p2_top;
+        // VecX p4_top = -2 * k_inv_diag * dFD_dq.transpose() * DTD * xdp2;
+
+        // VecX p2_bot = -DinvTDinv * dFD_dqd.transpose() * D * C_bar;
+        // VecX p3_bot = p2_bot;
+        // VecX p4_bot = -2 * DinvTDinv * dFD_dqd.transpose() * DTD * xdp2;
+
+        // // compute dg
+        // model.gravity.setZero(); // temporarily set gravity to zero
+        // pino::computeRNEADerivatives(model, data, q, zero_vec, xdp2 - FD_bot, 
+        //                              rnea_partial_dq, rnea_partial_dv, rnea_partial_da);
+        // // rnea_partial_dq now stores d D*(xdp2 - FD_bot) dq
+        // VecX dg_top = 2 * rnea_partial_dq.transpose() * (D * (xdp2 - FD_bot));
+        // model.gravity.linear()(2) = -9.81; // set the gravity back to normal
+
+        // // compute MT
+        // VecX M_top = VecX::Zero(model.nv);
+        // VecX M_bot = k * 2 * DinvTDinv * (xdp1 - v);
+        // VecX T_top = -k_inv_diag * dg_top;
+        // VecX T_bot = VecX::Zero(model.nv);
+
+        // // compute L related terms
+        // VecX drift = xd.row(i).transpose() - FD;
+
+        // double L = drift.transpose() * G * drift;
+
+        // G_inv_dL_dx.head(model.nv) = (p2_top + p3_top + p4_top) - M_top - T_top;
+        // G_inv_dL_dx.tail(model.nv) = (p2_bot + p3_bot + p4_bot) - M_bot - T_bot;
+
+        // G_inv_dL_dxd = 2 * drift;
+
+        // G_inv_d_dt_dL_dxd.head(model.nv) = 2 * (xddp1 - xdp2);
+        // G_inv_d_dt_dL_dxd.tail(model.nv) = 2 * DinvTDinv *
+        //                                    (D_dot * D * xdp2 + 
+        //                                     D_dot * C_bar + 
+        //                                     D.transpose() * D_dot * xdp2 + 
+        //                                     DTD * xddp2 + 
+        //                                     D.transpose() * Cbar_dot);
+
+        // // compute barriers
+        // double barrier_value = 1;
+        // VecX d_barrier_dx = VecX::Zero(2 * model.nv);
+        // for (size_t bid = 0; bid < barriers_vec.size(); bid++) {
+        //     barrier_value += barriers_vec[bid]->compute_value(x.row(i));
+        //     d_barrier_dx += barriers_vec[bid]->compute_derivative(x.row(i));
+        // }
+        // double d_barrier_dt = xd.row(i) * d_barrier_dx;
+
+        // // std::cout << "\tbarrier_value: " << barrier_value << std::endl;
+        // // std::cout << "\td_barrier_dx: " << d_barrier_dx.transpose() << std::endl;
+        // // std::cout << "\td_barrier_dt: " << d_barrier_dt << std::endl;
+        // // std::cout << std::endl;
+
+        // // compute NMT
+        // G_inv_dLprime_dx = G_inv * d_barrier_dx * L + barrier_value * G_inv_dL_dx;
+        // G_inv_d_dt_dLprime_dxd = d_barrier_dt * G_inv_dL_dxd + barrier_value * G_inv_d_dt_dL_dxd;
+        // NMT_jac.row(i) = G_inv_d_dt_dLprime_dxd - G_inv_dLprime_dx;
 
         // std::cout << "\tL: " << L << std::endl;
         // std::cout << "\tG_inv_dL_dx:" <<  G_inv_dL_dx.transpose() << std::endl;
@@ -1130,6 +1376,7 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         // std::cout << "\tG_inv_dLprime_dx:" <<  G_inv_dLprime_dx.transpose() << std::endl;
         // std::cout << "\tG_inv_d_dt_dLprime_dxd:" <<  G_inv_d_dt_dLprime_dxd.transpose() << std::endl;
         // std::cout << std::endl;
+        
     }
 
     // auto stop = std::chrono::high_resolution_clock::now();

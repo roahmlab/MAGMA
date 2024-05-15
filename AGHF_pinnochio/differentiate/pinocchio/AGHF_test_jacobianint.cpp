@@ -143,24 +143,26 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     size_t xddp2_m = mxGetM(prhs[8]);
     size_t xddp2_n = mxGetN(prhs[8]);
 
-    if (q_m != model.nv || v_m != model.nv || xdp1_m != model.nv ||
-        xdp2_m != model.nv || xddp1_m != model.nv || xddp2_m != model.nv) {
-        mexPrintf("Expect matrices with %d rows!\n", model.nv);
+    if (q_n != model.nv || v_n != model.nv || xdp1_n != model.nv ||
+        xdp2_n != model.nv || xddp1_n != model.nv || xddp2_n != model.nv) {
+        mexPrintf("Expect matrices with %d columns!\n", model.nv);
         mexErrMsgTxt("\n");
     }
 
     
-    if (q_n != v_n || q_n != xdp1_n || q_n != xdp2_n ||
-       q_n != xddp1_n || q_n != xddp2_n || v_n != xdp1_n ||
-        v_n != xdp2_n || v_n != xddp1_n || v_n != xddp2_n ||
-       xdp1_n != xdp2_n || xdp1_n != xddp1_n || xdp1_n != xddp2_n ||
-       xdp2_n != xddp1_n || xdp2_n != xddp2_n || xddp1_n != xddp2_n) {
-        mexErrMsgTxt("Expect 6 matrices with same number of columns!\n");
+    if (q_m != v_m || q_m != xdp1_m || q_m != xdp2_m ||
+       q_m != xddp1_m || q_m != xddp2_m || v_m != xdp1_m ||
+        v_m != xdp2_m || v_m != xddp1_m || v_m != xddp2_m ||
+       xdp1_m != xdp2_m || xdp1_m != xddp1_m || xdp1_m != xddp2_m ||
+       xdp2_m != xddp1_m || xdp2_m != xddp2_m || xddp1_m != xddp2_m) {
+        mexErrMsgTxt("Expect 6 matrices with same number of rows!\n");
     }    
     else {
-        num_samples = q_n;
+        num_samples = q_m;
     }
-
+    // model.nv = 3;
+    // num_samples = 1;
+    
     mwSize dims[3] = {(mwSize)model.nv, (mwSize)model.nv, num_samples};
     plhs[0] = mxCreateNumericArray(3, dims, mxDOUBLE_CLASS, mxREAL);
     plhs[1] = mxCreateNumericArray(3, dims, mxDOUBLE_CLASS, mxREAL);
@@ -168,22 +170,21 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     plhs[3] = mxCreateNumericMatrix(model.nv, num_samples, mxDOUBLE_CLASS, mxREAL);
     plhs[4] = mxCreateNumericMatrix(model.nv, num_samples, mxDOUBLE_CLASS, mxREAL);
     plhs[5] = mxCreateNumericMatrix(model.nv, num_samples, mxDOUBLE_CLASS, mxREAL);
-        
     
     // Allocate joint configuration as well as joint velocity and torque
 
-    Eigen::MatrixXd q = Eigen::MatrixXd::Zero(num_samples, model.nv);
-    Eigen::MatrixXd v = Eigen::MatrixXd::Zero(num_samples, model.nv);
-    Eigen::MatrixXd xdp1 = Eigen::MatrixXd::Zero(num_samples, model.nv);
-    Eigen::MatrixXd xdp2 = Eigen::MatrixXd::Zero(num_samples, model.nv);
-    Eigen::MatrixXd xddp1 = Eigen::MatrixXd::Zero(num_samples, model.nv);
-    Eigen::MatrixXd xddp2 = Eigen::MatrixXd::Zero(num_samples, model.nv);
+    Eigen::MatrixXd q = Eigen::MatrixXd::Zero(q_m, q_n);
+    Eigen::MatrixXd v = Eigen::MatrixXd::Zero(v_m, v_n);
+    Eigen::MatrixXd xdp1 = Eigen::MatrixXd::Zero(xdp1_m, xdp1_n);
+    Eigen::MatrixXd xdp2 = Eigen::MatrixXd::Zero(xdp2_m, xdp2_n);
+    Eigen::MatrixXd xddp1 = Eigen::MatrixXd::Zero(xddp1_m, xddp1_n);
+    Eigen::MatrixXd xddp2 = Eigen::MatrixXd::Zero(xddp2_m, xddp2_n);
 
-    Eigen::MatrixXd x = Eigen::MatrixXd::Zero(num_samples, 2*model.nv);
-    Eigen::MatrixXd xd = Eigen::MatrixXd::Zero(num_samples, 2*model.nv);
-    Eigen::MatrixXd xdd = Eigen::MatrixXd::Zero(num_samples, 2*model.nv);
+    Eigen::MatrixXd x = Eigen::MatrixXd::Zero(q_m, 2*q_n);
+    Eigen::MatrixXd xd = Eigen::MatrixXd::Zero(v_m, 2*v_n);
+    Eigen::MatrixXd xdd = Eigen::MatrixXd::Zero(xdp2_m, 2*xdp2_n);
 
-    Eigen::MatrixXd NMT_jac = Eigen::MatrixXd::Zero(num_samples, 2*model.nv);
+    Eigen::MatrixXd NMT_jac = Eigen::MatrixXd::Zero(q_m, 2*q_n);
 
     // Allocate vector of zeros that is the state dimension size to be used for subsequent computations
     Eigen::VectorXd zeros_ = Eigen::VectorXd::Zero(model.nv);
@@ -211,7 +212,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
     // Test double derivatives allocation
     // Eigen::Tensor<double, 3, Eigen::RowMajor> Tensor;
-    Eigen::Tensor<double, 3> tensor(2, 2, 2);
+    // Eigen::Tensor<double, 3> tensor(2, 2, 2);
 
     Eigen::Tensor<double, 3> dtau2_dq(model.nv, model.nv, model.nv);
     Eigen::Tensor<double, 3> dtau2_dv(model.nv, model.nv, model.nv);
@@ -219,24 +220,30 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     Eigen::Tensor<double, 3> dtau_dadq(model.nv, model.nv, model.nv);
 
     // Assign values to the tensor. We'll simply fill it with numbers 1 to 8 for clarity.
-    tensor.setValues({{{1.0, 5.0}, {3.0, 7.0}},  // First slice (z=1)
-                      {{2.0, 6.0}, {4.0, 8.0}}}); // Second slice (z=2)
+    // tensor.setValues({{{1.0, 5.0}, {3.0, 7.0}},  // First slice (z=1)
+    //                   {{2.0, 6.0}, {4.0, 8.0}}}); // Second slice (z=2)
 
     //############################################### HERRERERREREE
     // Setup joint configuration as well as joint velocity and torque
-    copyPointerToEigenMatrix(q, (double*)mxGetData(prhs[3]), model.nv, model.nv, 0);
-    copyPointerToEigenMatrix(v, (double*)mxGetData(prhs[4]), model.nv, model.nv, 0);
-    copyPointerToEigenMatrix(xdp1, (double*)mxGetData(prhs[5]), model.nv, model.nv, 0);
-    copyPointerToEigenMatrix(xdp2, (double*)mxGetData(prhs[6]), model.nv, model.nv, 0);
-    copyPointerToEigenMatrix(xddp1, (double*)mxGetData(prhs[7]), model.nv, model.nv, 0);
-    copyPointerToEigenMatrix(xddp2, (double*)mxGetData(prhs[8]), model.nv, model.nv, 0);
+    
+    copyPointerToEigenMatrix(q, (double*)mxGetData(prhs[3]), q_m, q_n, 0);
+    copyPointerToEigenMatrix(v, (double*)mxGetData(prhs[4]), v_m, v_n, 0);
+    copyPointerToEigenMatrix(xdp1, (double*)mxGetData(prhs[5]), xdp1_m, xdp1_n, 0);
+    copyPointerToEigenMatrix(xdp2, (double*)mxGetData(prhs[6]), xdp2_m, xdp2_n, 0);
+    copyPointerToEigenMatrix(xddp1, (double*)mxGetData(prhs[7]), xddp1_m, xddp1_n, 0);
+    copyPointerToEigenMatrix(xddp2, (double*)mxGetData(prhs[8]), xddp2_m, xddp2_n, 0);
     
     // Update entries for x,xd,xdd
     x << q, v;
     xd << xdp1, xdp2;
     xdd << xddp1, xddp2;
-
+    
+    std::cout << "Made it to get_NMT_jac function call. About to go inside now" << std::endl;
+    std::cout << x.rows() << std::endl;
+    std::cout << x.cols() << std::endl;
+    
     // Test get_NMT_jac function
     aghfWrapper.get_NMT_jac(x,xd,xdd,num_samples,NMT_jac);
+    std::cout << "Made it out of get_NMT_jac function call" << std::endl;
 
 }
