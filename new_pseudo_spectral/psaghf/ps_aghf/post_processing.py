@@ -145,9 +145,14 @@ class PostProcessing:
 
         return data_dict
 
-    def run(self, fn_table, fn_all, max_workers=24):
+    def run(self, fn_table, fn_all, max_workers=24, light=False):
+        """
+        fn_table: str: table that stores the results without data along the way
+        fn_all: str: table that stores the results with data along the way
+        """
         files = os.listdir(self.fp_folder_input)
-        fps = [os.path.join(self.fp_folder_input, f) for f in files]
+        fps = [os.path.join(self.fp_folder_input, f) for f in files if f.endswith(".pkl")]
+
 
         with ProcessPoolExecutor(max_workers) as executor:
             # ipdb.set_trace()

@@ -37,6 +37,7 @@ FN_FOLDER_OUTPUT = FN_FOLDER + "_csv"
 FP_FOLDER_OUTPUT = os.path.join(os.getcwd(), "storage/", FN_FOLDER_OUTPUT)
 FN_TABLE = "result_" + FN_FOLDER + ".csv"
 FN_ALL = "result_" + FN_FOLDER + "_all.csv"
+BASE_FN_PP = "result_" + FN_FOLDER
 
 # Parameters common to all runs
 TIMEOUT = 60 * 30 # time in seconds
@@ -89,8 +90,8 @@ def main():
 
     # TO POST PROCESS
     # NOTE: Activate this for a real run, as this creates the csv to understand the results better.
-    # pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
-    # _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
+    pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
+    _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
 
 if __name__ == "__main__":
     main()        
