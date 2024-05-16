@@ -20,12 +20,12 @@ from ps_aghf.post_processing import PostProcessing
 
 
 # Parameters for the test grid search
-S_MAX_VEC = [1]
+S_MAX_VEC = [1000]
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
-K_VEC = [1e4]
-P_VEC = [10]
-C_CONS_VEC = [50]
+K_VEC = [1e7]
+P_VEC = [15]
+C_CONS_VEC = [200]
 K_CONS_VEC = [None]
 RUN_NAME = "grid-search-kinova-single-world"
 
@@ -40,7 +40,7 @@ FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 BASE_FN_PP = "result_" + FN_FOLDER
 
 # Parameters common to all runs
-TIMEOUT = 60 * 30 # time in seconds
+TIMEOUT = 60 * 2 # time in seconds NOTE: CHANGE THIS FOR A REAL RUN
 SET_OBSTACLES = False
 PRINT_DEBUG = False
 NS_POINTS = int(1e2)
@@ -53,7 +53,7 @@ J_TYPE = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 # For forward simulation
 DT = 1e-2
 
-SCENARIO_INDICES = [8]
+SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 80, 90, 101]
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = "/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"

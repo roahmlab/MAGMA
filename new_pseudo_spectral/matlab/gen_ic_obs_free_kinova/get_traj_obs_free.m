@@ -27,10 +27,12 @@ robot.DataFormat = 'col';
 model = create_model_from_urdf(fp_urdf);
 
 % create a straight line initial condition
-x0 = [ pi/2 * ones(NB, 1); zeros(NB, 1) ]; % first NB are positions, next NB are speed
-xf = zeros(NB * 2, 1);
-q0 = x0( 1 : NB );
-qf = xf( 1 : NB );
+q0 = [0, 0.5, 0, -0.5, 0, 0, 0].';
+qf = [0, -0.5, 0, 0.5, 0, 0, 0].';
+x0 = [ q0; zeros(NB, 1) ]; % first NB are positions, next NB are speed
+xf = [ qf; zeros(NB, 1) ];
+% q0 = x0( 1 : NB );
+% qf = xf( 1 : NB );
 
 % create chebnodes
 chebnodes = (cos( pi * (0:N)/N))'; % time 1 is the first point and time -1 is the last point
@@ -40,10 +42,17 @@ n_times = length(chebnodes);
 init_q = interp1( [-1, 1], [qf, q0].', chebnodes );
 
 % Obstacles, each column is (x, y, z, R)
-obs_mat_values = [-0.0117, -0.3261;
-                  -0.2104, -0.4211; 
-                  0.2848, 0.4035; 
-                  0.05, 0.05];
+% obs_mat_values = [-0.0117, -0.3261;
+%                   -0.2104, -0.4211; 
+%                   0.2848, 0.4035; 
+%                   0.05, 0.05];
+
+obs_mat_values = [[0, 0, 0.9, 0.1]
+             [0, -0.3, 0.9, 0.1]
+             [0, -0.6, 0.9, 0.1]
+             [0, 0.3, 0.9, 0.1]
+             [0, 0.6, 0.9, 0.1]].';
+
 
 n_obstacles = size( obs_mat_values, 2);
 

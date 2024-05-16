@@ -21,10 +21,12 @@ import os
 # fp_pickle = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/1_5_pend_gs_BIG/name=grid-search-pendulums-p=6-s_max=100-k=10000.0-abs_tol=1e-10-rel_tol=1e-10-method_name=cvode-N=5-t_solve=58.23267197608948-fn_urdf=pen-5.urdf.pkl"
 # s_query = 5.09413801481639
 
-fp_pickle = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/1_5_pend_gs_BIG/name=grid-search-pendulums-p=6-s_max=100-k=10000.0-abs_tol=1e-10-rel_tol=1e-10-method_name=cvode-N=5-t_solve=58.23267197608948-fn_urdf=pen-5.urdf.pkl"
-s_query = 5.09413801481639
+FOLDER_NAME ="/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs/" 
+fn_pickle = "name=grid-search-kinova-single-world-p=15-s_max=1000-k=10000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=41.16645646095276-fn_urdf=kinova.urdf-c_cons=200-k_cons=10000000.0.pkl"
+fp_pickle = os.path.join(FOLDER_NAME, fn_pickle)
+s_query = 1000
 
-dt = 1e-3
+dt = 1e-2
 num_points = int((2 / dt) + 1) 
 t = np.linspace(-1, 1, num_points) 
 

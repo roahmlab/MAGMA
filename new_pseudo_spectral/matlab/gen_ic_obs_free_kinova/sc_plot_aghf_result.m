@@ -7,25 +7,46 @@ clc;
 close all;
 
 FOLDER_DATA = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs";
-FN_DATA = "name=grid-search-kinova-single-world-p=10-s_max=1-k=10000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=3.1543731689453125-fn_urdf=kinova.urdf-c_cons=50-k_cons=10000.0.mat";
-FP_DATA = fullfile(FOLDER_DATA, FN_DATA);
+% FN_DATA = "name=grid-search-kinova-single-world-p=10-s_max=10-k=10000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=12.196849822998047-fn_urdf=kinova.urdf-c_cons=50-k_cons=10000.0.mat";
+% FP_DATA = fullfile(FOLDER_DATA, FN_DATA);
 
-% load data
-data = load(FP_DATA);
-q_traj_ini = data.q_traj_ini;
-q_traj_fin = data.q_traj_fin;
-fp_urdf = data.fp_urdf;
-obs_mat_values = data.obs_mat;
-[n_times, NB] = size(q_traj_ini);
+fns_data = dir(FOLDER_DATA + "/*.mat");
 
-% load model
-model = create_model_from_urdf(fp_urdf);
 
-% create containers
-[ini_fk_sto] = get_fk_matrix(q_traj_ini, model);
-[end_fk_sto] = get_fk_matrix(q_traj_fin, model);
 
-idx_time = 5;
-plot_two_configs(squeeze( ini_fk_sto(idx_time, :, :) ), squeeze( end_fk_sto(idx_time, :, :) ), obs_mat_values );
+for ii = 1 : length(fns_data)
+    fn = fns_data(ii).name;
+    fprintf("data: %s\n", fn);
+
+    FP_DATA = fullfile(FOLDER_DATA, fn);
+    % load data
+    data = load(FP_DATA);
+    q_traj_ini = data.q_traj_ini;
+    q_traj_fin = data.q_traj_fin;
+    fp_urdf = data.fp_urdf;
+    obs_mat_values = data.obs_mat;
+    [n_times, NB] = size(q_traj_ini);
+    
+    % load model
+    model = create_model_from_urdf(fp_urdf);
+    
+    % create containers
+    [ini_fk_sto] = get_fk_matrix(q_traj_ini, model);
+    [end_fk_sto] = get_fk_matrix(q_traj_fin, model);
+    
+    plot_aghf_solution(end_fk_sto, obs_mat_values);
+    [new_pos_fk_f, ~, ~, obs_check] = get_new_fk(obs_mat_values, end_fk_sto, 1);
+    sum(obs_check, "all")
+end
+
+% idx_time = 5;
+% plot_two_configs(squeeze( ini_fk_sto(idx_time, :, :) ), squeeze( end_fk_sto(idx_time, :, :) ), obs_mat_values );
+% for idx_time = 1 : n_times    
+%     plot_two_configs(squeeze( ini_fk_sto(idx_time, :, :) ), squeeze( end_fk_sto(idx_time, :, :) ), obs_mat_values );
+% end
+
+% figure 5
+% data: name=grid-search-kinova-single-world-p=10-s_max=10-k=10000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=8.207752227783203-fn_urdf=kinova.urdf-c_cons=50-k_cons=10000.0.mat
+
 
 

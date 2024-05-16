@@ -44,7 +44,8 @@ N_OBS_TO_SCENARIO_IDX = {
     12: 65,
     14: 80,
     13: 90,
-    5: 8}
+    5: 8
+}
 
 # Parameters of the run that failed because of pinocchio
 N = 7

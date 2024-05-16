@@ -15,7 +15,7 @@ addpath(genpath('../../../AGHF_pinnochio/'))
 %% Parameters
 
 % SCENARIO_IDX = 8;
-SCENARIO_INDICES = [8];
+SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 80, 90];
 FOLDER_SCENARIOS = "../../../AGHF_comparisons/kinova_saved_random_worlds";
 NB = 7;
 N_WAYPOINTS = 200;
