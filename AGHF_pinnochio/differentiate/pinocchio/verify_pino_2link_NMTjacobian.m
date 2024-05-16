@@ -198,8 +198,8 @@ end
 % 
 
 [D_f,D_dot_f,dFD_dtau,C_bar,...
-    Cbar_dot, Fd_bot] = AGHF_test_jacobianint(urdf_filename, k_num, j_type_val, xp1, xp2, xdp1, xdp2,...
-                                                xddp1, xddp2);
+    Cbar_dot, Fd_bot] = AGHF_test_jacobianint(urdf_filename, k_num, j_type_val, xp1.', xp2.', xdp1.', xdp2.',...
+                                                xddp1.', xddp2.');
 %% Test tensor constraction stuff
 
 % % Initialize a 3x3x1 tensor (3D array in MATLAB)

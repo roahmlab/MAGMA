@@ -238,12 +238,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     xd << xdp1, xdp2;
     xdd << xddp1, xddp2;
     
-    std::cout << "Made it to get_NMT_jac function call. About to go inside now" << std::endl;
-    std::cout << x.rows() << std::endl;
-    std::cout << x.cols() << std::endl;
+    // std::cout << "Made it to get_NMT_jac function call. About to go inside now" << std::endl;
+    // std::cout << x.rows() << std::endl;
+    // std::cout << x.cols() << std::endl;
     
     // Test get_NMT_jac function
     aghfWrapper.get_NMT_jac(x,xd,xdd,num_samples,NMT_jac);
-    std::cout << "Made it out of get_NMT_jac function call" << std::endl;
+    // std::cout << "Made it out of get_NMT_jac function call" << std::endl;
 
 }

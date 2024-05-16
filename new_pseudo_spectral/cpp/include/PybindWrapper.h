@@ -108,7 +108,7 @@ public:
     Eigen::Tensor<double, 3> ddC_dqdv;
     Eigen::Tensor<double, 3> ddC_dvdq;
     Eigen::Tensor<double, 3> dtau_dadq;
-    Eigen::Tensor<double, 3> Dinv_dq;
+    Eigen::Tensor<double, 3> dDinv_dq;
 
     Eigen::Tensor<double, 3> ddID_ddq;
     Eigen::Tensor<double, 3> ddID_ddv;
@@ -119,7 +119,13 @@ public:
     Eigen::Tensor<double, 3> ddFD_ddv;
     Eigen::Tensor<double, 3> ddFD_dqdv;
     Eigen::Tensor<double, 3> ddFD_dtaudq;
-    
+
+    MatX DinvTDinv;
+    MatX DTD;
+    Eigen::Tensor<double, 3> DinvTDinv_dxp1;
+    VecX gamma;
+    Eigen::Tensor<double, 3> dDdot_dq;
+
 
     AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 
@@ -134,6 +140,17 @@ public:
                       const Eigen::Ref<VecX> j_type_val,
                       double k_cons_val);
 
+    //Tensor Util functions
+    Eigen::Tensor<double, 3> TensorMatrixMult_3Dwith2D(Eigen::Ref<MatX> mat2D,
+                                                       Eigen::Tensor<double, 3>& Tensor3D,
+                                                       int Tensor_mult_dim,
+                                                       int matrix_mult_dim); 
+
+    Eigen::Tensor<double, 3> TensorMatrixMult_2Dwith3D(Eigen::Ref<MatX> mat2D,
+                                                        Eigen::Tensor<double, 3>& Tensor3D,
+                                                        int Tensor_mult_dim,
+                                                        int matrix_mult_dim); 
+   
     void set_obstacles(const py::array_t<double> obstaclesInfo_inp,
                        const double tau);
     
@@ -163,6 +180,26 @@ public:
     void ABA_double_derivs(Eigen::Ref<MatX> dFD_dq,
                            Eigen::Ref<MatX> dFD_dqd,
                            Eigen::Ref<MatX> D_inv,
+                           Eigen::Tensor<double, 3>& ddID_ddq,
+                           Eigen::Tensor<double, 3>& ddID_ddv,
+                           Eigen::Tensor<double, 3>& ddID_dqdv,
+                           Eigen::Tensor<double, 3>& ddID_dadq,
+                           Eigen::Tensor<double, 3>& ddFD_ddq,
+                           Eigen::Tensor<double, 3>& ddFD_ddv,
+                           Eigen::Tensor<double, 3>& ddFD_dqdv,
+                           Eigen::Tensor<double, 3>& ddFD_dtaudq);
+
+    void get_DTD_terms(Eigen::Ref<MatX> D,
+                    Eigen::Ref<MatX> D_inv,
+                    Eigen::Tensor<double, 3>& dDinv_dq,
+                    Eigen::Ref<MatX> DTD,
+                    Eigen::Ref<MatX> DinvTDinv,
+                    Eigen::Tensor<double, 3>& DinvTDinv_dxp1);
+
+
+    void get_dNMT_a_dxp1(Eigen::Ref<MatX> D_inv,
+                           Eigen::Ref<MatX> D,
+                           Eigen::Ref<MatX> D_dot,
                            Eigen::Tensor<double, 3>& ddID_ddq,
                            Eigen::Tensor<double, 3>& ddID_ddv,
                            Eigen::Tensor<double, 3>& ddID_dqdv,
