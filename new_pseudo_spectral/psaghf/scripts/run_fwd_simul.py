@@ -23,7 +23,7 @@ import os
 
 # FOLDER_NAME ="/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs/"
 FOLDER_NAME ="/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_test/"
-fn_pickle = "name=grid-search-kinova-single-world-p=15-s_max=100-k=100000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=9.560649156570435-fn_urdf=kinova.urdf-c_cons=50-k_cons=100000000.0-scenario_idx=102.pkl"
+fn_pickle = "name=grid-search-kinova-single-world-p=20-s_max=10-k=100000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=57.925395011901855-fn_urdf=kinova.urdf-c_cons=50-k_cons=1000000.0-scenario_idx=101.pkl"
 # fn_pickle = "name=grid-search-kinova-single-world-p=11-s_max=100-k=100000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=10.02653169631958-fn_urdf=kinova.urdf-c_cons=50-k_cons=100000.0.pkl"
 fp_pickle = os.path.join(FOLDER_NAME, fn_pickle)
 s_query = 100

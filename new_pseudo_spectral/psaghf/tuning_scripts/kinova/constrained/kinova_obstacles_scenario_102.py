@@ -20,13 +20,22 @@ from ps_aghf.post_processing import PostProcessing
 
 
 # Parameters for the test grid search
-S_MAX_VEC = [100]
+# S_MAX_VEC = [100]
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# K_VEC = [1e5]
+# P_VEC = [15]
+# C_CONS_VEC = [50]
+# K_CONS_VEC = [1e8]
+# RUN_NAME = "grid-search-kinova-single-world"
+
+S_MAX_VEC = [10]
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 K_VEC = [1e5]
-P_VEC = [15]
+P_VEC = [20]
 C_CONS_VEC = [50]
-K_CONS_VEC = [1e8]
+K_CONS_VEC = [1e6]
 RUN_NAME = "grid-search-kinova-single-world"
 
 # Parameters for the test grid search, works for other worlds
@@ -52,7 +61,7 @@ FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 BASE_FN_PP = "result_" + FN_FOLDER
 
 # Parameters common to all runs
-TIMEOUT = 60 * 2 # time in seconds NOTE: CHANGE THIS FOR A REAL RUN
+TIMEOUT = 60 * 5 # time in seconds NOTE: CHANGE THIS FOR A REAL RUN
 SET_OBSTACLES = False
 PRINT_DEBUG = False
 NS_POINTS = int(1e2)
@@ -66,7 +75,7 @@ J_TYPE = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 DT = 1e-2
 
 # SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 80, 90, 101, 102]
-SCENARIO_INDICES = [102]
+SCENARIO_INDICES = [101]
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = "/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"

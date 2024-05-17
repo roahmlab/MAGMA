@@ -36,7 +36,7 @@ REL_TOL_VEC = [1e-4]
 K_VEC = [1e5]
 P_VEC = [11]
 C_CONS_VEC = [50]
-K_CONS_VEC = [1e8] # was none
+K_CONS_VEC = [None] # was none
 RUN_NAME = "grid-search-kinova-single-world"
 
 
