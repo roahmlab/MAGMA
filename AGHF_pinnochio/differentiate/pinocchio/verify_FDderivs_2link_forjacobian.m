@@ -7,8 +7,8 @@ addpath(genpath('../../../new_spectral/'))
 addpath('../../../pseudo_spectral/NMT_double_pendulum_pino');
 import aghf.sym_generated.*
 
-% urdf_filename = 'dpend_v6.urdf';
-urdf_filename = 'pen-3.urdf';
+urdf_filename = 'dpend_v6.urdf';
+% urdf_filename = 'pen-3.urdf';
 
 rng(134);
 % make sure this is global path
@@ -55,13 +55,13 @@ syms k_s real;
 syms t 'real';
 syms tau_s real;
 
-% D_func = @(q) D_2link_Ac_cm(m_v, l_v, q);
-% Ce_func = @(q, qd) C_2link_Ac_cm(m_v, l_v, q, qd);
-% g_func = @(q) G_2link_Ac_cm(m_v, l_v, q);
+D_func = @(q) D_2link_Ac_cm(m_v, l_v, q);
+Ce_func = @(q, qd) C_2link_Ac_cm(m_v, l_v, q, qd);
+g_func = @(q) G_2link_Ac_cm(m_v, l_v, q);
 
-D_func = @(q) D_3link_Ac_cm(m_v, l_v, q);
-Ce_func = @(q, qd) C_3link_Ac_cm(m_v, l_v, q, qd);
-g_func = @(q) G_3link_Ac_cm(m_v, l_v, q);
+% D_func = @(q) D_3link_Ac_cm(m_v, l_v, q);
+% Ce_func = @(q, qd) C_3link_Ac_cm(m_v, l_v, q, qd);
+% g_func = @(q) G_3link_Ac_cm(m_v, l_v, q);
 
 D_s = D_func(x_s(1:NB));
 Ce_s = Ce_func(x_s(1:NB), x_s(NB+1:2*NB));

@@ -106,7 +106,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     //Mass Matrix Derivatives
     dD_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     ddD_ddq = Eigen::Tensor<double, 4>(model.nv, model.nv, model.nv, model.nv);
-    Dinv_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+    dDinv_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
 
     //Coriolis Derivatives
     ddC_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
@@ -119,13 +119,55 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     ddFD_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     ddFD_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     ddFD_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
-    ddFD_dtaudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+    ddFD_dtaudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddFD_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
 
     //Inverse Dynamics Derivatives
     ddID_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     ddID_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     ddID_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
     ddID_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+
+    DinvTDinv = MatX::Zero(model.nv, model.nv);
+    DTD = MatX::Zero(model.nv, model.nv);
+    DinvTDinv_dxp1 = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+
+    gamma = VecX::Zero(model.nv);
+    dDdot_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    dgamma_dxp1 =  MatX::Zero(model.nv, model.nv);
+    D_xdp2_p_C  = VecX::Zero(model.nv);
+    Ddot_xdp2_p_D_xddp2_p_Cdot = VecX::Zero(model.nv);
+    D_2C_p_2D_xdp2 = VecX::Zero(model.nv);
+    twoC_p_2D_xdp2 = VecX::Zero(model.nv);
+    dD_dxp1_m_xdp2 = MatX::Zero(model.nv, model.nv);
+
+    dNMT_a_dxp1 = MatX::Zero(2*model.nv, model.nv); // d/dxp1 (Ginv*d/dt (dL/dxd) )
+    dNMT_a_dxp2 = MatX::Zero(2*model.nv, model.nv); // d/dxp2 (Ginv*d/dt (dL/dxd) )
+    dNMT_b_dxp1 = MatX::Zero(2*model.nv, model.nv); // d/dxp1 (Ginv * (dL/dx) )
+    dNMT_b_dxp2 = MatX::Zero(2*model.nv, model.nv); // d/dxp2 (Ginv * (dL/dx) )
+
+    neg_ddFD_ddq_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    neg_ddFD_dqdv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    neg_ddFD_ddv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+    neg_ddFD_dvdq_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); \
+    
+    // alpha terms
+    alpha1 = VecX::Zero(model.nv);
+    alpha2 = VecX::Zero(model.nv);
+    dalpha_b_block = MatX::Zero(model.nv, model.nv); //dD_dq(:,:,:) * twoC_p_2D_xdp2;
+    
+    // GAMMA terms
+    xdp2_p_FD = VecX::Zero(model.nv);
+    dD_dxp1_xp2_p_FD = MatX::Zero(model.nv, model.nv);
+    GAMMA = VecX::Zero(model.nv);
+    ddD_ddxp1_xdp2_p_FD = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+
+    d_GAMMA_block_temp = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); //dD_dxp1_d_FD_xp1 + ddD_ddxp1_xdp2_p_FD
+    d_GAMMA_block = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); // d__dD_dxp1_xp2_p_FD__dxp1_ana_eval
+    d_GAMMA_dxp1 = MatX::Zero(model.nv, model.nv);
+    neg_dFD_dq = MatX::Zero(model.nv, model.nv);
+    dGAMMA_dxp1 = MatX::Zero(model.nv, model.nv);
+    D_xdp2_p_FD = VecX::Zero(model.nv);
 
 
 }
@@ -227,7 +269,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     //Mass Matrix Derivatives
     dD_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     ddD_ddq = Eigen::Tensor<double, 4>(model.nv, model.nv, model.nv, model.nv);
-    Dinv_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+    dDinv_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
 
     //Coriolis Derivatives
     ddC_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
@@ -242,11 +284,93 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     ddFD_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
     ddFD_dtaudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
 
+    D_xdp2_p_C = VecX::Zero(model.nv);
+
 
 
 
 }
 
+//Tensor Util functions
+Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_3Dwith2D(Eigen::Ref<MatX> mat2D,
+                                                                      Eigen::Tensor<double, 3>& Tensor3D,
+                                                                      int Tensor_mult_dim,
+                                                                      int matrix_mult_dim) 
+{
+    /* This function does 3D tensor - Matrix mulitplication in the following way:
+        Given Tensor3D of dims (I,J,K)  and mat2D of dims (J,L) it multiplies them based on Tensor_mult_dim and matrix_mult_dim.
+        e.g if Tensor_mult_dim = 1 and  matrix_mult_dim = 0 then the multiplication of 
+        Tensor3D x mat2D will yield an OutputTensor3D of dims (I,L,K)
+        where each individual matrix multiplication would be of the form Tensor3D(:,:,idx)*mat2D which is (I,J) * (J,L) multiplication*/
+
+    if (matrix_mult_dim > 1 || Tensor_mult_dim > 2) {
+        throw std::invalid_argument("Invalid tensor multiplication indices. The input mutliplication dimsension exceeds the size of the tensor or matrix");
+    }
+       
+    //convert mat2D to a 2D tensor for contraction
+    Eigen::TensorMap<Eigen::Tensor<double, 2>> mat2D_tensor(mat2D.data(), mat2D.rows(), mat2D.cols());
+    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(Tensor_mult_dim, matrix_mult_dim)}; // Define the contraction mapping.
+    Eigen::Tensor<double, 3> OutputTensor3D_temp = Tensor3D.contract(mat2D_tensor, contract_dims); // Tensor3D (I,J,K) x mat2D (J,L) = OutputTensor3D (I,K,L)
+
+    Eigen::array<int, 3> shuffle_dims = {0, 2, 1}; // Define the permutation dimensions
+    Eigen::Tensor<double, 3> OutputTensor3D = OutputTensor3D_temp.shuffle(shuffle_dims); // permute dimensions to get the tensor arranged in the right order (I,L,K)
+
+    return OutputTensor3D;
+
+}
+
+Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_2Dwith3D(Eigen::Ref<MatX> mat2D,
+                                                                      Eigen::Tensor<double, 3>& Tensor3D,
+                                                                      int Tensor_mult_dim,
+                                                                      int matrix_mult_dim) 
+{
+   //TEST CASES
+   
+    /* This function does Matrix - 3D tensor mulitplication in the following way:
+        Given mat2D of dims (I,J)  and Tensor3D of dims (J,K,L) it multiplies them based on Tensor_mult_dim and matrix_mult_dim.
+        e.g if Tensor_mult_dim = 0 and  matrix_mult_dim = 1 then the multiplication of 
+        mat2D x Tensor3D will yield an OutputTensor3D of dims (I,K,L)
+        where each individual matrix multiplication would be of the form mat2D * Tensor3D(:,:,idx) which is (I,J) * (J,k) multiplication*/
+
+    if (matrix_mult_dim > 1 || Tensor_mult_dim > 2) {
+        throw std::invalid_argument("Invalid tensor multiplication indices. The input mutliplication dimsension exceeds the size of the tensor or matrix");
+    }
+       
+    //convert mat2D to a 2D tensor for contraction
+    Eigen::TensorMap<Eigen::Tensor<double, 2>> mat2D_tensor(mat2D.data(), mat2D.rows(), mat2D.cols());
+    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(matrix_mult_dim, Tensor_mult_dim)}; // Define the contraction mapping.
+    Eigen::Tensor<double, 3> OutputTensor3D = mat2D_tensor.contract(Tensor3D, contract_dims); // Tensor3D (I,J,K) x mat2D (J,L) = OutputTensor3D (I,K,L)
+    
+    return OutputTensor3D;
+
+}
+
+Eigen::MatrixXd AghfPybindWrapper::TensorVectorMult_3Dwith1D(Eigen::Ref<VecX> vec1D,
+                                                             Eigen::Tensor<double, 3>& Tensor3D,
+                                                             int Tensor_mult_dim)
+{
+    /* This function does 3D tensor - Vector mulitplication and returns a matrix in the following way:
+        Given Tensor3D of dims (I,J,K)  and mat2D of dims (J) it multiplies them based on Tensor_mult_dim and the only dimension in the vector.
+        e.g if Tensor_mult_dim = 0 then the multiplication of Tensor3D x vec1D will yield an OutputTensor3D of dims (I,K)
+        where each individual matrix-vector multiplication would be of the form Tensor3D(:,:,idx)*vec1D which is (I,J) * (J) multiplication*/
+
+    if (Tensor_mult_dim > 2) {
+        throw std::invalid_argument("Invalid tensor multiplication indices. The input mutliplication dimsension exceeds the size of the tensor ");
+    }
+       
+    //convert vec1D to a 1D tensor for contraction
+    Eigen::TensorMap<Eigen::Tensor<double, 1>> vec1D_tensor(vec1D.data(), vec1D.size());
+    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(Tensor_mult_dim, 0)}; // Define the contraction mapping.
+    Eigen::Tensor<double, 3> OutputTensor2D_temp = Tensor3D.contract(vec1D_tensor, contract_dims); // for TensTensor_mult_dim = 1, Tensor3D (I,J,K) x mat2D (J) = OutputTensor3D (I,K)
+
+    Eigen::Map<Eigen::MatrixXd> OutputTensor2D(OutputTensor2D_temp.data(), model.nv, model.nv); //convert 2D tensor to a matrix
+
+    return OutputTensor2D;
+
+}
+
+
+//AGHF functions
 void AghfPybindWrapper::set_activated_obstacles(const py::array_t<double> obstaclesInfo_inp,
                                                 const double c_cons_inp,
                                                 const double k_cons_inp) {
@@ -832,6 +956,22 @@ void AghfPybindWrapper::ABA_double_derivs(Eigen::Ref<MatX> dFD_dq,
 
 }
 
+void AghfPybindWrapper::get_DTD_terms(Eigen::Ref<MatX> D,
+                                      Eigen::Ref<MatX> D_inv,
+                                      Eigen::Tensor<double, 3>& dDinv_dq,
+                                      Eigen::Ref<MatX> DTD,
+                                      Eigen::Ref<MatX> DinvTDinv,
+                                      Eigen::Tensor<double, 3>& DinvTDinv_dxp1) 
+{
+
+    DTD = D.transpose() * D;
+    DinvTDinv = D_inv.transpose() * D_inv;
+
+    DinvTDinv_dxp1 = TensorMatrixMult_3Dwith2D(D_inv, dDinv_dq, 1, 0) + 
+                     TensorMatrixMult_2Dwith3D(D_inv, dDinv_dq, 0, 1);
+
+}
+
 
 // void AghfPybindWrapper::update_L_barr(const Eigen::Ref<MatX> x, 
 //                                  const Eigen::Ref<MatX> xd, 
@@ -1211,19 +1351,33 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         pino::computeABADerivatives(model, data, q, v, zero_vec, 
                                     dFD_dq, dFD_dqd, D_inv);
 
-        std::cout << "About to run ComputeRNEASecondOrderDerivatives for Coriolis Derivs" << std::endl;
+        //Compute C_bar
+        nonLinearEffects(model, data, q, v);
+        C_bar = data.nle;
+
+        //Get Forward Dynamics
+        FD_bot = data.ddq;
+
+        // compute derivatives of grouped Coriolis-Gravity Terms
+        pino::computeRNEADerivatives(model, data, q, v, zero_vec, 
+                                     dCbar_dq, dCbar_dv, rnea_partial_da); 
+        Cbar_dot = dCbar_dq*xdp1 + dCbar_dv*xdp2;
+
+
         // Use RNEA2D to compute double derivatives of grouped Coriolis-Gravity Term
+        std::cout << "About to run ComputeRNEASecondOrderDerivatives for Coriolis Derivs" << std::endl;
         pino::ComputeRNEASecondOrderDerivatives(model, data, q, v, zero_vec,
                                              ddC_ddq, ddC_ddv, ddC_dqdv, dtau_dadq);
 
-        
-        //Compute Dinv_dq
-        std::cout << "About to Compute Dinv_dq" << std::endl;
+        Eigen::array<int, 3> shuffle_dims = {0, 2, 1}; // Define the permuation dimensions
+        ddC_dvdq = ddC_dqdv.shuffle(shuffle_dims);
+
+        //Compute dDinv_dq
+        std::cout << "About to Compute dDinv_dq" << std::endl;
         Eigen::TensorMap<Eigen::Tensor<double, 2>> Dinv_tensor(D_inv.data(), model.nv, model.nv);
         Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(1, 0)}; // Define the contraction mapping.
-        Eigen::array<int, 3> shuffle_dims = {0, 2, 1}; // Define the permuation dimensions
-        Eigen::Tensor<double, 3> Dinv_dq_perm = -Dinv_tensor.contract(dD_dq.contract(Dinv_tensor, contract_dims), contract_dims); //do batched matrix multiplication
-        Dinv_dq = Dinv_dq_perm.shuffle(shuffle_dims); // permute dimesnions to get the tensor arranged in the right order
+        Eigen::Tensor<double, 3> dDinv_dq_perm = -Dinv_tensor.contract(dD_dq.contract(Dinv_tensor, contract_dims), contract_dims); //do batched matrix multiplication
+        dDinv_dq = dDinv_dq_perm.shuffle(shuffle_dims); // permute dimesnions to get the tensor arranged in the right order
 
         // Compute double derivatives of Forward dynamics 
         std::cout << "About to run ComputeRNEASecondOrderDerivatives for ID Derivs" << std::endl;
@@ -1232,55 +1386,36 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
                                              ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
 
 
-        for (int idx = 0; idx < model.nv; idx++){
-            std::cout << "ddID_ddq(:,:," << idx << ")" << std::endl;
-            std::cout << ddID_ddq.chip<2>(idx) <<std::endl;
-        }
+        // for (int idx = 0; idx < model.nv; idx++){
+        //     std::cout << "ddID_ddq(:,:," << idx << ")" << std::endl;
+        //     std::cout << ddID_ddq.chip<2>(idx) <<std::endl;
+        // }
 
-        for (int idx = 0; idx < model.nv; idx++){
-            std::cout << "ddID_ddv(:,:," << idx << ")" << std::endl;
-            std::cout << ddID_ddv.chip<2>(idx) <<std::endl;
-        }
+        // for (int idx = 0; idx < model.nv; idx++){
+        //     std::cout << "ddID_ddv(:,:," << idx << ")" << std::endl;
+        //     std::cout << ddID_ddv.chip<2>(idx) <<std::endl;
+        // }
 
-        for (int idx = 0; idx < model.nv; idx++){
-            std::cout << "ddID_dqdv(:,:," << idx << ")" << std::endl;
-            std::cout << ddID_dqdv.chip<2>(idx) <<std::endl;
-        }
+        // for (int idx = 0; idx < model.nv; idx++){
+        //     std::cout << "ddID_dqdv(:,:," << idx << ")" << std::endl;
+        //     std::cout << ddID_dqdv.chip<2>(idx) <<std::endl;
+        // }
 
-        for (int idx = 0; idx < model.nv; idx++){
-            std::cout << "ddID_dadq(:,:," << idx << ")" << std::endl;
-            std::cout << ddID_dadq.chip<2>(idx) <<std::endl;
-        }
+        // for (int idx = 0; idx < model.nv; idx++){
+        //     std::cout << "ddID_dadq(:,:," << idx << ")" << std::endl;
+        //     std::cout << ddID_dadq.chip<2>(idx) <<std::endl;
+        // }
 
-        for (int idx = 0; idx < model.nv; idx++){
-            std::cout << "dD_dq(:,:," << idx << ")" << std::endl;
-            std::cout << dD_dq.chip<2>(idx) <<std::endl;
-        }
+        // for (int idx = 0; idx < model.nv; idx++){
+        //     std::cout << "dD_dq(:,:," << idx << ")" << std::endl;
+        //     std::cout << dD_dq.chip<2>(idx) <<std::endl;
+        // }
 
-        std::cout << "dFD_dq" << std::endl;
-        std::cout << dFD_dq <<std::endl;
+        // std::cout << "dFD_dq" << std::endl;
+        // std::cout << dFD_dq <<std::endl;
 
-        std::cout << "dFD_dqd" << std::endl;
-        std::cout << dFD_dqd <<std::endl;
-
-
-        // update and input -dFD_dq and -dFD_dqd into FD Derivs
-        // MatX dFD_dq_T = -dFD_dq.transpose();
-        // MatX dFD_dqd_T = -dFD_dqd.transpose();
-
-        // std::cout << "After transposing FD Derivs" << std::endl;
-        // std::cout << "dFD_dq_T" << std::endl;
-        // std::cout << dFD_dq_T <<std::endl;
-
-        // std::cout << "dFD_dqd_T" << std::endl;
-        // std::cout << dFD_dqd_T <<std::endl;
-
-        // std::cout << "After negation FD Derivs" << std::endl;
-        // std::cout << "neg_dFD_dq" << std::endl;
-        // std::cout << neg_dFD_dq <<std::endl;
-
-        // std::cout << "neg_dFD_dqd" << std::endl;
-        // std::cout << neg_dFD_dqd <<std::endl;
+        // std::cout << "dFD_dqd" << std::endl;
+        // std::cout << dFD_dqd <<std::endl;
 
         std::cout << "About to run Wensing code for FD Derivs" << std::endl;
         // ABA_double_derivs(dFD_dq_T, dFD_dqd_T, D_inv, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, 
@@ -1288,7 +1423,167 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
 
         ABA_double_derivs(dFD_dq, dFD_dqd, D_inv, ddID_ddq, ddID_ddv, ddID_dqdv, dD_dq, 
                                                     ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dtaudq);
+        ddFD_dvdq = ddFD_dqdv.shuffle(shuffle_dims);
         std::cout << "Done running Wensing code for FD Derivs" << std::endl;
+
+
+        std::cout << "About to run get_DTD_terms" << std::endl;
+        get_DTD_terms(D, D_inv, dDinv_dq, DTD, DinvTDinv, DinvTDinv_dxp1); 
+
+        // Get the d_NMT_a_terms
+        gamma =  D_dot * (D * xdp2 + C_bar) + 
+                 D * (D_dot * xdp2 + D * xddp2 + Cbar_dot);
+        
+
+        //initialize temporary objects for subsequent use
+        Eigen::Tensor<double, 2> ddD_ddq_slice1(model.nv, model.nv);
+        Eigen::Tensor<double, 2> ddD_ddq_slice2(model.nv, model.nv);
+
+        //convert xdp1 to a 1D tensor for contraction
+        Eigen::TensorMap<Eigen::Tensor<double, 1>> xdp1_tensor(xdp1.data(), model.nv);
+
+        xdp2_p_FD = xdp2 - FD_bot;
+        Eigen::TensorMap<Eigen::Tensor<double, 1>> xdp2_p_FD_tensor(xdp2_p_FD.data(), model.nv);
+
+        //Compute dDdot_dq
+        for (int u = 0; u < model.nv; u++) {
+            for (int w = 0; w < model.nv; w++) {
+                //For D_dot computation
+                ddD_ddq_slice1 = ddD_ddq.chip<3>(u).chip<1>(w);
+                dDdot_dq.chip<2>(u).chip<1>(w) = ddD_ddq_slice1.contract(xdp1_tensor,contract_dims);
+
+                // For ddD_ddxp1_xdp2_p_FD computation
+                ddD_ddq_slice2 = ddD_ddq.chip<3>(w).chip<2>(u);
+                ddD_ddxp1_xdp2_p_FD.chip<2>(w).chip<1>(u) = ddD_ddq_slice2.contract(xdp2_p_FD_tensor,contract_dims);
+            }
+        }
+
+        D_xdp2_p_C = D * xdp2 + C_bar;
+        Ddot_xdp2_p_D_xddp2_p_Cdot = D_dot*xdp2 + D*xddp2 + Cbar_dot;
+        dD_dxp1_m_xdp2 = TensorVectorMult_3Dwith1D(xdp2, dD_dq, 1);
+
+        //compute dgamma_dxp1
+        dgamma_dxp1 = TensorVectorMult_3Dwith1D(D_xdp2_p_C, dDdot_dq, 1) + 
+                      D_dot * (dD_dxp1_m_xdp2 + dCbar_dq) + //dgamma_a_dxp1 (all terms till this line)
+                      TensorVectorMult_3Dwith1D(Ddot_xdp2_p_D_xddp2_p_Cdot, dD_dq, 1) + 
+                      D * (TensorVectorMult_3Dwith1D(xdp2, dDdot_dq, 1) + 
+                          TensorVectorMult_3Dwith1D(xddp2, dD_dq, 1) +
+                          TensorVectorMult_3Dwith1D(xdp1, ddC_ddq, 1) +
+                          TensorVectorMult_3Dwith1D(xdp2, ddC_dvdq, 1)); //dgamma_b_dxp1 (all terms till this line)
+
+
+        // Compute the partials of NMT_a
+        dNMT_a_dxp1.block(model.nv, 0, model.nv, model.nv) = 2 * (TensorVectorMult_3Dwith1D(gamma, DinvTDinv_dxp1, 1) + DinvTDinv * dgamma_dxp1);
+
+        dNMT_a_dxp2.block(model.nv, 0, model.nv, model.nv) = 2 * DinvTDinv * (D_dot * dCbar_dv +
+                                                                              D * (TensorVectorMult_3Dwith1D(xdp1, ddC_dqdv, 1) +
+                                                                                  TensorVectorMult_3Dwith1D(xdp2, ddC_ddv, 1)));
+
+        std::cout << "dNMT_a_dxp1" << std::endl;
+        std::cout << dNMT_a_dxp1 <<std::endl;
+        
+        std::cout << "dNMT_a_dxp2" << std::endl;
+        std::cout << dNMT_a_dxp2 <<std::endl;
+
+        twoC_p_2D_xdp2 = 2 * (C_bar + D * xdp2);
+        D_2C_p_2D_xdp2 = D * twoC_p_2D_xdp2;
+
+        /* Compute alpha terms*/
+
+        alpha1 = -dFD_dq.transpose() * D_2C_p_2D_xdp2;
+        alpha2 = -dFD_dqd.transpose() * D_2C_p_2D_xdp2;
+
+        std::cout << "alpha1" << std::endl;
+        std::cout << alpha1 <<std::endl;
+        
+        std::cout << "alpha2" << std::endl;
+        std::cout << alpha2 <<std::endl;
+
+        /* NEED TO EDIT ddFD_ddq term just for verification purposes*/
+        ddFD_ddq(0,1,1) = 23.3571;
+        ddFD_ddq(1,1,1) = -76.6865;
+        /* NEED TO EDIT ddFD_ddq term just for verification purposes*/
+
+        // Negate and transpose FD double derivatives for ease of subsequent multiplication
+        Eigen::array<int, 3> tensor_transpose_dims = {1, 0, 2}; // Define the tensor tranpose dimensions
+        neg_ddFD_ddq_T = -ddFD_ddq.shuffle(tensor_transpose_dims);
+        neg_ddFD_dqdv_T = -ddFD_dqdv.shuffle(tensor_transpose_dims);
+        neg_ddFD_ddv_T = -ddFD_ddv.shuffle(tensor_transpose_dims);
+        neg_ddFD_dvdq_T = -ddFD_dvdq.shuffle(tensor_transpose_dims);
+
+        neg_dFD_dq = -dFD_dq;
+
+        dalpha_b_block = TensorVectorMult_3Dwith1D(twoC_p_2D_xdp2, dD_dq, 1) +
+                         2 * D * (dCbar_dq + dD_dxp1_m_xdp2);
+
+        
+        d_alpha1_dxp1 = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_ddq_T, 1) +
+                        -dFD_dq.transpose() * dalpha_b_block;
+
+        d_alpha2_dxp1 = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_dvdq_T, 1) +
+                        -dFD_dqd.transpose() * dalpha_b_block;
+
+        MatX dD_dxp1_2C_p_2D_xdp2 = TensorVectorMult_3Dwith1D(twoC_p_2D_xdp2, dD_dq, 1);
+        MatX d_alpha1_xp1_b = -dFD_dq.transpose() * dalpha_b_block;
+
+        std::cout << "d_alpha1_dxp1" << std::endl;
+        std::cout << d_alpha1_dxp1 <<std::endl;
+        
+        std::cout << "d_alpha2_dxp1" << std::endl;
+        std::cout << d_alpha2_dxp1 <<std::endl;
+
+
+        /* Compute GAMMA terms*/
+        dD_dxp1_xp2_p_FD = TensorVectorMult_3Dwith1D(xdp2_p_FD, dD_dq, 1);
+        D_xdp2_p_FD = D * xdp2_p_FD;
+
+        GAMMA = 2 * k_inv_diag * dD_dxp1_xp2_p_FD.transpose() * D_xdp2_p_FD;
+
+        for (int idx = 0; idx < model.nv; idx++){
+            std::cout << "ddD_ddxp1_xdp2_p_FD(:,:," << idx << ")" << std::endl;
+            std::cout << ddD_ddxp1_xdp2_p_FD.chip<2>(idx) <<std::endl;
+        }
+
+        Eigen::array<int, 3> GAMMA_shuffle_dims = {2, 0, 1}; // Define the permuation dimensions
+        d_GAMMA_block_temp = TensorMatrixMult_3Dwith2D(neg_dFD_dq, dD_dq, 1, 0) + ddD_ddxp1_xdp2_p_FD;
+        d_GAMMA_block = d_GAMMA_block_temp.shuffle(GAMMA_shuffle_dims);
+
+        for (int idx = 0; idx < model.nv; idx++){
+            std::cout << "d__dD_dxp1_xp2_p_FD__dxp1_ana(:,:," << idx << ")" << std::endl;
+            std::cout << d_GAMMA_block.chip<2>(idx) <<std::endl;
+        }
+
+        dGAMMA_dxp1 = 2 * k_inv_diag * (TensorVectorMult_3Dwith1D(D_xdp2_p_FD, d_GAMMA_block, 1) + //dGamma_dxp1_a
+                                        dD_dxp1_xp2_p_FD.transpose() * (dD_dxp1_xp2_p_FD + D * neg_dFD_dq)); //dGamma_dxp1_b
+
+        std::cout << "dGAMMA_dxp1" << std::endl;
+        std::cout << dGAMMA_dxp1 <<std::endl;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+
+
+
+
+
+
 
         // nonLinearEffects(model, data, q, v);
         // C_bar = data.nle;
