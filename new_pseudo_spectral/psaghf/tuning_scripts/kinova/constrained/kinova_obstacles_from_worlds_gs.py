@@ -20,14 +20,25 @@ from ps_aghf.post_processing import PostProcessing
 
 
 # Parameters for the test grid search
-S_MAX_VEC = [1000]
+# S_MAX_VEC = [100]
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# K_VEC = [1e5]
+# P_VEC = [15]
+# C_CONS_VEC = [50]
+# K_CONS_VEC = [1e8]
+# RUN_NAME = "grid-search-kinova-single-world"
+
+# Parameters for the test grid search, works for other worlds
+S_MAX_VEC = [100]
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
-K_VEC = [1e7]
-P_VEC = [15]
-C_CONS_VEC = [200]
-K_CONS_VEC = [None]
+K_VEC = [1e5]
+P_VEC = [11]
+C_CONS_VEC = [50]
+K_CONS_VEC = [1e8] # was none
 RUN_NAME = "grid-search-kinova-single-world"
+
 
 # Folders to store results, they will be created if they don't exist. If they do, the files inside of it will be deleted.
 FN_FOLDER = "aug_kinova_constrained_worlds_gs"
@@ -53,7 +64,8 @@ J_TYPE = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 # For forward simulation
 DT = 1e-2
 
-SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 80, 90, 101]
+SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 80, 90, 101, 102]
+# SCENARIO_INDICES = [102]
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = "/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
@@ -65,13 +77,16 @@ def main():
 
     # Generate parameter sets for all the pendulums
     for scenario_idx in SCENARIO_INDICES:
+        print("Scenario idx: ", scenario_idx)
         # load scenario mat file: this contains obs_mat_values and q_traj
         fp_scenario_mat = os.path.join(FOLDER_SCENARIOS, f"scenario_{scenario_idx}.mat")
         data_scenario = loadmat(fp_scenario_mat)
-        obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
+        # Transpose required because of the way the c++ wrapper expects the matrix
+        # obs_mat should be (n_obstacles, 4)
+        obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T 
         q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-        q_end = q_traj[0, :].reshape(N, 1)
-        q_start = q_traj[-1, :].reshape(N, 1)
+        q_start = q_traj[0, :].reshape(N, 1)
+        q_end = q_traj[-1, :].reshape(N, 1)
         qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
         qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
 
@@ -81,8 +96,9 @@ def main():
         curr_psets = generate_parameter_sets(P_VEC, S_MAX_VEC, K_VEC, ABS_TOL_VEC, REL_TOL_VEC, RUN_NAME,
                                              METHOD_NAME, MAX_STEPS, NS_POINTS, N, J_TYPE, FP_URDF,
                                              x0, xf, class_cons=ParameterSetActivatedSimpleSphere, c_cons_v=C_CONS_VEC,
-                                             k_cons_v=K_CONS_VEC, obs_mat=obs_mat, q_traj=q_traj)
+                                             k_cons_v=K_CONS_VEC, obs_mat=obs_mat, scenario_idx=scenario_idx, q_traj=q_traj)
         all_psets += curr_psets
+    
 
     print("number of cases: ", len(all_psets))
     experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)

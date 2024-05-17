@@ -2,6 +2,7 @@ from .cheb import Cheb
 from .parameter_set import ParameterSetBase
 from .parameter_set import ParameterSetWorld
 from .parameter_set import ParameterSetActivatedState
+from .parameter_set import ParameterSetActivatedSimpleSphere
 from .utils import load_from_pickle
 from pybinding_lib import aghf_pybind
 from .result import ResultBase
@@ -33,7 +34,28 @@ class Aghf(Cheb):
         self.j_type = pset.j_type
         self.mode = mode
 
-        if not hasattr(pset, 'k_cons'):
+        if hasattr(pset, 'k_cons'):
+            # This is the code that will be used with the new formulation of the barrier function
+            # b_i(x) = k_cons * g_i(x)^2 * S( g_i( x ) )
+            self.k_cons = pset.k_cons
+            if mode == "general":
+                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.k_cons)
+            else:
+                raise ValueError("mode has to be general.")
+            self.log_fn = log_fn
+            self.abs_tol_lagr = abs_tol_lagr
+            self.rel_tol_lagr = rel_tol_lagr
+
+            # NOTE: this logic has to be modified for the case where we have both state and sphere obstacle constraints.
+            # set up state constraints
+            if isinstance(pset, ParameterSetActivatedState):
+                print("Setting activated state constraints")
+                self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, self.k_cons)
+            elif isinstance(pset, ParameterSetActivatedSimpleSphere):
+                print("Setting activated obstacle constraints")
+                self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
+        else:
+            # This is the interface for our old implementation that uses L_cons = L * barrier(x)
             if mode == "general":
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
             elif mode == "doubleint":
@@ -60,24 +82,7 @@ class Aghf(Cheb):
                 state_limit_upper = state_constraints['upper']
                 # ipdb.set_trace()
                 self.aghf_wrapper.set_state_limits(state_limit_lower, state_limit_upper, tau_sc)
-        else:
-            # This is the code that will be used with the new formulation of the barrier function
-            # b_i(x) = k_cons * g_i(x)^2 * S( g_i( x ) )
-            self.k_cons = pset.k_cons
-            if mode == "general":
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.k_cons)
-            else:
-                raise ValueError("mode has to be general.")
-            self.log_fn = log_fn
-            self.abs_tol_lagr = abs_tol_lagr
-            self.rel_tol_lagr = rel_tol_lagr
 
-            # set up state constraints
-            if isinstance(pset, ParameterSetActivatedState):
-                print("Setting activated state constraints")
-                self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, self.k_cons)
-
-            # TODO: case for obstacles
         
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
         d_ps_values_ds = self.rhs_pde(s, ps_values)
@@ -96,7 +101,10 @@ class Aghf(Cheb):
         dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
         ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
 
-        if not hasattr(self, 'k_cons'):
+        if hasattr(self, 'k_cons'):
+            # This is the code that will be used with the new formulation of the barrier function
+            self.aghf_wrapper.update_NMT_aug(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        else:
             if self.mode == "general":
                 # ipdb.set_trace()
                 self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
@@ -106,9 +114,6 @@ class Aghf(Cheb):
                 self.aghf_wrapper.update_NMT_doubleint(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
             elif self.mode == "doubleint_vel_cons":
                 self.aghf_wrapper.update_NMT_doubleint_vel_cons(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-        else:
-            # This is the code that will be used with the new formulation of the barrier function
-            self.aghf_wrapper.update_NMT_aug(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
 
         d_ps_values_ds = self.decode(self.dXi_ds)
         # ipdb.set_trace()

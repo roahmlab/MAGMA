@@ -91,7 +91,6 @@ class Experiment:
                             rtol=pset.rel_tol, old_api=False)
             # ipdb.set_trace()
             t_solve = time.time() - t_ini
-            # ipdb.set_trace()
             sol = res.values.y
             type_result = ResultType.SUCCESS
         except Exception as err:

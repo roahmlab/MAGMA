@@ -52,7 +52,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         self.D = self.data["D"].astype(dtype=np.double, order='F')
         self.D2 = self.data["D2"].astype(dtype=np.double, order='F')
         self.k_cons = self.data["k_cons"][0][0]
-        self.obs_mat = self.data["obs_mat_values"].astype(dtype=np.double, order='F')
+        self.obs_mat = self.data["obs_mat_values"].astype(dtype=np.double, order='F').T # transpose required
         self.aps = self.data["aps"].reshape(-1).astype(dtype=np.double, order='F')
         self.q1_t = self.data["q1_t"].reshape(-1).astype(dtype=np.double, order='F')
         self.q2_t = self.data["q2_t"].reshape(-1).astype(dtype=np.double, order='F')
@@ -65,7 +65,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         self.init_ps_values = self.data["init_ps_values"].astype(dtype=np.double, order='F').reshape(-1)
         
         self.method_name = "cvode"
-        self.max_steps = 1e5
+        self.max_steps = int(1e7)
         self.ns_points = int(1e2)
         self.X0 = np.reshape(self.x0, newshape=(2*self.N, 1), order='F')
         self.Xf = np.reshape(self.xf, newshape=(2*self.N, 1), order='F')
@@ -82,7 +82,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         pset = ParameterSetActivatedSimpleSphere(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
                                     self.k, self.abs_tol, self.rel_tol, self.method_name, 
                                     self.max_steps, self.ns_points, self.j_type, self.fp_urdf,
-                                    self.c_cons, self.k_cons, self.obs_mat)
+                                    self.c_cons, self.k_cons, self.obs_mat, scenario_idx=None)
 
         pset.init_ps_values = self.init_ps_values
         
@@ -145,7 +145,8 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         y_val_ee_cheb = np.sin(q_fin_cheb[:, 0]) + np.sin(q_fin_cheb[:, 0] + q_fin_cheb[:, 1])        
 
         # create circle that represents the sphere obstacles using self.obs_mat [x, y, z, R]
-        circle = plt.Circle((self.obs_mat[0], self.obs_mat[2]), self.obs_mat[3], color='r')
+        temp_obs_mat = self.obs_mat.T
+        circle = plt.Circle((temp_obs_mat[0], temp_obs_mat[2]), temp_obs_mat[3], color='r')
         plt.figure()
         plt.plot(x_val_ee, y_val_ee, label="python/c++")
         plt.scatter(x_val_ee_cheb, y_val_ee_cheb, label="python/c++ cheb")

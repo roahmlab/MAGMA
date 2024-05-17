@@ -34,6 +34,9 @@ Eigen::VectorXd SphereInequalityConstraint::compute_derivative(const VecX& FK,
     VecX result = VecX::Zero(2 * model.nv);
     // std::cout << "result: " << result.transpose() << std::endl;
     result.head(model.nv) = - 2.0 * frame_position_jacobian.transpose() * distance;
+
+    // result.head(model.nv) = - 4.0 * frame_position_jacobian.transpose() * distance * distance.norm();
+
     // std::cout << "result: " << result.transpose() << std::endl;
     return result;
 }

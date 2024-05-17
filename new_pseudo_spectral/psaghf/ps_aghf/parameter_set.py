@@ -63,8 +63,8 @@ class ParameterSetBase(Cheb):
         q_start_bc = self.X0[ 0 : self.N, 0].reshape(-1)
         q_end_bc = self.Xf[ 0 : self.N, 0].reshape(-1)
 
-        q_end_sto = self.q_traj[0, :].reshape(-1)
-        q_start_sto = self.q_traj[-1, :].reshape(-1)
+        q_end_sto = self.q_traj[-1, :].reshape(-1)
+        q_start_sto = self.q_traj[0, :].reshape(-1)
 
         np.testing.assert_almost_equal(q_start_bc, q_start_sto, err_msg="`q_traj` start doesn't match X0")
         np.testing.assert_almost_equal(q_end_bc, q_end_sto, err_msg="`q_traj` end doesn't match Xf")
@@ -173,7 +173,7 @@ class ParameterSetActivatedState(ParameterSetBase):
 # Thus, does not consider the case where we load a initial guess trajectory from matlab and interpolate from it.
 class ParameterSetActivatedSimpleSphere(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
-                 j_type, fp_urdf, c_cons, k_cons, obs_mat, q_traj=None):
+                 j_type, fp_urdf, c_cons, k_cons, obs_mat, scenario_idx, q_traj=None):
         """
         Input:
         -----
@@ -185,6 +185,7 @@ class ParameterSetActivatedSimpleSphere(ParameterSetBase):
         self.c_cons = c_cons
         self.k_cons = k_cons
         self.obs_mat = obs_mat
+        self.scenario_idx = scenario_idx
     
     def __str__(self):
         return "ParameterSetActivatedSimpleSphere"
@@ -195,7 +196,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                             ns_points, N, j_type, fp_urdf, X0, Xf, fp_world=None, fp_trail=None, 
                             class_cons=ParameterSetBase, obs_tau=None, num_obstacles=None, IC_type = None,
                             x_max_lower=None, x_max_upper=None, c_cons_v=None, k_cons_v=None, obs_mat=None,
-                            q_traj=None):
+                            q_traj=None, scenario_idx=None):
     
     """
     If class_cons in [ParameterSetActivatedState, ParameterSetActivatedSimpleSphere] then if k_cons_v == None, k_cons k_cons is set to k. Else,
@@ -239,7 +240,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                     curr_param_set = class_cons(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol,
                                                 rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
                                                 ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, c_cons=c_cons,
-                                                k_cons=k_cons, obs_mat=obs_mat, q_traj=q_traj)
+                                                k_cons=k_cons, obs_mat=obs_mat, q_traj=q_traj, scenario_idx=scenario_idx)
                 parameter_sets.append(curr_param_set)
     else:
         raise("Class: ", class_cons, " is not supported")

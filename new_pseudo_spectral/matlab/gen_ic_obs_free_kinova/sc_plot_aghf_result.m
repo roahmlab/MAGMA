@@ -7,6 +7,8 @@ clc;
 close all;
 
 FOLDER_DATA = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs";
+% FOLDER_DATA = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_test";
+
 % FN_DATA = "name=grid-search-kinova-single-world-p=10-s_max=10-k=10000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=12.196849822998047-fn_urdf=kinova.urdf-c_cons=50-k_cons=10000.0.mat";
 % FP_DATA = fullfile(FOLDER_DATA, FN_DATA);
 
@@ -23,8 +25,9 @@ for ii = 1 : length(fns_data)
     data = load(FP_DATA);
     q_traj_ini = data.q_traj_ini;
     q_traj_fin = data.q_traj_fin;
+    % q_traj_ini(1, :).'
     fp_urdf = data.fp_urdf;
-    obs_mat_values = data.obs_mat;
+    obs_mat_values = data.obs_mat.'; % transpose required
     [n_times, NB] = size(q_traj_ini);
     
     % load model
@@ -38,6 +41,9 @@ for ii = 1 : length(fns_data)
     [new_pos_fk_f, ~, ~, obs_check] = get_new_fk(obs_mat_values, end_fk_sto, 1);
     sum(obs_check, "all")
 end
+
+%% Let us see if my IK code can generate a collision free solution for that obstacle
+
 
 % idx_time = 5;
 % plot_two_configs(squeeze( ini_fk_sto(idx_time, :, :) ), squeeze( end_fk_sto(idx_time, :, :) ), obs_mat_values );
