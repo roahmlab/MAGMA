@@ -119,12 +119,46 @@ public:
     Eigen::Tensor<double, 3> ddFD_ddv;
     Eigen::Tensor<double, 3> ddFD_dqdv;
     Eigen::Tensor<double, 3> ddFD_dtaudq;
+    Eigen::Tensor<double, 3> ddFD_dvdq;
 
     MatX DinvTDinv;
     MatX DTD;
     Eigen::Tensor<double, 3> DinvTDinv_dxp1;
-    VecX gamma;
     Eigen::Tensor<double, 3> dDdot_dq;
+    VecX gamma;
+    VecX alpha1;
+    VecX alpha2;
+    VecX D_xdp2_p_C;
+    VecX Ddot_xdp2_p_D_xddp2_p_Cdot;
+    MatX dgamma_dxp1;
+    VecX D_2C_p_2D_xdp2;
+    VecX twoC_p_2D_xdp2;
+    MatX dD_dxp1_m_xdp2;
+
+    MatX dNMT_a_dxp1; // d/dxp1 (Ginv*d/dt (dL/dxd) ) 
+    MatX dNMT_a_dxp2; // d/dxp2 (Ginv*d/dt (dL/dxd) )
+    MatX dNMT_b_dxp1; // d/dxp1 (Ginv * (dL/dx) )
+    MatX dNMT_b_dxp2; // d/dxp2 (Ginv * (dL/dx) )
+
+    Eigen::Tensor<double, 3> neg_ddFD_ddq_T;
+    Eigen::Tensor<double, 3> neg_ddFD_dqdv_T;
+    Eigen::Tensor<double, 3> neg_ddFD_ddv_T;
+    Eigen::Tensor<double, 3> neg_ddFD_dvdq_T;
+
+    MatX dalpha_b_block;
+    MatX d_alpha1_dxp1;
+    MatX d_alpha2_dxp1;
+    MatX dD_dxp1_xp2_p_FD;
+    VecX xdp2_p_FD;
+    VecX GAMMA;
+    Eigen::Tensor<double, 3> ddD_ddxp1_xdp2_p_FD;
+
+    Eigen::Tensor<double, 3> d_GAMMA_block;
+    Eigen::Tensor<double, 3> d_GAMMA_block_temp;
+    MatX d_GAMMA_dxp1;
+    MatX neg_dFD_dq;
+    VecX D_xdp2_p_FD;
+    MatX dGAMMA_dxp1;
 
 
     AghfPybindWrapper(const std::string& urdf_filename, 
@@ -150,6 +184,10 @@ public:
                                                         Eigen::Tensor<double, 3>& Tensor3D,
                                                         int Tensor_mult_dim,
                                                         int matrix_mult_dim); 
+
+    Eigen::MatrixXd TensorVectorMult_3Dwith1D(Eigen::Ref<VecX> vec1D,
+                                              Eigen::Tensor<double, 3>& Tensor3D,
+                                              int Tensor_mult_dim);
    
     void set_obstacles(const py::array_t<double> obstaclesInfo_inp,
                        const double tau);

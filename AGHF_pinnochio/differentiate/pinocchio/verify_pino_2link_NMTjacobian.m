@@ -418,7 +418,7 @@ dDdot_dq;
 dDdot_dq_ana;
 dDdot_dq - dDdot_dq_ana;
 
-
+dDdot_dq_eval = double(subs(dDdot_dq,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
 
 [H_f,C_f,dHdq_f,dCdx_f,ddHddq_f,ddCddx_f] = differentiate_FDcrb(model, xp1_n, xp2_n);
 
@@ -457,6 +457,7 @@ permute(ddC_dxp1_dxp2,[1,3,2]) - ddC_dxp2_dxp1;
 
 ddC_ddxp1_eval = double(subs(ddC_ddxp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
 ddC_dxp1_dxp2_eval = double(subs(ddC_dxp1_dxp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
+ddC_dxp2_dxp1_eval = double(subs(ddC_dxp2_dxp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
 ddC_ddxp2_eval = double(subs(ddC_ddxp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
 
 %% Properly computing d_gamma_b_dxp1
@@ -517,7 +518,7 @@ dNMT_a_dxp2_err = dNMT_a_dxp2_sym_eval - dNMT_a_dxp2_ana_eval
 
 %% COMPUTE dNMT_b_dxp1 alpha terms (Need FD derivatives)
 
-FD = -D_s\C_s;
+FD = D_s\C_s;
 % FD = D_s\C_s;
 D_2C_p_2D_xdp2 = D_s.' * (2*C_s + 2*D_s*xdp2);
 d_FD_xp1 = jacobian(FD,xp1);
@@ -529,6 +530,9 @@ d_ID_xp2 = jacobian(ID,xp2);
 alpha1 = d_FD_xp1.'*D_2C_p_2D_xdp2;
 alpha2 = d_FD_xp2.'*D_2C_p_2D_xdp2;
 
+alpha1_eval = double(subs(alpha1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+alpha2_eval = double(subs(alpha2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+
 d_alpha1_dxp1_sym = jacobian(alpha1, xp1);
 d_alpha2_dxp1_sym = jacobian(alpha2, xp1);
 
@@ -538,14 +542,14 @@ d_alpha1_xp1_a = sym(zeros([NB,NB]));
 d_alpha2_xp1_a = sym(zeros([NB,NB]));
 d_alpha1_xp1_b = sym(zeros([NB,NB]));
 d_alpha2_xp1_b = sym(zeros([NB,NB]));
-dD_dxp1_2C_p_D_xdp2 = sym(zeros([NB,NB]));
-dD_dxp1_2C_p_D_xdp2 = sym(zeros([NB,NB]));
+dD_dxp1_2C_p_2D_xdp2 = sym(zeros([NB,NB]));
+dD_dxp1_2C_p_2D_xdp2 = sym(zeros([NB,NB]));
 
 twoC_p_2D_xdp2 = 2*C_s + 2*D_s*xdp2;
 
 for i = 1:length(xp1)
-    d2_FD_xp1_xp1(:,:,i) = diff(d_FD_xp1,xp1(i));
-    d2_FD_xp2_xp1(:,:,i) = diff(d_FD_xp2,xp1(i));
+    d2_FD_xp1_xp1(:,:,i) = diff(d_FD_xp1.',xp1(i));
+    d2_FD_xp2_xp1(:,:,i) = diff(d_FD_xp2.',xp1(i));
     % d2_FD_xp1_xp1(:,:,i) = diff(d_FD_xp1.',xp1(i));
     % d2_FD_xp2_xp1(:,:,i) = diff(d_FD_xp2.',xp1(i));
 
@@ -559,15 +563,18 @@ for i = 1:length(xp1)
     
 
     %computing terms for d_alpha1_b and d_alpha2_b
-    dD_dxp1_2C_p_D_xdp2(:,i) = dD_dq(:,:,i) * twoC_p_2D_xdp2;
+    dD_dxp1_2C_p_2D_xdp2(:,i) = dD_dq(:,:,i) * twoC_p_2D_xdp2;
 
 end
 
-d_alpha1_xp1_b = d_FD_xp1.' * (dD_dxp1_2C_p_D_xdp2 + D_s*(2*dC_dxp1 + 2*dD_dxp1_times_xdp2));
-d_alpha2_xp1_b = d_FD_xp2.' * (dD_dxp1_2C_p_D_xdp2 + D_s*(2*dC_dxp1 + 2*dD_dxp1_times_xdp2));
+d_alpha1_xp1_b = d_FD_xp1.' * (dD_dxp1_2C_p_2D_xdp2 + D_s*(2*dC_dxp1 + 2*dD_dxp1_times_xdp2));
+d_alpha2_xp1_b = d_FD_xp2.' * (dD_dxp1_2C_p_2D_xdp2 + D_s*(2*dC_dxp1 + 2*dD_dxp1_times_xdp2));
 
 d_alpha1_dxp1_ana = d_alpha1_xp1_a + d_alpha1_xp1_b;
 d_alpha2_dxp1_ana = d_alpha2_xp1_a + d_alpha2_xp1_b;
+
+d_alpha1_xp1_a_eval = double(subs(d_alpha1_xp1_a,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+d_alpha1_xp1_b_eval = double(subs(d_alpha1_xp1_b,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
 
 % evaluate accuracy
 d_alpha1_dxp1_ana_eval = double(subs(d_alpha1_dxp1_ana,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
@@ -618,10 +625,11 @@ for i = 1:length(x_s(1:NB))
     d__dD_dxp1_xp2_p_FD__dxp1(:,:,i) = diff(dD_dxp1_xp2_p_FD,xp1(i));
 end
 
+ddD_ddxp1_xdp2_p_FD_eval = double(subs(ddD_ddxp1_xdp2_p_FD,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+
 
 d__dD_dxp1_xp2_p_FD__dxp1_ana = dD_dxp1_d_FD_xp1 + ddD_ddxp1_xdp2_p_FD;
 % d__dD_dxp1_xp2_p_FD__dxp1_ana = permute(d__dD_dxp1_xp2_p_FD__dxp1_ana,[1,3,2]); 
-d__dD_dxp1_xp2_p_FD__dxp1_ana = permute(d__dD_dxp1_xp2_p_FD__dxp1_ana,[2,3,1]); %need to permute to get right tensor arrangement
 
 %diff is = 0 if permute [1,3,2], but since we need the transpose of
 %d__dD_dxp1_xp2_p_FD__dxp1 in Gamma we need permute [2,3,1] to properly
@@ -630,10 +638,20 @@ d__dD_dxp1_xp2_p_FD__dxp1_ana = permute(d__dD_dxp1_xp2_p_FD__dxp1_ana,[2,3,1]); 
 % d__dD_dxp1_xp2_p_FD__dxp1 - d__dD_dxp1_xp2_p_FD__dxp1_ana
 % d_FD_xp1.'*
 
-
+%NEW SIMPLER PERMUTATION
+d__dD_dxp1_xp2_p_FD__dxp1_ana = permute(d__dD_dxp1_xp2_p_FD__dxp1_ana,[3,1,2]); %need to permute to get right tensor arrangement
 for i = 1:length(xp1)
-    dGamma_dxp1_a(:,i) = squeeze(d__dD_dxp1_xp2_p_FD__dxp1_ana(i,:,:))*D_s*(xdp2 + FD);
+    dGamma_dxp1_a(:,i) = d__dD_dxp1_xp2_p_FD__dxp1_ana(:,:,i)*D_s*(xdp2 + FD);
 end 
+
+
+d__dD_dxp1_xp2_p_FD__dxp1_ana_eval = double(subs(d__dD_dxp1_xp2_p_FD__dxp1_ana,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+
+%OLD MORE COMPLEX PERMUTATION and loop
+% d__dD_dxp1_xp2_p_FD__dxp1_ana = permute(d__dD_dxp1_xp2_p_FD__dxp1_ana,[2,3,1]); %need to permute to get right tensor arrangement
+% for i = 1:length(xp1)
+%     dGamma_dxp1_a(:,i) = squeeze(d__dD_dxp1_xp2_p_FD__dxp1_ana(i,:,:))*D_s*(xdp2 + FD);
+% end 
 
 d__D_xdp2_p_FD__dxp1_sym = jacobian(D_s*(xdp2 + FD),xp1);
 d__D_xp2_p_FD__dxp1_ana = (dD_dxp1_xp2_p_FD + D_s*d_FD_xp1);
@@ -760,8 +778,8 @@ d_alpha1_xp2_a = sym(zeros([NB,NB]));
 d_alpha2_xp2_a = sym(zeros([NB,NB]));
 
 for i = 1:length(xp1)
-    d2_FD_xp1_xp2(:,:,i) = diff(d_FD_xp1,xp2(i));
-    d2_FD_xp2_xp2(:,:,i) = diff(d_FD_xp2,xp2(i)); 
+    d2_FD_xp1_xp2(:,:,i) = diff(d_FD_xp1.',xp2(i));
+    d2_FD_xp2_xp2(:,:,i) = diff(d_FD_xp2.',xp2(i)); 
     d_alpha1_xp2_a(:,i) = d2_FD_xp1_xp2(:,:,i) * D_2C_p_2D_xdp2;
     d_alpha2_xp2_a(:,i) = d2_FD_xp2_xp2(:,:,i) * D_2C_p_2D_xdp2;
 
@@ -784,6 +802,7 @@ d_alpha2_dxp2_ana_eval - d_alpha2_dxp2_sym_eval
 
 %% Verify and compute all FD and ID double derivs
 d2_FD_xp1_xp2_eval = double(subs(d2_FD_xp1_xp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+d2_FD_xp2_xp1_eval = double(subs(d2_FD_xp2_xp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
 d2_FD_xp1_xp1_eval = double(subs(d2_FD_xp1_xp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
 d2_FD_xp2_xp2_eval = double(subs(d2_FD_xp2_xp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
 d_FD_xp1_eval = double(subs(d_FD_xp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
