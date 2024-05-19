@@ -74,6 +74,7 @@ public:
     MatX k_inv_diag;
 
     VecX FD_bot;
+    // VecX tau_zero_acc; //acceleartion corresponding to dynamics with tau = 0
     MatX dFD_dq;
     MatX dFD_dqd;
 
@@ -145,9 +146,14 @@ public:
     Eigen::Tensor<double, 3> neg_ddFD_ddv_T;
     Eigen::Tensor<double, 3> neg_ddFD_dvdq_T;
 
+    MatX neg_dFD_dq_T;
+    MatX neg_dFD_dv_T;
+
     MatX dalpha_b_block;
     MatX d_alpha1_dxp1;
     MatX d_alpha2_dxp1;
+    MatX d_alpha1_dxp2;
+    MatX d_alpha2_dxp2;
     MatX dD_dxp1_xp2_p_FD;
     VecX xdp2_p_FD;
     VecX GAMMA;
@@ -157,8 +163,29 @@ public:
     Eigen::Tensor<double, 3> d_GAMMA_block_temp;
     MatX d_GAMMA_dxp1;
     MatX neg_dFD_dq;
+    MatX neg_dFD_dv;
     VecX D_xdp2_p_FD;
     MatX dGAMMA_dxp1;
+    VecX xdp1_m_xp2;
+    MatX two_D_dC_dxp2;
+
+    Eigen::Tensor<double, 3> dD_dxp1_dFD_xp2_temp;
+    Eigen::Tensor<double, 3> dD_dxp1_dFD_xp2;
+
+    MatX dNMT_dxp1;
+    MatX dNMT_dxp2;
+    MatX dNMT_dxdp1;
+    MatX dNMT_dxdp2;
+    MatX dNMT_dxddp1;
+    MatX dNMT_dxddp2;
+
+    MatX dgamma_dxdp1;
+    MatX dgamma_dxdp2;
+    Eigen::Tensor<double, 3> dD_dxp1_I_temp;
+    Eigen::Tensor<double, 3> dD_dxp1_I;
+
+    MatX eye_modelnv;
+
 
 
     AghfPybindWrapper(const std::string& urdf_filename, 

@@ -749,10 +749,10 @@ for i = 1:length(xp1)
     dD_dxp1_dFD_xp2(:,:,i) = dD_dq(:,:,i)*(d_FD_xp2);
 end
 
-dD_dxp1_dFD_xp2 = permute(dD_dxp1_dFD_xp2,[2,3,1]); %tensor transpose needed to correctly do the multiplication
+dD_dxp1_dFD_xp2 = permute(dD_dxp1_dFD_xp2,[3,1,2]); %tensor transpose needed to correctly do the multiplication
 
 for i = 1:length(xp1)
-    dGamma_dxp2_a(:,i) = squeeze(dD_dxp1_dFD_xp2(i,:,:))*D_s*(xdp2 + FD);
+    dGamma_dxp2_a(:,i) = squeeze(dD_dxp1_dFD_xp2(:,:,i))*D_s*(xdp2 + FD);
 end 
 
 d__D_xdp2_p_FD__dxp2_sym = jacobian(D_s*(xdp2 + FD),xp2);
@@ -928,10 +928,10 @@ for i = 1:length(xp1)
     dD_dxp1_I(:,:,i) = dD_dq(:,:,i) * I;
 end
 
-dD_dxp1_I = permute(dD_dxp1_I,[2,3,1]); %tensor transpose needed to correctly do the multiplication
+dD_dxp1_I = permute(dD_dxp1_I,[3,1,2]); %tensor transpose needed to correctly do the multiplication
 
 for i = 1:length(xp1)
-    dGamma_dxdp2_a(:,i) = squeeze(dD_dxp1_I(i,:,:))*D_s*(xdp2 + FD);
+    dGamma_dxdp2_a(:,i) = squeeze(dD_dxp1_I(:,:,i))*D_s*(xdp2 + FD);
 end 
 
 dNMT_dxdp2_Gamma_ana(1:NB,:) = 2*(1/k_num) * (eye(length(xp1))) * (dGamma_dxdp2_a + dD_dxp1_xp2_p_FD.'*D_s*I);

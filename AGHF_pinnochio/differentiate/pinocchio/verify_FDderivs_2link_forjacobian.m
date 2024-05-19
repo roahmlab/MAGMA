@@ -7,8 +7,8 @@ addpath(genpath('../../../new_spectral/'))
 addpath('../../../pseudo_spectral/NMT_double_pendulum_pino');
 import aghf.sym_generated.*
 
-urdf_filename = 'dpend_v6.urdf';
-% urdf_filename = 'pen-3.urdf';
+% urdf_filename = 'dpend_v6.urdf';
+urdf_filename = 'pen-3.urdf';
 
 rng(134);
 % make sure this is global path
@@ -55,13 +55,13 @@ syms k_s real;
 syms t 'real';
 syms tau_s real;
 
-D_func = @(q) D_2link_Ac_cm(m_v, l_v, q);
-Ce_func = @(q, qd) C_2link_Ac_cm(m_v, l_v, q, qd);
-g_func = @(q) G_2link_Ac_cm(m_v, l_v, q);
+% D_func = @(q) D_2link_Ac_cm(m_v, l_v, q);
+% Ce_func = @(q, qd) C_2link_Ac_cm(m_v, l_v, q, qd);
+% g_func = @(q) G_2link_Ac_cm(m_v, l_v, q);
 
-% D_func = @(q) D_3link_Ac_cm(m_v, l_v, q);
-% Ce_func = @(q, qd) C_3link_Ac_cm(m_v, l_v, q, qd);
-% g_func = @(q) G_3link_Ac_cm(m_v, l_v, q);
+D_func = @(q) D_3link_Ac_cm(m_v, l_v, q);
+Ce_func = @(q, qd) C_3link_Ac_cm(m_v, l_v, q, qd);
+g_func = @(q) G_3link_Ac_cm(m_v, l_v, q);
 
 D_s = D_func(x_s(1:NB));
 Ce_s = Ce_func(x_s(1:NB), x_s(NB+1:2*NB));
@@ -105,20 +105,20 @@ for i = 1:length(xp1_s)
     d2_ID_xp2_xp2(:,:,i) = diff(dID_dxp2,xp2_s(i));
 
 end
+FD_eval = double(subs(FD,[x_s; xd_s],[x(:,idx); xd(:,idx)])); %need to compute ID terms with this FD that corresponds to tau=0
+xd_FD_eval = [xd(1:NB,idx); FD_eval];
 
-d2_FD_xp1_xp1_eval = double(subs(d2_FD_xp1_xp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
-d2_FD_xp1_xp2_eval = double(subs(d2_FD_xp1_xp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
-d2_FD_xp2_xp2_eval = double(subs(d2_FD_xp2_xp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+d2_FD_xp1_xp1_eval = double(subs(d2_FD_xp1_xp1,[x_s],[x(:,idx)]));
+d2_FD_xp1_xp2_eval = double(subs(d2_FD_xp1_xp2,[x_s],[x(:,idx)]));
+d2_FD_xp2_xp2_eval = double(subs(d2_FD_xp2_xp2,[x_s],[x(:,idx)]));
+d2_ID_xp1_xp1_eval = double(subs(d2_ID_xp1_xp1,[x_s; xd_s],[x(:,idx); xd_FD_eval]));
+d2_ID_xp1_xp2_eval = double(subs(d2_ID_xp1_xp2,[x_s; xd_s],[x(:,idx); xd_FD_eval]));
+d2_ID_xp2_xp2_eval = double(subs(d2_ID_xp2_xp2,[x_s; xd_s],[x(:,idx); xd_FD_eval]));
 
-d2_ID_xp1_xp1_eval = double(subs(d2_ID_xp1_xp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
-d2_ID_xp1_xp2_eval = double(subs(d2_ID_xp1_xp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
-d2_ID_xp2_xp2_eval = double(subs(d2_ID_xp2_xp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
-
-dFD_xp1_eval = double(subs(dFD_dxp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
-dFD_xp2_eval = double(subs(dFD_dxp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
-
-dID_xp1_eval = double(subs(dID_dxp1,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
-dID_xp2_eval = double(subs(dID_dxp2,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]));
+dFD_xp1_eval = double(subs(dFD_dxp1,[x_s],[x(:,idx)]));
+dFD_xp2_eval = double(subs(dFD_dxp2,[x_s],[x(:,idx)]));
+dID_xp1_eval = double(subs(dID_dxp1,[x_s; xd_s],[x(:,idx); xd_FD_eval]));
+dID_xp2_eval = double(subs(dID_dxp2,[x_s; xd_s],[x(:,idx); xd_FD_eval]));
 
 
 
@@ -216,4 +216,4 @@ for i = 1:length(xp1)
     d2_FD_xp1_xp1_ana(:,:,i) = -Dinv * (d2_ID_xp1_xp1(:,:,i) + term2(:,:,i) + term3(:,:,i));
 end
 
-d2_FD_xp1_xp1_ana_eval =  double(subs(d2_FD_xp1_xp1_ana,[x_s; xd_s; xdd_s],[x(:,idx); xd(:,idx); xdd(:,idx)]))
+d2_FD_xp1_xp1_ana_eval =  double(subs(d2_FD_xp1_xp1_ana,[x_s; xd_s; xdd_s],[x(:,idx); xd_FD_eval; xdd(:,idx)]))

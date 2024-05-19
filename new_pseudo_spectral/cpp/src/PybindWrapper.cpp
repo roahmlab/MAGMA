@@ -146,6 +146,9 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     dNMT_b_dxp1 = MatX::Zero(2*model.nv, model.nv); // d/dxp1 (Ginv * (dL/dx) )
     dNMT_b_dxp2 = MatX::Zero(2*model.nv, model.nv); // d/dxp2 (Ginv * (dL/dx) )
 
+    neg_dFD_dq_T = MatX::Zero(model.nv, model.nv);
+    neg_dFD_dv_T = MatX::Zero(model.nv, model.nv);
+
     neg_ddFD_ddq_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     neg_ddFD_dqdv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     neg_ddFD_ddv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
@@ -169,6 +172,29 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     dGAMMA_dxp1 = MatX::Zero(model.nv, model.nv);
     D_xdp2_p_FD = VecX::Zero(model.nv);
 
+    xdp1_m_xp2 = VecX::Zero(model.nv);
+
+    d_alpha1_dxp1 = MatX::Zero(model.nv, model.nv);
+    d_alpha2_dxp1 = MatX::Zero(model.nv, model.nv);
+    d_alpha1_dxp2 = MatX::Zero(model.nv, model.nv);
+    d_alpha2_dxp2 = MatX::Zero(model.nv, model.nv);
+
+    two_D_dC_dxp2 = VecX::Zero(model.nv);
+
+    dNMT_dxp1 = MatX::Zero(2*model.nv, model.nv);
+    dNMT_dxp2 = MatX::Zero(2*model.nv, model.nv);
+    dNMT_dxdp1 = MatX::Zero(2*model.nv, model.nv);
+    dNMT_dxdp2 = MatX::Zero(2*model.nv, model.nv);
+    dNMT_dxddp1 = MatX::Zero(2*model.nv, model.nv);
+    dNMT_dxddp2 = MatX::Zero(2*model.nv, model.nv);
+
+    dgamma_dxdp1 = MatX::Zero(model.nv, model.nv);
+    dgamma_dxdp2 = MatX::Zero(model.nv, model.nv);
+
+    dD_dxp1_I_temp = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+    dD_dxp1_I = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+
+    eye_modelnv = MatX::Identity(model.nv, model.nv);
 
 }
 
@@ -223,7 +249,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     zero_vec = VecX::Zero(model.nv);
 
     // Allocate joint configuration as well as joint velocity and torque
-    q = VecX::Zero(model.nv);;
+    q = VecX::Zero(model.nv);
     v = VecX::Zero(model.nv);
     xdp1 = VecX::Zero(model.nv);
     xdp2 = VecX::Zero(model.nv);
@@ -234,6 +260,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     k_inv_diag = MatX::Identity(model.nv, model.nv)/k;
 
     FD_bot = VecX::Zero(model.nv);
+    // tau_zero_acc = VecX::Zero(model.nv);
     dFD_dq = MatX::Zero(model.nv, model.nv);
     dFD_dqd = MatX::Zero(model.nv, model.nv);
 
@@ -282,11 +309,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     ddFD_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     ddFD_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
     ddFD_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
-    ddFD_dtaudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
-
-    D_xdp2_p_C = VecX::Zero(model.nv);
-
-
+    ddFD_dtaudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
 
 }
@@ -827,18 +850,19 @@ void AghfPybindWrapper::ABA_double_derivs(Eigen::Ref<MatX> dFD_dq,
     Eigen::MatrixXd term_out(model.nv, 4 * model.nv * model.nv); // For DMM
     Eigen::MatrixXd mat_in_id_fo_aza(model.nv, 3 * model.nv);
 
-    std::cout << "Inside function" << std::endl;
-    // std::cout << "ddID_ddq(:,:,1)" << std::endl;
-    // std::cout << ddID_ddq.chip<2>(0) <<std::endl;
+    std::cout << "Inside Shubham Function" << std::endl;
+    std::cout << "Printing ID double derivatives" << std::endl;
+    std::cout << "ddID_ddq(:,:,1)" << std::endl;
+    std::cout << ddID_ddq.chip<2>(0) <<std::endl;
 
-    // std::cout << "ddID_ddq(:,:,2)" << std::endl;
-    // std::cout << ddID_ddq.chip<2>(1) <<std::endl;
+    std::cout << "ddID_ddq(:,:,2)" << std::endl;
+    std::cout << ddID_ddq.chip<2>(1) <<std::endl;
 
-    // std::cout << "dFD_dq inside" << std::endl;
-    // std::cout << dFD_dq <<std::endl;
+    std::cout << "dFD_dq inside" << std::endl;
+    std::cout << dFD_dq <<std::endl;
 
-    // std::cout << "dFD_dqd inside" << std::endl;
-    // std::cout << dFD_dqd <<std::endl;
+    std::cout << "dFD_dqd inside" << std::endl;
+    std::cout << dFD_dqd <<std::endl;
 
 
     //--- For models N<30------------------//
@@ -1355,7 +1379,6 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         nonLinearEffects(model, data, q, v);
         C_bar = data.nle;
 
-        //Get Forward Dynamics
         FD_bot = data.ddq;
 
         // compute derivatives of grouped Coriolis-Gravity Terms
@@ -1382,58 +1405,32 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         // Compute double derivatives of Forward dynamics 
         std::cout << "About to run ComputeRNEASecondOrderDerivatives for ID Derivs" << std::endl;
         // Use RNEA2D to compute double derivatives of ID
-        pino::ComputeRNEASecondOrderDerivatives(model, data, q, v, xdp2,
-                                             ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
+        pino::ComputeRNEASecondOrderDerivatives(model, data, q, v, FD_bot,              //Need to use FD_bot because you need the acceleration that corresponds 
+                                             ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq); // to FD with tau = 0, in order to get the corresponding ID s.t. ID(FD) 
+                                                                                    
 
+        for (int idx = 0; idx < model.nv; idx++){
+            std::cout << "dD_dq(:,:," << idx << ")" << std::endl;
+            std::cout << dD_dq.chip<2>(idx) <<std::endl;
+        }
 
-        // for (int idx = 0; idx < model.nv; idx++){
-        //     std::cout << "ddID_ddq(:,:," << idx << ")" << std::endl;
-        //     std::cout << ddID_ddq.chip<2>(idx) <<std::endl;
-        // }
-
-        // for (int idx = 0; idx < model.nv; idx++){
-        //     std::cout << "ddID_ddv(:,:," << idx << ")" << std::endl;
-        //     std::cout << ddID_ddv.chip<2>(idx) <<std::endl;
-        // }
-
-        // for (int idx = 0; idx < model.nv; idx++){
-        //     std::cout << "ddID_dqdv(:,:," << idx << ")" << std::endl;
-        //     std::cout << ddID_dqdv.chip<2>(idx) <<std::endl;
-        // }
-
-        // for (int idx = 0; idx < model.nv; idx++){
-        //     std::cout << "ddID_dadq(:,:," << idx << ")" << std::endl;
-        //     std::cout << ddID_dadq.chip<2>(idx) <<std::endl;
-        // }
-
-        // for (int idx = 0; idx < model.nv; idx++){
-        //     std::cout << "dD_dq(:,:," << idx << ")" << std::endl;
-        //     std::cout << dD_dq.chip<2>(idx) <<std::endl;
-        // }
-
-        // std::cout << "dFD_dq" << std::endl;
-        // std::cout << dFD_dq <<std::endl;
-
-        // std::cout << "dFD_dqd" << std::endl;
-        // std::cout << dFD_dqd <<std::endl;
-
-        std::cout << "About to run Wensing code for FD Derivs" << std::endl;
+        std::cout << "About to run Shubham code for FD Derivs" << std::endl;
         // ABA_double_derivs(dFD_dq_T, dFD_dqd_T, D_inv, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, 
         //                                             ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dtaudq);
 
         ABA_double_derivs(dFD_dq, dFD_dqd, D_inv, ddID_ddq, ddID_ddv, ddID_dqdv, dD_dq, 
                                                     ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dtaudq);
         ddFD_dvdq = ddFD_dqdv.shuffle(shuffle_dims);
-        std::cout << "Done running Wensing code for FD Derivs" << std::endl;
+        std::cout << "Done running Shubham code for FD Derivs" << std::endl;
 
 
-        std::cout << "About to run get_DTD_terms" << std::endl;
+        // std::cout << "About to run get_DTD_terms" << std::endl;
         get_DTD_terms(D, D_inv, dDinv_dq, DTD, DinvTDinv, DinvTDinv_dxp1); 
 
         // Get the d_NMT_a_terms
         gamma =  D_dot * (D * xdp2 + C_bar) + 
                  D * (D_dot * xdp2 + D * xddp2 + Cbar_dot);
-        
+     
 
         //initialize temporary objects for subsequent use
         Eigen::Tensor<double, 2> ddD_ddq_slice1(model.nv, model.nv);
@@ -1479,30 +1476,16 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
                                                                               D * (TensorVectorMult_3Dwith1D(xdp1, ddC_dqdv, 1) +
                                                                                   TensorVectorMult_3Dwith1D(xdp2, ddC_ddv, 1)));
 
-        std::cout << "dNMT_a_dxp1" << std::endl;
-        std::cout << dNMT_a_dxp1 <<std::endl;
-        
-        std::cout << "dNMT_a_dxp2" << std::endl;
-        std::cout << dNMT_a_dxp2 <<std::endl;
-
         twoC_p_2D_xdp2 = 2 * (C_bar + D * xdp2);
         D_2C_p_2D_xdp2 = D * twoC_p_2D_xdp2;
 
         /* Compute alpha terms*/
+        neg_dFD_dq_T = -dFD_dq.transpose();
+        neg_dFD_dv_T = -dFD_dqd.transpose();
 
-        alpha1 = -dFD_dq.transpose() * D_2C_p_2D_xdp2;
-        alpha2 = -dFD_dqd.transpose() * D_2C_p_2D_xdp2;
 
-        std::cout << "alpha1" << std::endl;
-        std::cout << alpha1 <<std::endl;
-        
-        std::cout << "alpha2" << std::endl;
-        std::cout << alpha2 <<std::endl;
-
-        /* NEED TO EDIT ddFD_ddq term just for verification purposes*/
-        ddFD_ddq(0,1,1) = 23.3571;
-        ddFD_ddq(1,1,1) = -76.6865;
-        /* NEED TO EDIT ddFD_ddq term just for verification purposes*/
+        alpha1 = neg_dFD_dq_T * D_2C_p_2D_xdp2;
+        alpha2 = neg_dFD_dv_T * D_2C_p_2D_xdp2;
 
         // Negate and transpose FD double derivatives for ease of subsequent multiplication
         Eigen::array<int, 3> tensor_transpose_dims = {1, 0, 2}; // Define the tensor tranpose dimensions
@@ -1512,26 +1495,23 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         neg_ddFD_dvdq_T = -ddFD_dvdq.shuffle(tensor_transpose_dims);
 
         neg_dFD_dq = -dFD_dq;
+        neg_dFD_dv = -dFD_dqd;
 
         dalpha_b_block = TensorVectorMult_3Dwith1D(twoC_p_2D_xdp2, dD_dq, 1) +
                          2 * D * (dCbar_dq + dD_dxp1_m_xdp2);
 
+
+        MatX d_alpha1_xp1_a = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_ddq_T, 1);
+        MatX d_alpha2_xp1_a = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_dvdq_T, 1);
         
         d_alpha1_dxp1 = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_ddq_T, 1) +
-                        -dFD_dq.transpose() * dalpha_b_block;
+                        neg_dFD_dq_T * dalpha_b_block;
 
         d_alpha2_dxp1 = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_dvdq_T, 1) +
-                        -dFD_dqd.transpose() * dalpha_b_block;
+                        neg_dFD_dv_T * dalpha_b_block;
 
         MatX dD_dxp1_2C_p_2D_xdp2 = TensorVectorMult_3Dwith1D(twoC_p_2D_xdp2, dD_dq, 1);
-        MatX d_alpha1_xp1_b = -dFD_dq.transpose() * dalpha_b_block;
-
-        std::cout << "d_alpha1_dxp1" << std::endl;
-        std::cout << d_alpha1_dxp1 <<std::endl;
-        
-        std::cout << "d_alpha2_dxp1" << std::endl;
-        std::cout << d_alpha2_dxp1 <<std::endl;
-
+        MatX d_alpha1_xp1_b = neg_dFD_dq_T * dalpha_b_block;
 
         /* Compute GAMMA terms*/
         dD_dxp1_xp2_p_FD = TensorVectorMult_3Dwith1D(xdp2_p_FD, dD_dq, 1);
@@ -1539,138 +1519,102 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
 
         GAMMA = 2 * k_inv_diag * dD_dxp1_xp2_p_FD.transpose() * D_xdp2_p_FD;
 
-        for (int idx = 0; idx < model.nv; idx++){
-            std::cout << "ddD_ddxp1_xdp2_p_FD(:,:," << idx << ")" << std::endl;
-            std::cout << ddD_ddxp1_xdp2_p_FD.chip<2>(idx) <<std::endl;
-        }
-
         Eigen::array<int, 3> GAMMA_shuffle_dims = {2, 0, 1}; // Define the permuation dimensions
         d_GAMMA_block_temp = TensorMatrixMult_3Dwith2D(neg_dFD_dq, dD_dq, 1, 0) + ddD_ddxp1_xdp2_p_FD;
         d_GAMMA_block = d_GAMMA_block_temp.shuffle(GAMMA_shuffle_dims);
 
-        for (int idx = 0; idx < model.nv; idx++){
-            std::cout << "d__dD_dxp1_xp2_p_FD__dxp1_ana(:,:," << idx << ")" << std::endl;
-            std::cout << d_GAMMA_block.chip<2>(idx) <<std::endl;
-        }
-
         dGAMMA_dxp1 = 2 * k_inv_diag * (TensorVectorMult_3Dwith1D(D_xdp2_p_FD, d_GAMMA_block, 1) + //dGamma_dxp1_a
                                         dD_dxp1_xp2_p_FD.transpose() * (dD_dxp1_xp2_p_FD + D * neg_dFD_dq)); //dGamma_dxp1_b
 
-        std::cout << "dGAMMA_dxp1" << std::endl;
-        std::cout << dGAMMA_dxp1 <<std::endl;
+        xdp1_m_xp2 = xdp1 - v;
+
+        /* Compute dNMT_b_dxp1 */
+        dNMT_b_dxp1.block(0, 0, model.nv, model.nv) = k_inv_diag * d_alpha1_dxp1 + // dNMT_b_dxp1_ana_alph term
+                                                      dGAMMA_dxp1;                 // dNMT_b_dxp1_ana_GAMMA term
+        
+        dNMT_b_dxp1.block(model.nv, 0, model.nv, model.nv) = TensorVectorMult_3Dwith1D(alpha2, DinvTDinv_dxp1, 1) +
+                                                             DinvTDinv * d_alpha2_dxp1 +                                            // dNMT_b_dxp1_ana_alph terms
+                                                             - 2 * k * TensorVectorMult_3Dwith1D(xdp1_m_xp2, DinvTDinv_dxp1, 1);    // dNMT_b_dxp1_ana_M terms
+
+        /* Compute dNMT_b_dxp2 */
+
+        // Compute dNMT_b_dxp2 alpha terms 
+        two_D_dC_dxp2 = 2 * D * dCbar_dv;
+
+        d_alpha1_dxp2 = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_dqdv_T, 1) +
+                        neg_dFD_dq_T * two_D_dC_dxp2;
+
+        d_alpha2_dxp2 = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_ddv_T, 1) +
+                        neg_dFD_dv_T * two_D_dC_dxp2;
+
+        // Compute dNMT_b_dxp2 GAMMA terms 
+        dD_dxp1_dFD_xp2_temp = TensorMatrixMult_3Dwith2D(neg_dFD_dv, dD_dq, 1, 0);
+        dD_dxp1_dFD_xp2 = dD_dxp1_dFD_xp2_temp.shuffle(GAMMA_shuffle_dims);
 
 
 
+        dNMT_b_dxp2.block(0, 0, model.nv, model.nv) = k_inv_diag * (d_alpha1_dxp2 +                                                  // dNMT_b_dxp2_ana_alph term
+                                                                   2 * (TensorVectorMult_3Dwith1D(D_xdp2_p_FD, dD_dxp1_dFD_xp2, 1) + // dGAMMA_dxp2_a
+                                                                        dD_dxp1_xp2_p_FD.transpose() * D * -dFD_dqd));                // dGAMMA_dxp2_b
 
 
+        dNMT_b_dxp2.block(model.nv, 0, model.nv, model.nv) = DinvTDinv * (d_alpha2_dxp2 +
+                                                             2 * k_diag);
+
+        dNMT_dxp1 = dNMT_a_dxp1 - dNMT_b_dxp1;
+        dNMT_dxp2 = dNMT_a_dxp2 - dNMT_b_dxp2;
+
+        std::cout << "dNMT_dxp1" << std::endl;
+        std::cout << dNMT_dxp1 << std::endl;
+
+        std::cout << "dNMT_dxp2" << std::endl;
+        std::cout << dNMT_dxp2 << std::endl;
+
+        /* Compute dNMT_dxdp1 */
+        // Compute gamma terms
+        dgamma_dxdp1 = TensorVectorMult_3Dwith1D(D_xdp2_p_C, dD_dq, 1) + //dD_dq_D_xdp2_p_C
+                       D * (dD_dxp1_m_xdp2 + dCbar_dq);
+        
+        // dNMT_dxdp1_gamma = [zeros(NB); 2*DTD_inv * dgamma_dxdp1_ana];
+        // dNMT_dxdp1_M = [zeros(NB); 2*k_num*DTD_inv*eye(NB)];
+
+        dNMT_dxdp1.block(model.nv, 0, model.nv, model.nv) = 2 * DinvTDinv * (dgamma_dxdp1 +
+                                                                            k_diag);
+
+        std::cout << "dNMT_dxdp1" << std::endl;
+        std::cout << dNMT_dxdp1 << std::endl;
 
 
+        /* Compute dNMT_dxdp2 */
+        // Compute gamma terms
+        dgamma_dxdp2 = D_dot * D + D * (D_dot + dCbar_dv);
 
+        // Compute GAMMA terms
+        dD_dxp1_I_temp = TensorMatrixMult_3Dwith2D(eye_modelnv, dD_dq, 1, 0);
+        dD_dxp1_I = dD_dxp1_I_temp.shuffle(GAMMA_shuffle_dims);
 
-
-
-
-
-
-
-
-
-
+        dNMT_dxdp2.block(0, 0, model.nv, model.nv) = -2 * eye_modelnv +                                                         //dNMT_dxdp2_gamma
+                                                     -2 * k_inv_diag * (neg_dFD_dq_T * DTD +                                    //-dNMT_dxdp2_alpha
+                                                                        TensorVectorMult_3Dwith1D(D_xdp2_p_FD, dD_dxp1_I, 1) +
+                                                                        dD_dxp1_xp2_p_FD.transpose() * D);                      //-dNMT_dxdp2_GAMMA
 
         
+        dNMT_dxdp2.block(model.nv, 0, model.nv, model.nv) = 2 * DinvTDinv * (dgamma_dxdp2 +         //dNMT_dxdp2_gamma
+                                                                            -neg_dFD_dv_T * DTD);   //dNMT_dxdp2_alpha
 
+        std::cout << "dNMT_dxdp2" << std::endl;
+        std::cout << dNMT_dxdp2 << std::endl;
 
+        dNMT_dxddp1.block(0, 0, model.nv, model.nv) = 2*eye_modelnv;
 
+        dNMT_dxddp2.block(model.nv, 0, model.nv, model.nv) = 2 * eye_modelnv;
 
+        std::cout << "dNMT_dxddp1" << std::endl;
+        std::cout << dNMT_dxddp1 << std::endl;
 
+        std::cout << "dNMT_dxddp2" << std::endl;
+        std::cout << dNMT_dxddp2 << std::endl;
 
-
-        // nonLinearEffects(model, data, q, v);
-        // C_bar = data.nle;
-
-        // // compute drift related terms
-        // FD_bot = data.ddq;
-        // VecX FD(2 * model.nv);
-        // FD << v, FD_bot;
-        
-        // // compute derivatives of generalized forces related terms
-        // pino::computeRNEADerivatives(model, data, q, v, zero_vec, 
-        //                              dCbar_dq, dCbar_dv, rnea_partial_da); 
-        // Cbar_dot = dCbar_dq*xdp1 + dCbar_dv*xdp2;
-        
-        // // compute G related terms
-        // MatX DTD = D.transpose() * D;
-        // MatX DinvTDinv = D_inv.transpose() * D_inv;
-        // G.bottomRightCorner(model.nv, model.nv) = DTD;
-        // G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;
-
-        // // compute p
-        // VecX p2_top = -k_inv_diag * dFD_dq.transpose() * D * C_bar;
-        // VecX p3_top = p2_top;
-        // VecX p4_top = -2 * k_inv_diag * dFD_dq.transpose() * DTD * xdp2;
-
-        // VecX p2_bot = -DinvTDinv * dFD_dqd.transpose() * D * C_bar;
-        // VecX p3_bot = p2_bot;
-        // VecX p4_bot = -2 * DinvTDinv * dFD_dqd.transpose() * DTD * xdp2;
-
-        // // compute dg
-        // model.gravity.setZero(); // temporarily set gravity to zero
-        // pino::computeRNEADerivatives(model, data, q, zero_vec, xdp2 - FD_bot, 
-        //                              rnea_partial_dq, rnea_partial_dv, rnea_partial_da);
-        // // rnea_partial_dq now stores d D*(xdp2 - FD_bot) dq
-        // VecX dg_top = 2 * rnea_partial_dq.transpose() * (D * (xdp2 - FD_bot));
-        // model.gravity.linear()(2) = -9.81; // set the gravity back to normal
-
-        // // compute MT
-        // VecX M_top = VecX::Zero(model.nv);
-        // VecX M_bot = k * 2 * DinvTDinv * (xdp1 - v);
-        // VecX T_top = -k_inv_diag * dg_top;
-        // VecX T_bot = VecX::Zero(model.nv);
-
-        // // compute L related terms
-        // VecX drift = xd.row(i).transpose() - FD;
-
-        // double L = drift.transpose() * G * drift;
-
-        // G_inv_dL_dx.head(model.nv) = (p2_top + p3_top + p4_top) - M_top - T_top;
-        // G_inv_dL_dx.tail(model.nv) = (p2_bot + p3_bot + p4_bot) - M_bot - T_bot;
-
-        // G_inv_dL_dxd = 2 * drift;
-
-        // G_inv_d_dt_dL_dxd.head(model.nv) = 2 * (xddp1 - xdp2);
-        // G_inv_d_dt_dL_dxd.tail(model.nv) = 2 * DinvTDinv *
-        //                                    (D_dot * D * xdp2 + 
-        //                                     D_dot * C_bar + 
-        //                                     D.transpose() * D_dot * xdp2 + 
-        //                                     DTD * xddp2 + 
-        //                                     D.transpose() * Cbar_dot);
-
-        // // compute barriers
-        // double barrier_value = 1;
-        // VecX d_barrier_dx = VecX::Zero(2 * model.nv);
-        // for (size_t bid = 0; bid < barriers_vec.size(); bid++) {
-        //     barrier_value += barriers_vec[bid]->compute_value(x.row(i));
-        //     d_barrier_dx += barriers_vec[bid]->compute_derivative(x.row(i));
-        // }
-        // double d_barrier_dt = xd.row(i) * d_barrier_dx;
-
-        // // std::cout << "\tbarrier_value: " << barrier_value << std::endl;
-        // // std::cout << "\td_barrier_dx: " << d_barrier_dx.transpose() << std::endl;
-        // // std::cout << "\td_barrier_dt: " << d_barrier_dt << std::endl;
-        // // std::cout << std::endl;
-
-        // // compute NMT
-        // G_inv_dLprime_dx = G_inv * d_barrier_dx * L + barrier_value * G_inv_dL_dx;
-        // G_inv_d_dt_dLprime_dxd = d_barrier_dt * G_inv_dL_dxd + barrier_value * G_inv_d_dt_dL_dxd;
-        // NMT_jac.row(i) = G_inv_d_dt_dLprime_dxd - G_inv_dLprime_dx;
-
-        // std::cout << "\tL: " << L << std::endl;
-        // std::cout << "\tG_inv_dL_dx:" <<  G_inv_dL_dx.transpose() << std::endl;
-        // std::cout << "\tG_inv_dL_dxd:" <<  G_inv_dL_dxd.transpose() << std::endl;
-        // std::cout << "\tG_inv_d_dt_dL_dxd:" <<  G_inv_d_dt_dL_dxd.transpose() << std::endl;
-        // std::cout << "\tG_inv_dLprime_dx:" <<  G_inv_dLprime_dx.transpose() << std::endl;
-        // std::cout << "\tG_inv_d_dt_dLprime_dxd:" <<  G_inv_d_dt_dLprime_dxd.transpose() << std::endl;
-        // std::cout << std::endl;
         
     }
 
