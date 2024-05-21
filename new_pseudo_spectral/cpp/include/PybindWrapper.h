@@ -29,6 +29,7 @@
 #include <chrono>
 #include <memory>
 #include <iomanip>
+#include <vector>
 
 namespace py = pybind11;
 namespace pino = pinocchio;
@@ -343,11 +344,12 @@ public:
 
     // This function is for testing while developing, should not be used
     // in the release version.
-    // void get_NMT_barr_jac(const Eigen::Ref<MatX> x,
-    //                       const Eigen::Ref<MatX> xd,
-    //                       const Eigen::Ref<MatX> xdd,
-    //                       const int num_samples,
-    //                       Eigen::Tensor<double, 3>& ddFK_ddx);
+    void get_NMT_barr_jac(const Eigen::Ref<MatX> x,
+                          const Eigen::Ref<MatX> xd,
+                          const Eigen::Ref<MatX> xdd,
+                          const int num_samples,
+                          Eigen::Tensor<double, 3> ddFK_ddx,
+                          std::vector<Eigen::Tensor<double, 3>> joints_ddFK_ddx);
 };
 
 #endif // PYBIND_WRAPPER_HPP

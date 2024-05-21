@@ -1809,33 +1809,37 @@ void AghfPybindWrapper::update_NMT_spiral(const Eigen::Ref<MatX> x,
 
 }
 
-// void AghfPybindWrapper::get_NMT_barr_jac(const Eigen::Ref<MatX> x,
-//                                          const Eigen::Ref<MatX> xd,
-//                                          const Eigen::Ref<MatX> xdd,
-//                                          const int num_samples,
-//                                          Eigen::Tensor<double, 3>& ddFK_ddx,
-//                                          std::vector<Eigen::Tensor<double, 3>&> joints_ddFK_ddx)
-// {
-//     const VecX& q = x.head(model.nv);
-//     pino::computeJointKinematicHessians(model, data, q);
-//     // pino::updateFramePlacements(model, data);
+void AghfPybindWrapper::get_NMT_barr_jac(const Eigen::Ref<MatX> x,
+                                         const Eigen::Ref<MatX> xd,
+                                         const Eigen::Ref<MatX> xdd,
+                                         const int num_samples,
+                                         Eigen::Tensor<double, 3> ddFK_ddx,
+                                         std::vector< Eigen::Tensor<double, 3> > joints_ddFK_ddx)
+{
+    int ii = 0; // we are not looping over the samples
+    // const VecX& q = x.head(model.nv);
+    q = VecX::Zero(N);
+    q = x.row(ii).head(N);
 
-//     Data::Tensor3x kinematic_hessian(6, model.nv, model.nv);
+    pino::computeJointKinematicHessians(model, data, q);
+    // pino::updateFramePlacements(model, data);
 
-//     std::cout << "model.nframes: " << model.nframes << std::endl;
+    pino::Data::Tensor3x kinematic_hessian(6, model.nv, model.nv);
 
-//     kinematic_hessian.setZero();
-//     auto jointId = 4;
-//     // pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, kinematic_hessian);
-//     pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, ddFK_ddx);
+    std::cout << "model.nframes: " << model.nframes << std::endl;
 
-//     for (int ii = 1; model.nframes; ii++) {
-//         std::cout << "ii: " << ii << std::endl;
-//         auto frameId = ii;
-//         Data::Tensor3x kinematic_hessian = pino::getJointKinematicHessian(model, data, frameId, pino::LOCAL_WORLD_ALIGNED);
-//         joints_ddFK_ddx.push_back(kinematic_hessian);
-//     }
+    kinematic_hessian.setZero();
+    auto jointId = 4;
+    // pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, kinematic_hessian);
+    pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, ddFK_ddx);
 
-// }
+    for (int ii = 1; model.nframes; ii++) {
+        std::cout << "ii: " << ii << std::endl;
+        auto frameId = ii;
+        pino::Data::Tensor3x kinematic_hessian = pino::getJointKinematicHessian(model, data, frameId, pino::LOCAL_WORLD_ALIGNED);
+        joints_ddFK_ddx.push_back(kinematic_hessian);
+    }
+
+}
 
 #endif // PYBIND_WRAPPER_CPP

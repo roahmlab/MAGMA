@@ -130,6 +130,12 @@ class Aghf(Cheb):
             with open(self.log_fn, 'a') as log_file:
                 print(log_string, file=log_file)
         return d_ps_values_ds
+    
+    def jac_rhs_pde(self, s, ps_values):
+        """
+        
+        """
+        pass
 
     def rhs_pde_scikits_doubleint(self, s, ps_values, d_ps_values_ds_sk):
         d_ps_values_ds = self.rhs_pde_doubleint(s, ps_values)
