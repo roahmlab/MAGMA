@@ -41,7 +41,7 @@ public:
     pino::Model model;
     pino::Data data; 
     double k = 1;
-    double k_cons = 1; // Penalty weight for the inequality constraints
+    // double k_cons = 1; // Penalty weight for the inequality constraints
     int N = 1;
     Eigen::VectorXd j_type;
 
@@ -224,8 +224,7 @@ public:
     // that utilize an activation function \sum_i k_cons * g_i(x)^2 * S (g_i(x))
     AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 
-                      const Eigen::Ref<VecX> j_type_val,
-                      double k_cons_val);
+                      const Eigen::Ref<VecX> j_type_val);
 
     //Tensor Util functions
     Eigen::Tensor<double, 3> TensorMatrixMult_3Dwith2D(Eigen::Ref<MatX> mat2D,

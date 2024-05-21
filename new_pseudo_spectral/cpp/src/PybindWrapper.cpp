@@ -223,14 +223,12 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
 
 AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 
-                      const Eigen::Ref<VecX> j_type_val,
-                      double k_cons_val)
+                      const Eigen::Ref<VecX> j_type_val)
 {
-    // This and the other constructor(the one above) are almost the same.
-    // THink of a way to not repeat code.
 
     // Initialization
-    k_cons = k_cons_val;
+    // k_cons = k_cons_val;
+    
     // AghfPybindWrapper(urdf_filename, k_val, j_type_val);
     // Initialization
     k = k_val;
