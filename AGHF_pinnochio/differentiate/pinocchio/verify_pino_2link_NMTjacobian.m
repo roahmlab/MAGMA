@@ -4,7 +4,9 @@ addpath('../../../aghf_c/urdf_aghf/urdf')
 addpath('../../../spectral/verify_N_pinnochio')
 addpath(genpath('../../../new_spectral/'))
 addpath('../../../pseudo_spectral/NMT_double_pendulum_pino');
+addpath('../../../pseudo_spectral/cheb_helper_functions/');
 import aghf.sym_generated.*
+addpath('../../../pseudo_spectral/cheb_helper_functions/');
 
 urdf_filename = 'dpend_v6.urdf';
 
@@ -44,9 +46,14 @@ I = model.I;
 transmissionInertia = repmat({0},1,NB);
 
 %% Verify that symbolic NMT matches Pino NMT
-x = rand(2*NB, Nt);
-xd = rand(2*NB, Nt);
-xdd = rand(2*NB, Nt);
+% x = rand(2*NB, Nt);
+% xd = rand(2*NB, Nt);
+% xdd = rand(2*NB, Nt);
+
+x = [0.9425, 1.5708, 0, 0]';
+xd = [2.2479, -4.5466, 0, 0]';
+xdd = [8.2744, -31.9392, 0, 0]';
+
 
 idx = 1;
 NMT_sym_eval = double_pend_NMT(k_num, x(:,idx), xd(:,idx), xdd(:,idx));
@@ -192,6 +199,17 @@ for i = 1:length(jtype)
 
     j_type_val(i) = jtype_num;
 end
+
+%compute differentiation matrix
+% N = Nt + 1; %number of pseudospectral nodes
+N = 4; %testing
+chebnodes = (cos( pi * (0:N)/N))'; %% note this is how our state vector is organized so the time 1 is the first point and time -1 is the last point
+D_diff = chebdiff(chebnodes,N); %% this is used to compute the first derivative
+D2_diff = D_diff*D_diff;
+
+D_ps = D_diff(2:end-1,2:end-1);
+D2_ps = D2_diff(2:end-1,2:end-1);
+
 % 
 [D_f,D_dot_f,dFD_dtau,C_bar,...
     Cbar_dot, Fd_bot] = AGHF_test_get_D_partials(urdf_filename, k_num, j_type_val, xp1, xp2, xdp1, xdp2);
@@ -199,7 +217,7 @@ end
 
 [D_f,D_dot_f,dFD_dtau,C_bar,...
     Cbar_dot, Fd_bot] = AGHF_test_jacobianint(urdf_filename, k_num, j_type_val, xp1.', xp2.', xdp1.', xdp2.',...
-                                                xddp1.', xddp2.');
+                                                xddp1.', xddp2.', D_ps, D2_ps);
 %% Test tensor constraction stuff
 
 % % Initialize a 3x3x1 tensor (3D array in MATLAB)
@@ -749,10 +767,10 @@ for i = 1:length(xp1)
     dD_dxp1_dFD_xp2(:,:,i) = dD_dq(:,:,i)*(d_FD_xp2);
 end
 
-dD_dxp1_dFD_xp2 = permute(dD_dxp1_dFD_xp2,[2,3,1]); %tensor transpose needed to correctly do the multiplication
+dD_dxp1_dFD_xp2 = permute(dD_dxp1_dFD_xp2,[3,1,2]); %tensor transpose needed to correctly do the multiplication
 
 for i = 1:length(xp1)
-    dGamma_dxp2_a(:,i) = squeeze(dD_dxp1_dFD_xp2(i,:,:))*D_s*(xdp2 + FD);
+    dGamma_dxp2_a(:,i) = squeeze(dD_dxp1_dFD_xp2(:,:,i))*D_s*(xdp2 + FD);
 end 
 
 d__D_xdp2_p_FD__dxp2_sym = jacobian(D_s*(xdp2 + FD),xp2);
@@ -928,10 +946,10 @@ for i = 1:length(xp1)
     dD_dxp1_I(:,:,i) = dD_dq(:,:,i) * I;
 end
 
-dD_dxp1_I = permute(dD_dxp1_I,[2,3,1]); %tensor transpose needed to correctly do the multiplication
+dD_dxp1_I = permute(dD_dxp1_I,[3,1,2]); %tensor transpose needed to correctly do the multiplication
 
 for i = 1:length(xp1)
-    dGamma_dxdp2_a(:,i) = squeeze(dD_dxp1_I(i,:,:))*D_s*(xdp2 + FD);
+    dGamma_dxdp2_a(:,i) = squeeze(dD_dxp1_I(:,:,i))*D_s*(xdp2 + FD);
 end 
 
 dNMT_dxdp2_Gamma_ana(1:NB,:) = 2*(1/k_num) * (eye(length(xp1))) * (dGamma_dxdp2_a + dD_dxp1_xp2_p_FD.'*D_s*I);
@@ -975,3 +993,58 @@ dNMT_dxddp2_ana_eval - dNMT_dxddp2_sym_eval
 
 
 % dNMT_dxddp2_ana = 
+
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Debugging numerical jacobian C++
+x0 = [-pi/2; 0.0; 0; 0]; % initial angle and velocity at t = -1
+xf = [ pi/2; 0.0; 0; 0];
+N=5;
+
+%% compute the chebyshev nodes, differentiation matrix, truncated moments, 
+%  and cheb poly evaluation on chebnodes
+chebnodes = (cos( pi * (0:N)/N))'; %% note this is how our state vector is organized so the time 1 is the first point and time -1 is the last point
+D_diff2 = chebdiff(chebnodes,N); %% this is used to compute the first derivative
+D2_diff2 = D_diff2^2; %% use this to compute the second derivative
+
+%take off parts of differentiation matrix that wont be used for jacobian
+%computation
+D_ps = D_diff2(2:end-1,2:end-1);
+D2_ps = D2_diff2(2:end-1,2:end-1);
+
+init_ps(:,1) = linspace(xf(1),x0(1),N+1);
+init_ps(:,2) = linspace(xf(2),x0(2),N+1);
+init_ps(2:end-1,2) = pi/2;
+init_dps(:,1) = linspace(xf(3),x0(3),N+1);
+init_dps(:,2) = linspace(xf(4),x0(4),N+1);
+% init_ps = reshape(init_ps_stacked,N+1,NB); % now the initial state for each component is a column vector 
+% init_dps = D * init_ps; %% computing the derivative of the initial condition
+init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; %% now we've arranged it so that init_aps = [ q1 q2 q1_dot q2_dot ] without the initial conditions
+init_aps = init_aps(:);
+
+aps_mat = reshape( init_aps, N-1, NB * 2 );
+full_aps_mat = [xf';aps_mat;x0'];
+d_aps_full = D_diff2*full_aps_mat;
+dd_aps_full = D2_diff2*full_aps_mat;
+d_aps = d_aps_full(2:end-1,:);
+dd_aps = dd_aps_full(2:end-1,:);
+
+%% Take the aps mats and format them in the right way for C++ check
+xp1 = aps_mat(:, 1:NB);
+xp2 = aps_mat(:, NB+1:2*NB);
+xdp1 = d_aps(:, 1:NB);
+xdp2 = d_aps(:, NB+1:2*NB);
+xddp1 = dd_aps(:, 1:NB);
+xddp2 = dd_aps(:, NB+1:2*NB);
+
+x2 = aps_mat.';
+xd2 = d_aps.';
+xdd2 = dd_aps.';
+
+%% Evaluate at point of interest
+idx = 1;
+dNMT_dxp1_ana_eval2 = double(subs(dNMT_dxp1_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+dNMT_dxp2_ana_eval2 = double(subs(dNMT_dxp2_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+dNMT_dxdp1_ana_eval2 = double(subs(dNMT_dxdp1_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+dNMT_dxdp2_ana_eval2 = double(subs(dNMT_dxdp2_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+dNMT_dxddp1_ana_eval2 = double(subs(dNMT_dxddp1_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+dNMT_dxddp2_ana_eval2 = double(subs(dNMT_dxddp2_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));

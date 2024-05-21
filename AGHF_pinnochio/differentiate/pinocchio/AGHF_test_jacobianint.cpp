@@ -102,9 +102,9 @@ void copyEigenTensor4DToPointer(double* ptr, const Eigen::Tensor<double, 4>& ten
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     using namespace pinocchio;
 
-    if (nrhs != 9) {
+    if (nrhs != 11) {
         std::cout << nrhs;
-        mexErrMsgTxt("Expect 9 inputs: urdf_filename, k_num, j_type_val, xp1, xp2, xdp1, xdp2, xddp1, xddp2!\n");
+        mexErrMsgTxt("Expect 11 inputs: urdf_filename, k_num, j_type_val, xp1, xp2, xdp1, xdp2, xddp1, xddp2, D_ps, D2_ps!\n");
     }
     
     const std::string urdf_filename = mxArrayToString(prhs[0]);
@@ -126,9 +126,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     Eigen::VectorXd j_type_val = Eigen::VectorXd::Zero(model.nv);
     copyPointerToEigenVector(j_type_val, (double*)mxGetData(prhs[2]), model.nv, 0);
 
-    // Instantiate AGHFPybind 
-    AghfPybindWrapper aghfWrapper(urdf_filename, k_val, j_type_val);
-
     size_t num_samples = 0;
     size_t q_m = mxGetM(prhs[3]);
     size_t q_n = mxGetN(prhs[3]);
@@ -142,6 +139,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     size_t xddp1_n = mxGetN(prhs[7]);
     size_t xddp2_m = mxGetM(prhs[8]);
     size_t xddp2_n = mxGetN(prhs[8]);
+    size_t D_ps_m = mxGetM(prhs[9]);
+    size_t D_ps_n = mxGetN(prhs[9]);
+    size_t D2_ps_m = mxGetM(prhs[10]);
+    size_t D2_ps_n = mxGetN(prhs[10]);
 
     if (q_n != model.nv || v_n != model.nv || xdp1_n != model.nv ||
         xdp2_n != model.nv || xddp1_n != model.nv || xddp2_n != model.nv) {
@@ -196,6 +197,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     Eigen::MatrixXd D = Eigen::MatrixXd::Zero(model.nv, model.nv);
     Eigen::MatrixXd D_dot = Eigen::MatrixXd::Zero(model.nv, model.nv);
 
+    // Allocate Matrices for D_ps and D2_ps: Differentiation matrix terms
+    Eigen::MatrixXd D_ps = Eigen::MatrixXd::Zero(D_ps_m, D_ps_n);
+    Eigen::MatrixXd D2_ps = Eigen::MatrixXd::Zero(D2_ps_m, D2_ps_n);
+
+
+
     // Allocate tensors for dD_dq and ddD_ddq
     Eigen::Tensor<double, 3> dD_dq(model.nv, model.nv, model.nv);
     Eigen::Tensor<double, 4> ddD_ddq(model.nv, model.nv, model.nv, model.nv);
@@ -232,7 +239,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     copyPointerToEigenMatrix(xdp2, (double*)mxGetData(prhs[6]), xdp2_m, xdp2_n, 0);
     copyPointerToEigenMatrix(xddp1, (double*)mxGetData(prhs[7]), xddp1_m, xddp1_n, 0);
     copyPointerToEigenMatrix(xddp2, (double*)mxGetData(prhs[8]), xddp2_m, xddp2_n, 0);
+    copyPointerToEigenMatrix(D_ps, (double*)mxGetData(prhs[9]), D_ps_m, D_ps_n, 0);
+    copyPointerToEigenMatrix(D2_ps, (double*)mxGetData(prhs[10]), D2_ps_m, D2_ps_n, 0);
     
+    // Instantiate AGHFPybind 
+    std::cout << "Differentiation matrices" << std::endl;
+    std::cout << D_ps << std::endl;
+    std::cout << D2_ps << std::endl;
+    AghfPybindWrapper aghfWrapper(urdf_filename, k_val, j_type_val, D_ps, D2_ps);
+
     // Update entries for x,xd,xdd
     x << q, v;
     xd << xdp1, xdp2;

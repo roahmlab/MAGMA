@@ -13,6 +13,7 @@
 #include "tensor_utils.hpp"
 
 // #include "ID_FO_AZA.hpp"
+#include <unsupported/Eigen/KroneckerProduct> 
 
 #include "pinocchio/parsers/urdf.hpp"
 #include "pinocchio/bindings/python/parsers/urdf.hpp"
@@ -44,6 +45,8 @@ public:
     int N = 1;
     Eigen::VectorXd j_type;
 
+    int num_ps_nodes = 1;
+
     std::vector<std::unique_ptr<Barriers>> barriers_vec;
     std::vector<std::unique_ptr<ActivatedBarrier>> activated_barriers_vec;
 
@@ -74,6 +77,7 @@ public:
     MatX k_inv_diag;
 
     VecX FD_bot;
+    // VecX tau_zero_acc; //acceleartion corresponding to dynamics with tau = 0
     MatX dFD_dq;
     MatX dFD_dqd;
 
@@ -145,9 +149,14 @@ public:
     Eigen::Tensor<double, 3> neg_ddFD_ddv_T;
     Eigen::Tensor<double, 3> neg_ddFD_dvdq_T;
 
+    MatX neg_dFD_dq_T;
+    MatX neg_dFD_dv_T;
+
     MatX dalpha_b_block;
     MatX d_alpha1_dxp1;
     MatX d_alpha2_dxp1;
+    MatX d_alpha1_dxp2;
+    MatX d_alpha2_dxp2;
     MatX dD_dxp1_xp2_p_FD;
     VecX xdp2_p_FD;
     VecX GAMMA;
@@ -157,13 +166,57 @@ public:
     Eigen::Tensor<double, 3> d_GAMMA_block_temp;
     MatX d_GAMMA_dxp1;
     MatX neg_dFD_dq;
+    MatX neg_dFD_dv;
     VecX D_xdp2_p_FD;
     MatX dGAMMA_dxp1;
+    VecX xdp1_m_xp2;
+    MatX two_D_dC_dxp2;
+
+    Eigen::Tensor<double, 3> dD_dxp1_dFD_xp2_temp;
+    Eigen::Tensor<double, 3> dD_dxp1_dFD_xp2;
+
+    MatX dNMT_dxp1;
+    MatX dNMT_dxp2;
+    MatX dNMT_dxdp1;
+    MatX dNMT_dxdp2;
+    MatX dNMT_dxddp1;
+    MatX dNMT_dxddp2;
+
+    MatX dNMT_dx;
+    MatX dNMT_dxd;
+    MatX dNMT_dxdd;
+
+    MatX dgamma_dxdp1;
+    MatX dgamma_dxdp2;
+    Eigen::Tensor<double, 3> dD_dxp1_I_temp;
+    Eigen::Tensor<double, 3> dD_dxp1_I;
+
+    MatX eye_modelnv;
+    MatX eye_num_ps;
+
+    MatX D_ps; //small part of the differentiation matrix
+    MatX D2_ps; // small part of the differentiation matrix squared
+
+    MatX temp_NMT_jac;
+    Eigen::RowVectorXd kron_ones;
+
+    MatX NMT_jac_x;
+    MatX NMT_jac_xd;
+    MatX NMT_jac_xdd;
+
+    MatX jac_aps;
+    MatX jac_daps;
+    MatX jac_ddaps; 
+
+
+
 
 
     AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 
-                      const Eigen::Ref<VecX> j_type_val);
+                      const Eigen::Ref<VecX> j_type_val, 
+                      Eigen::Ref<MatX> D_ps,
+                      Eigen::Ref<MatX> D2_ps);
 
     AghfPybindWrapper(double k_val, int N_val); // constructor for double integrator and spiral system
 
