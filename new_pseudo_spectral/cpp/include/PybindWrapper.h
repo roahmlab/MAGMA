@@ -167,7 +167,7 @@ public:
 
     AghfPybindWrapper(double k_val, int N_val); // constructor for double integrator and spiral system
 
-    // Constructor for the AGHF where the lagrangian has been augmentes with inequality constraints
+    // Constructor for the AGHF where the lagrangian has been augmented with inequality constraints
     // that utilize an activation function \sum_i k_cons * g_i(x)^2 * S (g_i(x))
     AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 
@@ -288,6 +288,14 @@ public:
     //               const Eigen::Ref<MatX> xdd, 
     //               const int num_samples,
     //               Eigen::Ref<VecX> L_barr);
+
+    // This function is for testing while developing, should not be used
+    // in the release version.
+    // void get_NMT_barr_jac(const Eigen::Ref<MatX> x,
+    //                       const Eigen::Ref<MatX> xd,
+    //                       const Eigen::Ref<MatX> xdd,
+    //                       const int num_samples,
+    //                       Eigen::Tensor<double, 3>& ddFK_ddx);
 };
 
 #endif // PYBIND_WRAPPER_HPP
