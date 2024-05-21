@@ -38,50 +38,54 @@ class Aghf(Cheb):
             # This is the code that will be used with the new formulation of the barrier function
             # b_i(x) = k_cons * g_i(x)^2 * S( g_i( x ) )
             self.k_cons = pset.k_cons
-            if mode == "general":
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.k_cons)
-            else:
-                raise ValueError("mode has to be general.")
-            self.log_fn = log_fn
-            self.abs_tol_lagr = abs_tol_lagr
-            self.rel_tol_lagr = rel_tol_lagr
 
-            # NOTE: this logic has to be modified for the case where we have both state and sphere obstacle constraints.
-            # set up state constraints
-            if isinstance(pset, ParameterSetActivatedState):
-                print("Setting activated state constraints")
-                self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, self.k_cons)
-            elif isinstance(pset, ParameterSetActivatedSimpleSphere):
-                print("Setting activated obstacle constraints")
-                self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
+        if mode == "general":
+            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
         else:
-            # This is the interface for our old implementation that uses L_cons = L * barrier(x)
-            if mode == "general":
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
-            elif mode == "doubleint":
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
-            elif mode == "spiral":
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
-            elif mode == "doubleint_vel_cons":
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
-            else:
-                raise ValueError("mode has to be general, doubleint, spiral, or doubleint_vel_cons")
+            raise ValueError("mode has to be general.")
 
-            self.log_fn = log_fn
-            self.abs_tol_lagr = abs_tol_lagr
-            self.rel_tol_lagr = rel_tol_lagr
+        self.log_fn = log_fn
+        self.abs_tol_lagr = abs_tol_lagr
+        self.rel_tol_lagr = rel_tol_lagr
 
-            # Initialize obstacles if received a pset that is of type ParameterSetWorld
-            if isinstance(pset, ParameterSetWorld):
-                if pset.num_obstacles > 0:
-                    self.aghf_wrapper.set_obstacles(pset.obstacles, pset.obs_tau)
+        # NOTE: this logic has to be modified for the case where we have both state and sphere obstacle constraints.
+        # set up state constraints
+        if isinstance(pset, ParameterSetActivatedState):
+            print("Setting activated state constraints")
+            self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, self.k_cons)
+        elif isinstance(pset, ParameterSetActivatedSimpleSphere):
+            print("Setting activated obstacle constraints")
+            self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
+
+        # NOTE: the commented section corresponds to the old implementation that we will no longer use.
+        # else:
+        #     # This is the interface for our old implementation that uses L_cons = L * barrier(x)
+        #     if mode == "general":
+        #         self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+        #     elif mode == "doubleint":
+        #         self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
+        #     elif mode == "spiral":
+        #         self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
+        #     elif mode == "doubleint_vel_cons":
+        #         self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
+        #     else:
+        #         raise ValueError("mode has to be general, doubleint, spiral, or doubleint_vel_cons")
+
+        #     self.log_fn = log_fn
+        #     self.abs_tol_lagr = abs_tol_lagr
+        #     self.rel_tol_lagr = rel_tol_lagr
+
+        #     # Initialize obstacles if received a pset that is of type ParameterSetWorld
+        #     if isinstance(pset, ParameterSetWorld):
+        #         if pset.num_obstacles > 0:
+        #             self.aghf_wrapper.set_obstacles(pset.obstacles, pset.obs_tau)
             
-            if state_constraints is not None:
-                tau_sc = state_constraints['tau']
-                state_limit_lower = state_constraints['lower']
-                state_limit_upper = state_constraints['upper']
-                # ipdb.set_trace()
-                self.aghf_wrapper.set_state_limits(state_limit_lower, state_limit_upper, tau_sc)
+        #     if state_constraints is not None:
+        #         tau_sc = state_constraints['tau']
+        #         state_limit_lower = state_constraints['lower']
+        #         state_limit_upper = state_constraints['upper']
+        #         # ipdb.set_trace()
+        #         self.aghf_wrapper.set_state_limits(state_limit_lower, state_limit_upper, tau_sc)
 
         
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):

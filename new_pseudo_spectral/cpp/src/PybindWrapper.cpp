@@ -223,14 +223,12 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
 
 AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 
-                      const Eigen::Ref<VecX> j_type_val,
-                      double k_cons_val)
+                      const Eigen::Ref<VecX> j_type_val)
 {
-    // This and the other constructor(the one above) are almost the same.
-    // THink of a way to not repeat code.
 
     // Initialization
-    k_cons = k_cons_val;
+    // k_cons = k_cons_val;
+    
     // AghfPybindWrapper(urdf_filename, k_val, j_type_val);
     // Initialization
     k = k_val;
@@ -1746,5 +1744,34 @@ void AghfPybindWrapper::update_NMT_spiral(const Eigen::Ref<MatX> x,
     }
 
 }
+
+// void AghfPybindWrapper::get_NMT_barr_jac(const Eigen::Ref<MatX> x,
+//                                          const Eigen::Ref<MatX> xd,
+//                                          const Eigen::Ref<MatX> xdd,
+//                                          const int num_samples,
+//                                          Eigen::Tensor<double, 3>& ddFK_ddx,
+//                                          std::vector<Eigen::Tensor<double, 3>&> joints_ddFK_ddx)
+// {
+//     const VecX& q = x.head(model.nv);
+//     pino::computeJointKinematicHessians(model, data, q);
+//     // pino::updateFramePlacements(model, data);
+
+//     Data::Tensor3x kinematic_hessian(6, model.nv, model.nv);
+
+//     std::cout << "model.nframes: " << model.nframes << std::endl;
+
+//     kinematic_hessian.setZero();
+//     auto jointId = 4;
+//     // pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, kinematic_hessian);
+//     pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, ddFK_ddx);
+
+//     for (int ii = 1; model.nframes; ii++) {
+//         std::cout << "ii: " << ii << std::endl;
+//         auto frameId = ii;
+//         Data::Tensor3x kinematic_hessian = pino::getJointKinematicHessian(model, data, frameId, pino::LOCAL_WORLD_ALIGNED);
+//         joints_ddFK_ddx.push_back(kinematic_hessian);
+//     }
+
+// }
 
 #endif // PYBIND_WRAPPER_CPP

@@ -41,7 +41,7 @@ public:
     pino::Model model;
     pino::Data data; 
     double k = 1;
-    double k_cons = 1; // Penalty weight for the inequality constraints
+    // double k_cons = 1; // Penalty weight for the inequality constraints
     int N = 1;
     Eigen::VectorXd j_type;
 
@@ -220,12 +220,11 @@ public:
 
     AghfPybindWrapper(double k_val, int N_val); // constructor for double integrator and spiral system
 
-    // Constructor for the AGHF where the lagrangian has been augmentes with inequality constraints
+    // Constructor for the AGHF where the lagrangian has been augmented with inequality constraints
     // that utilize an activation function \sum_i k_cons * g_i(x)^2 * S (g_i(x))
     AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 
-                      const Eigen::Ref<VecX> j_type_val,
-                      double k_cons_val);
+                      const Eigen::Ref<VecX> j_type_val);
 
     //Tensor Util functions
     Eigen::Tensor<double, 3> TensorMatrixMult_3Dwith2D(Eigen::Ref<MatX> mat2D,
@@ -341,6 +340,14 @@ public:
     //               const Eigen::Ref<MatX> xdd, 
     //               const int num_samples,
     //               Eigen::Ref<VecX> L_barr);
+
+    // This function is for testing while developing, should not be used
+    // in the release version.
+    // void get_NMT_barr_jac(const Eigen::Ref<MatX> x,
+    //                       const Eigen::Ref<MatX> xd,
+    //                       const Eigen::Ref<MatX> xdd,
+    //                       const int num_samples,
+    //                       Eigen::Tensor<double, 3>& ddFK_ddx);
 };
 
 #endif // PYBIND_WRAPPER_HPP
