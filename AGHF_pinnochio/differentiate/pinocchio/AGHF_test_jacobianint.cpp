@@ -168,7 +168,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     plhs[0] = mxCreateNumericArray(3, dims, mxDOUBLE_CLASS, mxREAL);
     plhs[1] = mxCreateNumericArray(3, dims, mxDOUBLE_CLASS, mxREAL);
     plhs[2] = mxCreateNumericArray(3, dims, mxDOUBLE_CLASS, mxREAL);
-    plhs[3] = mxCreateNumericMatrix(model.nv, num_samples, mxDOUBLE_CLASS, mxREAL);
+    plhs[3] = mxCreateNumericMatrix(2*q_n*D_ps_n, 2*q_n*D_ps_n, mxDOUBLE_CLASS, mxREAL); //NMT_jac
     plhs[4] = mxCreateNumericMatrix(model.nv, num_samples, mxDOUBLE_CLASS, mxREAL);
     plhs[5] = mxCreateNumericMatrix(model.nv, num_samples, mxDOUBLE_CLASS, mxREAL);
     
@@ -185,7 +185,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     Eigen::MatrixXd xd = Eigen::MatrixXd::Zero(v_m, 2*v_n);
     Eigen::MatrixXd xdd = Eigen::MatrixXd::Zero(xdp2_m, 2*xdp2_n);
 
-    Eigen::MatrixXd NMT_jac = Eigen::MatrixXd::Zero(q_m, 2*q_n);
+    Eigen::MatrixXd NMT_jac = Eigen::MatrixXd::Zero(2*q_n*D_ps_n, 2*q_n*D_ps_n);
 
     // Allocate vector of zeros that is the state dimension size to be used for subsequent computations
     Eigen::VectorXd zeros_ = Eigen::VectorXd::Zero(model.nv);
@@ -243,9 +243,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     copyPointerToEigenMatrix(D2_ps, (double*)mxGetData(prhs[10]), D2_ps_m, D2_ps_n, 0);
     
     // Instantiate AGHFPybind 
-    std::cout << "Differentiation matrices" << std::endl;
-    std::cout << D_ps << std::endl;
-    std::cout << D2_ps << std::endl;
+    // std::cout << "Differentiation matrices" << std::endl;
+    // std::cout << D_ps << std::endl;
+    // std::cout << D2_ps << std::endl;
     AghfPybindWrapper aghfWrapper(urdf_filename, k_val, j_type_val, D_ps, D2_ps);
 
     // Update entries for x,xd,xdd
@@ -260,5 +260,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     // Test get_NMT_jac function
     aghfWrapper.get_NMT_jac(x,xd,xdd,num_samples,NMT_jac);
     // std::cout << "Made it out of get_NMT_jac function call" << std::endl;
+
+    copyEigenMatrixToPointer((double*)mxGetData(plhs[3]), NMT_jac, 2*q_n*D_ps_n, 2*q_n*D_ps_n, 0);
 
 }

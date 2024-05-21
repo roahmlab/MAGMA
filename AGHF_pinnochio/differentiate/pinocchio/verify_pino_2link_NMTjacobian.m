@@ -25,7 +25,8 @@ q = rand(model.NB, Nt);
 qd = rand(model.NB, Nt);
 qdd = rand(model.NB, Nt);
 qddd = rand(model.NB, Nt);
-k_num = rand(1) * 10000;
+% k_num = rand(1) * 10000;
+k_num = 1e4;
 
 %extract model info to pass to get_N
 NB = model.NB;
@@ -50,9 +51,13 @@ transmissionInertia = repmat({0},1,NB);
 % xd = rand(2*NB, Nt);
 % xdd = rand(2*NB, Nt);
 
-x = [0.9425, 1.5708, 0, 0]';
-xd = [2.2479, -4.5466, 0, 0]';
-xdd = [8.2744, -31.9392, 0, 0]';
+x = [-0.314159265358979; 1.57079632679490; 0; 0];
+xd = [0.959985291891462; -1.73662970738165; 0; 0];
+xdd = [0.312701213568265; 1.77991061726673; 0; 0];
+
+% x = [0.9425, 1.5708, 0, 0]';
+% xd = [2.2479, -4.5466, 0, 0]';
+% xdd = [8.2744, -31.9392, 0, 0]';
 
 
 idx = 1;
@@ -215,7 +220,7 @@ D2_ps = D2_diff(2:end-1,2:end-1);
     Cbar_dot, Fd_bot] = AGHF_test_get_D_partials(urdf_filename, k_num, j_type_val, xp1, xp2, xdp1, xdp2);
 % 
 
-[D_f,D_dot_f,dFD_dtau,C_bar,...
+[D_f,D_dot_f,dFD_dtau,NMT_jac_ana,...
     Cbar_dot, Fd_bot] = AGHF_test_jacobianint(urdf_filename, k_num, j_type_val, xp1.', xp2.', xdp1.', xdp2.',...
                                                 xddp1.', xddp2.', D_ps, D2_ps);
 %% Test tensor constraction stuff
@@ -1021,6 +1026,8 @@ init_dps(:,2) = linspace(xf(4),x0(4),N+1);
 init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; %% now we've arranged it so that init_aps = [ q1 q2 q1_dot q2_dot ] without the initial conditions
 init_aps = init_aps(:);
 
+
+
 aps_mat = reshape( init_aps, N-1, NB * 2 );
 full_aps_mat = [xf';aps_mat;x0'];
 d_aps_full = D_diff2*full_aps_mat;
@@ -1039,12 +1046,87 @@ xddp2 = dd_aps(:, NB+1:2*NB);
 x2 = aps_mat.';
 xd2 = d_aps.';
 xdd2 = dd_aps.';
+K_val = 1e4;
 
 %% Evaluate at point of interest
-idx = 1;
-dNMT_dxp1_ana_eval2 = double(subs(dNMT_dxp1_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
-dNMT_dxp2_ana_eval2 = double(subs(dNMT_dxp2_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
-dNMT_dxdp1_ana_eval2 = double(subs(dNMT_dxdp1_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
-dNMT_dxdp2_ana_eval2 = double(subs(dNMT_dxdp2_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
-dNMT_dxddp1_ana_eval2 = double(subs(dNMT_dxddp1_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
-dNMT_dxddp2_ana_eval2 = double(subs(dNMT_dxddp2_ana,[x_s; xd_s; xdd_s],[x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+idx = 3;
+dNMT_dxp1_sym_eval2 = double(subs(dNMT_dxp1_sym,[k_s; x_s; xd_s; xdd_s],[K_val; x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+dNMT_dxp2_sym_eval2 = double(subs(dNMT_dxp2_sym,[k_s; x_s; xd_s; xdd_s],[K_val; x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+dNMT_dxdp1_sym_eval2 = double(subs(dNMT_dxdp1_sym,[k_s; x_s; xd_s; xdd_s],[K_val; x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+dNMT_dxdp2_sym_eval2 = double(subs(dNMT_dxdp2_sym,[k_s; x_s; xd_s; xdd_s],[K_val; x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+dNMT_dxddp1_sym_eval2 = double(subs(dNMT_dxddp1_sym,[k_s; x_s; xd_s; xdd_s],[K_val; x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+dNMT_dxddp2_sym_eval2 = double(subs(dNMT_dxddp2_sym,[k_s; x_s; xd_s; xdd_s],[K_val; x2(:,idx); xd2(:,idx); xdd2(:,idx)]));
+
+% dNMT_dxdp2_sym_eval = double(subs(dNMT_dxdp2_sym,[k_s; x_s; xd_s; xdd_s],[k_num; x(:,idx); xd(:,idx); xdd(:,idx)]));
+
+
+%% Building large jacobian matrix
+init_ps_temp = init_ps(2:end-1,:);
+init_dps_temp = init_dps(2:end-1,:);
+init_ps = init_ps_temp(:);
+init_dps = init_dps_temp(:);
+
+jac_ps_p1 = sym(zeros(N-1,length(init_ps)));
+jac_ps_p2 = sym(zeros(N-1,length(init_dps)));
+jac_dps_p1 = sym(zeros(N-1,length(init_ps)));
+jac_dps_p2 = sym(zeros(N-1,length(init_dps)));
+jac_ddps_p1 = sym(zeros(N-1,length(init_ps)));
+jac_ddps_p2 = sym(zeros(N-1,length(init_dps)));
+
+d_aps_vec = d_aps(:);
+dd_aps_vec = dd_aps(:);
+
+% jac_ps_p1 = jacobian(init_ps,init_ps)
+% jac_ps_p2 = jacobian(init_dps,init_dps)
+% jac_dps_p1 = jacobian(d_aps_vec(1:NB*(N-1)),init_ps)
+% jac_dps_p2 = jacobian(d_aps_vec((NB*(N-1) + 1):(2*NB*(N-1))),init_dps)
+% jac_ddps_p1 = jacobian(dd_aps_vec(1:NB*(N-1)),init_ps)
+% jac_ddps_p2 = jacobian(dd_aps_vec((NB*(N-1) + 1):(2*NB*(N-1))),init_dps)
+
+midpoint = length(d_aps_vec)/2;
+d_aps_vec_p1 = d_aps_vec(1:midpoint);
+d_aps_vec_p2 = d_aps_vec(midpoint+1:2*midpoint);
+dd_aps_vec_p1 = dd_aps_vec(1:midpoint);
+dd_aps_vec_p2 = dd_aps_vec(midpoint+1:2*midpoint);
+
+for ii = 1:NB
+    jac_ps_p1 = repmat(eye(length(D_ps)), [1,2]);
+    jac_ps_p2 = repmat(eye(length(D_ps)), [1,2]);
+    jac_dps_p1 = repmat(D_ps, [1,2]);
+    jac_dps_p2 = repmat(D_ps, [1,2]);
+    jac_ddps_p1 = repmat(D2_ps, [1,2]);
+    jac_ddps_p2 = repmat(D2_ps, [1,2]);
+end
+
+jac_aps = repmat([jac_ps_p1,jac_ps_p2],[2*NB,1]);
+jac_daps = repmat([jac_dps_p1,jac_dps_p2],[2*NB,1]);
+jac_ddaps = repmat([jac_ddps_p1,jac_ddps_p2],[2*NB,1]);
+
+
+% jac_daps1 = jacobian(d_aps_vec,aps_reshape_vec)
+% jac_ddaps1 = jacobian(dd_aps_vec,aps_reshape_vec)
+
+jac_ana = sym(zeros(2*NB*(N-1)));
+
+NMT_jac_x_eval = zeros(size(NMT_jac_x));
+NMT_jac_xd_eval = zeros(size(NMT_jac_xd));
+NMT_jac_xdd_eval = zeros(size(NMT_jac_xd));
+
+for i = 1:(2*NB*(N-1))
+    for j = 1:(2*NB*(N-1))
+        % fprintf("(%i, %i)",i,j);
+        NMT_idx = floor((i-1)/(N-1)) + 1;
+        x_idx = floor((j-1)/(N-1)) + 1;
+        ps_idx = mod(i-1,(N-1)) + 1;
+        NMT_jac_x_eval(i,j) = double(subs(NMT_jac_x(NMT_idx,x_idx),[k_s; x_s;xd_s;xdd_s],[K_val; aps_mat(ps_idx,:)';d_aps(ps_idx, :)';dd_aps(ps_idx, :)']));
+        NMT_jac_xd_eval(i,j) = double(subs(NMT_jac_xd(NMT_idx,x_idx),[k_s; x_s;xd_s;xdd_s],[K_val; aps_mat(ps_idx,:)';d_aps(ps_idx, :)';dd_aps(ps_idx, :)']));
+        NMT_jac_xdd_eval(i,j) = double(subs(NMT_jac_xdd(NMT_idx,x_idx),[k_s; x_s;xd_s;xdd_s],[K_val; aps_mat(ps_idx,:)';d_aps(ps_idx, :)';dd_aps(ps_idx, :)']));
+
+        jac_ana(i,j) = NMT_jac_x_eval(i,j)*jac_aps(i,j)...
+            + NMT_jac_xd_eval(i,j)*jac_daps(i,j) ...
+            + NMT_jac_xdd_eval(i,j)*jac_ddaps(i,j) ;
+        % d_NMT_x1 = (diff(NMT_val(i),x_ps_shape_vec(j)));
+        % d_NMT_xd1 = (diff(NMT_val(i),x_ps_shape_vec(j)));
+        % d_NMT_xdd1 = (diff(NMT_val(i),x_ps_shape_vec(j)));
+    end
+end

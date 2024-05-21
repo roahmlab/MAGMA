@@ -829,6 +829,7 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
     }
 
     // Get D_dot
+    D_dot = MatX::Zero(model.nv, model.nv);
     Eigen::Tensor<double, 2> dD_dq_ii_tensor(model.nv,model.nv);
     for(int ii = 0; ii < model.nv; ii++) {
         dD_dq_ii_tensor = dD_dq.chip<2>(ii);
@@ -1306,13 +1307,11 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
     if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
         throw std::invalid_argument("xdd has wrong dimensions!");
     }
-    if (NMT_jac.rows() != num_samples || NMT_jac.cols() != 2*model.nv) {
+    if (NMT_jac.rows() != 2*model.nv*num_ps_nodes || NMT_jac.cols() != 2*model.nv*num_ps_nodes) {
         throw std::invalid_argument("NMT has wrong dimensions!");
     }
-    std::cout << "Just entered the function" << std::endl;
 
-
-    // auto start = std::chrono::high_resolution_clock::now();
+    auto start = std::chrono::high_resolution_clock::now();
 
     for (size_t i = 0; i < num_samples; i++) {   
         // std::cout << "Just entered the loop" << std::endl;
@@ -1323,20 +1322,6 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         xdp2 = xd.row(i).tail(model.nv);
         xddp1 = xdd.row(i).head(model.nv);
         xddp2 = xdd.row(i).tail(model.nv);
-
-        std::cout << "########### At ps node  " << i << std::endl;
-        std::cout << "q" << std::endl;
-        std::cout << q << std::endl;
-        std::cout << "v" << std::endl;
-        std::cout << v << std::endl;
-        std::cout << "xdp1" << std::endl;
-        std::cout << xdp1 << std::endl;
-        std::cout << "xdp2" << std::endl;
-        std::cout << xdp2 << std::endl;
-        std::cout << "xddp1" << std::endl;
-        std::cout << xddp1 << std::endl;
-        std::cout << "xddp2" << std::endl;
-        std::cout << xddp2 << std::endl;
 
         
         // std::cout << "About to run get_D_partials" << std::endl;
@@ -1382,10 +1367,10 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
                                              ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq); // to FD with tau = 0, in order to get the corresponding ID s.t. ID(FD) 
                                                                                     
 
-        for (int idx = 0; idx < model.nv; idx++){
-            std::cout << "dD_dq(:,:," << idx << ")" << std::endl;
-            std::cout << dD_dq.chip<2>(idx) <<std::endl;
-        }
+        // for (int idx = 0; idx < model.nv; idx++){
+        //     std::cout << "dD_dq(:,:," << idx << ")" << std::endl;
+        //     std::cout << dD_dq.chip<2>(idx) <<std::endl;
+        // }
 
         // std::cout << "About to run Shubham code for FD Derivs" << std::endl;
         // ABA_double_derivs(dFD_dq_T, dFD_dqd_T, D_inv, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, 
@@ -1537,12 +1522,6 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         dNMT_dxp1 = dNMT_a_dxp1 - dNMT_b_dxp1;
         dNMT_dxp2 = dNMT_a_dxp2 - dNMT_b_dxp2;
 
-        std::cout << "dNMT_dxp1" << std::endl;
-        std::cout << dNMT_dxp1 << std::endl;
-
-        std::cout << "dNMT_dxp2" << std::endl;
-        std::cout << dNMT_dxp2 << std::endl;
-
         /* Compute dNMT_dxdp1 */
         // Compute gamma terms
         dgamma_dxdp1 = TensorVectorMult_3Dwith1D(D_xdp2_p_C, dD_dq, 1) + //dD_dq_D_xdp2_p_C
@@ -1551,9 +1530,6 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
 
         dNMT_dxdp1.block(model.nv, 0, model.nv, model.nv) = 2 * DinvTDinv * (dgamma_dxdp1 +
                                                                             k_diag);
-
-        std::cout << "dNMT_dxdp1" << std::endl;
-        std::cout << dNMT_dxdp1 << std::endl;
 
 
         /* Compute dNMT_dxdp2 */
@@ -1573,34 +1549,15 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         dNMT_dxdp2.block(model.nv, 0, model.nv, model.nv) = 2 * DinvTDinv * (dgamma_dxdp2 +         //dNMT_dxdp2_gamma
                                                                             -neg_dFD_dv_T * DTD);   //dNMT_dxdp2_alpha
 
-        std::cout << "dNMT_dxdp2" << std::endl;
-        std::cout << dNMT_dxdp2 << std::endl;
-
         dNMT_dxddp1.block(0, 0, model.nv, model.nv) = 2*eye_modelnv;
 
         dNMT_dxddp2.block(model.nv, 0, model.nv, model.nv) = 2 * eye_modelnv;
-
-        std::cout << "dNMT_dxddp1" << std::endl;
-        std::cout << dNMT_dxddp1 << std::endl;
-
-        std::cout << "dNMT_dxddp2" << std::endl;
-        std::cout << dNMT_dxddp2 << std::endl;
 
 
         /* Build full jacobian matrices*/
         dNMT_dx << dNMT_dxp1, dNMT_dxp2;
         dNMT_dxd << dNMT_dxdp1, dNMT_dxdp2;
         dNMT_dxdd << dNMT_dxddp1, dNMT_dxddp2;
-
-        std::cout << "dNMT_dx" << std::endl;
-        std::cout << dNMT_dx << std::endl;
-
-        std::cout << "dNMT_dxd" << std::endl;
-        std::cout << dNMT_dxd << std::endl;
-
-        std::cout << "dNMT_dxdd" << std::endl;
-        std::cout << dNMT_dxdd << std::endl;
-
         
         // Build large matrices that have the jacobian at each of the ps nodes for better vectorized computation
         for (int nmt_idx = 0; nmt_idx < 2*model.nv; nmt_idx++){
@@ -1620,35 +1577,14 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
     }
 
     // Compute the full jacobian using chain rule to account for mixing ps terms
-    temp_NMT_jac = NMT_jac_x.array() * jac_aps.array() +
+    NMT_jac = NMT_jac_x.array() * jac_aps.array() +
                    NMT_jac_xd.array() * jac_daps.array() +
                    NMT_jac_xdd.array() * jac_ddaps.array();
 
-    std::cout << "NMT_jac_x" << std::endl;
-    std::cout << NMT_jac_x << std::endl;
 
-    std::cout << "NMT_jac_xd" << std::endl;
-    std::cout << NMT_jac_xd << std::endl;
-
-    std::cout << "NMT_jac_xdd" << std::endl;
-    std::cout << NMT_jac_xdd << std::endl;
-
-    std::cout << "jac_aps" << std::endl;
-    std::cout << jac_aps << std::endl;
-
-    std::cout << "jac_daps" << std::endl;
-    std::cout << jac_daps << std::endl;
-
-    std::cout << "jac_ddaps" << std::endl;
-    std::cout << jac_ddaps << std::endl;
-
-    std::cout << "temp_NMT_jac" << std::endl;
-    std::cout << temp_NMT_jac << std::endl;
-
-
-    // auto stop = std::chrono::high_resolution_clock::now();
-    // auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
-    // std::cout << "Elapsed time: " << duration.count() << " us with " << num_samples << " samples\n";
+    auto stop = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
+    std::cout << "Elapsed time: " << duration.count() << " us with " << num_samples << " samples\n";
 }
 
 void AghfPybindWrapper::update_NMT_doubleint(const Eigen::Ref<MatX> x, 
