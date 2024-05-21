@@ -13,6 +13,7 @@
 #include "tensor_utils.hpp"
 
 // #include "ID_FO_AZA.hpp"
+#include <unsupported/Eigen/KroneckerProduct> 
 
 #include "pinocchio/parsers/urdf.hpp"
 #include "pinocchio/bindings/python/parsers/urdf.hpp"
@@ -43,6 +44,8 @@ public:
     double k_cons = 1; // Penalty weight for the inequality constraints
     int N = 1;
     Eigen::VectorXd j_type;
+
+    int num_ps_nodes = 1;
 
     std::vector<std::unique_ptr<Barriers>> barriers_vec;
     std::vector<std::unique_ptr<ActivatedBarrier>> activated_barriers_vec;
@@ -179,18 +182,41 @@ public:
     MatX dNMT_dxddp1;
     MatX dNMT_dxddp2;
 
+    MatX dNMT_dx;
+    MatX dNMT_dxd;
+    MatX dNMT_dxdd;
+
     MatX dgamma_dxdp1;
     MatX dgamma_dxdp2;
     Eigen::Tensor<double, 3> dD_dxp1_I_temp;
     Eigen::Tensor<double, 3> dD_dxp1_I;
 
     MatX eye_modelnv;
+    MatX eye_num_ps;
+
+    MatX D_ps; //small part of the differentiation matrix
+    MatX D2_ps; // small part of the differentiation matrix squared
+
+    MatX temp_NMT_jac;
+    Eigen::RowVectorXd kron_ones;
+
+    MatX NMT_jac_x;
+    MatX NMT_jac_xd;
+    MatX NMT_jac_xdd;
+
+    MatX jac_aps;
+    MatX jac_daps;
+    MatX jac_ddaps; 
+
+
 
 
 
     AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 
-                      const Eigen::Ref<VecX> j_type_val);
+                      const Eigen::Ref<VecX> j_type_val, 
+                      Eigen::Ref<MatX> D_ps,
+                      Eigen::Ref<MatX> D2_ps);
 
     AghfPybindWrapper(double k_val, int N_val); // constructor for double integrator and spiral system
 

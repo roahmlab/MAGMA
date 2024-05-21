@@ -11,13 +11,20 @@ AghfPybindWrapper::AghfPybindWrapper(double k_val, int N_val)
 
 AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
                                      double k_val,
-                                     const Eigen::Ref<VecX> j_type_val) 
+                                     const Eigen::Ref<VecX> j_type_val,
+                                     Eigen::Ref<MatX> D_ps,
+                                     Eigen::Ref<MatX> D2_ps)
 {
     // Initialization
     k = k_val;
     j_type = j_type_val;
     
     pino::urdf::buildModel(urdf_filename, model);
+
+    num_ps_nodes = D_ps.rows();
+
+    std::cout << "num_ps_nodes" << std::endl;
+    std::cout << num_ps_nodes << std::endl;
 
     // std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
 
@@ -188,6 +195,10 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     dNMT_dxddp1 = MatX::Zero(2*model.nv, model.nv);
     dNMT_dxddp2 = MatX::Zero(2*model.nv, model.nv);
 
+    dNMT_dx = MatX::Zero(2*model.nv, 2*model.nv);
+    dNMT_dxd = MatX::Zero(2*model.nv, 2*model.nv);
+    dNMT_dxdd = MatX::Zero(2*model.nv, 2*model.nv);
+
     dgamma_dxdp1 = MatX::Zero(model.nv, model.nv);
     dgamma_dxdp2 = MatX::Zero(model.nv, model.nv);
 
@@ -195,6 +206,18 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     dD_dxp1_I = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
     eye_modelnv = MatX::Identity(model.nv, model.nv);
+    eye_num_ps = MatX::Identity(num_ps_nodes, num_ps_nodes);
+
+    temp_NMT_jac = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
+    kron_ones = Eigen::RowVectorXd::Constant(num_ps_nodes, 1);
+
+    NMT_jac_x = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
+    NMT_jac_xd = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
+    NMT_jac_xdd = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
+
+    jac_aps = eye_num_ps.replicate(2*model.nv, 2*model.nv);
+    jac_daps =  D_ps.replicate(2*model.nv, 2*model.nv);
+    jac_ddaps =  D2_ps.replicate(2*model.nv, 2*model.nv);
 
 }
 
@@ -850,21 +873,6 @@ void AghfPybindWrapper::ABA_double_derivs(Eigen::Ref<MatX> dFD_dq,
     Eigen::MatrixXd term_out(model.nv, 4 * model.nv * model.nv); // For DMM
     Eigen::MatrixXd mat_in_id_fo_aza(model.nv, 3 * model.nv);
 
-    std::cout << "Inside Shubham Function" << std::endl;
-    std::cout << "Printing ID double derivatives" << std::endl;
-    std::cout << "ddID_ddq(:,:,1)" << std::endl;
-    std::cout << ddID_ddq.chip<2>(0) <<std::endl;
-
-    std::cout << "ddID_ddq(:,:,2)" << std::endl;
-    std::cout << ddID_ddq.chip<2>(1) <<std::endl;
-
-    std::cout << "dFD_dq inside" << std::endl;
-    std::cout << dFD_dq <<std::endl;
-
-    std::cout << "dFD_dqd inside" << std::endl;
-    std::cout << dFD_dqd <<std::endl;
-
-
     //--- For models N<30------------------//
     // Inner term Compute using DTM (or DMM)
     if (model.nv <= 30) {
@@ -902,15 +910,7 @@ void AghfPybindWrapper::ABA_double_derivs(Eigen::Ref<MatX> dFD_dq,
         pino::get_mat_from_tens3_v1(ddID_ddq, mat1, model.nv, u); // changed
         pino::get_mat_from_tens2(prodq, mat2, model.nv, u);
         pino::get_mat_from_tens3_v1(prodq, mat3, model.nv, u);
-        std::cout << "##Inside assign loop (u) = (" << u << ")" << std::endl;
-        std::cout << "Minv *mat1" << std::endl;
-        std::cout << -D_inv * mat1 << std::endl;
-        std::cout << "Minv *mat2" << std::endl;
-        std::cout << -D_inv * mat2 << std::endl;
-        std::cout << "Minv*mat3" << std::endl;
-        std::cout << -D_inv * mat3 << std::endl;
         mat1 += mat2 + mat3;
-
 
         term_in.middleCols(4 * u * model.nv, model.nv) = mat1;
         // partial w.r.t v
@@ -935,47 +935,7 @@ void AghfPybindWrapper::ABA_double_derivs(Eigen::Ref<MatX> dFD_dq,
             pino::hess_assign(ddFD_ddv, term_out.col((4 * u + 1) * model.nv + w), 0, w, u, 1, model.nv);
             pino::hess_assign(ddFD_dqdv, term_out.col((4 * u + 2) * model.nv + w), 0, w, u, 1, model.nv);
             pino::hess_assign(ddFD_dtaudq, term_out.col((4 * u + 3) * model.nv + w), 0, w, u, 1, model.nv);
-    
-            // std::cout << "##Inside assign loop (u,w) = " << u << ", " << w << ")" << std::endl;
-            // std::cout << "ddFD_ddq(:,:,1)" << std::endl;
-            // std::cout << ddFD_ddq.chip<2>(0) <<std::endl;
-
-            // std::cout << "ddFD_ddq(:,:,2)" << std::endl;
-            // std::cout << ddFD_ddq.chip<2>(1) <<std::endl;
-            
-            // std::cout << "ddFD_ddv(:,:,1)" << std::endl;
-            // std::cout << ddFD_ddv.chip<2>(0) <<std::endl;
-
-            // std::cout << "ddFD_ddv(:,:,2)" << std::endl;
-            // std::cout << ddFD_ddv.chip<2>(1) <<std::endl;
-
-            // std::cout << "ddFD_dqdv(:,:,1)" << std::endl;
-            // std::cout << ddFD_dqdv.chip<2>(0) <<std::endl;
-
-            // std::cout << "ddFD_dqdv(:,:,2)" << std::endl;
-            // std::cout << ddFD_dqdv.chip<2>(1) <<std::endl;
-            // std::cout << "##Leaving assign loop (u,w) = " << u << ", " << w << ")" << std::endl;
         }
-    }
-
-    for (int idx = 0; idx < model.nv; idx++){
-        std::cout << "ddFD_ddq(:,:," << idx << ")" << std::endl;
-        std::cout << ddFD_ddq.chip<2>(idx) <<std::endl;
-    }
-
-    for (int idx = 0; idx < model.nv; idx++){
-        std::cout << "ddFD_ddv(:,:," << idx << ")" << std::endl;
-        std::cout << ddFD_ddv.chip<2>(idx) <<std::endl;
-    }
-
-    for (int idx = 0; idx < model.nv; idx++){
-        std::cout << "ddFD_dqdv(:,:," << idx << ")" << std::endl;
-        std::cout << ddFD_dqdv.chip<2>(idx) <<std::endl;
-    }
-
-    for (int idx = 0; idx < model.nv; idx++){
-        std::cout << "ddFD_dtaudq(:,:," << idx << ")" << std::endl;
-        std::cout << ddFD_dtaudq.chip<2>(idx) <<std::endl;
     }
 
 }
@@ -1357,7 +1317,7 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
     // auto start = std::chrono::high_resolution_clock::now();
 
     for (size_t i = 0; i < num_samples; i++) {   
-        std::cout << "Just entered the loop" << std::endl;
+        // std::cout << "Just entered the loop" << std::endl;
         // get x information at each sample
         q = x.row(i).head(model.nv);
         v = x.row(i).tail(model.nv);
@@ -1365,12 +1325,27 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         xdp2 = xd.row(i).tail(model.nv);
         xddp1 = xdd.row(i).head(model.nv);
         xddp2 = xdd.row(i).tail(model.nv);
+
+        std::cout << "########### At ps node  " << i << std::endl;
+        std::cout << "q" << std::endl;
+        std::cout << q << std::endl;
+        std::cout << "v" << std::endl;
+        std::cout << v << std::endl;
+        std::cout << "xdp1" << std::endl;
+        std::cout << xdp1 << std::endl;
+        std::cout << "xdp2" << std::endl;
+        std::cout << xdp2 << std::endl;
+        std::cout << "xddp1" << std::endl;
+        std::cout << xddp1 << std::endl;
+        std::cout << "xddp2" << std::endl;
+        std::cout << xddp2 << std::endl;
+
         
-        std::cout << "About to run get_D_partials" << std::endl;
+        // std::cout << "About to run get_D_partials" << std::endl;
         // compute inertia matrix related terms (D, dD_dq, ddD_ddq and D_dot)
         get_D_partials(q, xdp1, D, D_dot, dD_dq, ddD_ddq);
 
-        std::cout << "About to run computeABADerivatives" << std::endl;
+        // std::cout << "About to run computeABADerivatives" << std::endl;
         // compute generalized forces related terms (Coriolis, centrifugal, gravity)
         pino::computeABADerivatives(model, data, q, v, zero_vec, 
                                     dFD_dq, dFD_dqd, D_inv);
@@ -1388,7 +1363,7 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
 
 
         // Use RNEA2D to compute double derivatives of grouped Coriolis-Gravity Term
-        std::cout << "About to run ComputeRNEASecondOrderDerivatives for Coriolis Derivs" << std::endl;
+        // std::cout << "About to run ComputeRNEASecondOrderDerivatives for Coriolis Derivs" << std::endl;
         pino::ComputeRNEASecondOrderDerivatives(model, data, q, v, zero_vec,
                                              ddC_ddq, ddC_ddv, ddC_dqdv, dtau_dadq);
 
@@ -1396,14 +1371,14 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         ddC_dvdq = ddC_dqdv.shuffle(shuffle_dims);
 
         //Compute dDinv_dq
-        std::cout << "About to Compute dDinv_dq" << std::endl;
+        // std::cout << "About to Compute dDinv_dq" << std::endl;
         Eigen::TensorMap<Eigen::Tensor<double, 2>> Dinv_tensor(D_inv.data(), model.nv, model.nv);
         Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(1, 0)}; // Define the contraction mapping.
         Eigen::Tensor<double, 3> dDinv_dq_perm = -Dinv_tensor.contract(dD_dq.contract(Dinv_tensor, contract_dims), contract_dims); //do batched matrix multiplication
         dDinv_dq = dDinv_dq_perm.shuffle(shuffle_dims); // permute dimesnions to get the tensor arranged in the right order
 
         // Compute double derivatives of Forward dynamics 
-        std::cout << "About to run ComputeRNEASecondOrderDerivatives for ID Derivs" << std::endl;
+        // std::cout << "About to run ComputeRNEASecondOrderDerivatives for ID Derivs" << std::endl;
         // Use RNEA2D to compute double derivatives of ID
         pino::ComputeRNEASecondOrderDerivatives(model, data, q, v, FD_bot,              //Need to use FD_bot because you need the acceleration that corresponds 
                                              ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq); // to FD with tau = 0, in order to get the corresponding ID s.t. ID(FD) 
@@ -1414,14 +1389,14 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
             std::cout << dD_dq.chip<2>(idx) <<std::endl;
         }
 
-        std::cout << "About to run Shubham code for FD Derivs" << std::endl;
+        // std::cout << "About to run Shubham code for FD Derivs" << std::endl;
         // ABA_double_derivs(dFD_dq_T, dFD_dqd_T, D_inv, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, 
         //                                             ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dtaudq);
 
         ABA_double_derivs(dFD_dq, dFD_dqd, D_inv, ddID_ddq, ddID_ddv, ddID_dqdv, dD_dq, 
                                                     ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dtaudq);
         ddFD_dvdq = ddFD_dqdv.shuffle(shuffle_dims);
-        std::cout << "Done running Shubham code for FD Derivs" << std::endl;
+        // std::cout << "Done running Shubham code for FD Derivs" << std::endl;
 
 
         // std::cout << "About to run get_DTD_terms" << std::endl;
@@ -1575,8 +1550,6 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         dgamma_dxdp1 = TensorVectorMult_3Dwith1D(D_xdp2_p_C, dD_dq, 1) + //dD_dq_D_xdp2_p_C
                        D * (dD_dxp1_m_xdp2 + dCbar_dq);
         
-        // dNMT_dxdp1_gamma = [zeros(NB); 2*DTD_inv * dgamma_dxdp1_ana];
-        // dNMT_dxdp1_M = [zeros(NB); 2*k_num*DTD_inv*eye(NB)];
 
         dNMT_dxdp1.block(model.nv, 0, model.nv, model.nv) = 2 * DinvTDinv * (dgamma_dxdp1 +
                                                                             k_diag);
@@ -1615,8 +1588,65 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         std::cout << "dNMT_dxddp2" << std::endl;
         std::cout << dNMT_dxddp2 << std::endl;
 
+
+        /* Build full jacobian matrices*/
+        dNMT_dx << dNMT_dxp1, dNMT_dxp2;
+        dNMT_dxd << dNMT_dxdp1, dNMT_dxdp2;
+        dNMT_dxdd << dNMT_dxddp1, dNMT_dxddp2;
+
+        std::cout << "dNMT_dx" << std::endl;
+        std::cout << dNMT_dx << std::endl;
+
+        std::cout << "dNMT_dxd" << std::endl;
+        std::cout << dNMT_dxd << std::endl;
+
+        std::cout << "dNMT_dxdd" << std::endl;
+        std::cout << dNMT_dxdd << std::endl;
+
         
+        // Build large matrices that have the jacobian at each of the ps nodes for better vectorized computation
+        for (int nmt_idx = 0; nmt_idx < 2*model.nv; nmt_idx++){
+            int jac_idx = nmt_idx * num_ps_nodes + i;
+            
+            // std::cout << "nmt_idx" << std::endl;
+            // std::cout << nmt_idx << std::endl;
+
+            // std::cout << "jac_idx" << std::endl;
+            // std::cout << jac_idx << std::endl;
+            
+            NMT_jac_x.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dx.row(nmt_idx), kron_ones);
+            NMT_jac_xd.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dxd.row(nmt_idx), kron_ones);
+            NMT_jac_xdd.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dxdd.row(nmt_idx), kron_ones);
+        }
+
     }
+
+    // Compute the full jacobian using chain rule to account for mixing ps terms
+    temp_NMT_jac = NMT_jac_x.array() * jac_aps.array() +
+                   NMT_jac_xd.array() * jac_daps.array() +
+                   NMT_jac_xdd.array() * jac_ddaps.array();
+
+    std::cout << "NMT_jac_x" << std::endl;
+    std::cout << NMT_jac_x << std::endl;
+
+    std::cout << "NMT_jac_xd" << std::endl;
+    std::cout << NMT_jac_xd << std::endl;
+
+    std::cout << "NMT_jac_xdd" << std::endl;
+    std::cout << NMT_jac_xdd << std::endl;
+
+    std::cout << "jac_aps" << std::endl;
+    std::cout << jac_aps << std::endl;
+
+    std::cout << "jac_daps" << std::endl;
+    std::cout << jac_daps << std::endl;
+
+    std::cout << "jac_ddaps" << std::endl;
+    std::cout << jac_ddaps << std::endl;
+
+    std::cout << "temp_NMT_jac" << std::endl;
+    std::cout << temp_NMT_jac << std::endl;
+
 
     // auto stop = std::chrono::high_resolution_clock::now();
     // auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
