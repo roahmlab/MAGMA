@@ -606,6 +606,11 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 dICdq_ii_jj_tens = dICdq(ii).chip<2>(jj); //equivalent to matlab dICdq(:,:,jj)
                 Eigen::Map<Eigen::MatrixXd> dICdq_ii_jj(dICdq_ii_jj_tens.data(), 6, 6);
 
+                if (ii == 1 && jj == 1){
+                    std::cout << "dICdq_ii_jj_tens" << std::endl;
+                    std::cout << dICdq_ii_jj_tens << std::endl;
+                }
+
                 // Compute dICdq recursively
                 if (ii == jj) {
                     dICdq_parent_ii_jj = dXupdq(ii).transpose() * IC(ii) * Xup(ii) +
@@ -617,8 +622,29 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 }
 
                 //Map matrix back to tensor for each links contribution to be added to the derivative of composite inertia tensor
-                Eigen::TensorMap<Eigen::Tensor<const double, 2>> dICdq_parent_ii_jj_tensor(dICdq_parent_ii_jj.data(), model.nv, model.nv);
+                Eigen::TensorMap<Eigen::Tensor<const double, 2>> dICdq_parent_ii_jj_tensor(dICdq_parent_ii_jj.data(), 6, 6);
+
+                if (ii == 1 && jj == 1){
+                    std::cout << "dICdq_parent_ii_jj" << std::endl;
+                    std::cout << dICdq_parent_ii_jj << std::endl;
+                }
+
+                if (ii == 1 && jj == 1){
+                    std::cout << "dICdq_parent_ii_jj_tensor" << std::endl;
+                    std::cout << dICdq_parent_ii_jj_tensor << std::endl;
+                }
+
+                if (ii == 1 && jj == 1){
+                    std::cout << "dICdq(model.parents[ii]).chip<2>(jj) before add" << std::endl;
+                    std::cout << dICdq(model.parents[ii]).chip<2>(jj) << std::endl;
+                }
+
                 dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
+
+                if (ii == 1 && jj == 1){
+                    std::cout << "dICdq(model.parents[ii]).chip<2>(jj) after add" << std::endl;
+                    std::cout << dICdq(model.parents[ii]).chip<2>(jj) << std::endl;
+                }
             }
 
             /*#######################################################################*/
@@ -1310,6 +1336,10 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
     if (NMT_jac.rows() != 2*model.nv*num_ps_nodes || NMT_jac.cols() != 2*model.nv*num_ps_nodes) {
         throw std::invalid_argument("NMT has wrong dimensions!");
     }
+
+    std::cout << "x(" << x.rows() << ", " << x.cols() << ")" << std::endl;
+    std::cout << "xd(" << xd.rows() << ", " << xd.cols() << ")" << std::endl;
+    std::cout << "xdd(" << xdd.rows() << ", " << xdd.cols() << ")" << std::endl;
 
     auto start = std::chrono::high_resolution_clock::now();
 
