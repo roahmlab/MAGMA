@@ -680,7 +680,7 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 // std::cout<<"after the parent chip" << std::endl;
             }
 
-            for (int idx = 0; idx < model.nv; idx++){
+            // for (int idx = 0; idx < model.nv; idx++){
                 // std::cout << "dICdq(:,:," << idx << ")" << std::endl;
                 // std::cout << dICdq(ii).chip<2>(idx) << std::endl;
                 // if (ii == 1 && jj == 1){
@@ -698,13 +698,13 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 //     std::cout << dICdq(model.parents[ii]).chip<2>(jj) << std::endl;
                 // }
 
-                dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
+                // dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
 
                 // if (ii == 1 && jj == 1){
                 //     std::cout << "dICdq(model.parents[ii]).chip<2>(jj) after add" << std::endl;
                 //     std::cout << dICdq(model.parents[ii]).chip<2>(jj) << std::endl;
                 // }
-            }
+            // }
 
             /*#######################################################################*/
             // Compute second derivative of composite inertia
