@@ -47,8 +47,16 @@ j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 fp_urdf = os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(N)}.urdf")
 X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
 X0[0] = -np.pi/2
+# X0 = np.array([-1.0, -1.0, -1.0, -1.0,-1.0, -1.0, -1.0,  -2.48810803, 
+#   0.17484752,   5.44867024, -10.67093101, 3.74048155,  -1.46462768,
+#   2.42287559]).reshape(shape=(-1, 1), order='F')
+
 Xf = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
 Xf[0] = np.pi/2
+# Xf = np.array([-4.66060394, -2.40998571,  6.21577519,  1.68012623, 
+#   5.866344  , -2.22999715, -0.14888382, -3.10241871, -0.8535074 ,
+#   -6.6003043 , -1.06186214,  3.59863419, -3.54590153,  3.28717275]).reshape(shape=(-1, 1), order='F')
+
 
 # fp_urdf = "/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf"
 # X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
