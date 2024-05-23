@@ -19,22 +19,26 @@ from ps_aghf.post_processing import PostProcessing
 
 
 # Parameters for the real grid search
-S_MAX_VEC = [100]
-ABS_TOL_VEC = [1e-4]
-REL_TOL_VEC = [1e-4]
-K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9]
-P_VEC = [5, 10, 15, 16, 17, 18, 19, 20, 25,  30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100]
-
-# Parameters to test the grid search
-# S_MAX_VEC = [1e-4]
+# S_MAX_VEC = [100]
 # ABS_TOL_VEC = [1e-4]
 # REL_TOL_VEC = [1e-4]
-# K_VEC = [1e2, 1e3]
-# P_VEC = [5, 10]
+# K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9]
+# P_VEC = [5, 10, 15, 16, 17, 18, 19, 20, 25,  30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 150, 200]
+# TIMEOUT = 60 * 3 # time in seconds
+# # Pendulums we will search over
+# N_LINKS = [1, 2, 3, 4, 5]
 
-
+# Parameters to test the grid search
+S_MAX_VEC = [1]
+ABS_TOL_VEC = [1e-4]
+REL_TOL_VEC = [1e-4]
+K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5,]# 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9]
+P_VEC = [5, 10, 15, 16, 17, 18, 19, 20, 25] #,  30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100]
+TIMEOUT = 60 * 0.5 # time in seconds
 # Pendulums we will search over
-N_LINKS = [1, 2, 3, 4, 5]
+N_LINKS = [5]
+
+# N_LINKS = [5]
 
 # Folders to store results, they will be created if they don't exist. If they do, the files inside of it will be deleted.
 FN_FOLDER = "aug_1_5_swingup_gs"
@@ -46,7 +50,6 @@ FN_TABLE = "result_" + FN_FOLDER + ".csv"
 FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 
 # Parameters common to all runs
-TIMEOUT = 60 * 30 # time in seconds
 SET_OBSTACLES = False
 PRINT_DEBUG = False
 NS_POINTS = int(1e2)

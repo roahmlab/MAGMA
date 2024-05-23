@@ -56,7 +56,7 @@ class ParameterSetBase(Cheb):
 
     
     def __str__(self):
-        return "ParameterSetBase"
+        return self.generate_info_string()
     
     def validate_initial_trajectory(self):
         # validates that the initial trajectory q_traj satisfies the BCs given in X0, Xf

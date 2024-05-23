@@ -42,11 +42,14 @@ class Experiment:
 
             # Store a mat file that stores q_traj, obs_mat, fp_urdf
             # This logic could be incorporated into post_processing.py
-            post_aghf = PostAghf(result)
-            q_traj_ini, q_traj_fin = post_aghf.get_q_traj_ini_fin(result.sol)
-            data_matlab = {"q_traj_ini": q_traj_ini, "q_traj_fin": q_traj_fin, "obs_mat": result.obs_mat, "fp_urdf": result.fp_urdf}
-            fp_mat = fp_file[:-4] + ".mat"
-            savemat(fp_mat, data_matlab)
+            # post_aghf = PostAghf(result)
+            # q_traj_ini, q_traj_fin = post_aghf.get_q_traj_ini_fin(result.sol)
+            # if hasattr(result, "obs_mat"):
+            #     if len(result.sol > 0):
+            #         # If cvode 
+            #         data_matlab = {"q_traj_ini": q_traj_ini, "q_traj_fin": q_traj_fin, "obs_mat": result.obs_mat, "fp_urdf": result.fp_urdf}
+            #         fp_mat = fp_file[:-4] + ".mat"
+            #         savemat(fp_mat, data_matlab)
 
     
     @staticmethod
@@ -63,18 +66,15 @@ class Experiment:
                             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
                                 method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
                                 rtol=pset.rel_tol, old_api=False, jacfn=aghf.jac_rhs_pde_scikits)
-                # ipdb.set_trace()
-
             else:
                 res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
                             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
                                 method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
                                 rtol=pset.rel_tol, old_api=False)                
-            # ipdb.set_trace()
             t_solve = time.time() - t_ini
-            # ipdb.set_trace()
             sol = res.values.y
             type_result = ResultType.SUCCESS
+            ipdb.set_trace()
         except Exception as err:
             # Improve this to catch the specific cvode exception
             print("exception: ", err)
@@ -105,7 +105,7 @@ class Experiment:
                                 rtol=pset.rel_tol, old_api=False)
             t_solve = time.time() - t_ini
             sol = res.values.y
-            type_result = ResultType.SUCCESS
+            type_result = ResultType.SUCCESS  
         except Exception as err:
             # Improve this to catch the specific cvode exception
             print("exception: ", err)
@@ -183,6 +183,9 @@ class Experiment:
             except Exception as error:
                 print("Uncaught exception when trying to access `future.result()` raised %s" % error)
                 print(error)  # traceback of the function
+                print(pset.k)
+                print(pset.p)
+                print(pset.N)
                 result = ResultBase(sol=[], t_solve=self.timeout, timeout=self.timeout,
                                     type_result=ResultType.OTHER_ERROR, pset=pset)
             

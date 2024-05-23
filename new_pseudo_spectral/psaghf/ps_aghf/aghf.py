@@ -45,10 +45,10 @@ class Aghf(Cheb):
 
         if mode == "general":
             if use_jacobian:
-                print("Using the Jacobian")
+                # print("Using the Jacobian")
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.D_ps, self.D2_ps)
             else:
-                print("NOT using the Jacobian")
+                # print("NOT using the Jacobian")
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
         else:
             raise ValueError("mode has to be general.")
@@ -98,6 +98,13 @@ class Aghf(Cheb):
 
         
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
+        # TODO: Remove this check from the release version, this is only here because for certain s_max cv_ode
+        # fails to integrate and instead of raising an error it returns nans as ps_values. Thus, we stop it before 
+        # sending that nan ps_values to c++ and producting a core dump.
+        if np.isnan(ps_values[0]):
+            # This will allow us to get the results so far.
+            return -1
+
         d_ps_values_ds = self.rhs_pde(s, ps_values)
         d_ps_values_ds_sk[:] = d_ps_values_ds.flatten()
         return 0
@@ -181,8 +188,14 @@ class Aghf(Cheb):
         """
 
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+        # print(np.sum(np.isnan(Xi_e)))
+        # print(np.sum(np.isnan(dXi_e)))
+        # print(np.sum(np.isnan(ddXi_e)))
+        # print(self.p-1)
+        # print("b")
         self.aghf_wrapper.get_NMT_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
         J[:, :] = self.J_rhs[:, :]
+        # print("a")
 
         return 0
 
@@ -219,7 +232,8 @@ class Aghf(Cheb):
 
     def get_action_functional(self, Xi, dXi):
         integrand_lam = lambda t: self.integrand_action_functional(t, Xi, dXi)
-        action_functional = integrate.quad(integrand_lam, self.cheb_t[-1], self.cheb_t[0],
+        # When integrating for the lagrangian we ignore the boundaries.
+        action_functional = integrate.quad(integrand_lam, self.cheb_t[-2], self.cheb_t[1],
                                            epsabs=self.abs_tol_lagr, 
                                            epsrel=self.rel_tol_lagr)[0]
         return action_functional
@@ -315,12 +329,12 @@ class PostAghf(Aghf):
 
         super().__init__(self.pset)
     
-    def compute_d_ps_values_ds(self, Xi, dXi, ddXi):
-        self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-        d_ps_values_ds = self.decode(self.dXi_ds)
+    def compute_d_ps_values_ds(self, Xi_e, dXi_e, ddXi_e):
+        self.aghf_wrapper.update_NMT_aug(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+        d_ps_values_ds = self.decode_evol(self.dXi_e_ds)
         return d_ps_values_ds
     
-    def compute_joint_vel_dif(self, Xi, dXi):
+    def compute_joint_vel_dif(self, Xi_e, dXi_e):
         #compute_xp2_dxp1_dif
         # dif = Xi[:, self.N : ] - dXi[:,  : self.N ]
         # return np.linalg.norm(dif)
@@ -330,18 +344,18 @@ class PostAghf(Aghf):
         # res = np.sum(abs_dif) / n_elems
         # return res
         
-        abs_dif = np.abs(Xi[:, self.N : ] - dXi[:,  : self.N ])
+        abs_dif = np.abs(Xi_e[:, self.N : ] - dXi_e[:,  : self.N ])
         avg_abs_dif = np.sum(abs_dif, axis=0) / (self.p + 1)
         res = np.max(avg_abs_dif)
         # ipdb.set_trace()
 
         return res
         
-    def compute_joint_accel_dif(self, dXi, ddXi):
+    def compute_joint_accel_dif(self, dXi_e, ddXi_e):
         """
         Args:
-            dXi: np.ndarray: ( (p+1) , 2 * N)
-            ddXi: np.ndarray: ( (p+1) , 2 * N)
+            dXi_e: np.ndarray: ( (p-1) , 2 * N)
+            ddXi_e: np.ndarray: ( (p-1) , 2 * N)
         """
         # dif = dXi[:, self.N : ] - ddXi[:, : self.N ]
         # return np.linalg.norm(dif)
@@ -350,7 +364,7 @@ class PostAghf(Aghf):
         # return np.sum(abs_dif) / n_elems
         
 
-        abs_dif = np.abs(dXi[:, self.N : ] - ddXi[:,  : self.N ])
+        abs_dif = np.abs(dXi_e[:, self.N : ] - ddXi_e[:,  : self.N ])
         avg_abs_dif = np.sum(abs_dif, axis=0) / (self.p + 1)
         res = np.max(avg_abs_dif)        
         return res    
@@ -542,12 +556,13 @@ class PostAghf(Aghf):
             ps_values = sol[ii, :]
             Xi = self.encode(ps_values)
             dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
-            ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')         
-            action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
-            vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
-            accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
+            ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
+            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
 
-            d_ps_values_ds = self.compute_d_ps_values_ds(Xi, dXi, ddXi)
+            action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
+            vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi_e, dXi_e)
+            accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi_e, ddXi_e)
+            d_ps_values_ds = self.compute_d_ps_values_ds(Xi_e, dXi_e, ddXi_e)
 
             # n_elems = d_ps_values_ds.size
             # norm_dps_values_ds_vec[ii] = np.linalg.norm(d_ps_values_ds) / n_elems
@@ -565,25 +580,26 @@ class PostAghf(Aghf):
         return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat
 
-    def compute_along_s_doubleint(self, dt, sol):
-        s_span = self.s_span
-        vel_dif_vec = np.zeros_like(s_span)
-        accel_dif_vec = np.zeros_like(s_span)
-        norm_ps_values_ds_vec = np.zeros_like(s_span)
-        u_sq_vec = np.zeros_like(s_span)
+    # NOTE: not supported
+    # def compute_along_s_doubleint(self, dt, sol):
+    #     s_span = self.s_span
+    #     vel_dif_vec = np.zeros_like(s_span)
+    #     accel_dif_vec = np.zeros_like(s_span)
+    #     norm_ps_values_ds_vec = np.zeros_like(s_span)
+    #     u_sq_vec = np.zeros_like(s_span)
 
-        for ii, s in enumerate(s_span):
-            # print(f"{ii} /  {len(s_span)}")
-            ps_values = sol[ii, :]
-            Xi = self.encode(ps_values)
-            dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
-            ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')         
-            vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
-            accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
-            norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
-            u_sq_vec[ii] = self.compute_u_sq_doubleint(ps_values, dt)
+    #     for ii, s in enumerate(s_span):
+    #         # print(f"{ii} /  {len(s_span)}")
+    #         ps_values = sol[ii, :]
+    #         Xi = self.encode(ps_values)
+    #         dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
+    #         ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')         
+    #         vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
+    #         accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
+    #         norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
+    #         u_sq_vec[ii] = self.compute_u_sq_doubleint(ps_values, dt)
 
-        return vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
+    #     return vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
     
     def compute_along_s_spiral(self, dt, sol, A, B):
         s_span = self.s_span
@@ -611,6 +627,7 @@ class PostAghf(Aghf):
         return vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec, real_s_span    
 
     def compute_ini_fin_quantities(self, dt, sol):
+        # TODO: Merge this function with compute_along_s
         num_points = int((2 / dt) + 1)
         t = np.linspace(-1, 1, num_points)
 
@@ -627,14 +644,18 @@ class PostAghf(Aghf):
 
         for ii in range(2):
             idx = 0 if ii == 0 else -1
+
             ps_values = sol[idx, :].reshape(-1, 1)
             Xi = self.encode(ps_values)
             dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
-            ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')         
+            ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')            
+            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+
             action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
-            vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
-            accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
-            norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
+            vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi_e, dXi_e)
+            accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi_e, ddXi_e)
+            norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi_e, dXi_e, ddXi_e))
+
             q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
             Q_mat[ii, :, :] = q
             Qd_mat[ii, :, :] = qd
@@ -649,6 +670,8 @@ class PostAghf(Aghf):
         Q_mat = np.zeros(shape=(2, self.p + 1, self.N))
         for ii in range(2):
             idx = 0 if ii == 0 else -1
+            print(f"get_q_traj_ini_fin: p={self.p}, k={self.k}, idx={idx}, len(sol)={len(sol)}, type(sol)={type(sol)}")
+            # print(self.p)
             ps_values = sol[idx, :].reshape(-1, 1)
             Xi = self.encode(ps_values)
             # np.flip so that the first row corresponds to the initial time
