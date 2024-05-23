@@ -15,7 +15,7 @@ import scipy.integrate as integrate
 
 class Aghf(Cheb):
     def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, rel_tol_lagr=1e-10,
-                 mode="general", use_jacobian=False):
+                 mode="general", use_jacobian=True):
         """
         pset: instance of ParameterSetBase
         print_debug: bool : True means to print debugging information and compute the lagrangian
