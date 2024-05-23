@@ -45,8 +45,12 @@ pset = ParameterSetBase(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k,
                           rel_tol=rel_tol, method_name=method_name, max_steps=max_steps, ns_points=ns_points,
                           j_type=j_type, fp_urdf=fp_urdf)
 
-# Solving the AGHF
+# Solving the AGHF without jacobian
 result = Experiment.run_single_static(pset=pset, timeout=timeout)
+# Solving with the jacobian
+# result = Experiment.run_single_static(pset=pset, timeout=timeout, use_jacobian=True)
+# raise
+
 print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result) # This class has the functionality to compute things along the s-span

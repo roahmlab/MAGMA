@@ -15,7 +15,7 @@ import scipy.integrate as integrate
 
 class Aghf(Cheb):
     def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, rel_tol_lagr=1e-10,
-                 mode="general", state_constraints=None):
+                 mode="general", use_jacobian=False):
         """
         pset: instance of ParameterSetBase
         print_debug: bool : True means to print debugging information and compute the lagrangian
@@ -27,7 +27,11 @@ class Aghf(Cheb):
 
         super().__init__(p=pset.p, N=pset.N, X0=pset.X0, Xf=pset.Xf)
         self.model = pin.buildModelFromUrdf(pset.fp_urdf)
-        self.dXi_ds = np.zeros(shape=(self.p+1, 2*self.N), dtype=np.double, order='F')
+
+        # dXi_ds only considers the nodes that we are evolving, thus, p-1 rows
+        self.dXi_e_ds = np.zeros(shape=(self.p-1, 2*self.N), dtype=np.double, order='F')
+        self.J_rhs = np.zeros(shape=( (self.p-1) * 2 * self.N, (self.p-1) * 2 * self.N ), order='F' )
+
         self.print_debug = print_debug
         self.k = pset.k
         self.fp_urdf = pset.fp_urdf
@@ -40,7 +44,12 @@ class Aghf(Cheb):
             self.k_cons = pset.k_cons
 
         if mode == "general":
-            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+            if use_jacobian:
+                print("Using the Jacobian")
+                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.D_ps, self.D2_ps)
+            else:
+                print("NOT using the Jacobian")
+                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
         else:
             raise ValueError("mode has to be general.")
 
@@ -90,8 +99,8 @@ class Aghf(Cheb):
         
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
         d_ps_values_ds = self.rhs_pde(s, ps_values)
-        for ii in range( (self.p - 1) * 2 * self.N):
-            d_ps_values_ds_sk[ii] = d_ps_values_ds[ii][0]
+        d_ps_values_ds_sk[:] = d_ps_values_ds.flatten()
+        return 0
 
     def rhs_pde(self, s, ps_values):
         """
@@ -101,46 +110,88 @@ class Aghf(Cheb):
         Retuns:
             d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
         """
-        Xi = self.encode(ps_values)
-        dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
-        ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
+        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
 
-        if hasattr(self, 'k_cons'):
-            # This is the code that will be used with the new formulation of the barrier function
-            self.aghf_wrapper.update_NMT_aug(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-        else:
-            if self.mode == "general":
-                # ipdb.set_trace()
-                self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-            elif self.mode == "spiral":
-                self.aghf_wrapper.update_NMT_spiral(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-            elif self.mode == "doubleint":
-                self.aghf_wrapper.update_NMT_doubleint(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-            elif self.mode == "doubleint_vel_cons":
-                self.aghf_wrapper.update_NMT_doubleint_vel_cons(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        # This is the code that will be used with the new formulation of the barrier function
+        self.aghf_wrapper.update_NMT_aug(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
 
-        d_ps_values_ds = self.decode(self.dXi_ds)
-        # ipdb.set_trace()
+        # NOTE: We are not supporting our old implementation anymore.
+        # else:
+        #     if self.mode == "general":
+        #         # ipdb.set_trace()
+        #         self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        #     elif self.mode == "spiral":
+        #         self.aghf_wrapper.update_NMT_spiral(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        #     elif self.mode == "doubleint":
+        #         self.aghf_wrapper.update_NMT_doubleint(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        #     elif self.mode == "doubleint_vel_cons":
+        #         self.aghf_wrapper.update_NMT_doubleint_vel_cons(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+
+        d_ps_values_ds = self.decode_evol(self.dXi_e_ds)
 
         if self.print_debug:
             # means we compute the lagrangian and print stuff for all attempted steps
+            Xi = self.encode(ps_values)
+            dXi = np.dot(self.D, Xi)
             action_functional = self.get_action_functional(Xi, dXi)
             log_string = "s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(d_ps_values_ds), action_functional)
             print(log_string)
             with open(self.log_fn, 'a') as log_file:
                 print(log_string, file=log_file)
+
         return d_ps_values_ds
     
-    def jac_rhs_pde(self, s, ps_values):
+    def compute_jacobian(self, s, ps_values, h=1e-8):
         """
+        Computes the Jacobian of the rhs_pde function using central difference scheme.
+        NOTE: THIS IS ONLY USED FOR DEBUGGING PURPOSES!
         
+        Args:
+            s: float: value of how far along we are in the deformation
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            h: float: perturbation size for finite difference
+        
+        Returns:
+            jacobian: np.ndarray: Jacobian matrix of shape ((p-1) * 2*N, (p-1) * 2*N)
         """
-        pass
+        n = ps_values.shape[0]
+        jacobian = np.zeros((n, n))
+
+        for i in range(n):
+            ps_values_pos = np.copy(ps_values)
+            ps_values_neg = np.copy(ps_values)
+            
+            ps_values_pos[i] += h
+            ps_values_neg[i] -= h
+            f_pos = self.rhs_pde(s, ps_values_pos).reshape(-1)
+            f_neg = self.rhs_pde(s, ps_values_neg).reshape(-1)
+            
+            jacobian[:, i] = (f_pos - f_neg) / (2 * h)
+        
+        return jacobian
+        
+    def jac_rhs_pde_scikits(self, s, ps_values, d_ps_values_ds, J):
+        """
+        Args:
+            s: float: value of how far along we are in the deformation
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+        Modified in-place:
+            J: np.ndarray: (2 * N * (p-1), 2 * N * (p-1)): jacobian matrix that will be modified in place
+        """
+
+        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+        self.aghf_wrapper.get_NMT_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+        J[:, :] = self.J_rhs[:, :]
+
+        return 0
+
 
     def rhs_pde_scikits_doubleint(self, s, ps_values, d_ps_values_ds_sk):
         d_ps_values_ds = self.rhs_pde_doubleint(s, ps_values)
         for ii in range( (self.p - 1) * 2 * self.N):
             d_ps_values_ds_sk[ii] = d_ps_values_ds[ii][0]
+        return 0
 
     def rhs_pde_doubleint(self, s, ps_values):
         """

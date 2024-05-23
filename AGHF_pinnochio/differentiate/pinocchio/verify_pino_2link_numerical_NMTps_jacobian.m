@@ -28,6 +28,8 @@ import aghf.sym_generated.*
 
 x0 = [-pi/2; 0.0; 0; 0]; % initial angle and velocity at t = -1
 xf = [ pi/2; 0.0; 0; 0];
+
+
 K = 1e4;
 % Specify the number of pseudospectral nodes
 N = 5;
@@ -60,7 +62,7 @@ D2_ps = D2_diff(2:end-1,2:end-1);
 
 init_ps(:,1) = linspace(xf(1),x0(1),N+1);
 init_ps(:,2) = linspace(xf(2),x0(2),N+1);
-init_ps(2:end-1,2) = pi/2;
+% init_ps(2:end-1,2) = pi/2;
 init_dps(:,1) = linspace(xf(3),x0(3),N+1);
 init_dps(:,2) = linspace(xf(4),x0(4),N+1);
 % init_ps = reshape(init_ps_stacked,N+1,NB); % now the initial state for each component is a column vector 

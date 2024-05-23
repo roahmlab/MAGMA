@@ -50,17 +50,25 @@ class Experiment:
 
     
     @staticmethod
-    def run_single_static(pset, timeout, mode="general", state_constraints=None, print_debug=False):
-        aghf = Aghf(pset=pset, mode=mode, state_constraints=state_constraints, print_debug=print_debug)
+    def run_single_static(pset, timeout, mode="general", print_debug=False, use_jacobian=False):
+        aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian)
         # ipdb.set_trace()
         # run the integration
         try:
             t_ini = time.time()
-            # ipdb.set_trace()
-            res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
-                         y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
-                            method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
-                            rtol=pset.rel_tol, old_api=False)
+            if use_jacobian:
+                # ipdb.set_trace()
+                res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                            y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                                method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
+                                rtol=pset.rel_tol, old_api=False, jacfn=aghf.jac_rhs_pde_scikits)
+                # ipdb.set_trace()
+
+            else:
+                res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                            y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                                method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
+                                rtol=pset.rel_tol, old_api=False)                
             # ipdb.set_trace()
             t_solve = time.time() - t_ini
             # ipdb.set_trace()

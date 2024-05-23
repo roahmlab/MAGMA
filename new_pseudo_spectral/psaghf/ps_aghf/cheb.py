@@ -27,6 +27,8 @@ class Cheb:
         self.cheb_t = self._compute_cheb_t() # NOTE: the time vector is [1, ... , -1]
         self.D = self._compute_D()
         self.D2 = np.linalg.matrix_power(self.D, 2)
+        self.D_ps = self.D[1 : -1, 1 : -1].astype(dtype=np.double, order='F')
+        self.D2_ps = self.D2[1 : -1, 1 : -1].astype(dtype=np.double, order='F')
         # self.q_func = self._compute_q_func()
 
     def _compute_cheb_t(self):
@@ -142,6 +144,39 @@ class Cheb:
         removed_bcs = Xi[ 1 : -1, :]
         ps_values = removed_bcs.T.flatten().reshape(-1, 1)
         return ps_values
+    
+    def decode_evol(self, Xi_e):
+        """
+        Goes from Xi_e to ps_values, Xi_e corresponds to the values that we evolves
+        Args:
+            Xi_e: np.ndarray: ( (p-1), 2*N): states
+        Returns:
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+        """
+        return Xi_e.T.flatten().reshape(-1, 1)
+    
+    def get_Xi_dXi_ddXi_evol(self, ps_values):
+        """
+        Given ps_values compute Xi_e, dXi_e, ddXi_e that correspond to 
+        Xi, dXi, ddXi but without the boundaries
+        Args:
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+        Returns:
+            Xi_e: np.ndarray: ( (p-1), 2*N): states
+            dXi_e: ( (p-1), 2*N) : first derivative of the states
+            ddXi_e: ( (p-1), 2*N) : second derivative of the states
+        """
+        Xi = self.encode(ps_values)
+        dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
+        ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
+
+        Xi_e = np.asfortranarray(Xi[ 1 : -1, :])
+        dXi_e = np.asfortranarray(dXi[ 1 : -1, :])
+        ddXi_e = np.asfortranarray(ddXi[ 1 : -1, :])
+
+        return Xi_e, dXi_e, ddXi_e
+        
+
 
     def get_joints_trajectory(self, ps_values, t):
         """

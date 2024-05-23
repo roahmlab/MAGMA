@@ -14,6 +14,7 @@
 
 // #include "ID_FO_AZA.hpp"
 #include <unsupported/Eigen/KroneckerProduct> 
+#include <unsupported/Eigen/CXX11/Tensor>
 
 #include "pinocchio/parsers/urdf.hpp"
 #include "pinocchio/bindings/python/parsers/urdf.hpp"
