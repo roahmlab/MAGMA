@@ -27,17 +27,23 @@ LIBS = -lpinocchio -lboost_filesystem -lboost_serialization -lboost_system \
        -lurdfdom_sensor -lurdfdom_model_state -lurdfdom_model -lurdfdom_world -lconsole_bridge
 
 # not dondozo
-aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/ActivatedSphereAvoidanceBarrier.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp src/ActivatedStateLimitsBarrier.cpp src/LowerDifferenceInequalityConstraint.cpp src/TanhActivation.cpp src/UpperDifferenceInequalityConstraint.cpp src/SphereInequalityConstraint.cpp
-	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS) $(LIB_DIRS) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
+# aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/ActivatedSphereAvoidanceBarrier.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp src/ActivatedStateLimitsBarrier.cpp src/LowerDifferenceInequalityConstraint.cpp src/TanhActivation.cpp src/UpperDifferenceInequalityConstraint.cpp src/SphereInequalityConstraint.cpp
+# 	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS) $(LIB_DIRS) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
+# 	mv aghf_pybind$(PYTHON_SUFFIX) ../psaghf/pybinding_lib/aghf_pybind$(PYTHON_SUFFIX)
+
+# clean:
+# 	rm -f $(TARGET)
+
+# dondozo
+aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/ActivatedSphereAvoidanceBarrier.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp src/ActivatedStateLimitsBarrier.cpp src/LowerDifferenceInequalityConstraint.cpp src/TanhActivation.cpp src/UpperDifferenceInequalityConstraint.cpp src/SphereInequalityConstraint.cpp 
+	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS_dondozo) $(LIB_DIRS_dondozo) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
 	mv aghf_pybind$(PYTHON_SUFFIX) ../psaghf/pybinding_lib/aghf_pybind$(PYTHON_SUFFIX)
 
 clean:
 	rm -f $(TARGET)
 
-# dondozo
 
-# aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp
-# 	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS_dondozo) $(LIB_DIRS_dondozo) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
+# aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp $(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS_dondozo) $(LIB_DIRS_dondozo) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
 # 	mv aghf_pybind$(PYTHON_SUFFIX) ../src/aghf/aghf_pybind$(PYTHON_SUFFIX)
 
 # clean:
