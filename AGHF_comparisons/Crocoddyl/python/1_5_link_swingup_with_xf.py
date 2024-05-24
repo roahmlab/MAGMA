@@ -1,6 +1,4 @@
-"""
-Swingup for 1-5 links with terminal weight and J = \int u^2
-"""
+# Swingup for 1-5 links with terminal weight and J = \int u^2
 
 from run_urdf import run_croco
 import numpy as np
