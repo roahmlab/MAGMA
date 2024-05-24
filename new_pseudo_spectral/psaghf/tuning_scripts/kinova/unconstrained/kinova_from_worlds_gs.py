@@ -20,11 +20,14 @@ from ps_aghf.utils import cleanup_folder
 from ps_aghf.post_processing import PostProcessing
 
 # Parameters for the test grid search
-S_MAX_VEC = [1e-4]
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
-K_VEC = [1e2, 1e3]
-P_VEC = [5, 10]
+# S_MAX_VEC = [100]
+# K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9]
+# P_VEC = [5, 10, 15, 16, 17, 18, 19, 20, 25,  30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 150, 200]
+S_MAX_VEC = [1]
+K_VEC = [1e2, 1e5]
+P_VEC = [5, 15]
 
 # Folders to store results, they will be created if they don't exist. If they do, the files inside of it will be deleted.
 FN_FOLDER = "aug_kinova_unconstrained_worlds_gs"
@@ -77,7 +80,8 @@ N_OBS_TO_SCENARIO_IDX = {
     5: 8,
 }
 
-TRAIL_INDICES = [8]
+# TRAIL_INDICES = [8]
+TRAIL_INDICES = [80, 27, 90, 40, 92, 15, 1, 54, 19, 91]
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 

@@ -26,16 +26,16 @@ class PostProcessing:
         cleanup_folder(self.fp_folder_output)
         self.dt = dt
     
-    """
-    Get list of all files in folder. (they should be pickles)
-    In parallel, for each file:
-        Load pickle
-        Create dictionary with the row data
-        Return dictionary
-    Create dataframe from list of dictionaries
-    Store dataframe as csv in `fp_folder_output`
-    """
     def process_pickle(self, fp):
+        """
+        Get list of all files in folder. (they should be pickles)
+        In parallel, for each file:
+            Load pickle
+            Create dictionary with the row data
+            Return dictionary
+        Create dataframe from list of dictionaries
+        Store dataframe as csv in `fp_folder_output`
+        """
         post_aghf = PostAghf(fp)
         
         # p, s_max, k, abs_tol, rel_tol, N
@@ -45,7 +45,6 @@ class PostProcessing:
         abs_tol = post_aghf.pset.abs_tol
         rel_tol = post_aghf.pset.rel_tol
         N = post_aghf.N
-        # t_solve
         t_solve = post_aghf.first_result.t_solve
         run_name = post_aghf.pset.name
         ic_type = post_aghf.pset.IC_type
@@ -144,6 +143,9 @@ class PostProcessing:
             data_dict['U_mat'] = U_mat
 
         return data_dict
+    
+    def process_pickle_simple(self, fp):
+        post_aghf = PostAghf(fp)
 
     def run(self, fn_table, fn_all, max_workers=24, light=False):
         """
@@ -177,5 +179,12 @@ class PostProcessing:
         return df, df_all
 
     def run_simple_csv(self, fn_table, max_workers=24):
+        """
+        Compute the values for the solution that depend only on the initial and final trajectory
+        
+        """
         files = os.listdir(self.fp_folder_input)
         fps = [os.path.join(self.fp_folder_input, f) for f in files]
+
+        with ProcessPoolExecutor(max_workers) as executor:
+            results = list(tqdm(executor.map(self.process_pickle_simple, fps), total=len(fps)))

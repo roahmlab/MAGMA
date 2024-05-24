@@ -1421,9 +1421,9 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         throw std::invalid_argument("NMT jac has wrong dimensions!");
     }
 
-    std::cout << "x(" << x.rows() << ", " << x.cols() << ")" << std::endl;
-    std::cout << "xd(" << xd.rows() << ", " << xd.cols() << ")" << std::endl;
-    std::cout << "xdd(" << xdd.rows() << ", " << xdd.cols() << ")" << std::endl;
+    // std::cout << "x(" << x.rows() << ", " << x.cols() << ")" << std::endl;
+    // std::cout << "xd(" << xd.rows() << ", " << xd.cols() << ")" << std::endl;
+    // std::cout << "xdd(" << xdd.rows() << ", " << xdd.cols() << ")" << std::endl;
 
     // auto start = std::chrono::high_resolution_clock::now();
 

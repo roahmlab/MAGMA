@@ -74,7 +74,7 @@ class Experiment:
             t_solve = time.time() - t_ini
             sol = res.values.y
             type_result = ResultType.SUCCESS
-            ipdb.set_trace()
+            # ipdb.set_trace()
         except Exception as err:
             # Improve this to catch the specific cvode exception
             print("exception: ", err)

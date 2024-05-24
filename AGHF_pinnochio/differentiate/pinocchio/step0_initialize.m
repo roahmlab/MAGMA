@@ -300,9 +300,9 @@ mex AGHF_test_jacobianint.cpp ../../../new_pseudo_spectral/cpp/src/PybindWrapper
     -L/usr/lib/x86_64-linux-gnu/pkgconfig/../../../lib/x86_64-linux-gnu ...
     -lpinocchio -lboost_filesystem -lboost_serialization -lboost_system -lurdfdom_sensor -lurdfdom_model_state -lurdfdom_model -lurdfdom_world -lconsole_bridge...
     -I../../../new_pseudo_spectral/cpp/include ... % Use relative path for the AghfPybindWrapper include
-    -I/home/enninful/anaconda3/envs/ps_aghf_v2/include/... %Change this path to your path to pybind11
-    -I/home/enninful/anaconda3/envs/ps_aghf_v2/include/python3.11/... %change this to get your path to python
-    -L/home/enninful/anaconda3/envs/ps_aghf_v2/lib... %change this to get your path to python
+    -I/home/cesarramos/anaconda3/envs/ps_aghf/include/... %Change this path to your path to pybind11
+    -I/home/cesarramos/anaconda3/envs/ps_aghf/include/python3.11/... %change this to get your path to python
+    -L/home/cesarramos/anaconda3/envs/ps_aghf/lib... %change this to get your path to python
     -lpython3.11
 
 %% compile mex for testing eigen tensor package
