@@ -298,7 +298,7 @@ class Aghf(Cheb):
             L_store[ii] = dX_minus_Fd.T @ G @ dX_minus_Fd
 
 class PostAghf(Aghf):
-    def __init__(self, fp_result):
+    def __init__(self, fp_result, fp_urdf=None):
         # Have not considered the case where the stored pickle is a list of dictionaries
         # versus when each pickle is a dictionary.
 
@@ -326,7 +326,11 @@ class PostAghf(Aghf):
             self.pset = ParameterSetBase.create_instance_from_result(temp_result)
             self.first_result = temp_result
             self.s_span = temp_result.s_span
+        
+        if fp_urdf:
+            self.pset.fp_urdf = fp_urdf
 
+        # ipdb.set_trace()
         super().__init__(self.pset)
     
     def compute_d_ps_values_ds(self, Xi_e, dXi_e, ddXi_e):

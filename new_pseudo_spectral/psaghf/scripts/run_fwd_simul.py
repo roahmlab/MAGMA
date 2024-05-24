@@ -24,17 +24,20 @@ import os
 # FOLDER_NAME ="/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs/"
 # FOLDER_NAME ="/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_test/"
 FOLDER_NAME = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_1_5_swingup_gs/"
-fn_pickle = "name=grid-search-pendulum-1-to-5-LINKS-p=5-s_max=1-k=100000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=5-t_solve=0.04907488822937012-fn_urdf=pen-5.urdf.pkl"
+fn_pickle = "name=grid-search-pendulum-1-to-5-LINKS-p=10-s_max=100-k=500000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=5-t_solve=5.809419393539429-fn_urdf=pen-5.urdf.pkl"
 # fn_pickle = "name=grid-search-kinova-single-world-p=11-s_max=100-k=100000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=10.02653169631958-fn_urdf=kinova.urdf-c_cons=50-k_cons=100000.0.pkl"
 fp_pickle = os.path.join(FOLDER_NAME, fn_pickle)
-s_query = 1
+s_query = 100
 
 dt = 1e-2
 num_points = int((2 / dt) + 1) 
 t = np.linspace(-1, 1, num_points) 
 
 result = load_from_pickle(fp_pickle)
-post_aghf = PostAghf(fp_pickle)
+
+fp_urdf = os.path.abspath(os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(result.N)}.urdf"))
+
+post_aghf = PostAghf(fp_pickle, fp_urdf)
 sol = result.sol
 num_trajectories = sol.shape[0]
 s_span = result.s_span

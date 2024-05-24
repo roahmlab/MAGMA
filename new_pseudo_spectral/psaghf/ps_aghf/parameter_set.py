@@ -76,12 +76,17 @@ class ParameterSetBase(Cheb):
         """
         result: ResultBase: instance of ResultBase
         """
-        return cls(p=result.p, N=result.N, X0=result.X0, Xf=result.Xf, name=result.name, 
-                   s_max=result.s_max, k=result.k,  abs_tol=result.abs_tol, rel_tol=result.rel_tol, 
-                   method_name=result.method_name, max_steps=result.max_steps,
-                   ns_points=result.ns_points, j_type=result.j_type, fp_urdf=result.fp_urdf, 
-                   scenario_idx=result.scenario_idx)
-
+        if hasattr(result, 'scenario_idx'):
+            return cls(p=result.p, N=result.N, X0=result.X0, Xf=result.Xf, name=result.name, 
+                    s_max=result.s_max, k=result.k,  abs_tol=result.abs_tol, rel_tol=result.rel_tol, 
+                    method_name=result.method_name, max_steps=result.max_steps,
+                    ns_points=result.ns_points, j_type=result.j_type, fp_urdf=result.fp_urdf, 
+                    scenario_idx=result.scenario_idx)
+        else:
+            return cls(p=result.p, N=result.N, X0=result.X0, Xf=result.Xf, name=result.name, 
+                    s_max=result.s_max, k=result.k,  abs_tol=result.abs_tol, rel_tol=result.rel_tol, 
+                    method_name=result.method_name, max_steps=result.max_steps,
+                    ns_points=result.ns_points, j_type=result.j_type, fp_urdf=result.fp_urdf)            
 
     def _compute_s_span(self):
         s_span = np.logspace(np.log10(MINIMUM_S_SPAN), np.log10(self.s_max), num=self.ns_points)

@@ -156,14 +156,18 @@ def plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_ve
     # plt.show(block=False)        
     # plt.show()
 
-def plot_along_s_span(df, fp_str, s_max=None):
+def plot_along_s_span(df, fp_str, s_max=None, fp_urdf=None, fp_str_filter=None):
+    if fp_str_filter is None:
+        fp_str_filter = fp_str
+
     # load actual result
     result = load_from_pickle(fp_str)
-    post_aghf = PostAghf(fp_str)
+    post_aghf = PostAghf(fp_str, fp_urdf)
     # ipdb.set_trace() 
 
     # compute quantities along the way
-    curr_df = df[df.fp == fp_str]
+    curr_df = df[df.fp == fp_str_filter]
+    # ipdb.set_trace()
     action_functional_vec = curr_df['action_functional'].iloc[0]
     vel_dif_vec = curr_df['vel_dif'].iloc[0]
     accel_dif_vec = curr_df['accel_dif'].iloc[0]
@@ -216,6 +220,8 @@ def plot_along_s_span(df, fp_str, s_max=None):
     plt.xlabel("s-value")  # Common x-axis label
     # Connect the click event handler
 
+    
+
     # def on_click(event):
     #     for i, ax in enumerate(axs):
     #         if ax == event.inaxes:
@@ -248,6 +254,8 @@ def plot_along_s_span(df, fp_str, s_max=None):
     plt.xlabel("time")  # Common x-axis label
 
     plt.show(block=False)    
+    ipdb.set_trace()
+
 
 def plot_final_u():
     pass
