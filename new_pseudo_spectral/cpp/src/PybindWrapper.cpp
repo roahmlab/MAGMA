@@ -631,21 +631,6 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 // std::cout << "after chip!" << std::endl;
                 Eigen::Map<Eigen::MatrixXd> dICdq_ii_jj(dICdq_ii_jj_tens.data(), 6, 6);
 
-<<<<<<< Updated upstream
-                // std::cout<<"dICdq_ii_jj dimensions"<<std::endl;
-                // // std::cout<< dICdq_ii_jj.dimensions() <<std::endl;
-
-                // std::cout<<"dICdq_ii_jj"<<std::endl;
-                // std::cout<< dICdq_ii_jj <<std::endl;
-
-                // std::cout << "after tens.data" << std::endl;
-                // if (ii == 1 && jj == 1){
-                //     std::cout << "dICdq_ii_jj_tens" << std::endl;
-                //     std::cout << dICdq_ii_jj_tens << std::endl;
-                // }
-
-=======
->>>>>>> Stashed changes
                 // Compute dICdq recursively
                 if (ii == jj) {
                     dICdq_parent_ii_jj = dXupdq(ii).transpose() * IC(ii) * Xup(ii) +
@@ -660,59 +645,8 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 //Map matrix back to tensor for each links contribution to be added to the derivative of composite inertia tensor
                 Eigen::TensorMap<Eigen::Tensor<const double, 2>> dICdq_parent_ii_jj_tensor(dICdq_parent_ii_jj.data(), 6, 6);
 
-<<<<<<< Updated upstream
-                // std::cout<<"after parent remap"<<std::endl;
-
-                // std::cout<<"model.parents[ii]"<<std::endl;
-                // std::cout<< model.parents[ii] <<std::endl;
-
-                // std::cout<<"model.parents[ii]"<<std::endl;
-                // std::cout<< model.parents[ii] <<std::endl;
-
-                // std::cout<<"dICdq(model.parents[ii]) dimensions"<<std::endl;
-                // std::cout<< dICdq(model.parents[ii]).dimensions() <<std::endl;
-                
-                // std::cout<<"dICdq_parent_ii_jj_tensor dimensions"<<std::endl;
-                // std::cout<< dICdq_parent_ii_jj_tensor.dimensions() <<std::endl;
-
-                // std::cout<<"dICdq_parent_ii_jj_tensor"<<std::endl;
-                // std::cout<< dICdq_parent_ii_jj_tensor <<std::endl;
-                
-
-                dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
-
-                // std::cout<<"after the parent chip" << std::endl;
-            }
-
-            // for (int idx = 0; idx < model.nv; idx++){
-                // std::cout << "dICdq(:,:," << idx << ")" << std::endl;
-                // std::cout << dICdq(ii).chip<2>(idx) << std::endl;
-                // if (ii == 1 && jj == 1){
-                //     std::cout << "dICdq_parent_ii_jj" << std::endl;
-                //     std::cout << dICdq_parent_ii_jj << std::endl;
-                // }
-
-                // if (ii == 1 && jj == 1){
-                //     std::cout << "dICdq_parent_ii_jj_tensor" << std::endl;
-                //     std::cout << dICdq_parent_ii_jj_tensor << std::endl;
-                // }
-
-                // if (ii == 1 && jj == 1){
-                //     std::cout << "dICdq(model.parents[ii]).chip<2>(jj) before add" << std::endl;
-                //     std::cout << dICdq(model.parents[ii]).chip<2>(jj) << std::endl;
-                // }
-
-                // dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
-
-                // if (ii == 1 && jj == 1){
-                //     std::cout << "dICdq(model.parents[ii]).chip<2>(jj) after add" << std::endl;
-                //     std::cout << dICdq(model.parents[ii]).chip<2>(jj) << std::endl;
-                // }
-            // }
-=======
                 dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
             }
->>>>>>> Stashed changes
 
             /*#######################################################################*/
             // Compute second derivative of composite inertia
@@ -779,14 +713,6 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 }
             }             
         }
-<<<<<<< Updated upstream
-        // for (int idx = 0; idx < model.nv; idx++){
-            // std::cout << "ddICddq(:,:," << idx << ")" << std::endl;
-            // std::cout << ddICddq(ii).chip<2>(idx) << std::endl;
-        // }
-=======
-
->>>>>>> Stashed changes
     
     }
 
