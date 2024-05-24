@@ -15,8 +15,10 @@ import pickle
 import ipdb
 
 # This might be the wrong way to do this
+# TODO: handle imports better
 import sys
 sys.path.append("/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/")
+sys.path.append("/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/")
 from ps_aghf.cheb import Cheb
 
 def gen_init_guess(X0, Xf, ic_type, num_times, N, p):
