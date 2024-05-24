@@ -631,18 +631,6 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 // std::cout << "after chip!" << std::endl;
                 Eigen::Map<Eigen::MatrixXd> dICdq_ii_jj(dICdq_ii_jj_tens.data(), 6, 6);
 
-                // std::cout<<"dICdq_ii_jj dimensions"<<std::endl;
-                // // std::cout<< dICdq_ii_jj.dimensions() <<std::endl;
-
-                // std::cout<<"dICdq_ii_jj"<<std::endl;
-                // std::cout<< dICdq_ii_jj <<std::endl;
-
-                // std::cout << "after tens.data" << std::endl;
-                // if (ii == 1 && jj == 1){
-                //     std::cout << "dICdq_ii_jj_tens" << std::endl;
-                //     std::cout << dICdq_ii_jj_tens << std::endl;
-                // }
-
                 // Compute dICdq recursively
                 if (ii == jj) {
                     dICdq_parent_ii_jj = dXupdq(ii).transpose() * IC(ii) * Xup(ii) +
@@ -657,54 +645,8 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 //Map matrix back to tensor for each links contribution to be added to the derivative of composite inertia tensor
                 Eigen::TensorMap<Eigen::Tensor<const double, 2>> dICdq_parent_ii_jj_tensor(dICdq_parent_ii_jj.data(), 6, 6);
 
-                // std::cout<<"after parent remap"<<std::endl;
-
-                // std::cout<<"model.parents[ii]"<<std::endl;
-                // std::cout<< model.parents[ii] <<std::endl;
-
-                // std::cout<<"model.parents[ii]"<<std::endl;
-                // std::cout<< model.parents[ii] <<std::endl;
-
-                // std::cout<<"dICdq(model.parents[ii]) dimensions"<<std::endl;
-                // std::cout<< dICdq(model.parents[ii]).dimensions() <<std::endl;
-                
-                // std::cout<<"dICdq_parent_ii_jj_tensor dimensions"<<std::endl;
-                // std::cout<< dICdq_parent_ii_jj_tensor.dimensions() <<std::endl;
-
-                // std::cout<<"dICdq_parent_ii_jj_tensor"<<std::endl;
-                // std::cout<< dICdq_parent_ii_jj_tensor <<std::endl;
-                
-
                 dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
-
-                // std::cout<<"after the parent chip" << std::endl;
             }
-
-            // for (int idx = 0; idx < model.nv; idx++){
-                // std::cout << "dICdq(:,:," << idx << ")" << std::endl;
-                // std::cout << dICdq(ii).chip<2>(idx) << std::endl;
-                // if (ii == 1 && jj == 1){
-                //     std::cout << "dICdq_parent_ii_jj" << std::endl;
-                //     std::cout << dICdq_parent_ii_jj << std::endl;
-                // }
-
-                // if (ii == 1 && jj == 1){
-                //     std::cout << "dICdq_parent_ii_jj_tensor" << std::endl;
-                //     std::cout << dICdq_parent_ii_jj_tensor << std::endl;
-                // }
-
-                // if (ii == 1 && jj == 1){
-                //     std::cout << "dICdq(model.parents[ii]).chip<2>(jj) before add" << std::endl;
-                //     std::cout << dICdq(model.parents[ii]).chip<2>(jj) << std::endl;
-                // }
-
-                // dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
-
-                // if (ii == 1 && jj == 1){
-                //     std::cout << "dICdq(model.parents[ii]).chip<2>(jj) after add" << std::endl;
-                //     std::cout << dICdq(model.parents[ii]).chip<2>(jj) << std::endl;
-                // }
-            // }
 
             /*#######################################################################*/
             // Compute second derivative of composite inertia
@@ -771,10 +713,6 @@ void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q,
                 }
             }             
         }
-        // for (int idx = 0; idx < model.nv; idx++){
-            // std::cout << "ddICddq(:,:," << idx << ")" << std::endl;
-            // std::cout << ddICddq(ii).chip<2>(idx) << std::endl;
-        // }
     
     }
 
@@ -1918,29 +1856,64 @@ void AghfPybindWrapper::get_NMT_barr_jac(const Eigen::Ref<MatX> x,
                                          Eigen::Tensor<double, 3> ddFK_ddx,
                                          std::vector< Eigen::Tensor<double, 3> > joints_ddFK_ddx)
 {
-    int ii = 0; // we are not looping over the samples
+    std::cout << "got inside the function" << std::endl;
+    int jj = 0; // we are not looping over the samples
     // const VecX& q = x.head(model.nv);
-    q = VecX::Zero(N);
-    q = x.row(ii).head(N);
+    q = VecX::Zero(model.nv);
+    q = x.row(jj).head(model.nv);
+
+    std::cout << "q" << std::endl;
+    std::cout << q << std::endl;
 
     pino::computeJointKinematicHessians(model, data, q);
-    // pino::updateFramePlacements(model, data);
+    pino::updateFramePlacements(model, data);
 
-    pino::Data::Tensor3x kinematic_hessian(6, model.nv, model.nv);
+    // pino::Data::Tensor3x kinematic_hessian(6, model.nv, model.nv);
 
     // std::cout << "model.nframes: " << model.nframes << std::endl;
 
-    kinematic_hessian.setZero();
-    auto jointId = 4;
+    // kinematic_hessian.setZero();
+    auto jointId = 3;
     // pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, kinematic_hessian);
-    pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, ddFK_ddx);
+    std::cout << "model.nframes: " << model.nframes << std::endl;
+    std::cout << "model.joints.size(): " << model.joints.size() << std::endl;
 
-    for (int ii = 1; model.nframes; ii++) {
-        // std::cout << "ii: " << ii << std::endl;
-        auto frameId = ii;
-        pino::Data::Tensor3x kinematic_hessian = pino::getJointKinematicHessian(model, data, frameId, pino::LOCAL_WORLD_ALIGNED);
-        joints_ddFK_ddx.push_back(kinematic_hessian);
+    Eigen::Tensor<double, 3> kinematic_hessian2(6, model.nv, model.nv);
+    kinematic_hessian2.setZero();
+
+    pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, kinematic_hessian2);
+
+    std::cout << "kinematic_hessian2 dimensions: " <<  kinematic_hessian2.dimensions() << std::endl;
+    for (int idx = 0; idx < model.nv; idx++){
+        std::cout << "kinematic_hessian2(:,:," << idx << ")" << std::endl;
+        std::cout << kinematic_hessian2.chip<2>(idx) << std::endl;
     }
+
+    std::cout << "ddFK_ddx dimensions: " <<  ddFK_ddx.dimensions() << std::endl;
+    for (int idx = 0; idx < model.nv; idx++){
+        std::cout << "ddFK_ddx(:,:," << idx << ")" << std::endl;
+        std::cout << ddFK_ddx.chip<2>(idx) << std::endl;
+    }
+
+    for (int idx = 0; idx < model.nframes; idx++){
+        auto frameId = idx;
+        std::cout << "Adding frame: " << model.frames[frameId].name << " with ID: " << frameId << std::endl;
+    }
+
+    std::cout << "Done with this frame loop " << std::endl;
+
+    // for (int ii = 0; ii < model.joints.size(); ii++) {
+    //     // std::cout << "ii: " << ii << std::endl;
+    //     auto jointId = ii;
+    //     std::cout << "About to get Hessian for joint " << ii << std::endl;
+    //     Eigen::Tensor<double, 3> kinematic_hessian = pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED);
+    //     std::cout << "Done with getting Hessian for joint " << ii << std::endl;
+
+    //     joints_ddFK_ddx.push_back(kinematic_hessian);
+
+    //     // Print the name of the frame
+    //     std::cout << "Adding joint: " << model.names[jointId] << " with ID: " << jointId << std::endl;
+    // }
 
 }
 

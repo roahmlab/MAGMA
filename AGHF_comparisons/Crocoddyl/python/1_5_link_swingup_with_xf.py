@@ -56,7 +56,12 @@ weight_xf_list = []
 dt_list = []
 n_link_list = []
 
+n_total = len(list(product(N_list, weight_xf_vec, dt_vec)))
+iter = 1
+
 for N, weight_xf, dt in product(N_list, weight_xf_vec, dt_vec):
+    print(f"{iter} / {n_total}")
+    iter += 1
     # value for the current run
     robot_name = n_links_to_robot_name[N]
     X0 = np.zeros((2*N, 1))

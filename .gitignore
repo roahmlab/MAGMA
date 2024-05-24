@@ -22,7 +22,7 @@
 .vscode/
 *.gif
 *.so
-
+*.pyc
 # Ignore 2p kinova dondozo
 **/storage_dondozo_2p_kinova/**
 

@@ -43,9 +43,9 @@ void copyEigenMatrixToPointer(double* a, Eigen::MatrixXd& b, size_t m, size_t n,
 }
 
 void copyPointerToEigenTensor3D(Eigen::Tensor<double, 3>& tensor, const double* ptr, size_t dim1, size_t dim2, size_t dim3) {
-    for (size_t k = 0; k < dim3; ++k) {
-        for (size_t j = 0; j < dim2; ++j) {
-            for (size_t i = 0; i < dim1; ++i) {
+    for (long int k = 0; k < dim3; ++k) {
+        for (long int j = 0; j < dim2; ++j) {
+            for (long int i = 0; i < dim1; ++i) {
                 tensor(i, j, k) = ptr[(k * dim2 + j) * dim1 + i];
                 // std::cout << "(i,j,k) = (" << i << "," << j << "," << k << ")" << std::endl;
                 // std::cout << tensor(i,j,k) << std::endl;
@@ -55,9 +55,9 @@ void copyPointerToEigenTensor3D(Eigen::Tensor<double, 3>& tensor, const double* 
 }
 
 void copyEigenTensor3DToPointer(double* ptr, const Eigen::Tensor<double, 3>& tensor, size_t dim1, size_t dim2, size_t dim3) {
-    for (size_t k = 0; k < dim3; ++k) {
-        for (size_t j = 0; j < dim2; ++j) {
-            for (size_t i = 0; i < dim1; ++i) {
+    for (long int k = 0; k < dim3; ++k) {
+        for (long int j = 0; j < dim2; ++j) {
+            for (long int i = 0; i < dim1; ++i) {
                 ptr[(k * dim2 + j) * dim1 + i] = tensor(i, j, k);
             }
         }
@@ -65,10 +65,10 @@ void copyEigenTensor3DToPointer(double* ptr, const Eigen::Tensor<double, 3>& ten
 }
 
 void copyPointerToEigenTensor4D(Eigen::Tensor<double, 4>& tensor, const double* ptr, size_t dim1, size_t dim2, size_t dim3, size_t dim4) {
-    for (size_t l = 0; l < dim4; ++l) {
-        for (size_t k = 0; k < dim3; ++k) {
-            for (size_t j = 0; j < dim2; ++j) {
-                for (size_t i = 0; i < dim1; ++i) {
+    for (long int l = 0; l < dim4; ++l) {
+        for (long int k = 0; k < dim3; ++k) {
+            for (long int j = 0; j < dim2; ++j) {
+                for (long int i = 0; i < dim1; ++i) {
                     tensor(i, j, k, l) = ptr[((l * dim3 + k) * dim2 + j) * dim1 + i];
                     // std::cout << "(i,j,k,l) = (" << i << "," << j << "," << k << l << ")" << std::endl;
                     // std::cout << tensor(i,j,k,l) << std::endl;
@@ -79,10 +79,10 @@ void copyPointerToEigenTensor4D(Eigen::Tensor<double, 4>& tensor, const double* 
 }
 
 void copyEigenTensor4DToPointer(double* ptr, const Eigen::Tensor<double, 4>& tensor, size_t dim1, size_t dim2, size_t dim3, size_t dim4) {
-    for (size_t l = 0; l < dim4; ++l) {
-        for (size_t k = 0; k < dim3; ++k) {
-            for (size_t j = 0; j < dim2; ++j) {
-                for (size_t i = 0; i < dim1; ++i) {
+    for (long int l = 0; l < dim4; ++l) {
+        for (long int k = 0; k < dim3; ++k) {
+            for (long int j = 0; j < dim2; ++j) {
+                for (long int i = 0; i < dim1; ++i) {
                     ptr[((l * dim3 + k) * dim2 + j) * dim1 + i] = tensor(i, j, k, l);
                 }
             }
@@ -124,7 +124,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
     if (nrhs != 14) {
         std::cout << nrhs;
-        mexErrMsgTxt("Expected 12 inputs: urdf_filename, k_num, j_type_val, xp1, xp2, xdp1, xdp2, xddp1, xddp2, k_cons, c_cons, obs_mat_values, x_max, x_min\n");
+        mexErrMsgTxt("Expected 14 inputs: urdf_filename, k_num, j_type_val, xp1, xp2, xdp1, xdp2, xddp1, xddp2, k_cons, c_cons, obs_mat_values, x_max, x_min\n");
     }
 
     const std::string urdf_filename = mxArrayToString(prhs[0]);
@@ -198,12 +198,14 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
 
     // Declare variables that will be modified by the wrapper
-    Eigen::Tensor<double, 3> ddFK_ddx;
+    Eigen::Tensor<double, 3> ddFK_ddx(6,model.nv,model.nv);
+    ddFK_ddx.setZero();
     std::vector< Eigen::Tensor<double, 3> > joints_ddFK_ddx; // It will be a better idea to store points to the tensor
 
     // Create numeric array for the output to matlab
+    mwSize tensor3dims[3] = {6, (mwSize)model.nv, (mwSize)model.nv};
     mwSize dims[4] = {(mwSize)model.nv, (mwSize)model.nv, 6, num_samples};
-    plhs[0] = mxCreateNumericArray(4, dims, mxDOUBLE_CLASS, mxREAL);
+    plhs[0] = mxCreateNumericArray(3, tensor3dims, mxDOUBLE_CLASS, mxREAL);
 
     // Allocate joint configuration as well as joint velocity and torque    
     Eigen::MatrixXd q = Eigen::MatrixXd::Zero(q_m, q_n);
@@ -219,6 +221,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 
     // Allocate vector of zeros that is the state dimension size to be used for subsequent computations
     Eigen::VectorXd zeros_ = Eigen::VectorXd::Zero(model.nv);
+    
 
     // Load other variables from pointer to matlab array to a c++ container
     copyPointerToEigenMatrix(q, (double*)mxGetData(prhs[3]), q_m, q_n, 0);
@@ -228,11 +231,19 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     copyPointerToEigenMatrix(xddp1, (double*)mxGetData(prhs[7]), xddp1_m, xddp1_n, 0);
     copyPointerToEigenMatrix(xddp2, (double*)mxGetData(prhs[8]), xddp2_m, xddp2_n, 0);
 
+    std::cout << "q:" << q << std::endl;
     // Update entries for x,xd,xdd
     x << q, v;
     xd << xdp1, xdp2;
-    xdd << xddp1, xddp2;    
+    xdd << xddp1, xddp2; 
+
+    std::cout << "x:" << x << std::endl;
+
+    std::cout << "Got here" << std::endl;
 
     aghfWrapper.get_NMT_barr_jac(x, xd, xdd, num_samples, ddFK_ddx, joints_ddFK_ddx);
+    
+    std::cout << "Got here 2" << std::endl;
+    copyEigenTensor3DToPointer((double*)mxGetData(plhs[0]), ddFK_ddx, 6, model.nv, model.nv);
 
 }
