@@ -12,7 +12,7 @@ import ipdb
 
 class ParameterSetBase(Cheb):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, ns_points,
-                 j_type, fp_urdf, IC_type = None, q_traj=None):
+                 j_type, fp_urdf, IC_type = None, q_traj=None, scenario_idx=None):
         
         """
         Input:
@@ -32,6 +32,7 @@ class ParameterSetBase(Cheb):
         self.j_type = j_type
         self.fp_urdf = fp_urdf
         self.IC_type = IC_type
+        self.scenario_idx = scenario_idx
         
         # import ipdb; ipdb.set_trace()
         # Generate initial trajectory(line)
@@ -78,7 +79,8 @@ class ParameterSetBase(Cheb):
         return cls(p=result.p, N=result.N, X0=result.X0, Xf=result.Xf, name=result.name, 
                    s_max=result.s_max, k=result.k,  abs_tol=result.abs_tol, rel_tol=result.rel_tol, 
                    method_name=result.method_name, max_steps=result.max_steps,
-                   ns_points=result.ns_points, j_type=result.j_type, fp_urdf=result.fp_urdf)
+                   ns_points=result.ns_points, j_type=result.j_type, fp_urdf=result.fp_urdf, 
+                   scenario_idx=result.scenario_idx)
 
 
     def _compute_s_span(self):
@@ -215,7 +217,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                 curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
                                             rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,
                                             ns_points=ns_points, N=N, j_type=j_type, fp_urdf=fp_urdf,
-                                            X0=X0, Xf=Xf, IC_type = IC_type, q_traj=q_traj)
+                                            X0=X0, Xf=Xf, IC_type = IC_type, q_traj=q_traj, scenario_idx=scenario_idx)
             elif class_cons == ParameterSetWorld:
                 curr_param_set = class_cons(name=run_name, p=p, s_max=s_max, k=k, abs_tol=abs_tol, 
                                             rel_tol=rel_tol, method_name=method_name, max_steps=max_steps,

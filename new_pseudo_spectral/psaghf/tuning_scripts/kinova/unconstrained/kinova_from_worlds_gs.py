@@ -19,15 +19,20 @@ from ps_aghf.experiment import Experiment
 from ps_aghf.utils import cleanup_folder
 from ps_aghf.post_processing import PostProcessing
 
-# Parameters for the test grid search
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
-# S_MAX_VEC = [100]
-# K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9]
-# P_VEC = [5, 10, 15, 16, 17, 18, 19, 20, 25,  30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 150, 200]
-S_MAX_VEC = [1]
-K_VEC = [1e2, 1e5]
-P_VEC = [5, 15]
+
+# Parameters for the test grid search
+S_MAX_VEC = [100]
+K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9]
+P_VEC = [5, 10, 15, 16, 17, 18, 19, 20, 25,  30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 150, 200]
+TIMEOUT = 60 * 5 # time in seconds
+
+# For a test run
+# S_MAX_VEC = [1]
+# K_VEC = [1e5]
+# P_VEC = [5]
+# TIMEOUT = 60 * 0.5 # time in seconds
 
 # Folders to store results, they will be created if they don't exist. If they do, the files inside of it will be deleted.
 FN_FOLDER = "aug_kinova_unconstrained_worlds_gs"
@@ -39,10 +44,9 @@ FN_TABLE = "result_" + FN_FOLDER + ".csv"
 FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 
 # Parameters common to all runs
-TIMEOUT = 60 * 30 # time in seconds
 SET_OBSTACLES = False
 PRINT_DEBUG = False
-NS_POINTS = int(1e2)
+NS_POINTS = int(50)
 RUN_NAME = "grid-search-kinova-single-world"
 METHOD_NAME = "cvode"
 MAX_STEPS = int(1e8)
@@ -54,31 +58,31 @@ J_TYPE = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 DT = 1e-2
 
 FOLDER_SCENARIOS = "/home/cesarch/repos/AGHF/AGHF_comparisons/kinova_saved_random_worlds"
-N_OBS_TO_WORLD = {
-    8: 'world_15.mat',
-    9: 'world_18.mat',
-    6: 'world_11.mat',
-    7: 'world_22.mat',
-    10: 'world_84.mat',
-    11: 'world_48.mat',
-    12: 'world_65.mat',
-    14: 'world_80.mat',
-    13: 'world_90.mat',
-    5: 'world_8.mat',
-}
+# N_OBS_TO_WORLD = {
+#     8: 'world_15.mat',
+#     9: 'world_18.mat',
+#     6: 'world_11.mat',
+#     7: 'world_22.mat',
+#     10: 'world_84.mat',
+#     11: 'world_48.mat',
+#     12: 'world_65.mat',
+#     14: 'world_80.mat',
+#     13: 'world_90.mat',
+#     5: 'world_8.mat',
+# }
 
-N_OBS_TO_SCENARIO_IDX = {
-    8: 15,
-    9: 18,
-    6: 11,
-    7: 22,
-    10: 84,
-    11: 48,
-    12: 65,
-    14: 80,
-    13: 90,
-    5: 8,
-}
+# N_OBS_TO_SCENARIO_IDX = {
+#     8: 15,
+#     9: 18,
+#     6: 11,
+#     7: 22,
+#     10: 84,
+#     11: 48,
+#     12: 65,
+#     14: 80,
+#     13: 90,
+#     5: 8,
+# }
 
 # TRAIL_INDICES = [8]
 TRAIL_INDICES = [80, 27, 90, 40, 92, 15, 1, 54, 19, 91]
@@ -106,7 +110,7 @@ def main():
 
         curr_psets = generate_parameter_sets(P_VEC, S_MAX_VEC, K_VEC, ABS_TOL_VEC, REL_TOL_VEC, RUN_NAME,
                                              METHOD_NAME, MAX_STEPS, NS_POINTS, N, J_TYPE, FP_URDF,
-                                             x0, xf, class_cons=ParameterSetBase)
+                                             x0, xf, class_cons=ParameterSetBase, scenario_idx=trail_idx)
         all_psets += curr_psets
 
     print("number of cases: ", len(all_psets))

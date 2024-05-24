@@ -48,6 +48,7 @@ class PostProcessing:
         t_solve = post_aghf.first_result.t_solve
         run_name = post_aghf.pset.name
         ic_type = post_aghf.pset.IC_type
+        scenario_idx = post_aghf.pset.scenario_idx
         
         # cout_ini, cout_fin, action_function_ini, action_function_fin
         # dif_velocities_ini, dif_velocities_end
@@ -79,6 +80,7 @@ class PostProcessing:
                 'ic_type': ic_type,
                 'x0': str(post_aghf.X0),
                 'xf': str(post_aghf.Xf),
+                'scenario_idx': scenario_idx,
             }
         else:
             action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec,\
@@ -111,7 +113,8 @@ class PostProcessing:
                 'name': run_name,
                 'ic_type': ic_type,
                 'x0': str(post_aghf.X0),
-                'xf': str(post_aghf.Xf),                
+                'xf': str(post_aghf.Xf),       
+                'scenario_idx': scenario_idx,         
             }
 
             # add vectors of values along the way for plotting
