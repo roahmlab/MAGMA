@@ -14,11 +14,11 @@ from fwd_sim import get_u_curr
 # weight_x = 0
 # weight_u = 1
 # weight_xf = 1e5
-weight_x = 1e-2
-weight_u = 1e-3
-weight_xf = 1e3
+weight_x = 0
+weight_u = 1
+weight_xf = 1000000
 
-dt = 1e-3
+dt = 0.0001
 n_link_to_robot_name = {
     1: "custom_single_pendulum",
     2: "custom_double_pendulum",
@@ -129,4 +129,4 @@ plt.tight_layout()
 # ipdb.set_trace()
 
 
-# plt.show()
+plt.show()
