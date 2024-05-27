@@ -20,7 +20,7 @@
             Number of nonlinear iterations: 6
             SUCCESS```
 5. Next install scikits.odes 2.7.0 using pip. 
-* NOTE: * First verify that you have the following dependencies:
+*NOTE:* First verify that you have the following dependencies:
     ```
     - numpy (automatically dealt with if using pip >=10)
     - Python header files (python-dev/python3-dev on Debian/Ubuntu-based distributions, python-devel on Fedora)
