@@ -22,6 +22,7 @@
 5. Next install scikits.odes 2.7.0 using pip by running `pip install scikits.odes` to install scikits odes
    
 *NOTE:* First verify that you have the following dependencies:
+
     ```
     - numpy (automatically dealt with if using pip >=10)
     - Python header files (python-dev/python3-dev on Debian/Ubuntu-based distributions, python-devel on Fedora)
@@ -29,6 +30,7 @@
     - Fortran compiler (e.g. gfortran)
     - Sundials 6.7.0
     ```
+    
 *ADDITIONAL NOTE:* if you installed Sundials in a non standard location such as `/usr/` or `/usr/local/` then be sure to do the following before installing scikits.odes so that scikits.odes knows where to find your sundials installation:
     - In the terminal, run `export SUNDIALS_INST=<your_sundials_install_dir>`
     - Add the following line to your bashrc: `export LD_LIBRARY_PATH="<your_sundials_install_dir>/lib/:$LD_LIBRARY_PATH"`
