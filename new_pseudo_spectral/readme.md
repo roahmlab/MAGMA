@@ -19,7 +19,8 @@
             e3 = 1.47767e-08
             Number of nonlinear iterations: 6
             SUCCESS```
-5. Next install scikits.odes 2.7.0 using pip. 
+5. Next install scikits.odes 2.7.0 using pip by running `pip install scikits.odes` to install scikits odes
+6. 
 *NOTE:* First verify that you have the following dependencies:
     ```
     - numpy (automatically dealt with if using pip >=10)
@@ -31,7 +32,6 @@
 *ADDITIONAL NOTE:* if you installed Sundials in a non standard location such as `/usr/` or `/usr/local/` then be sure to do the following before installing scikits.odes so that scikits.odes knows where to find your sundials installation:
     - In the terminal, run `export SUNDIALS_INST=<your_sundials_install_dir>`
     - Add the following line to your bashrc: `export LD_LIBRARY_PATH="<your_sundials_install_dir>/lib/:$LD_LIBRARY_PATH"`
-    - Run `pip install scikits.odes` to install scikits odes
 
 6. To test that sundials and scikits.odes were correctly installed run `python3 new_pseudo_spectral/installation_tests/scikits_odes_test.py`. If it runs successfully you should see a plot of the vanderpol oscillator dynamics pop up.
 7. In `new_pseudo_spectral/psaghf` create the directory `pybindind_lib` and create an empty `__init__.py` script so that that folder can be found on the python path
