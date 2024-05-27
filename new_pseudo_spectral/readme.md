@@ -18,7 +18,7 @@
             e2 = 1.0143e-08
             e3 = 1.47767e-08
             Number of nonlinear iterations: 6
-            SUCCESS```
+            SUCCESS
 5. Next install scikits.odes 2.7.0 using pip by running `pip install scikits.odes` to install scikits odes
    
 *NOTE:* First verify that you have the following dependencies:
@@ -29,7 +29,7 @@
     - C compiler
     - Fortran compiler (e.g. gfortran)
     - Sundials 6.7.0
-    ```
+    
     
 *ADDITIONAL NOTE:* if you installed Sundials in a non standard location such as `/usr/` or `/usr/local/` then be sure to do the following before installing scikits.odes so that scikits.odes knows where to find your sundials installation:
     - In the terminal, run `export SUNDIALS_INST=<your_sundials_install_dir>`
