@@ -3,7 +3,7 @@
 ## Installation instructions
 1. Create a conda environment using the provided yaml file by running `conda env create --name ps_aghf -f ps_aghf_v1_env.yml`. This should install pinnochio and all the dependencies
 2. Activate the conda environment using `conda activate ps_aghf`
-3. Install Sundials version 6.7.0 from [here](https://github.com/LLNL/sundials/releases) following Section 15 [here](https://sundials.readthedocs.io/en/latest/Install_link.html). After uncompressing the sundials solver source files follow the instructions [here](https://sundials.readthedocs.io/en/latest/Install_link.html#configuring-building-and-installing-on-unix-like-systems) for Linux system and Section 15.1.7 [here](https://sundials.readthedocs.io/en/latest/Install_link.html#configuring-building-and-installing-on-windows) for Windows.
+3. Install Sundials version 6.7.0 from [here](https://github.com/LLNL/sundials/releases) following Section 15 [here](https://sundials.readthedocs.io/en/latest/sundials/Install_link.html#acquiring-sundials). After uncompressing the sundials solver source files follow the instructions [here](https://sundials.readthedocs.io/en/latest/sundials/Install_link.html#configuring-building-and-installing-on-unix-like-systems) for Linux system and Section 2.2.7 [here](https://sundials.readthedocs.io/en/latest/sundials/Install_link.html#configuring-building-and-installing-on-windows) for Windows.
 4. To test that it has been installed correctly run the following:
     - `cd <your_sundials_install_dir>/examples/sunnonlinsol/newton`
     - `make`
@@ -21,7 +21,7 @@
             SUCCESS```
 5. Next install scikits.odes 2.7.0 using pip. *NOTE:* the official installation [instructions](https://scikits-odes.readthedocs.io/en/stable/installation.html) say that you require Sundials 5.1.0 but that is wrong!
 *ADDITIONAL NOTE:* if you installed Sundials in a non standard location such as `/usr/` or `/usr/local/` then be sure to do the following before installing scikits.odes so that scikits.odes knows where to find your sundials installation:
-    - In the terminal, run `export SUNDIALS_INT = <your_sundials_install_dir>`
+    - In the terminal, run `export SUNDIALS_INT=<your_sundials_install_dir>`
     - Add the following line to your bashrc: `export LD_LIBRARY_PATH="<your_sundials_install_dir>/lib/:$LD_LIBRARY_PATH"`
     - Run `pip install scikits.odes` to install scikits odes
 
