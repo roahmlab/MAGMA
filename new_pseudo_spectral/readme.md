@@ -23,7 +23,6 @@
    
 *NOTE:* First verify that you have the following dependencies:
 
-    ```
     - numpy (automatically dealt with if using pip >=10)
     - Python header files (python-dev/python3-dev on Debian/Ubuntu-based distributions, python-devel on Fedora)
     - C compiler
