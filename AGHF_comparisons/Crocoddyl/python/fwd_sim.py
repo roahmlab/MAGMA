@@ -10,8 +10,39 @@ from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 
+def run_fwd_simulation_controller(U_sol, X, k_pos, k_vel, fp_urdf, t_final, dt, num_times, X0):
+    """
+    Returns:
+    solution: solution dict produced by solve_ivp
+    u_sq_real: u^2 produced by the controller
+
+    """
+    N = int(X0.shape[0] / 2)
+
+    # t_u and U_sol are aligned
+    # t_x and x are aligned
+    t_u = np.linspace(0, t_final-dt, num_times)
+    t_x = np.linspace(0, t_final, num_times + 1)
+
+    model = pin.buildModelFromUrdf(fp_urdf)
+    lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_u, model, 
+                                            X, t_x, k_pos,
+                                            k_vel)
+    t_simul = [ t_x[0], t_x[-1] ]
+    solution = solve_ivp(lam_ode, t_simul, X0.squeeze(), method='RK45', t_eval=t_x)
+
+    # get actual u
+    U_actual = np.zeros(shape=(t_u.shape[0], N))
+    for ii in range(solution.y.shape[1]-1):
+        # print(f"{ii} / {solution.y.shape[1]}")
+        U_actual[ii, :] = get_u_curr(t_u[ii], solution.y[:, ii], U_sol, t_u, 
+                                    model, X, t_x, k_pos, k_vel)
+    u_sq_real = np.sum(U_actual**2) * dt
+    return solution, u_sq_real
+
 def ode_fwd_integrate(t, x, U_sol, time_u, model, X, time_x, k_pos, k_vel):
     """
+    Right hand side of xdot = f(x, u); where u = U_sol + k_pos * err_pos + k_vel * err_vel
     Args:
         t: float: time
         x: np.array: (2*N,) : state vector

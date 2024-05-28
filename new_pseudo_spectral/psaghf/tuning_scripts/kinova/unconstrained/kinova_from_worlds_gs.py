@@ -85,7 +85,7 @@ FOLDER_SCENARIOS = "/home/cesarch/repos/AGHF/AGHF_comparisons/kinova_saved_rando
 # }
 
 # TRAIL_INDICES = [8]
-TRAIL_INDICES = [80, 27, 90, 40, 92, 15, 1, 54, 19, 91]
+TRAIL_INDICES = [80, 27, 90, 40, 92, 15, 1, 54, 19, 91, 49, 45]
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 

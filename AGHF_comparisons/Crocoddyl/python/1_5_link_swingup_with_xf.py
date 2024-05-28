@@ -99,7 +99,7 @@ for N, weight_xf, dt in product(N_list, weight_xf_vec, dt_vec):
     t_simul = [ t_x[0], t_x[-1] ]
     solution = solve_ivp(lam_ode, t_simul, x0.squeeze(), method='RK45', t_eval=t_x)
 
-    # Print absolute difference in the position states of the aghf integrated solution and xf
+    # Print absolute difference in the (position, velocity) states of the croco integrated solution and xf
     dif_fin_state = np.abs(solution.y[:, -1] - Xf.squeeze())
     print("Abs diff (croco_int - Xf) ", dif_fin_state)
     print("avg abs diff: ", np.mean(dif_fin_state))
@@ -116,8 +116,6 @@ for N, weight_xf, dt in product(N_list, weight_xf_vec, dt_vec):
 
     u_sq_soln_list.append(u_sq)
     t_solve_list.append(t_solve)
-
-
 
     abs_diff_q_1_list.append(dif_fin_state[0] if is_valid_index(dif_fin_state, 0) else np.nan)
     abs_diff_q_2_list.append(dif_fin_state[1] if is_valid_index(dif_fin_state, 1) else np.nan)
