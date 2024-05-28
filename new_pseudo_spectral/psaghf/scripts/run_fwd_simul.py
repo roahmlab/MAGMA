@@ -23,18 +23,25 @@ import os
 
 # FOLDER_NAME ="/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs/"
 # FOLDER_NAME ="/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_test/"
-FOLDER_NAME = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_1_5_swingup_gs/"
-fn_pickle = "name=grid-search-pendulum-1-to-5-LINKS-p=5-s_max=1-k=100000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=5-t_solve=0.04907488822937012-fn_urdf=pen-5.urdf.pkl"
-# fn_pickle = "name=grid-search-kinova-single-world-p=11-s_max=100-k=100000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=10.02653169631958-fn_urdf=kinova.urdf-c_cons=50-k_cons=100000.0.pkl"
+FOLDER_NAME = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_3p_5p_lower_half_gs/"
+
+# fn_pickle = "name=grid-search-pendulum-1-to-5-LINKS-p=200-s_max=100-k=100.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=2-t_solve=43.393457889556885-fn_urdf=pen-2.urdf.pkl"
+fn_pickle = "name=grid-search-pendulum-3-to-5-links-lower-half-plane-p=15-s_max=100-k=5000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=3-t_solve=0.093353271484375-fn_urdf=pen-3.urdf-scenario_idx=None.pkl"
+
+
+
 fp_pickle = os.path.join(FOLDER_NAME, fn_pickle)
-s_query = 1
+s_query = 83
 
 dt = 1e-2
 num_points = int((2 / dt) + 1) 
 t = np.linspace(-1, 1, num_points) 
 
 result = load_from_pickle(fp_pickle)
-post_aghf = PostAghf(fp_pickle)
+
+fp_urdf = os.path.abspath(os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(result.N)}.urdf"))
+
+post_aghf = PostAghf(fp_pickle, fp_urdf)
 sol = result.sol
 num_trajectories = sol.shape[0]
 s_span = result.s_span
@@ -51,8 +58,10 @@ u_sq_aghf, _ = post_aghf.compute_u_sq(q, qd, qdd, dt)
 # ipdb.set_trace()
 
 t_simul = [ t[0], t[-1] ]
-k_pos = 10
-k_vel = 10
+# k_pos = 10
+# k_vel = 10
+k_pos = 0
+k_vel = 0
 
 lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t, post_aghf.model, X_spec_t, t, k_pos,
                                            k_vel)
@@ -92,6 +101,18 @@ norm_u_real = np.sum(U_actual * U_actual, axis=1)
 u_sq_real = dt * np.sum(norm_u_real)
 print("u_sq_aghf: ", u_sq_aghf)
 print("u_sq_real: ", u_sq_real)
+
+# plot the actual U 
+fig, axs = plt.subplots(post_aghf.N, 1, figsize=(10, 6*post_aghf.N))
+for ii, ax in enumerate(axs):
+    ax.plot(t, U_sol[:, ii], label=f"u_{ii+1} extracted from the solution")
+    ax.plot(t, U_actual[:, ii], label=f"u_{ii+1} controller")
+    ax.legend()
+plt.tight_layout()
+
+# ipdb.set_trace()
+
+ipdb.set_trace()
 
 plt.show()
 # ipdb.set_trace()

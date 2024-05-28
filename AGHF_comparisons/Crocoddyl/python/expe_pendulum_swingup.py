@@ -11,6 +11,7 @@ from run_urdf import save_to_pickle
 import ipdb
 
 
+
 FOLDER_STORE = "/home/cesarch/repos/AGHF/AGHF_comparisons/Crocoddyl/expe_pendulum_swingup"
 FP_DATA = "/home/cesarch/repos/AGHF/AGHF_comparisons/configs/random_config_pendulumns.mat"
 URDFS_PATH = "/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs/pendulums"

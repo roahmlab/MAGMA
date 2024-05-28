@@ -14,11 +14,11 @@ from fwd_sim import get_u_curr
 # weight_x = 0
 # weight_u = 1
 # weight_xf = 1e5
-weight_x = 1e-2
-weight_u = 1e-3
-weight_xf = 1e3
+weight_x = 0
+weight_u = 1
+weight_xf = 1000
 
-dt = 1e-3
+dt = 0.0001
 n_link_to_robot_name = {
     1: "custom_single_pendulum",
     2: "custom_double_pendulum",
@@ -26,7 +26,7 @@ n_link_to_robot_name = {
     4: "custom_four_pendulum",
     5: "custom_five_pendulum",
 }
-N = 5
+N = 2
 t_final = 2.0
 robot_name = n_link_to_robot_name[N]
 num_times = math.ceil(t_final / dt)
@@ -129,4 +129,4 @@ plt.tight_layout()
 # ipdb.set_trace()
 
 
-# plt.show()
+plt.show()
