@@ -85,7 +85,7 @@ FOLDER_SCENARIOS = "/home/cesarch/repos/AGHF/AGHF_comparisons/kinova_saved_rando
 # }
 
 # TRAIL_INDICES = [8]
-TRAIL_INDICES = [80, 27, 90, 40, 92, 15, 1, 54, 19, 91, 49, 45]
+TRAIL_INDICES = [80, 27, 90, 40, 92, 15, 1, 54, 19, 91, 49, 45] # worlds 49, 45 are the easy worlds
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 
@@ -115,7 +115,7 @@ def main():
 
     print("number of cases: ", len(all_psets))
     experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
-    experiment.run_parallel(max_workers=MAX_WORKERS)
+    experiment.run_parallel(max_workers=int(MAX_WORKERS))
 
     # TO POST PROCESS
     pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)

@@ -7,9 +7,10 @@ CXXFLAGS = -std=c++14 -O3 -DPINOCCHIO_WITH_URDFDOM -fPIC
 CONDA_PREFIX ?= $(shell conda info --json | python -c "import sys, json; print(json.load(sys.stdin)[\"active_prefix\"])")
 
 INCLUDE_DIRS_particles = -I/home/cesarch/miniconda3/envs/ps_aghf/include/eigen3\
-	-I/home/cesarch/miniconda3/envs/ps_aghf/include/pinocchio\
 	-I/home/cesarch/miniconda3/envs/ps_aghf/include/python3.11\
+	-I /home/cesarch/temp_include \
 	-I include
+
 LIB_DIRS_particles = -L/home/cesarch/miniconda3/envs/ps_aghf/lib
 
 INCLUDE_DIRS_dondozo = -I/usr/include/eigen3 \
@@ -33,12 +34,12 @@ LIBS = -lpinocchio -lboost_filesystem -lboost_serialization -lboost_system \
        -lurdfdom_sensor -lurdfdom_model_state -lurdfdom_model -lurdfdom_world -lconsole_bridge
 
 # cesar's laptop
-aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/ActivatedSphereAvoidanceBarrier.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp src/ActivatedStateLimitsBarrier.cpp src/LowerDifferenceInequalityConstraint.cpp src/TanhActivation.cpp src/UpperDifferenceInequalityConstraint.cpp src/SphereInequalityConstraint.cpp
-	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS) $(LIB_DIRS) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
-	mv aghf_pybind$(PYTHON_SUFFIX) ../psaghf/pybinding_lib/aghf_pybind$(PYTHON_SUFFIX)
+# aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/ActivatedSphereAvoidanceBarrier.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp src/ActivatedStateLimitsBarrier.cpp src/LowerDifferenceInequalityConstraint.cpp src/TanhActivation.cpp src/UpperDifferenceInequalityConstraint.cpp src/SphereInequalityConstraint.cpp
+# 	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS) $(LIB_DIRS) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
+# 	mv aghf_pybind$(PYTHON_SUFFIX) ../psaghf/pybinding_lib/aghf_pybind$(PYTHON_SUFFIX)
 
-clean:
-	rm -f $(TARGET)
+# clean:
+# 	rm -f $(TARGET)
 
 # dondozo
 # aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/ActivatedSphereAvoidanceBarrier.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp src/ActivatedStateLimitsBarrier.cpp src/LowerDifferenceInequalityConstraint.cpp src/TanhActivation.cpp src/UpperDifferenceInequalityConstraint.cpp src/SphereInequalityConstraint.cpp 
@@ -56,9 +57,9 @@ clean:
 # 	rm -f $(TARGET)
 
 # cesar's particle user
-# aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/ActivatedSphereAvoidanceBarrier.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp src/ActivatedStateLimitsBarrier.cpp src/LowerDifferenceInequalityConstraint.cpp src/TanhActivation.cpp src/UpperDifferenceInequalityConstraint.cpp src/SphereInequalityConstraint.cpp
-# 	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS_particles) $(LIB_DIRS_particles) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
-# 	mv aghf_pybind$(PYTHON_SUFFIX) ../psaghf/pybinding_lib/aghf_pybind$(PYTHON_SUFFIX)
+aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/ActivatedSphereAvoidanceBarrier.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp src/ActivatedStateLimitsBarrier.cpp src/LowerDifferenceInequalityConstraint.cpp src/TanhActivation.cpp src/UpperDifferenceInequalityConstraint.cpp src/SphereInequalityConstraint.cpp
+	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS_particles) $(LIB_DIRS_particles) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
+	mv aghf_pybind$(PYTHON_SUFFIX) ../psaghf/pybinding_lib/aghf_pybind$(PYTHON_SUFFIX)
 
-# clean:
-# 	rm -f $(TARGET)
+clean:
+	rm -f $(TARGET)
