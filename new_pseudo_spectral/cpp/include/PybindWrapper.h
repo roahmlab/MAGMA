@@ -51,6 +51,13 @@ public:
 
     std::vector<std::unique_ptr<Barriers>> barriers_vec;
     std::vector<std::unique_ptr<ActivatedBarrier>> activated_barriers_vec;
+    double barrier_value;
+    VecX d_barrier_dx;
+    MatX dd_barrier_ddx;
+    Eigen::MatrixXd matrix_zero;
+    Eigen::VectorXd vector_zero;
+    std::pair<VecX, MatX> barrier_deriv_and_hessian;
+
 
     Eigen::Array<Matrix6, 1, Eigen::Dynamic> Xtree;
     Eigen::Array<Matrix6, 1, Eigen::Dynamic> I;
@@ -130,6 +137,7 @@ public:
     MatX DinvTDinv;
     MatX DTD;
     Eigen::Tensor<double, 3> DinvTDinv_dxp1;
+    Eigen::Tensor<double, 3> dGinv_dx;
     Eigen::Tensor<double, 3> dDdot_dq;
     VecX gamma;
     VecX alpha1;
@@ -184,6 +192,7 @@ public:
     MatX dNMT_dxddp1;
     MatX dNMT_dxddp2;
 
+    MatX dNMT_dx_temp;
     MatX dNMT_dx;
     MatX dNMT_dxd;
     MatX dNMT_dxdd;

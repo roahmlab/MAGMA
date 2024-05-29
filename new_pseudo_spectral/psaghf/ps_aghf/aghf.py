@@ -161,6 +161,7 @@ class Aghf(Cheb):
         Returns:
             jacobian: np.ndarray: Jacobian matrix of shape ((p-1) * 2*N, (p-1) * 2*N)
         """
+        # ipdb.set_trace()
         n = ps_values.shape[0]
         jacobian = np.zeros((n, n))
 
@@ -194,6 +195,15 @@ class Aghf(Cheb):
         # print(self.p-1)
         # print("b")
         self.aghf_wrapper.get_NMT_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+        # Jnum = self.compute_jacobian(s, ps_values, h=1e-8)
+        # Jac_err = self.J_rhs - Jnum 
+        np.set_printoptions(threshold=np.inf)
+        np.set_printoptions(linewidth=400)
+        # print("###################### JAC ERR #######################")
+        # print(Jac_err)
+        # ipdb.set_trace()
+        
+        # self.J_rhs = self.compute_jacobian(s, ps_values, h=1e-8)
         J[:, :] = self.J_rhs[:, :]
         # print("a")
 

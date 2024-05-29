@@ -21,6 +21,8 @@ public:
 
     double compute_derivative(double x) override;
 
+    double compute_hessian(double x) override;
+
     double c_constant = 1.0; 
 };
 

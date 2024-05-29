@@ -6,6 +6,8 @@
 #include "SphereInequalityConstraint.h"
 #include "TanhActivation.h"
 #include <memory>
+#include <unsupported/Eigen/KroneckerProduct> 
+#include <unsupported/Eigen/CXX11/Tensor>
 
 #include "pinocchio/algorithm/joint-configuration.hpp"
 #include "pinocchio/algorithm/kinematics-derivatives.hpp"
@@ -33,6 +35,7 @@ public:
 
     double compute_value(const VecX& x) override;
     VecX compute_derivative(const VecX& x) override;
+    std::pair<VecX, MatX> compute_hessian(const VecX& x) override; //return both jacobian and hessian
 
     Model model;
     Data data;

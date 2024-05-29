@@ -4,7 +4,7 @@ We solve the AGHF for the double pendulum with obstacle constraints.
 The obstacles are assumed to be spheres.
 
 We use the parameters produced by the matlab script:
-    dp_sphere_constraints_gen_param.m
+    new_pseudo_spectral/matlab/double_pendulum_ps_and_ds/dp_sphere_constraints_gen_param.m
 and stored in the .mat file:
     fp_data = "../../psaghf/tests/matlab_files/data_double_pendulum_aghf_soln_sphere_constraints.mat";
 """

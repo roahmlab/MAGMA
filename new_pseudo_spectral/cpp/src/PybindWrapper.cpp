@@ -101,8 +101,15 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     G_inv_dLprime_dx = VecX::Zero(2*model.nv);
     G_inv_d_dt_dLprime_dxd = VecX::Zero(2*model.nv);
 
+    //barrier stuff
+    barrier_value = 1;
+    d_barrier_dx = VecX::Zero(2 * model.nv);
+    dd_barrier_ddx = MatX::Zero(2 * model.nv, 2 * model.nv);
     barriers_vec.clear();
     activated_barriers_vec.clear(); // for the new formulation of the constraints
+    matrix_zero = Eigen::MatrixXd::Zero(model.nv, model.nv);
+    vector_zero = Eigen::VectorXd::Zero(model.nv);
+    barrier_deriv_and_hessian = std::make_pair(vector_zero, matrix_zero);
 
 
 
@@ -138,6 +145,8 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     DinvTDinv = MatX::Zero(model.nv, model.nv);
     DTD = MatX::Zero(model.nv, model.nv);
     DinvTDinv_dxp1 = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    dGinv_dx = Eigen::Tensor<double, 3>(2*model.nv, 2*model.nv, 2*model.nv);
+    dGinv_dx.setZero();
 
     gamma = VecX::Zero(model.nv);
     dDdot_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
@@ -188,6 +197,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
 
     two_D_dC_dxp2 = VecX::Zero(model.nv);
 
+
     dNMT_dxp1 = MatX::Zero(2*model.nv, model.nv);
     dNMT_dxp2 = MatX::Zero(2*model.nv, model.nv);
     dNMT_dxdp1 = MatX::Zero(2*model.nv, model.nv);
@@ -195,6 +205,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     dNMT_dxddp1 = MatX::Zero(2*model.nv, model.nv);
     dNMT_dxddp2 = MatX::Zero(2*model.nv, model.nv);
 
+    dNMT_dx_temp = MatX::Zero(2*model.nv, 2*model.nv);
     dNMT_dx = MatX::Zero(2*model.nv, 2*model.nv);
     dNMT_dxd = MatX::Zero(2*model.nv, 2*model.nv);
     dNMT_dxdd = MatX::Zero(2*model.nv, 2*model.nv);
@@ -218,6 +229,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     jac_aps = eye_num_ps.replicate(2*model.nv, 2*model.nv);
     jac_daps =  D_ps.replicate(2*model.nv, 2*model.nv);
     jac_ddaps =  D2_ps.replicate(2*model.nv, 2*model.nv);
+
 
 }
 
@@ -420,7 +432,7 @@ Eigen::MatrixXd AghfPybindWrapper::TensorVectorMult_3Dwith1D(Eigen::Ref<VecX> ve
 
     // std::cout << "OutputTensor2D_temp dimensions: " << OutputTensor2D_temp.dimensions() << std::endl;
 
-    Eigen::Map<Eigen::MatrixXd> OutputTensor2D(OutputTensor2D_temp.data(), model.nv, model.nv); //convert 2D tensor to a matrix
+    Eigen::Map<Eigen::MatrixXd> OutputTensor2D(OutputTensor2D_temp.data(), Tensor3D.dimension(0), Tensor3D.dimension(1)); //convert 2D tensor to a matrix
 
     // std::cout << "OutputTensor2D: " << OutputTensor2D << std::endl;
 
@@ -1346,15 +1358,20 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
 {
     // Corresponds to the formulation where the lagrangian is augmented by multiplying it
     // by a barrier function
+
+    // std::cout << "inside jacobian function" << std::endl;
     if (x.rows() != num_samples || x.cols() != 2*model.nv) {
         throw std::invalid_argument("x has wrong dimensions!");
     }
+    // std::cout << "past first check" << std::endl;
     if (xd.rows() != num_samples || xd.cols() != 2*model.nv) {
         throw std::invalid_argument("xd has wrong dimensions!");
     }
+    // std::cout << "past 2nd check" << std::endl;
     if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
         throw std::invalid_argument("xdd has wrong dimensions!");
     }
+    // std::cout << "past 3rd check" << std::endl;
     if (NMT_jac.rows() != 2*model.nv*num_ps_nodes || NMT_jac.cols() != 2*model.nv*num_ps_nodes) {
         throw std::invalid_argument("NMT jac has wrong dimensions!");
     }
@@ -1365,7 +1382,8 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
 
     // auto start = std::chrono::high_resolution_clock::now();
 
-    for (size_t i = 0; i < num_samples; i++) {   
+    for (size_t i = 0; i < num_samples; i++) {  
+        // std::cout << "in for loop" << std::endl; 
         // std::cout << "Just entered the loop" << std::endl;
         // get x information at each sample
         q = x.row(i).head(model.nv);
@@ -1385,11 +1403,6 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         // print number of rows and columns in a single line  of D, D_dot
         // std::cout << "D.rows(): " << D.rows() << " D.cols(): " << D.cols() << std::endl;
         // std::cout << "D_dot.rows(): " << D_dot.rows() << " D_dot.cols(): " << D_dot.cols() << std::endl;
-
-        
-
-
-
         
 
         get_D_partials(q, xdp1, D, D_dot, dD_dq, ddD_ddq);
@@ -1459,6 +1472,8 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         get_DTD_terms(D, D_inv, dDinv_dq, DTD, DinvTDinv, DinvTDinv_dxp1); 
         // std::cout << "After get_DTD_terms" << std::endl;
 
+        G.bottomRightCorner(model.nv, model.nv) = DTD;
+        G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;
 
         // Get the d_NMT_a_terms
         gamma =  D_dot * (D * xdp2 + C_bar) + 
@@ -1610,6 +1625,8 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         dNMT_dxp1 = dNMT_a_dxp1 - dNMT_b_dxp1;
         dNMT_dxp2 = dNMT_a_dxp2 - dNMT_b_dxp2;
 
+        // std::cout << "6" << std::endl;
+
         /* Compute dNMT_dxdp1 */
         // Compute gamma terms
         dgamma_dxdp1 = TensorVectorMult_3Dwith1D(D_xdp2_p_C, dD_dq, 1) + //dD_dq_D_xdp2_p_C
@@ -1619,6 +1636,7 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         dNMT_dxdp1.block(model.nv, 0, model.nv, model.nv) = 2 * DinvTDinv * (dgamma_dxdp1 +
                                                                             k_diag);
 
+        // std::cout << "7" << std::endl;
 
         /* Compute dNMT_dxdp2 */
         // Compute gamma terms
@@ -1640,14 +1658,92 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         dNMT_dxddp1.block(0, 0, model.nv, model.nv) = 2*eye_modelnv;
 
         dNMT_dxddp2.block(model.nv, 0, model.nv, model.nv) = 2 * eye_modelnv;
+        
 
-        // std::cout << "6" << std::endl;
+        // std::cout << "About to start barrier stuff" << std::endl;
+
+        // Compute dGinv_dx
+        Eigen::array<Eigen::Index, 3> offsets = {model.nv, model.nv, 0};
+        Eigen::array<Eigen::Index, 3> extents = {model.nv, model.nv, model.nv};
+        dGinv_dx.slice(offsets, extents) = DinvTDinv_dxp1;
+
+        // Reset everything back to 0   
+        double barrier_val = 0;   
+        d_barrier_dx.setZero();
+        dd_barrier_ddx.setZero();
+
+        /* Add block that will compute barrier to be added to the jacobian if there are any barriers*/
+        // compute barriers
+        // barrier_value = 1;
+        // dd_barrier_ddx = MatX::Zero(2 * model.nv, 2 * model.nv);
+        for (size_t bid = 0; bid < activated_barriers_vec.size(); bid++) {
+            // std::cout << "x: " << x.row(i) << std::endl;
+            double barrier_val_i = activated_barriers_vec[bid]->compute_value(x.row(i));
+            barrier_deriv_and_hessian = activated_barriers_vec[bid]->compute_hessian(x.row(i));
+            // std::cout << "Just go out of barrier " << std::endl;
+            // std::cout << "barrier_deriv_and_hessian.first " << std::endl;
+            // std::cout << barrier_deriv_and_hessian.first << std::endl;
+            // std::cout << "d_barrier_dx " << std::endl;
+            // std::cout << d_barrier_dx << std::endl;
+            // std::cout << "barrier_deriv_and_hessian.second " << std::endl;
+            // std::cout << barrier_deriv_and_hessian.second << std::endl;
+            // std::cout << "dd_barrier_ddx " << std::endl;
+            // std::cout << dd_barrier_ddx << std::endl;
+            barrier_val += barrier_val_i;
+            d_barrier_dx += barrier_deriv_and_hessian.first;
+            dd_barrier_ddx += barrier_deriv_and_hessian.second;
+            // // std::cout << "bid: " << bid << " value: " << d_barrier_dx.transpose() << std::endl;
+            // // std::cout << std::fixed << std::setprecision(20) <<  d_barrier_dx.transpose() << std::endl;
+        }
+
+
+        /* Add block that will compute barrier to be added to the jacobian if there are any barriers*/
 
         /* Build full jacobian matrices*/
-        dNMT_dx << dNMT_dxp1, dNMT_dxp2;
+        dNMT_dx_temp << dNMT_dxp1, dNMT_dxp2;
         dNMT_dxd << dNMT_dxdp1, dNMT_dxdp2;
         dNMT_dxdd << dNMT_dxddp1, dNMT_dxddp2;
+
+
+        // std::cout << "Done with NMT derivs cons " << std::endl;
+        // std::cout << "dNMT_dx_temp" << std::endl;
+        // std::cout << dNMT_dx_temp << std::endl;
+
+        // std::cout << "About to start addition of barrier derivs to dNMT_dx " << std::endl;
+
+        // for (int idx = 0; idx < 2*model.nv; idx++){
+        //     std::cout << "dGinv_dx(:,:," << idx << ")" << std::endl;
+        //     std::cout << dGinv_dx.chip<2>(idx) <<std::endl;
+        // }
+
+        // std::cout << "########################" << i << "##################################" << std::endl;
         
+        // std::cout << "q:" << q << "v:" << v << std::endl; 
+
+        // std::cout << "barrier_val" << std::endl;
+        // std::cout << barrier_val << std::endl; 
+
+        // std::cout << "d_barrier_dx" << std::endl;
+        // std::cout << d_barrier_dx << std::endl; 
+
+        // std::cout << "dG_inv_dxp1(:,:,i) * d_barrier_dx" << std::endl;
+        // std::cout << TensorVectorMult_3Dwith1D(d_barrier_dx, dGinv_dx, 1) << std::endl; 
+
+        // std::cout << "dd_barrier_ddx" << std::endl;
+        // std::cout << dd_barrier_ddx << std::endl;   
+
+        // std::cout << "-G_inv * dd_barrier_ddx" << std::endl;
+        // std::cout << -G_inv * dd_barrier_ddx << std::endl;    
+        
+
+        //Need last chain rule term. Do multiplication tensor with dGinv_dx        
+        dNMT_dx = dNMT_dx_temp - G_inv * dd_barrier_ddx - TensorVectorMult_3Dwith1D(d_barrier_dx, dGinv_dx, 1);
+
+        // std::cout << "dNMT_dx" << std::endl;
+        // std::cout << dNMT_dx << std::endl; 
+
+        // std::cout << "Finished Adding barrier derivs to dNMT_dx" << std::endl;
+
         // Build large matrices that have the jacobian at each of the ps nodes for better vectorized computation
         for (int nmt_idx = 0; nmt_idx < 2*model.nv; nmt_idx++){
             int jac_idx = nmt_idx * num_ps_nodes + i;
@@ -1656,8 +1752,22 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
             // std::cout << nmt_idx << std::endl;
 
             // std::cout << "jac_idx" << std::endl;
-            // std::cout << jac_idx << std::endl;
-            
+            // std::cout << jac_idx << std::endl;dNMT_dx
+            // if (jac_idx == 35) {
+            //     std::cout << "##########################################################" << std::endl;
+            //     std::cout << "THIS IS THE JACOBIAN TERM WITH THE ERROR" << std::endl;
+            //     std::cout << "dNMT_dx_temp" << std::endl;
+            //     std::cout << dNMT_dx_temp << std::endl; 
+            //     std::cout << "dNMT_dx" << std::endl;
+            //     std::cout << dNMT_dx << std::endl;
+            //     std::cout << "-G_inv * dd_barrier_ddx" << std::endl;
+            //     std::cout << -G_inv * dd_barrier_ddx << std::endl;
+            //     std::cout << "-dG_inv_dxp1(:,:,i) * db_dx_ana" << std::endl;
+            //     std::cout << -TensorVectorMult_3Dwith1D(d_barrier_dx, dGinv_dx, 1) << std::endl;
+            //     std::cout << "Erroneous row" << std::endl;
+            //     std::cout << Eigen::kroneckerProduct(dNMT_dx.row(nmt_idx), kron_ones) << std::endl;
+
+            // }
             NMT_jac_x.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dx.row(nmt_idx), kron_ones);
             NMT_jac_xd.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dxd.row(nmt_idx), kron_ones);
             NMT_jac_xdd.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dxdd.row(nmt_idx), kron_ones);
@@ -1686,7 +1796,8 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
     // auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
 
     // std::cout << std::fixed << std::setprecision(4);
-    // std::cout << "NMT_jac: " << NMT_jac << std::endl;
+    // std::cout << "NMT_jac_x: "<< std::endl;
+    // std::cout << NMT_jac_x << std::endl;
 
     // std::cout << "Elapsed time: " << duration.count() << " us with " << num_samples << " samples\n";
 }

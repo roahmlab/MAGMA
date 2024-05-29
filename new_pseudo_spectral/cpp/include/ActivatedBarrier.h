@@ -23,6 +23,7 @@ public:
     virtual double compute_value(const VecX& x) = 0;
 
     virtual VecX compute_derivative(const VecX& x) = 0;
+    virtual std::pair<VecX, MatX> compute_hessian(const VecX& x) = 0;
 
 // private:
 //     Activation activation_ins;

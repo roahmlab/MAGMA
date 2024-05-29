@@ -6,6 +6,14 @@ clc;
 
 addpath('sym_generated/');
 addpath('../../pseudo_spectral/NMT_double_pendulum_pino');
+%% IMPORTANT PLEASE READ
+%This flag will switch from using the end effector FK to the elbow FK just
+%to generate test data to verify things for double pendulum urdf with fixed
+%end effector joint
+
+use_elbow_FK = 1;
+
+
 %% Initialize variables
 NB = 2;
 Nact = 2;
@@ -77,8 +85,14 @@ x = [0.678735154857774;0.757740130578333;0.743132468124916;0.392227019534168];
 xd = [0.655477890177557;0.171186687811562;0.706046088019609;0.031832846377421];
 xdd = [0.276922984960890;0.046171390631154;0.097131781235848;0.823457828327293];
 
-%in collision
-obs_mat = [-0.85; 0; 1.60; 0.1];
+if use_elbow_FK
+    %Elbow in collision
+    obs_mat = [-0.76; 0; 0.620; 0.1];
+else
+    %EE in collision
+    obs_mat = [-0.85; 0; 1.60; 0.1];
+end
+
 
 %not in collision
 % obs_mat = [0.0; 0; 1.60; 0.1];
@@ -159,6 +173,10 @@ dFK_dx_second = @(x) [
 % inequality constraint for obstacles
 ineq_func = @(fk_val, c, R) R^2 - norm(fk_val - c)^2;
 
+if use_elbow_FK
+    FK_func = FK_second_func;
+end
+
 b = 0;
 
 for ii = 1 : n_obstacles
@@ -224,6 +242,9 @@ ddb_i_p1_eval = double(subs(ddb_i_p1_sym,[k; k_cons; obs_mat_s; x_s; xd_s; xdd_s
 db_dx_sym_eval = double(subs(db_dx_sym,[k; k_cons; obs_mat_s; x_s; xd_s; xdd_s],[k_num; k_cons_num; obs_mat; x(:,idx); xd(:,idx); xdd(:,idx)]));
 db_dx_ana_eval = double(subs(db_dx_ana,[k; k_cons; obs_mat_s; x_s; xd_s; xdd_s],[k_num; k_cons_num; obs_mat; x(:,idx); xd(:,idx); xdd(:,idx)]));
 
+g_eval = double(subs(g_cell{1,1},[k; k_cons; obs_mat_s; x_s; xd_s; xdd_s],[k_num; k_cons_num; obs_mat; x(:,idx); xd(:,idx); xdd(:,idx)]));
+dg_dx_eval = double(subs(dg_dx_cell{1,1},[k; k_cons; obs_mat_s; x_s; xd_s; xdd_s],[k_num; k_cons_num; obs_mat; x(:,idx); xd(:,idx); xdd(:,idx)]));
+dS_i_dg_eval = dS_i_dg(g_eval);
 
 %% Building symbolic Ginv*d/dt(dL_barr/dxd)
 pL_cons_pxd = jacobian(L_cons,xd_s).';
@@ -386,6 +407,13 @@ ddg_ddx_ana_eval - ddg_ddx_sym_eval(1:NB, 1:NB)
 
 %% Verify NMT jacobian with barrier
 NMT_jac_x = jacobian(NMT_sym,x_s);
+dG_inv_dxp1 = sym(zeros([2*NB,2*NB,2*NB]));
+dG_inv_dxp1_m_db_dx = sym(zeros([2*NB,2*NB]));
+
+for i = 1:2*NB
+    dG_inv_dxp1(:,:,i) = diff(G_inv,x_s(i));
+    dG_inv_dxp1_m_db_dx(:,i) = dG_inv_dxp1(:,:,i) * db_dx_ana;
+end
 
 %first make sure NMT_nobarr is correct
 NMT_no_barr_sym_eval = double_pend_NMT(k_num, x(:,idx), xd(:,idx), xdd(:,idx));
@@ -395,9 +423,22 @@ NMT_no_barr_sym_eval - NMT_no_barr_ana_eval
 
 NMT_no_barr_jac = jacobian(NMT_no_barr,x_s);
 
-NMT_jac_x_ana = NMT_no_barr_jac - G_inv*d2b_dx2_ana;
+NMT_jac_x_ana = NMT_no_barr_jac - G_inv*d2b_dx2_ana - dG_inv_dxp1_m_db_dx;
 
 NMT_jac_x_sym_eval = double(subs(NMT_jac_x,[k; k_cons; obs_mat_s; x_s; xd_s; xdd_s],[k_num; k_cons_num; obs_mat; x(:,idx); xd(:,idx); xdd(:,idx)]))
 NMT_jac_x_ana_eval = double(subs(NMT_jac_x_ana,[k; k_cons; obs_mat_s; x_s; xd_s; xdd_s],[k_num; k_cons_num; obs_mat; x(:,idx); xd(:,idx); xdd(:,idx)]))
 
 NMT_jac_x_sym_eval - NMT_jac_x_ana_eval
+
+%% Save things to mat file for unit testing
+test_X = x';
+test_Xd = xd';
+test_Xdd = xdd';
+test_k = k_num;
+jac_res = NMT_jac_x_ana_eval;
+c_cons = k_step;
+k_cons = k_cons_num;
+cd('../psaghf/tests/matlab_files')
+save('data_aghf_activated_obs_constraint_jacobian', ...
+    "test_X", "test_Xd", "test_Xdd", "test_k", "jac_res", ...
+    "k_cons","c_cons", "obs_mat")

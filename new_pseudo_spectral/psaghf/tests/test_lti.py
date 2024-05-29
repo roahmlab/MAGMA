@@ -83,7 +83,8 @@ class TestDoubleIntegrator(unittest.TestCase):
             self.experiment.run_sequential_doubleint(1)
             fn = os.listdir(self.fp_folder_store)[0]
             fp_file = os.path.join(self.fp_folder_store, fn)
-            post_aghf = PostAghf(fp_file)        
+            post_aghf = PostAghf(fp_file) 
+            import ipdb; ipdb.set_trace()       
             ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
             ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
             dt = 1e-4
