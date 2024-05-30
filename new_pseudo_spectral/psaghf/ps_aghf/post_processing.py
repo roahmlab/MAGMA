@@ -12,8 +12,13 @@ import os
 import pandas as pd
 import numpy as np
 from .aghf import PostAghf
+from .fwd_simulation import ode_fwd_integrate
+from .fwd_simulation import get_u_curr
 import ipdb
 from .utils import cleanup_folder
+from scipy.integrate import solve_ivp
+from typing import List, Dict, Any
+import re
 
 class PostProcessing:
     def __init__(self, fp_folder_input, fp_folder_output, dt):
@@ -191,3 +196,223 @@ class PostProcessing:
 
         with ProcessPoolExecutor(max_workers) as executor:
             results = list(tqdm(executor.map(self.process_pickle_simple, fps), total=len(fps)))
+
+class PostProcessingFwdSuccess():
+    """
+    was designed with the 1 to 5 link pendulum case
+    """
+    def __init__(self, fp_table_csv, fp_table_output, dt, ths, fp_folder_pickles, t_total, k_controller_list, N_to_fp_urdf, fp_ics=None, update_scenario_idx=True):
+        """
+        Inputs:
+        ------
+        dt: to determine the grid over which the ODE integrator will return results
+        ths: List[float]: threshold that we will use to measure success of a trial based on the max inf norm.
+        k_controller_list: List[float] : gains for the controller that we will use when forward simulating
+        """
+        self.fp_table_csv = fp_table_csv
+        self.fp_table_output = fp_table_output
+        self.dt = dt
+        self.fp_ics = fp_ics
+        self.ths = ths
+        self.fp_folder_pickles = fp_folder_pickles
+        self.t_total = t_total
+        self.k_controller_list = k_controller_list
+        self.update_scenario_idx = update_scenario_idx
+
+        # NOTE: This is making a big assumption: that there will be ONLY one robot with N=1, N=2, ... links
+        self.N_to_fp_urdf = N_to_fp_urdf
+
+        if fp_ics is not None:
+            self._load_ic() 
+
+        self._generate_t_sim()
+        self.input_df = pd.read_csv(fp_table_csv)
+        self.max_N = self.input_df["N"].max()
+
+    def _load_ic(self):
+        self.data_pkl = load_from_pickle(self.fp_ics)
+        self.X0_mat = self.data_pkl['X0_mat']
+        self.Xf_mat = self.data_pkl['Xf_mat']
+        self.num_cases = self.X0_mat.shape[1]
+    
+    def _generate_t_sim(self):
+        num_points = int( ( self.t_total / self.dt ) + 1)
+        self.t_sim = np.linspace(-1, 1, num_points)
+
+    def _get_pkl_fn(self, fp_pkl):
+        return os.path.basename(fp_pkl)
+
+    def run_fwd_sim(self, fp_urdf, fp_pickle, s_query, k_controller):
+        """
+        Returns:
+        --------
+        solution: returned by solve.ivp, solution.y is the solution trajectory
+        u_sq_aghf: float
+        u_sq_real: float: obtained when using the controller
+        """
+        result = load_from_pickle(fp_pickle)
+        post_aghf = PostAghf(fp_pickle, fp_urdf)
+        sol = result.sol
+
+        if isinstance(sol, list):
+            return None, None, None
+        else:
+            num_trajectories = sol.shape[0]
+            s_span = result.s_span
+            real_s_span = s_span[ : num_trajectories]
+
+
+            idx = np.argmin( np.abs( real_s_span - s_query ) )
+
+            ps_values = sol[idx, :]
+            q, qd, qdd = post_aghf.get_q_qd_qdd(ps_values, self.t_sim)
+            U_sol = post_aghf.compute_u_matrix(q, qd, qdd)
+            X_spec_t, _ = post_aghf.get_X_Xd_spec_t(ps_values, self.t_sim)
+            u_sq_aghf, _ = post_aghf.compute_u_sq(q, qd, qdd, self.dt)
+            
+            lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, self.t_sim, post_aghf.model, X_spec_t, self.t_sim, k_controller,
+                                                    k_controller)
+            x0 = post_aghf.X0
+            solution = solve_ivp(lam_ode, [self.t_sim[0], self.t_sim[-1]], x0.squeeze(), method='RK45', t_eval=self.t_sim)
+
+            # get actual u
+            U_actual = np.zeros(shape=(self.t_sim.shape[0], post_aghf.N))
+
+            for ii in range(solution.y.shape[1]):
+                # print(f"{ii} / {solution.y.shape[1]}")
+                U_actual[ii, :] = get_u_curr(self.t_sim[ii], solution.y[:, ii], U_sol, self.t_sim, 
+                                            post_aghf.model, X_spec_t, self.t_sim, k_controller, k_controller)
+            norm_u_real = np.sum(U_actual * U_actual, axis=1)
+            u_sq_real = self.dt * np.sum(norm_u_real)
+
+            return solution, u_sq_aghf, u_sq_real     
+    
+    def _store_q_qd_diff(self, q_diff, qd_diff, res_dict, idx):
+        # in place modifies res_dict
+        n = q_diff.shape[0]
+        for ii in range(n):
+            res_dict[f"abs_diff_q_{ii+1}"][idx] = q_diff[ii]
+            res_dict[f"abs_diff_qd_{ii+1}"][idx] = qd_diff[ii]
+
+    def _get_scenario_idx(self, Xf_str):
+        for ii in range(self.num_cases):
+            first_value = str( float(self.Xf_mat[0, ii]) )
+            search_str = first_value[0 : 5]
+            pattern = re.compile(search_str)
+            matches = re.findall(pattern, Xf_str)
+            if len(matches) == 1:
+                return ii
+            elif len(matches) > 1:
+                raise
+
+    def process_row(self, row_dict):
+        """
+        1. update scenario idx
+        2. forward simulate
+        3. compute joint position abs diff
+        4. compute joint vel abs diff
+        5. compute inf norm
+
+        Inputs:
+        -------
+        row_dict: a dictionary that corresponds to a single row of the dataframe
+
+        Returns:
+        -------
+        res_dict: Dict: has as keys all the keys from row_dict plus [inf norm, abs dif per joint position, 
+            abs dif per joint velocity, k_controller, th_1, ..., th_N, success_th_1, ... success_th_N]
+            the values are list of values.
+        """
+
+        res_dict = {}
+
+        Xf_str = row_dict["xf"]
+
+        # Get the scenario idx
+        if self.update_scenario_idx:
+            scenario_idx = self._get_scenario_idx(Xf_str)
+        else:
+            scenario_idx = row_dict['scenario_idx']
+        
+
+        num_cases = len(self.k_controller_list)
+
+        # update res_dict with all the data from row_dict plus updating the scenario_idx
+        for k, v in row_dict.items():
+            if k == "scenario_idx":
+                res_dict[k] = [scenario_idx] * num_cases
+            else:
+                res_dict[k] = [v] * num_cases
+
+        # Add missings keys to res_dict
+        res_dict["inf_norm"] = [9999] * num_cases
+        for ii in range(self.max_N):
+            res_dict[f"abs_diff_q_{ii+1}"] = [9999] * num_cases
+            res_dict[f"abs_diff_qd_{ii+1}"] = [9999] * num_cases
+        res_dict["k_controller"] = [9999] * num_cases
+
+        for ii, th in enumerate(self.ths):
+            res_dict[f"th_{ii+1}"] = [th] * num_cases
+            res_dict[f"success_th_{ii+1}"] = [0] * num_cases
+        
+        # add missing keys u_sq_real, u_sq_aghf
+        res_dict["best_u_sq_real"] = [9999] * num_cases
+        res_dict["best_u_sq_aghf"] = [9999] * num_cases
+
+        # run fwd simulation for each k_controller
+        fn_pickle = self._get_pkl_fn(row_dict["fp"])
+        fp_pickle = os.path.join(self.fp_folder_pickles, fn_pickle)
+        s_query = res_dict["best_s"][0]
+        result = load_from_pickle(fp_pickle)
+        N = row_dict["N"]
+        fp_urdf =self.N_to_fp_urdf[N]
+        xf_des = result.Xf
+        for ii, k_controller in enumerate(self.k_controller_list):            
+            solution, u_sq_aghf, u_sq_real = self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_controller)
+            if solution is not None:
+                q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
+                qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])
+                inf_norm = np.linalg.norm(xf_des.squeeze() - solution.y[:, -1], ord=np.inf)
+
+                # update q diff, qd diff, k_controller
+                self._store_q_qd_diff(q_diff, qd_diff, res_dict, ii)
+                res_dict["k_controller"][ii] = k_controller
+                # update inf norm
+                res_dict["inf_norm"][ii] = inf_norm
+
+                # update successes
+                for jj, th in enumerate(self.ths):
+                    res_dict[f"success_th_{jj+1}"][ii] = 1 if inf_norm < th else 0
+                
+                # update u^2
+                res_dict["best_u_sq_real"][ii] = u_sq_real
+                res_dict["best_u_sq_aghf"][ii] = u_sq_aghf
+        
+        return res_dict
+
+    def create_df(self, list_res_dict: List[Dict[str, List[Any]]]) -> pd.DataFrame:
+        """
+        Create a DataFrame from a list of dictionaries, where each dictionary's values are lists of the same length.
+
+        Input:
+            list_res_dict (List[Dict[str, List[Any]]]): List of dictionaries to convert to DataFrame.
+
+        Returns:
+            pd.DataFrame: Resulting DataFrame.
+        """        
+        df = pd.DataFrame()
+        
+        for d in list_res_dict:
+            temp_df = pd.DataFrame(d)
+            df = pd.concat([df, temp_df], ignore_index=True)
+        
+        return df
+    
+    def run(self, max_workers):
+        # self.input_df
+        list_of_dicts = self.input_df.to_dict(orient="records")
+        with ProcessPoolExecutor(max_workers) as executor:
+            results = list( tqdm( executor.map( self.process_row, list_of_dicts ), total=len( list_of_dicts ) ) )
+        
+        df_res = self.create_df(results)
+        df_res.to_csv( self.fp_table_output )

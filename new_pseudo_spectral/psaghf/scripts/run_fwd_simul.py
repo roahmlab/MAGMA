@@ -23,15 +23,15 @@ import os
 
 # FOLDER_NAME ="/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs/"
 # FOLDER_NAME ="/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_test/"
-FOLDER_NAME = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_3p_5p_lower_half_gs/"
+FOLDER_NAME = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_unconstrained_worlds_gs/"
 
 # fn_pickle = "name=grid-search-pendulum-1-to-5-LINKS-p=200-s_max=100-k=100.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=2-t_solve=43.393457889556885-fn_urdf=pen-2.urdf.pkl"
-fn_pickle = "name=grid-search-pendulum-3-to-5-links-lower-half-plane-p=15-s_max=100-k=5000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=3-t_solve=0.093353271484375-fn_urdf=pen-3.urdf-scenario_idx=None.pkl"
+fn_pickle = "name=grid-search-kinova-single-world-p=16-s_max=100-k=500000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=1.4384651184082031-fn_urdf=kinova.urdf-scenario_idx=54.pkl"
 
 
 
 fp_pickle = os.path.join(FOLDER_NAME, fn_pickle)
-s_query = 83
+s_query = 100
 
 dt = 1e-2
 num_points = int((2 / dt) + 1) 
@@ -39,7 +39,9 @@ t = np.linspace(-1, 1, num_points)
 
 result = load_from_pickle(fp_pickle)
 
-fp_urdf = os.path.abspath(os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(result.N)}.urdf"))
+# NOTE: for pendulums
+# fp_urdf = os.path.abspath(os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(result.N)}.urdf"))
+fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 
 post_aghf = PostAghf(fp_pickle, fp_urdf)
 sol = result.sol
@@ -60,8 +62,8 @@ u_sq_aghf, _ = post_aghf.compute_u_sq(q, qd, qdd, dt)
 t_simul = [ t[0], t[-1] ]
 # k_pos = 10
 # k_vel = 10
-k_pos = 0
-k_vel = 0
+k_pos = 1
+k_vel = 1
 
 lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t, post_aghf.model, X_spec_t, t, k_pos,
                                            k_vel)
