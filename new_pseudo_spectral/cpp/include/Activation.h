@@ -19,6 +19,7 @@ public:
     virtual double compute_value(double x) = 0;
 
     virtual double compute_derivative(double x) = 0;
+    virtual double compute_hessian(double x) = 0; //POTENTIAL
 
 };
 

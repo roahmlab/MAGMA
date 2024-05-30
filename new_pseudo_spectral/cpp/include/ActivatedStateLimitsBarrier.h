@@ -26,6 +26,7 @@ public:
 
     double compute_value(const VecX& x) override;
     VecX compute_derivative(const VecX& x) override;
+    std::pair<VecX, MatX> compute_hessian(const VecX& x) override;
 
     VecX stateLimits;
     double c_cons;

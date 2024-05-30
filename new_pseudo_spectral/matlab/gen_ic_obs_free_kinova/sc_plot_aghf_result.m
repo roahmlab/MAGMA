@@ -7,8 +7,8 @@ clc;
 close all;
 
 % FOLDER_DATA = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs";
-FOLDER_DATA = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_test";
-
+% FOLDER_DATA = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_test";
+FOLDER_DATA = "../../psaghf/storage/kinova_obstacle_avoidance_tests";
 % FN_DATA = "name=grid-search-kinova-single-world-p=10-s_max=10-k=10000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=12.196849822998047-fn_urdf=kinova.urdf-c_cons=50-k_cons=10000.0.mat";
 % FP_DATA = fullfile(FOLDER_DATA, FN_DATA);
 
@@ -37,7 +37,9 @@ for ii = 1 : length(fns_data)
     [ini_fk_sto] = get_fk_matrix(q_traj_ini, model);
     [end_fk_sto] = get_fk_matrix(q_traj_fin, model);
     
+    plot_aghf_solution(ini_fk_sto, obs_mat_values);
     plot_aghf_solution(end_fk_sto, obs_mat_values);
+    [new_pos_fk_f_initraj, ~, ~, obs_check_initraj] = get_new_fk(obs_mat_values, ini_fk_sto, 1);
     [new_pos_fk_f, ~, ~, obs_check] = get_new_fk(obs_mat_values, end_fk_sto, 1);
     sum(obs_check, "all")
 end
