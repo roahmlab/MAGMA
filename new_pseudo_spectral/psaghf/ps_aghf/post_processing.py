@@ -295,11 +295,12 @@ class PostProcessingFwdSuccess():
             res_dict[f"abs_diff_qd_{ii+1}"][idx] = qd_diff[ii]
 
     def _get_scenario_idx(self, Xf_str):
+        N_CHARS = 8
         for ii in range(self.num_cases):
             first_value = str( float(self.Xf_mat[0, ii]) )
-            search_str = first_value[0 : 5]
+            search_str = first_value[0 : N_CHARS]
             pattern = re.compile(search_str)
-            matches = re.findall(pattern, Xf_str)
+            matches = re.findall(pattern, Xf_str[0:int(2*N_CHARS)])
             if len(matches) == 1:
                 return ii
             elif len(matches) > 1:

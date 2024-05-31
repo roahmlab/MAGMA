@@ -21,4 +21,3 @@ max_workers = mp.cpu_count()
 
 pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, fp_ics=FP_ICS)
 pp_fwd.run(max_workers)
-ipdb.set_trace()

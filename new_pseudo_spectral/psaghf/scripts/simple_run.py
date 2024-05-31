@@ -22,11 +22,12 @@ import pinocchio as pin
 
 # Parameters
 s_max = 100
-k = 4_000
-p  = 5
+k = 50_000
+p  = 10
 abs_tol = 1e-4
 rel_tol = 1e-4
 N = 2
+K_CONTROLLER = 10
 timeout = 200
 set_obstacles = False
 print_debug = False
@@ -77,8 +78,8 @@ u_sq_aghf, _ = post_aghf.compute_u_sq(q, qd, qdd, dt)
 print("u^2 of the AGHF solution: ", u_sq_aghf)
 
 # Forward simulate the AGHF solution
-k_pos = 10
-k_vel = 10
+k_pos = K_CONTROLLER
+k_vel = K_CONTROLLER
 lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, post_aghf.model, 
                                            X_aghf_t, t_interp, k_pos,
                                            k_vel)

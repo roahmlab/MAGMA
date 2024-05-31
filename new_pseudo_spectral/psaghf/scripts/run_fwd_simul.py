@@ -26,7 +26,7 @@ import os
 FOLDER_NAME = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_unconstrained_worlds_gs/"
 
 # fn_pickle = "name=grid-search-pendulum-1-to-5-LINKS-p=200-s_max=100-k=100.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=2-t_solve=43.393457889556885-fn_urdf=pen-2.urdf.pkl"
-fn_pickle = "name=grid-search-kinova-single-world-p=16-s_max=100-k=500000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=1.4384651184082031-fn_urdf=kinova.urdf-scenario_idx=54.pkl"
+fn_pickle = "name=grid-search-kinova-single-world-p=10-s_max=100-k=50000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=0.9212932586669922-fn_urdf=kinova.urdf-scenario_idx=1.pkl"
 
 
 

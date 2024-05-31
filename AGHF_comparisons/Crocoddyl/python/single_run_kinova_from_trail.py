@@ -16,20 +16,20 @@ from scipy.io import loadmat
 # weight_x = 1e-4
 # weight_u = 1
 # weight_xf = 1000000
-weight_x = 0
+weight_x = 1e-4
 weight_u = 1e-4
 weight_xf = 1
-dt = 0.001
+dt = 1e-4
 
-trail_idx = 54
+trail_idx = 1
 fp_urdf = os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/kinova.urdf")
 N = 7
 t_final = 2.0
 robot_name = "kinova_gen3"
 
 # parameters for the controller
-k_pos = 1
-k_vel = 1
+k_pos = 10
+k_vel = 10
 
 # parameters for the IC
 p = 15
@@ -126,4 +126,4 @@ plt.tight_layout()
 
 
 plt.show()
-ipdb.set_trace()
+# ipdb.set_trace()
