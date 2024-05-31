@@ -24,7 +24,7 @@ addpath('../../../pseudo_spectral/NMT_double_pendulum_pino');
 addpath('../../../pseudo_spectral/cheb_helper_functions/');
 import aghf.sym_generated.*
 
-%% Make numerical evaluation script to veridy that I get the same jacobian from C++ as Matlab
+%% Make numerical evaluation script to verify that I get the same jacobian from C++ as Matlab
 
 x0 = [-pi/2; 0.0; 0; 0]; % initial angle and velocity at t = -1
 xf = [ pi/2; 0.0; 0; 0];

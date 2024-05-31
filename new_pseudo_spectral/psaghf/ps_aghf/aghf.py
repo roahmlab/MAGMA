@@ -60,10 +60,10 @@ class Aghf(Cheb):
         # NOTE: this logic has to be modified for the case where we have both state and sphere obstacle constraints.
         # set up state constraints
         if isinstance(pset, ParameterSetActivatedState):
-            print("Setting activated state constraints")
+            # print("Setting activated state constraints")
             self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, self.k_cons)
         elif isinstance(pset, ParameterSetActivatedSimpleSphere):
-            print("Setting activated obstacle constraints")
+            # print("Setting activated obstacle constraints")
             self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
 
         # NOTE: the commented section corresponds to the old implementation that we will no longer use.
@@ -684,7 +684,7 @@ class PostAghf(Aghf):
         Q_mat = np.zeros(shape=(2, self.p + 1, self.N))
         for ii in range(2):
             idx = 0 if ii == 0 else -1
-            print(f"get_q_traj_ini_fin: p={self.p}, k={self.k}, idx={idx}, len(sol)={len(sol)}, type(sol)={type(sol)}")
+            # print(f"get_q_traj_ini_fin: p={self.p}, k={self.k}, idx={idx}, len(sol)={len(sol)}, type(sol)={type(sol)}")
             # print(self.p)
             ps_values = sol[idx, :].reshape(-1, 1)
             Xi = self.encode(ps_values)

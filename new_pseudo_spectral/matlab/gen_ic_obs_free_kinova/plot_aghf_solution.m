@@ -8,25 +8,10 @@ function [] = plot_aghf_solution(fk_sto, obs_mat_values)
 
 [n_times, NB, ~] = size( fk_sto );
 
-% figure;
-% q_config = zeros(NB, 1);
-% for ii = 1 : NB
-%     x = fk_sto(1, ii, 1);
-%     y = fk_sto(1, ii, 2);
-%     z = fk_sto(1, ii, 3);
-%     q_config(ii) = plot3(x, y, z, 'o');
-% end
-
 figure;
 view(3);
 axis equal;
 hold on;
-% for ii = 1 : 3
-%     x = squeeze( fk_sto(:, ii, 1) );
-%     y = squeeze( fk_sto(:, ii, 2) );
-%     z = squeeze( fk_sto(:, ii, 3) );
-%     plot3(x, y, z);
-% end
 
 colors = lines(n_times);
 

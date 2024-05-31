@@ -6,9 +6,9 @@ clear all;
 clc;
 close all;
 
-% FOLDER_DATA = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs";
+FOLDER_DATA = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs";
 % FOLDER_DATA = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_test";
-FOLDER_DATA = "../../psaghf/storage/kinova_obstacle_avoidance_tests";
+% FOLDER_DATA = "../../psaghf/storage/kinova_obstacle_avoidance_tests";
 % FN_DATA = "name=grid-search-kinova-single-world-p=10-s_max=10-k=10000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=12.196849822998047-fn_urdf=kinova.urdf-c_cons=50-k_cons=10000.0.mat";
 % FP_DATA = fullfile(FOLDER_DATA, FN_DATA);
 

@@ -1,4 +1,4 @@
-% Given a (world) we create `n_waypoints` collision free
+% Given the BCs of a trail we create `n_waypoints` collision free
 % configurations and an obstacles matrix in the format expected by the
 % python code.
 % Output: .mat called scenario_{idx}.mat
@@ -15,7 +15,9 @@ addpath(genpath('../../../AGHF_pinnochio/'))
 %% Parameters
 
 % SCENARIO_IDX = 8;
-SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 80, 90];
+% SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 80, 90];
+% SCENARIO_INDICES = [1, 8, 11, 15, 18, 19, 22, 27, 40, 45, 48, 49, 54, 80, 84, 90, 91, 92];
+SCENARIO_INDICES =  1 : 1 : 100;
 FOLDER_SCENARIOS = "../../../AGHF_comparisons/kinova_saved_random_worlds";
 NB = 7;
 N_WAYPOINTS = 200;
@@ -32,8 +34,14 @@ for ii = 1 : length(SCENARIO_INDICES)
         FOLDER_SCENARIOS, N_WAYPOINTS, T_INI, T_FINAL, FP_URDF, IK_PARAMETERS, SCALING);
     % q_traj is reversed in time
     pass_collision = sum(after_check_sto, "all") == 0;
-    qd_start = zeros(NB, 1);
-    qd_end = zeros(NB, 1);
+
+    % get velocity from trail
+    fp_trail = fullfile(FOLDER_SCENARIOS, "trail_" + num2str(scenario_idx) + ".mat");
+    data_trail = load(fp_trail);    
+    qd_start = reshape( data_trail.q_d(1, :), [NB, 1]);
+    qd_end = reshape( data_trail.q_d(end, :), [NB, 1]);
+
+
     fprintf("idx: %d, pass_collision= %d \n", ii, pass_collision);
     save(fp_scenario, "obs_mat_values", "q_traj", "qd_start", "qd_end");
 end

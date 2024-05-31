@@ -18,20 +18,22 @@ model = create_model_from_urdf(fp_urdf);
 
 NB = model.NB;
 
-% load world
+% load world: contains the obstacles
 fp_world = fullfile(folder_scenarios, "world_" + num2str(scenario_idx) + ".mat");
 data_world = load(fp_world);
+
+% load trail
+fp_trail = fullfile(folder_scenarios, "trail_" + num2str(scenario_idx) + ".mat");
+data_trail = load(fp_trail);
+
     
 % Load obstacles into the appropriate format
 obstacles_array = data_world.obstacles_array;
 [obs_mat_values] = reformat_obstacles(obstacles_array);
-n_obstacles = size(obs_mat_values, 2);
 
 % form BCs
-q0 = data_world.start;
-qf = data_world.goal;
-x0 = [q0; zeros(NB, 1)];
-xf = [qf; zeros(NB, 1) ];
+q0 = reshape(data_trail.q(1, :), [NB, 1]);
+qf = reshape(data_trail.q(end, :), [NB, 1]);
 
 % time for the trajectory(the important part is `n_waypoints`)
 t = linspace(t_ini, t_fin, n_waypoints);

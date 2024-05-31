@@ -42,14 +42,14 @@ class Experiment:
 
             # Store a mat file that stores q_traj, obs_mat, fp_urdf
             # This logic could be incorporated into post_processing.py
-            # post_aghf = PostAghf(result)
-            # q_traj_ini, q_traj_fin = post_aghf.get_q_traj_ini_fin(result.sol)
-            # if hasattr(result, "obs_mat"):
-            #     if len(result.sol > 0):
-            #         # If cvode 
-            #         data_matlab = {"q_traj_ini": q_traj_ini, "q_traj_fin": q_traj_fin, "obs_mat": result.obs_mat, "fp_urdf": result.fp_urdf}
-            #         fp_mat = fp_file[:-4] + ".mat"
-            #         savemat(fp_mat, data_matlab)
+            post_aghf = PostAghf(result)
+            q_traj_ini, q_traj_fin = post_aghf.get_q_traj_ini_fin(result.sol)
+            if hasattr(result, "obs_mat"):
+                if len(result.sol > 0):
+                    # If cvode 
+                    data_matlab = {"q_traj_ini": q_traj_ini, "q_traj_fin": q_traj_fin, "obs_mat": result.obs_mat, "fp_urdf": result.fp_urdf}
+                    fp_mat = fp_file[:-4] + ".mat"
+                    savemat(fp_mat, data_matlab)
 
     
     @staticmethod

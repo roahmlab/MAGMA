@@ -19,6 +19,11 @@
 # Ignore pycache
 **/__pycache__/**
 
+# Ignore images
+*.png
+*.jpeg
+*.jpg
+
 .vscode/
 *.gif
 *.so

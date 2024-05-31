@@ -20,25 +20,28 @@ from ps_aghf.post_processing import PostProcessing
 
 
 # Parameters for the test grid search
-# S_MAX_VEC = [100]
-# ABS_TOL_VEC = [1e-4]
-# REL_TOL_VEC = [1e-4]
-# K_VEC = [1e5]
-# P_VEC = [15]
-# C_CONS_VEC = [50]
-# K_CONS_VEC = [1e8]
-# RUN_NAME = "grid-search-kinova-single-world"
-
-# Parameters for the test grid search, works for other worlds
 S_MAX_VEC = [100]
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
-K_VEC = [1e5]
-P_VEC = [11]
-C_CONS_VEC = [50]
-K_CONS_VEC = [None] # was none
-RUN_NAME = "grid-search-kinova-single-world"
+K_VEC = [1e3, 1e4, 1e5, 1e6, 1e7, 1e8]
+P_VEC = [5, 7, 10, 12, 15,  17, 20]
+C_CONS_VEC = [50,  200]
+K_CONS_VEC = [1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9]
+TIMEOUT = 60 * 5 # timeout
+SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 65, 80, 90, 101, 12, 50, 13]
 
+# Parameters for the test grid search, works for other worlds
+# S_MAX_VEC = [1]
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# K_VEC = [1e5]
+# P_VEC = [5]
+# C_CONS_VEC = [50]
+# K_CONS_VEC = [1e7] # was none
+# TIMEOUT = 60 * 5 # time in seconds NOTE: CHANGE THIS FOR A REAL RUN
+# SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 65, 80, 90, 101, 12, 50, 13]
+
+RUN_NAME = "grid-search-kinova-single-world-constrained"
 
 # Folders to store results, they will be created if they don't exist. If they do, the files inside of it will be deleted.
 FN_FOLDER = "aug_kinova_constrained_worlds_gs"
@@ -51,7 +54,6 @@ FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 BASE_FN_PP = "result_" + FN_FOLDER
 
 # Parameters common to all runs
-TIMEOUT = 60 * 2 # time in seconds NOTE: CHANGE THIS FOR A REAL RUN
 SET_OBSTACLES = False
 PRINT_DEBUG = False
 NS_POINTS = int(1e2)
@@ -64,7 +66,19 @@ J_TYPE = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 # For forward simulation
 DT = 1e-2
 
-SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 80, 90, 101, 102]
+
+# N_OBS_TO_SCENARIO_IDX = {
+#     8: 15,
+#     9: 18,
+#     6: 11,
+#     7: 22,
+#     10: 84,
+#     11: 48,
+#     12: 65,
+#     14: 80,
+#     13: 90,
+#     5: 8
+# }
 # SCENARIO_INDICES = [102]
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
@@ -77,7 +91,7 @@ def main():
 
     # Generate parameter sets for all the pendulums
     for scenario_idx in SCENARIO_INDICES:
-        print("Scenario idx: ", scenario_idx)
+        # print("Scenario idx: ", scenario_idx)
         # load scenario mat file: this contains obs_mat_values and q_traj
         fp_scenario_mat = os.path.join(FOLDER_SCENARIOS, f"scenario_{scenario_idx}.mat")
         data_scenario = loadmat(fp_scenario_mat)
