@@ -101,7 +101,9 @@ def main():
         qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
 
         x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')             
+        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+
+        # ipdb.set_trace()
 
         curr_psets = generate_parameter_sets(P_VEC, S_MAX_VEC, K_VEC, ABS_TOL_VEC, REL_TOL_VEC, RUN_NAME,
                                              METHOD_NAME, MAX_STEPS, NS_POINTS, N, J_TYPE, FP_URDF,
@@ -112,12 +114,13 @@ def main():
 
     print("number of cases: ", len(all_psets))
     experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
-    experiment.run_parallel(max_workers=MAX_WORKERS)
+    # experiment.run_parallel(max_workers=MAX_WORKERS)
+    experiment.run_sequential(num_trials=1)
 
     # TO POST PROCESS
     # NOTE: Activate this for a real run, as this creates the csv to understand the results better.
-    pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
-    _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
+    # pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
+    # _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
 
 if __name__ == "__main__":
     main()        

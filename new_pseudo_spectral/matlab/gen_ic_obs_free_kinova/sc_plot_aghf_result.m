@@ -6,6 +6,12 @@ clear all;
 clc;
 close all;
 
+%% Paths
+addpath('../../../AGHF_comparisons/urdfs/');
+addpath(genpath('../../../AGHF_pinnochio/'))
+
+%%
+
 FOLDER_DATA = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs";
 % FOLDER_DATA = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_test";
 % FOLDER_DATA = "../../psaghf/storage/kinova_obstacle_avoidance_tests";

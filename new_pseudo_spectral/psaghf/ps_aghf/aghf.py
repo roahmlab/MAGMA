@@ -46,6 +46,7 @@ class Aghf(Cheb):
         if mode == "general":
             if use_jacobian:
                 # print("Using the Jacobian")
+                # ipdb.set_trace()
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.D_ps, self.D2_ps)
             else:
                 # print("NOT using the Jacobian")

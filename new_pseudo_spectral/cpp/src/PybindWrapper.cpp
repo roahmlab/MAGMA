@@ -5,6 +5,7 @@
 
 AghfPybindWrapper::AghfPybindWrapper(double k_val, int N_val) 
 {
+    // std::cout << "start the constructor. " << std::endl;
     k = k_val;
     N = N_val;
 }
@@ -15,6 +16,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
                                      Eigen::Ref<MatX> D_ps,
                                      Eigen::Ref<MatX> D2_ps)
 {
+    // std::cout << "start the constructor. " << std::endl;
     // Initialization
     k = k_val;
     j_type = j_type_val;
@@ -227,14 +229,14 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     jac_daps =  D_ps.replicate(2*model.nv, 2*model.nv);
     jac_ddaps =  D2_ps.replicate(2*model.nv, 2*model.nv);
 
-
+    // std::cout << "Finished constructor." << std::endl;
 }
 
 AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 
                       const Eigen::Ref<VecX> j_type_val)
 {
-
+    // std::cout << "start the constructor. " << std::endl;
     // Initialization
     // k_cons = k_cons_val;
     
@@ -434,6 +436,8 @@ void AghfPybindWrapper::set_activated_obstacles(const py::array_t<double> obstac
                                                 const double k_cons_inp) {
     py::buffer_info info = obstaclesInfo_inp.request();
 
+    // std::cout << "Setting activated obstacles" << std::endl;
+
     if (info.ndim != 2) {
         throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
     }
@@ -449,6 +453,8 @@ void AghfPybindWrapper::set_activated_obstacles(const py::array_t<double> obstac
                                                                              k_cons_inp,
                                                                              c_cons_inp, 
                                                                              obstaclesInfo));
+
+    // std::cout << "Number of obstacles: " << activated_barriers_vec.size() << std::endl;
 }
 
 void AghfPybindWrapper::set_obstacles(const py::array_t<double> obstaclesInfo_inp,
@@ -1749,72 +1755,72 @@ void AghfPybindWrapper::update_NMT_spiral(const Eigen::Ref<MatX> x,
 
 }
 
-void AghfPybindWrapper::get_NMT_barr_jac(const Eigen::Ref<MatX> x,
-                                         const Eigen::Ref<MatX> xd,
-                                         const Eigen::Ref<MatX> xdd,
-                                         const int num_samples,
-                                         Eigen::Tensor<double, 3> ddFK_ddx,
-                                         std::vector< Eigen::Tensor<double, 3> > joints_ddFK_ddx)
-{
-    std::cout << "got inside the function" << std::endl;
-    int jj = 0; // we are not looping over the samples
-    // const VecX& q = x.head(model.nv);
-    q = VecX::Zero(model.nv);
-    q = x.row(jj).head(model.nv);
+// void AghfPybindWrapper::get_NMT_barr_jac(const Eigen::Ref<MatX> x,
+//                                          const Eigen::Ref<MatX> xd,
+//                                          const Eigen::Ref<MatX> xdd,
+//                                          const int num_samples,
+//                                          Eigen::Tensor<double, 3> ddFK_ddx,
+//                                          std::vector< Eigen::Tensor<double, 3> > joints_ddFK_ddx)
+// {
+//     std::cout << "got inside the function" << std::endl;
+//     int jj = 0; // we are not looping over the samples
+//     // const VecX& q = x.head(model.nv);
+//     q = VecX::Zero(model.nv);
+//     q = x.row(jj).head(model.nv);
 
-    std::cout << "q" << std::endl;
-    std::cout << q << std::endl;
+//     std::cout << "q" << std::endl;
+//     std::cout << q << std::endl;
 
-    pino::computeJointKinematicHessians(model, data, q);
-    pino::updateFramePlacements(model, data);
+//     pino::computeJointKinematicHessians(model, data, q);
+//     pino::updateFramePlacements(model, data);
 
-    // pino::Data::Tensor3x kinematic_hessian(6, model.nv, model.nv);
+//     // pino::Data::Tensor3x kinematic_hessian(6, model.nv, model.nv);
 
-    // std::cout << "model.nframes: " << model.nframes << std::endl;
+//     // std::cout << "model.nframes: " << model.nframes << std::endl;
 
-    // kinematic_hessian.setZero();
-    auto jointId = 3;
-    // pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, kinematic_hessian);
-    std::cout << "model.nframes: " << model.nframes << std::endl;
-    std::cout << "model.joints.size(): " << model.joints.size() << std::endl;
+//     // kinematic_hessian.setZero();
+//     auto jointId = 3;
+//     // pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, kinematic_hessian);
+//     std::cout << "model.nframes: " << model.nframes << std::endl;
+//     std::cout << "model.joints.size(): " << model.joints.size() << std::endl;
 
-    Eigen::Tensor<double, 3> kinematic_hessian2(6, model.nv, model.nv);
-    kinematic_hessian2.setZero();
+//     Eigen::Tensor<double, 3> kinematic_hessian2(6, model.nv, model.nv);
+//     kinematic_hessian2.setZero();
 
-    pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, kinematic_hessian2);
+//     pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, kinematic_hessian2);
 
-    std::cout << "kinematic_hessian2 dimensions: " <<  kinematic_hessian2.dimensions() << std::endl;
-    for (int idx = 0; idx < model.nv; idx++){
-        std::cout << "kinematic_hessian2(:,:," << idx << ")" << std::endl;
-        std::cout << kinematic_hessian2.chip<2>(idx) << std::endl;
-    }
+//     std::cout << "kinematic_hessian2 dimensions: " <<  kinematic_hessian2.dimensions() << std::endl;
+//     for (int idx = 0; idx < model.nv; idx++){
+//         std::cout << "kinematic_hessian2(:,:," << idx << ")" << std::endl;
+//         std::cout << kinematic_hessian2.chip<2>(idx) << std::endl;
+//     }
 
-    std::cout << "ddFK_ddx dimensions: " <<  ddFK_ddx.dimensions() << std::endl;
-    for (int idx = 0; idx < model.nv; idx++){
-        std::cout << "ddFK_ddx(:,:," << idx << ")" << std::endl;
-        std::cout << ddFK_ddx.chip<2>(idx) << std::endl;
-    }
+//     std::cout << "ddFK_ddx dimensions: " <<  ddFK_ddx.dimensions() << std::endl;
+//     for (int idx = 0; idx < model.nv; idx++){
+//         std::cout << "ddFK_ddx(:,:," << idx << ")" << std::endl;
+//         std::cout << ddFK_ddx.chip<2>(idx) << std::endl;
+//     }
 
-    for (int idx = 0; idx < model.nframes; idx++){
-        auto frameId = idx;
-        std::cout << "Adding frame: " << model.frames[frameId].name << " with ID: " << frameId << std::endl;
-    }
+//     for (int idx = 0; idx < model.nframes; idx++){
+//         auto frameId = idx;
+//         std::cout << "Adding frame: " << model.frames[frameId].name << " with ID: " << frameId << std::endl;
+//     }
 
-    std::cout << "Done with this frame loop " << std::endl;
+//     std::cout << "Done with this frame loop " << std::endl;
 
-    // for (int ii = 0; ii < model.joints.size(); ii++) {
-    //     // std::cout << "ii: " << ii << std::endl;
-    //     auto jointId = ii;
-    //     std::cout << "About to get Hessian for joint " << ii << std::endl;
-    //     Eigen::Tensor<double, 3> kinematic_hessian = pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED);
-    //     std::cout << "Done with getting Hessian for joint " << ii << std::endl;
+//     // for (int ii = 0; ii < model.joints.size(); ii++) {
+//     //     // std::cout << "ii: " << ii << std::endl;
+//     //     auto jointId = ii;
+//     //     std::cout << "About to get Hessian for joint " << ii << std::endl;
+//     //     Eigen::Tensor<double, 3> kinematic_hessian = pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED);
+//     //     std::cout << "Done with getting Hessian for joint " << ii << std::endl;
 
-    //     joints_ddFK_ddx.push_back(kinematic_hessian);
+//     //     joints_ddFK_ddx.push_back(kinematic_hessian);
 
-    //     // Print the name of the frame
-    //     std::cout << "Adding joint: " << model.names[jointId] << " with ID: " << jointId << std::endl;
-    // }
+//     //     // Print the name of the frame
+//     //     std::cout << "Adding joint: " << model.names[jointId] << " with ID: " << jointId << std::endl;
+//     // }
 
-}
+// }
 
 #endif // PYBIND_WRAPPER_CPP
