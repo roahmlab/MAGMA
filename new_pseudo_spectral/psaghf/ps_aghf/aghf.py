@@ -45,11 +45,11 @@ class Aghf(Cheb):
 
         if mode == "general":
             if use_jacobian:
-                print("Using the Jacobian")
+                # print("Using the Jacobian")
                 # ipdb.set_trace()
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.D_ps, self.D2_ps)
             else:
-                print("NOT using the Jacobian")
+                # print("NOT using the Jacobian")
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
         else:
             raise ValueError("mode has to be general.")
@@ -61,10 +61,10 @@ class Aghf(Cheb):
         # NOTE: this logic has to be modified for the case where we have both state and sphere obstacle constraints.
         # set up state constraints
         if isinstance(pset, ParameterSetActivatedState):
-            print("Setting activated state constraints")
+            # print("Setting activated state constraints")
             self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, self.k_cons)
         elif isinstance(pset, ParameterSetActivatedSimpleSphere):
-            print("Setting activated obstacle constraints")
+            # print("Setting activated obstacle constraints")
             self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
 
         # NOTE: the commented section corresponds to the old implementation that we will no longer use.
