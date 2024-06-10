@@ -146,6 +146,9 @@ class Experiment:
         return result    
 
     def run_sequential(self, num_trials, mode="general"):
+        """
+        NOTE: Test this function before using.
+        """
         # We will run each parameter set `num_trials` times.
         for pset in self.parameter_sets:
             all_res = []
@@ -153,7 +156,7 @@ class Experiment:
                 res = self.run_single(pset, mode=mode)
                 all_res.append(res)
             
-            self.store_experiment(all_res)
+            # self.store_experiment(all_res)
 
     def run_sequential_doubleint(self, num_trials):
         # We will run each parameter set `num_trials` times.

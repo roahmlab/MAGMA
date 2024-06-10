@@ -66,7 +66,6 @@ J_TYPE = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 # For forward simulation
 DT = 1e-2
 
-
 # N_OBS_TO_SCENARIO_IDX = {
 #     8: 15,
 #     9: 18,

@@ -13,6 +13,7 @@ import inspect
 import timeit
 import pickle
 import ipdb
+import pinocchio as pin
 
 # This might be the wrong way to do this
 # TODO: handle imports better
@@ -50,6 +51,26 @@ def gen_init_guess(X0, Xf, ic_type, num_times, N, p):
     inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
     inits_us = [np.zeros(shape=(N, 1)) for _ in range(num_times-1)]
     # ipdb.set_trace()
+    return inits_xs, inits_us
+
+def gen_init_guess_from_q_traj(q_traj, N, t_total, num_times, X0, Xf):
+    """
+    Input:
+    -----
+    q_traj: (n_samples, N), N: number of bodies
+    N: int: number of bodies
+    p: degree of the polynomial
+    t_total: float: total time
+    """
+    n_samples_traj = q_traj.shape[0]
+    query_times = np.linspace(0, t_total, num_times)
+    cheb = Cheb(p=n_samples_traj-1, N=N, X0=X0, Xf=Xf)
+
+    X_interp = cheb.get_interpolated_trajectory(q_traj, query_times)
+
+    inits_xs = [X_interp[i, :].reshape(-1, 1) for i in range(X_interp.shape[0])]
+    inits_us = [np.zeros(shape=(N, 1)) for _ in range(num_times-1)]
+
     return inits_xs, inits_us
 
 
@@ -244,6 +265,154 @@ def run_scenario(fp_mat, weight_x, weight_u, weight_xf, robot_name, dt, t_final)
     res = make_dict_storage(x0, xf, weight_x, weight_u, weight_xf, robot_name, dt,
         N, X, U, t_solve, cost_helper)
     return res
+
+def run_scenario_obstacles(fp_mat, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, robot_name, dt, t_total, alpha_log,
+                          frame_names):
+    """
+    For each obstacle it assumes that its Rotation matrix is the identity.
+    """
+    data_scenario = loadmat(fp_mat)
+    # Transpose required because of the way the c++ wrapper expects the matrix
+    # obs_mat should be (n_obstacles, 4)
+    obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
+    n_obstacles = obstacles.shape[1]
+    q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+    N = q_traj.shape[1]
+    q_start = q_traj[0, :].reshape(N, 1)
+    q_end = q_traj[-1, :].reshape(N, 1)
+    qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+    qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
+
+    x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+    xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+
+    run_obstacle_weights = np.array([weight_obs] * n_obstacles)
+    fin_obstacle_weights = np.array([weight_obs_fin] * n_obstacles)
+    obstacles_R = [np.eye(3)] * n_obstacles
+
+    num_times = math.ceil(t_total / dt)
+    init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, t_total, num_times, x0, xf)
+
+    X, U, t_solve = run_obstacle_avoidance(obstacles_R, obstacles, frame_names, run_obstacle_weights, fin_obstacle_weights, robot_name, 
+                           weight_x, weight_u, weight_xf, dt, t_total, x0, xf,
+                           alpha_log, init_xs, init_us)
+    return X, U, t_solve
+
+def run_obstacle_avoidance(obstacles_R, obstacles, frame_names, run_obstacle_weights, fin_obstacle_weights, robot_name, 
+                           weight_x, weight_u, weight_xf, dt, t_total, x0, xf,
+                           alpha_log, init_xs=None, init_us=None):
+    """
+    Inputs:
+    -------
+    obstacles_R: List[np.ndarray]: list of rotation matrices for each obstacle
+    obstacles: np.ndarray: (4, n_obstacles)
+    frame_names: List[str]
+    obstacle_weights: List[float]
+    robot_name: str
+    weight_x: float
+    weight_u: float
+    dt
+    t_total
+    x0
+    init_xs
+    init_us
+    """
+    n_obstacles = obstacles.shape[1]
+
+    robot_model = example_robot_data.load(robot_name).model
+    state = crocoddyl.StateMultibody(robot_model)
+    actuation = crocoddyl.ActuationModelFull(state)
+
+    # Form the cost function
+    nu = state.nv
+
+    # create the cost function
+    running_cost_model = crocoddyl.CostModelSum(state)
+    terminal_cost_model = crocoddyl.CostModelSum(state)    
+
+    # Create the residuals for the obstacles
+    for ii in range(n_obstacles):
+        pos_obs = obstacles[0 : 3, ii]
+        rot_obs = obstacles_R[ii]
+        radius_obs = obstacles[3, ii]
+        run_weight_obs = run_obstacle_weights[ii]
+        fin_weight_obs = fin_obstacle_weights[ii]
+        for frame_name in frame_names:
+            # residual
+            residual_obs = crocoddyl.ResidualModelFramePlacement(
+                state,
+                robot_model.getFrameId(frame_name),
+                pin.SE3(rot_obs, pos_obs),
+                nu
+            )
+            # 6 is nr, the dimension of the residual vector
+            activation_obs = crocoddyl.ActivationModelQuadFlatLog(6, alpha_log)
+
+            # cost model
+            obs_cost = crocoddyl.CostModelResidual(state, activation_obs, residual_obs)
+
+            # add costs from the obstacles
+            running_cost_model.addCost(f"obs_{ii}_frame_{frame_name}", obs_cost, run_weight_obs)
+            running_cost_model.addCost(f"obs_{ii}_frame_{frame_name}", obs_cost, fin_weight_obs)
+
+    # other residuals
+    x_residual = crocoddyl.ResidualModelState(state, nu)
+    u_residual = crocoddyl.ResidualModelControl(state, nu)
+    xf_residual = crocoddyl.ResidualModelState(state, xf, nu)
+    # other costs
+    x_reg_cost = crocoddyl.CostModelResidual(state, x_residual)
+    u_reg_cost = crocoddyl.CostModelResidual(state, u_residual)
+    xf_reg_cost = crocoddyl.CostModelResidual(state, xf_residual)
+    # add other costs
+    running_cost_model.addCost("x_reg", x_reg_cost, weight_x)
+    running_cost_model.addCost("u_reg", u_reg_cost, weight_u)
+    terminal_cost_model.addCost("xf_reg", xf_reg_cost, weight_xf)
+
+    # create a running model
+    running_model = crocoddyl.IntegratedActionModelEuler(
+        crocoddyl.DifferentialActionModelFreeFwdDynamics(
+            state, actuation, running_cost_model
+        ),
+        dt,
+    )
+
+    # create a terminal model
+    terminal_model = crocoddyl.IntegratedActionModelEuler(
+        crocoddyl.DifferentialActionModelFreeFwdDynamics(
+            state, actuation, terminal_cost_model
+        ),
+        0.0,
+    )
+
+    # get number of nodes from dt and t_total
+    N = math.ceil(t_total / dt)
+
+    # Generate the OCP
+    problem = crocoddyl.ShootingProblem(x0, [running_model] * N, terminal_model)
+    solver = crocoddyl.SolverFDDP(problem)
+    # Set callbacks
+    solver.setCallbacks(
+        [
+            # crocoddyl.CallbackVerbose(),
+            crocoddyl.CallbackLogger(),
+        ]
+    )    
+    
+    if (init_xs is not None) and (init_us is not None):
+        t_ini = time.time()
+        solver.solve(init_xs, init_us)
+        t_solve = time.time() - t_ini
+    else:
+        t_ini = time.time()
+        solver.solve()
+        t_solve = time.time() - t_ini        
+
+    log = solver.getCallbacks()[0]
+    U = np.array(log.us)
+    X = np.array(log.xs)
+
+    return X, U, t_solve
+
 
 def save_to_pickle(data, file_path):
     """

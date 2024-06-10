@@ -98,31 +98,16 @@ Eigen::VectorXd ActivatedSphereAvoidanceBarrier::compute_derivative(const VecX& 
     double dS_dg = 0;
     VecX dg_dx = VecX::Zero(x.size());
     
-    // std::cout << "Start of the compute_derivative" << std::endl;
-    // print number of frames
-    // std::cout << "model.nframes: " << model.nframes << std::endl;
 
-    for (int i = 1; i < model.nframes; i++) {
-        // std::cout << "i: " << i << std::endl;   
-        auto frameId = i;
-        // auto frameId = model.getFrameId("end_effector_link");
-        const Vec3 frame_position = data.oMf[frameId].translation();
+    for (int i = 1; i < model.joints.size(); i++) {
+        auto joint_id = i;
+        const Vec3 frame_position = data.oMi[joint_id].translation();
 
-        //Introduce dirty logic to handle repeated frames.
-        if ( i > 1) {
-            Eigen::Vector3d diff = frame_position - data.oMf[frameId-1].translation();
-            double distance = diff.norm();
-            // print distance 
-            // std::cout << "distance: " << distance << std::endl;
-            if ( distance < 1e-6) {
-                continue;
-            }
-        }
-
-        // Compute FK jacobian
+        // Compute FK Jacobian
         J.setZero();
-        pino::getFrameJacobian(model, data, frameId, pino::LOCAL_WORLD_ALIGNED, J);
+        pino::getJointJacobian(model, data, joint_id, pino::LOCAL_WORLD_ALIGNED, J);
         frame_position_jacobian = J.topRows(3);        
+        
 
         // print frame_position
         // std::cout << "frame_position: " << frame_position.transpose() << std::endl;
@@ -193,7 +178,7 @@ std::pair<ActivatedBarrier::VecX, ActivatedBarrier::MatX> ActivatedSphereAvoidan
         // std::cout << "Joint " << i << ": " << model.names[i] << std::endl; 
         // auto frameId = model.getFrameId("end_effector_link");
         auto jointId = i;
-        const Vec3 joint_position = data.oMi[jointId].translation();;
+        const Vec3 joint_position = data.oMi[jointId].translation();
 
         // Compute FK jacobian and Hessian
         dFK_dx.setZero();
