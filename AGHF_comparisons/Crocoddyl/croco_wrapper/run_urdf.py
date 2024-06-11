@@ -53,8 +53,9 @@ def gen_init_guess(X0, Xf, ic_type, num_times, N, p):
     # ipdb.set_trace()
     return inits_xs, inits_us
 
-def gen_init_guess_from_q_traj(q_traj, N, t_total, num_times, X0, Xf):
+def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf):
     """
+
     Input:
     -----
     q_traj: (n_samples, N), N: number of bodies
@@ -63,18 +64,16 @@ def gen_init_guess_from_q_traj(q_traj, N, t_total, num_times, X0, Xf):
     t_total: float: total time
     """
     n_samples_traj = q_traj.shape[0]
-    query_times = np.linspace(0, t_total, num_times)
     cheb = Cheb(p=n_samples_traj-1, N=N, X0=X0, Xf=Xf)
-
-    X_interp = cheb.get_interpolated_trajectory(q_traj, query_times)
-
-    inits_xs = [X_interp[i, :].reshape(-1, 1) for i in range(X_interp.shape[0])]
-    inits_us = [np.zeros(shape=(N, 1)) for _ in range(num_times-1)]
+    query_times = np.linspace(-1, 1, num_times+1)
+    ps_values = cheb.generate_ps_traj_from_q_traj(q_traj)
+    result_traj, q_states, q_dot_states = cheb.get_joints_trajectory(ps_values, query_times)
+    
+    inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
+    inits_us = [np.ones(shape=(N, 1)) for _ in range(num_times)]
+    # ipdb.set_trace()
 
     return inits_xs, inits_us
-
-
-
 
 def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
                        robot_name="custom_double_pendulum", dt=1e-2,
@@ -291,7 +290,11 @@ def run_scenario_obstacles(fp_mat, weight_x, weight_u, weight_xf, weight_obs, we
     obstacles_R = [np.eye(3)] * n_obstacles
 
     num_times = math.ceil(t_total / dt)
-    init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, t_total, num_times, x0, xf)
+
+    # NOTE: reactivate this to use an initial trajectory
+    init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
+    # init_xs = None
+    # init_us = None
 
     X, U, t_solve = run_obstacle_avoidance(obstacles_R, obstacles, frame_names, run_obstacle_weights, fin_obstacle_weights, robot_name, 
                            weight_x, weight_u, weight_xf, dt, t_total, x0, xf,
@@ -345,6 +348,7 @@ def run_obstacle_avoidance(obstacles_R, obstacles, frame_names, run_obstacle_wei
                 pin.SE3(rot_obs, pos_obs),
                 nu
             )
+            # ipdb.set_trace()
             # 6 is nr, the dimension of the residual vector
             activation_obs = crocoddyl.ActivationModelQuadFlatLog(6, alpha_log)
 
@@ -353,7 +357,7 @@ def run_obstacle_avoidance(obstacles_R, obstacles, frame_names, run_obstacle_wei
 
             # add costs from the obstacles
             running_cost_model.addCost(f"obs_{ii}_frame_{frame_name}", obs_cost, run_weight_obs)
-            running_cost_model.addCost(f"obs_{ii}_frame_{frame_name}", obs_cost, fin_weight_obs)
+            terminal_cost_model.addCost(f"obs_{ii}_frame_{frame_name}", obs_cost, fin_weight_obs)
 
     # other residuals
     x_residual = crocoddyl.ResidualModelState(state, nu)
@@ -390,6 +394,9 @@ def run_obstacle_avoidance(obstacles_R, obstacles, frame_names, run_obstacle_wei
     # Generate the OCP
     problem = crocoddyl.ShootingProblem(x0, [running_model] * N, terminal_model)
     solver = crocoddyl.SolverFDDP(problem)
+
+    # ipdb.set_trace()
+
     # Set callbacks
     solver.setCallbacks(
         [
@@ -397,7 +404,6 @@ def run_obstacle_avoidance(obstacles_R, obstacles, frame_names, run_obstacle_wei
             crocoddyl.CallbackLogger(),
         ]
     )    
-    
     if (init_xs is not None) and (init_us is not None):
         t_ini = time.time()
         solver.solve(init_xs, init_us)
@@ -411,6 +417,7 @@ def run_obstacle_avoidance(obstacles_R, obstacles, frame_names, run_obstacle_wei
     U = np.array(log.us)
     X = np.array(log.xs)
 
+    # ipdb.set_trace()
     return X, U, t_solve
 
 

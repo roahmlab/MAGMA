@@ -480,39 +480,38 @@ class Cheb:
         init_ps_values = self.decode(init_Xi)
         return init_ps_values
 
-    def get_interpolated_trajectory(self, q_traj, query_times):
-        """
-        We interpolate a trajectory in Q-space and then obtain Qd(velocities) using
-        the diff matrix. We make sure that the BCs are correct
-        Input:
-        ------
-            q_traj: (num_times, N) : a trajectory in config space
-            query_times: (num_times,): times at which we want interpolated values
-        Output:
-        -------
-            Xi_bc_corrected: (p+1, 2 * N)
-        """
-        n_samples_traj = q_traj.shape[0]
-        t_traj = np.linspace(0, 2, n_samples_traj)
+    # def get_interpolated_trajectory(self, q_traj, query_times):
+    #     """
+    #     We interpolate a trajectory in Q-space and then obtain Qd(velocities) using
+    #     the diff matrix. We make sure that the BCs are correct
+    #     Input:
+    #     ------
+    #         q_traj: (num_times, N) : a trajectory in config space
+    #         query_times: (num_times,): times at which we want interpolated values
+    #     Output:
+    #     -------
+    #         Xi_bc_corrected: (p+1, 2 * N)
+    #     """
+    #     n_samples_traj = q_traj.shape[0]
+    #     t_traj = np.linspace(0, 2, n_samples_traj)
 
-        # we flipped query_times so that we can use self.D without problems
-        # Remember that `qd = self.D * q` only works if q's first row corresponds to the 
-        # final position
-        flipped_query_times = np.flip(query_times) # flipeed goes from t-final -> 0
+    #     # we flipped query_times so that we can use self.D without problems
+    #     # Remember that `qd = self.D * q` only works if q's first row corresponds to the 
+    #     # final position
+    #     flipped_query_times = np.flip(query_times) # flipeed goes from t-final -> 0
+    #     interp_q = interpolate_matrix(q_traj, t_traj, flipped_query_times)
+    #     print("interp_q.shape: ", interp_q.shape)
+    #     print("self.D.shape: ", self.D.shape)
+    #     interp_dq = self.D @ interp_q
 
-        interp_q = interpolate_matrix(q_traj, t_traj, flipped_query_times)
-        interp_dq = self.D @ interp_q
+    #     init_Xi = np.hstack( ( interp_q, interp_dq ) )
+    #     ps_values  = self.decode( init_Xi ) # we remove the BCs because the qd BCs are wrong
 
-        init_Xi = np.hstack( ( interp_q, interp_dq ) )
-        ps_values  = self.decode( init_Xi ) # we remove the BCs because the qd BCs are wrong
+    #     # we add the correct BCs
+    #     # aps_helper = np.reshape(ps_values, (n_samples_traj - 2, self.N * 2), 'F')
+    #     # Xi_bc_corrected = np.vstack([self.Xf.T, aps_helper, self.X0.T])        
+    #     Xi_bc_corrected = self.encode( ps_values )
 
-        # we add the correct BCs
-        # aps_helper = np.reshape(ps_values, (n_samples_traj - 2, self.N * 2), 'F')
-        # Xi_bc_corrected = np.vstack([self.Xf.T, aps_helper, self.X0.T])        
-        Xi_bc_corrected = self.encode( ps_values )
+    #     Xi_bc_corrected = np.flip(Xi_bc_corrected, axis=0) # because time was flipped
 
-        Xi_bc_corrected = np.flip(Xi_bc_corrected, axis=0) # because time was flipped
-
-        return Xi_bc_corrected
-
-            
+    #     return Xi_bc_corrected
