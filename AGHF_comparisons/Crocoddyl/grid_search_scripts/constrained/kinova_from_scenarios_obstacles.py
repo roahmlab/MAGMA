@@ -182,7 +182,7 @@ FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 TIMEOUT = 60 * 5
 print("mp.cpu_count(): ", mp.cpu_count())
-MAX_WORKERS = 6
+MAX_WORKERS = mp.cpu_count()
 
 
 
