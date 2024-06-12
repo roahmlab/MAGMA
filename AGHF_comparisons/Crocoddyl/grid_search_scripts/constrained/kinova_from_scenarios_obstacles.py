@@ -35,25 +35,29 @@ TIMEOUT_UNHANDLED_EXCEPTION = 88_888
 def run_single(folder_scenarios, scenario_idx, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt, robot_name, frame_names, t_total,
                init_xs, init_us):
 
-    fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
-    
-    # get initial and final condition
-    data_scenario = loadmat(fp_mat)
-    obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
-    n_obstacles = obstacles.shape[1]
-    # Transpose required because of the way the c++ wrapper expects the matrix
-    # obs_mat should be (n_obstacles, 4)
-    q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-    N = q_traj.shape[1]
-    q_start = q_traj[0, :].reshape(N, 1)
-    q_end = q_traj[-1, :].reshape(N, 1)
-    qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-    qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
-    x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-    xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')    
+    try:
+        fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
+        
+        # get initial and final condition
+        data_scenario = loadmat(fp_mat)
+        obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
+        n_obstacles = obstacles.shape[1]
+        # Transpose required because of the way the c++ wrapper expects the matrix
+        # obs_mat should be (n_obstacles, 4)
+        q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+        N = q_traj.shape[1]
+        q_start = q_traj[0, :].reshape(N, 1)
+        q_end = q_traj[-1, :].reshape(N, 1)
+        qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+        qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
+        x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')    
 
-    X, U, t_solve = run_scenario_obstacles(weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, robot_name, dt, t_total, alpha_log, frame_names, init_xs, init_us,
-                                           obstacles, x0, xf, n_obstacles)
+        X, U, t_solve = run_scenario_obstacles(weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, robot_name, dt, t_total, alpha_log, frame_names, init_xs, init_us,
+                                            obstacles, x0, xf, n_obstacles)
+    except Exception as error:
+            print("Uncaught exception inside run_single %s" % error)
+            print(error)  # traceback of the function
 
     return X, U, t_solve
 
@@ -209,7 +213,7 @@ MAX_WORKERS = mp.cpu_count() - 10
 print("MAX_WORKERS: ", MAX_WORKERS)
 
 # NOTE: comment for a real run
-MAX_WORKERS = 30
+# MAX_WORKERS = 30
 
 # Parameters for real run
 SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 65, 80, 90, 101, 12, 50, 13]
