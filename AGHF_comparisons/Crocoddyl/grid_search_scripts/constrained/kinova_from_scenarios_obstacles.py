@@ -157,8 +157,11 @@ def create_callback_mp(fp_folder_storage, idx, scenario_idx, k_controller, weigh
             data_soln = None
             data_mat = None
 
-        save_to_pickle(data_soln, fp_soln_store)
-        savemat(fp_mat_store, data_mat)
+        if data_soln is not None:
+            save_to_pickle(data_soln, fp_soln_store)
+        
+        if data_mat is not None:
+            savemat(fp_mat_store, data_mat)
 
         res["fp_mat_store"] = fp_mat_store
         res["fp_soln_store"] = fp_soln_store
