@@ -51,7 +51,13 @@ def run_single(folder_scenarios, scenario_idx, weight_x, weight_u, weight_xf, we
         qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
         qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
         x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')    
+        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+
+        vars = [scenario_idx, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt]
+        print("vars: ", vars)
+        print(f"dt: {dt}")
+        print("len(init_xs): ", len(init_xs))
+        print("len(init_us): ", len(init_us))
 
         X, U, t_solve = run_scenario_obstacles(weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, robot_name, dt, t_total, alpha_log, frame_names, init_xs, init_us,
                                             obstacles, x0, xf, n_obstacles)
@@ -226,14 +232,14 @@ alpha_log_vec = [1e-2, 1e-1]
 dt_vec = [1e-2, 1e-3, 1e-4]
 
 # NOTE: Parameters for a test run
-# SCENARIO_INDICES = [101]
+# SCENARIO_INDICES = [11]
 # k_controller_vec = [10.0]
 # weight_x_vec = [0.0001]
 # weight_u_vec = [0.0001]
 # weight_xf_vec = [1.0]
 # weight_obs_vec = [0.1]
 # alpha_log_vec = [0.01]
-# dt_vec = [1e-2]
+# dt_vec = [0.01]
 
 robot_name = "kinova_gen3"
 t_total = 2.0
