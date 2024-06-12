@@ -98,6 +98,16 @@ def create_callback_mp(fp_folder_storage, idx, scenario_idx, k_controller, weigh
         except Exception as error:
             print("Uncaught exception when trying to access `future.result()` raised %s" % error)
             print(error)  # traceback of the function
+            print("scenario_idx: ", scenario_idx)
+            print("k_controller: ", k_controller)
+            print("weight_x: ", weight_x)
+            print("weight_u: ", weight_u)
+            print("weight_xf: ", weight_xf)
+            print("weight_obs: ", weight_obs)
+            print("weight_obs_fin: ", weight_obs_fin)
+            print("alpha_log: ", alpha_log)
+            print("dt: ", dt)
+            
             X = None
             t_solve = TIMEOUT_UNHANDLED_EXCEPTION
             data_soln = None
@@ -192,6 +202,8 @@ def create_callback_mp(fp_folder_storage, idx, scenario_idx, k_controller, weigh
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 TIMEOUT = 60 * 6
+
+
 #print("mp.cpu_count(): ", mp.cpu_count())
 MAX_WORKERS = mp.cpu_count() - 10
 print("MAX_WORKERS: ", MAX_WORKERS)
