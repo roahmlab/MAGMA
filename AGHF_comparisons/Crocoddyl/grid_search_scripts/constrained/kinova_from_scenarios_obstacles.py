@@ -35,37 +35,32 @@ TIMEOUT_UNHANDLED_EXCEPTION = 88_888
 def run_single(folder_scenarios, scenario_idx, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt, robot_name, frame_names, t_total,
                init_xs, init_us):
 
-    try:
-        fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
-        
-        # get initial and final condition
-        data_scenario = loadmat(fp_mat)
-        obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
-        n_obstacles = obstacles.shape[1]
-        # Transpose required because of the way the c++ wrapper expects the matrix
-        # obs_mat should be (n_obstacles, 4)
-        q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-        N = q_traj.shape[1]
-        q_start = q_traj[0, :].reshape(N, 1)
-        q_end = q_traj[-1, :].reshape(N, 1)
-        qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-        qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
-        x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+    fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
+    
+    # get initial and final condition
+    data_scenario = loadmat(fp_mat)
+    obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
+    n_obstacles = obstacles.shape[1]
+    # Transpose required because of the way the c++ wrapper expects the matrix
+    # obs_mat should be (n_obstacles, 4)
+    q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+    N = q_traj.shape[1]
+    q_start = q_traj[0, :].reshape(N, 1)
+    q_end = q_traj[-1, :].reshape(N, 1)
+    qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+    qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
+    x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+    xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-        vars = [scenario_idx, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt]
-        print("vars: before ", vars)
-        print(f"dt: {dt}")
-        print("len(init_xs): ", len(init_xs))
-        print("len(init_us): ", len(init_us))
+    vars = [scenario_idx, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt]
+    print("vars: before ", vars)
+    print(f"dt: {dt}")
+    print("len(init_xs): ", len(init_xs))
+    print("len(init_us): ", len(init_us))
 
-        X, U, t_solve = run_scenario_obstacles(weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, robot_name, dt, t_total, alpha_log, frame_names, init_xs, init_us,
-                                            obstacles, x0, xf, n_obstacles)
-        print("vars: after ", vars)
-
-    except Exception as error:
-            print("Uncaught exception inside run_single %s" % error)
-            print(error)  # traceback of the function
+    X, U, t_solve = run_scenario_obstacles(weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, robot_name, dt, t_total, alpha_log, frame_names, init_xs, init_us,
+                                        obstacles, x0, xf, n_obstacles)
+    print("vars: after ", vars)
 
     return X, U, t_solve
 
