@@ -199,7 +199,7 @@ def create_callback_mp(fp_folder_storage, idx, scenario_idx, k_controller, weigh
         res["fp_mat_store"] = fp_mat_store
         res["fp_soln_store"] = fp_soln_store
 
-        results.append(res)
+        # results.append(res)
 
     return task_done
 
@@ -326,10 +326,11 @@ pool.close()
 pool.join()
 
 # Create a DataFrame from the results
+ipdb.set_trace()
+
 df = pd.DataFrame(results)
 fp_df = os.path.join(fp_folder_storage, "data_table_croco_obs.csv")
 df.to_csv(fp_df)
 
 
-ipdb.set_trace()
 
