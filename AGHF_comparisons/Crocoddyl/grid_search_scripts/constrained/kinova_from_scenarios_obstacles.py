@@ -61,8 +61,8 @@ def run_single(folder_scenarios, scenario_idx, weight_x, weight_u, weight_xf, we
 
         X, U, t_solve = run_scenario_obstacles(weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, robot_name, dt, t_total, alpha_log, frame_names, init_xs, init_us,
                                             obstacles, x0, xf, n_obstacles)
-        print("vars: before ", vars)
-        
+        print("vars: after ", vars)
+
     except Exception as error:
             print("Uncaught exception inside run_single %s" % error)
             print(error)  # traceback of the function
