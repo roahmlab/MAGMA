@@ -119,3 +119,15 @@ def generate_random_float(min_val: float, max_val: float) -> float:
                between min_val and max_val.
     """
     return np.random.uniform(min_val, max_val)
+
+def extract_substring_after(main_string, substring):
+    # Find the position of the substring in the main string
+    pos = main_string.find(substring)
+    
+    # Check if the substring is found
+    if pos != -1:
+        # Return the part of the string after the substring
+        return main_string[pos + len(substring):]
+    else:
+        # Handle the case when the substring is not found
+        return None

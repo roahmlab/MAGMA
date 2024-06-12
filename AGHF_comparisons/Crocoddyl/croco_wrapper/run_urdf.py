@@ -265,33 +265,33 @@ def run_scenario(fp_mat, weight_x, weight_u, weight_xf, robot_name, dt, t_final)
         N, X, U, t_solve, cost_helper)
     return res
 
-def run_scenario_obstacles(fp_mat, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, robot_name, dt, t_total, alpha_log,
-                          frame_names):
+def run_scenario_obstacles(weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, robot_name, dt, t_total, alpha_log,
+                          frame_names, init_xs, init_us, obstacles, x0, xf, n_obstacles):
     """
     For each obstacle it assumes that its Rotation matrix is the identity.
     """
-    data_scenario = loadmat(fp_mat)
-    # Transpose required because of the way the c++ wrapper expects the matrix
-    # obs_mat should be (n_obstacles, 4)
-    obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
-    n_obstacles = obstacles.shape[1]
-    q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-    N = q_traj.shape[1]
-    q_start = q_traj[0, :].reshape(N, 1)
-    q_end = q_traj[-1, :].reshape(N, 1)
-    qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-    qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
+    # data_scenario = loadmat(fp_mat)
+    # # Transpose required because of the way the c++ wrapper expects the matrix
+    # # obs_mat should be (n_obstacles, 4)
+    # obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
+    # n_obstacles = obstacles.shape[1]
+    # q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+    # N = q_traj.shape[1]
+    # q_start = q_traj[0, :].reshape(N, 1)
+    # q_end = q_traj[-1, :].reshape(N, 1)
+    # qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+    # qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
 
-    x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-    xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+    # x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+    # xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+    # num_times = math.ceil(t_total / dt)
 
     run_obstacle_weights = np.array([weight_obs] * n_obstacles)
     fin_obstacle_weights = np.array([weight_obs_fin] * n_obstacles)
 
-    num_times = math.ceil(t_total / dt)
 
     # NOTE: reactivate this to use an initial trajectory
-    init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
+    # init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
     # init_xs = None
     # init_us = None
 

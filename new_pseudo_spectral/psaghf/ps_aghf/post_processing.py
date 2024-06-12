@@ -7,6 +7,7 @@
 from concurrent.futures import ProcessPoolExecutor
 from .utils import load_from_pickle
 from .utils import save_to_pickle
+from .utils import extract_substring_after
 from tqdm import tqdm
 import os
 import pandas as pd
@@ -19,6 +20,8 @@ from .utils import cleanup_folder
 from scipy.integrate import solve_ivp
 from typing import List, Dict, Any
 import re
+from scipy.io import loadmat
+from scipy.io import savemat
 
 class PostProcessing:
     def __init__(self, fp_folder_input, fp_folder_output, dt):
@@ -201,7 +204,8 @@ class PostProcessingFwdSuccess():
     """
     was designed with the 1 to 5 link pendulum case
     """
-    def __init__(self, fp_table_csv, fp_table_output, dt, ths, fp_folder_pickles, t_total, k_controller_list, N_to_fp_urdf, fp_ics=None, update_scenario_idx=True):
+    def __init__(self, fp_table_csv, fp_table_output, dt, ths, fp_folder_pickles, t_total, k_controller_list, N_to_fp_urdf, fp_ics=None, update_scenario_idx=True,
+                 fp_folder_fwd_store=None, fp_folder_scenarios=None):
         """
         Inputs:
         ------
@@ -218,6 +222,8 @@ class PostProcessingFwdSuccess():
         self.t_total = t_total
         self.k_controller_list = k_controller_list
         self.update_scenario_idx = update_scenario_idx
+        self.fp_folder_fwd_store = fp_folder_fwd_store
+        self.fp_folder_scenarios = fp_folder_scenarios
 
         # NOTE: This is making a big assumption: that there will be ONLY one robot with N=1, N=2, ... links
         self.N_to_fp_urdf = N_to_fp_urdf
@@ -359,6 +365,7 @@ class PostProcessingFwdSuccess():
         # add missing keys u_sq_real, u_sq_aghf
         res_dict["best_u_sq_real"] = [9999] * num_cases
         res_dict["best_u_sq_aghf"] = [9999] * num_cases
+        res_dict["fp_fwd_mat"] = [9999] * num_cases
 
         # run fwd simulation for each k_controller
         fn_pickle = self._get_pkl_fn(row_dict["fp"])
@@ -370,7 +377,27 @@ class PostProcessingFwdSuccess():
         xf_des = result.Xf
         for ii, k_controller in enumerate(self.k_controller_list):            
             solution, u_sq_aghf, u_sq_real = self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_controller)
+
             if solution is not None:
+                if self.fp_folder_fwd_store is not None:
+                    # load obstacles
+                    scenario_idx = row_dict["scenario_idx"]
+                    fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"scenario_{scenario_idx}.mat")
+                    data_mat = loadmat(fp_scenario_mat)
+
+                    # Store fwd simulation solution
+                    fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
+                    fn_fwd_mat = fn_old + f"-k_controller={k_controller}.mat"
+                    fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
+                    data_mat = {
+                        "q_traj_ini_guess": data_mat["q_traj"],
+                        "q_traj_fwd": solution.y[0:N, :],
+                        "obs_mat": data_mat["obs_mat_values"],
+                    }
+                    res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
+                    savemat(fp_fwd_mat, data_mat)
+
+
                 q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
                 qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])
                 inf_norm = np.linalg.norm(xf_des.squeeze() - solution.y[:, -1], ord=np.inf)
