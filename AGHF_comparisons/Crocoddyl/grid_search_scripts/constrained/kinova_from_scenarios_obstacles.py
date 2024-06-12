@@ -212,24 +212,24 @@ print("MAX_WORKERS: ", MAX_WORKERS)
 # MAX_WORKERS = 1
 
 # Parameters for real run
-SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 65, 80, 90, 101, 12, 50, 13]
-k_controller_vec = [0.0, 0.1, 1.0, 10.0]
-weight_u_vec = [1e-4, 1e-3, 1e-2]
-weight_x_vec = [1e-4, 1e-1, 0.0]
-weight_xf_vec = [1.0]
-weight_obs_vec = [1e-1, 1.0, 1e1]
-alpha_log_vec = [1e-2, 1e-1]
-dt_vec = [1e-2, 1e-3, 1e-4]
+# SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 65, 80, 90, 101, 12, 50, 13]
+# k_controller_vec = [0.0, 0.1, 1.0, 10.0]
+# weight_u_vec = [1e-4, 1e-3, 1e-2]
+# weight_x_vec = [1e-4, 1e-1, 0.0]
+# weight_xf_vec = [1.0]
+# weight_obs_vec = [1e-1, 1.0, 1e1]
+# alpha_log_vec = [1e-2, 1e-1]
+# dt_vec = [1e-2, 1e-3, 1e-4]
 
 # NOTE: Parameters for a test run
-# k_controller_vec = [0.1]
-# SCENARIO_INDICES = [8, 15]
-# weight_u_vec = [1e-2]
-# weight_x_vec = [1e-4]
-# weight_xf_vec = [1.0]
-# weight_obs_vec = [1e-1]
-# alpha_log_vec = [1e-2]
-# dt_vec = [1e-2]
+SCENARIO_INDICES = [101]
+k_controller_vec = [10.0]
+weight_x_vec = [0.0001]
+weight_u_vec = [0.0001]
+weight_xf_vec = [1.0]
+weight_obs_vec = [0.1]
+alpha_log_vec = [0.01]
+dt_vec = [1e-2]
 
 robot_name = "kinova_gen3"
 t_total = 2.0
