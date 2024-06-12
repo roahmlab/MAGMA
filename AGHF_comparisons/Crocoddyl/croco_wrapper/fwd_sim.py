@@ -12,7 +12,7 @@ from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
 
-def run_fwd_simulation_controller(U_sol, X, k_pos, k_vel, fp_urdf, t_final, dt, num_times, X0):
+def run_fwd_simulation_controller(U_sol, X, k_pos, k_vel, fp_urdf, t_final, dt, num_times, X0, t_eval_fwd):
     """
     Returns:
     solution: solution dict produced by solve_ivp
@@ -30,14 +30,14 @@ def run_fwd_simulation_controller(U_sol, X, k_pos, k_vel, fp_urdf, t_final, dt, 
     lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_u, model, 
                                             X, t_x, k_pos,
                                             k_vel)
-    t_simul = [ t_x[0], t_x[-1] ]
-    solution = solve_ivp(lam_ode, t_simul, X0.squeeze(), method='RK45', t_eval=t_x)
+    t_simul = [ t_eval_fwd[0], t_eval_fwd[-1] ]
+    solution = solve_ivp(lam_ode, t_simul, X0.squeeze(), method='RK45', t_eval=t_eval_fwd)
 
     # get actual u
-    U_actual = np.zeros(shape=(t_u.shape[0], N))
+    U_actual = np.zeros(shape=(t_eval_fwd.shape[0], N))
     for ii in range(solution.y.shape[1]-1):
         # print(f"{ii} / {solution.y.shape[1]}")
-        U_actual[ii, :] = get_u_curr(t_u[ii], solution.y[:, ii], U_sol, t_u, 
+        U_actual[ii, :] = get_u_curr(t_eval_fwd[ii], solution.y[:, ii], U_sol, t_u, 
                                     model, X, t_x, k_pos, k_vel)
     u_sq_real = np.sum(U_actual**2) * dt
     return solution, u_sq_real

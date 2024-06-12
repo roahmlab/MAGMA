@@ -32,7 +32,7 @@ TIMEOUT_T_SOLVE = 99_999
 TIMEOUT_UNHANDLED_EXCEPTION = 88_888
 
 def run_single(id, folder_scenarios, scenario_idx, k_controller, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt, robot_name, frame_names, t_total,
-               fp_urdf, ths, fp_folder_storage):
+               fp_urdf, ths, t_eval_fwd):
 
     fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
     num_times = math.ceil(t_total / dt)
@@ -55,7 +55,7 @@ def run_single(id, folder_scenarios, scenario_idx, k_controller, weight_x, weigh
     u_sq = np.sum(U**2) * dt
 
     # Forward simulate with controller and get actual u^2 produced by the controller
-    solution, u_sq_real = run_fwd_simulation_controller(U, X, k_controller, k_controller, fp_urdf, t_total, dt, num_times, X0)
+    solution, u_sq_real = run_fwd_simulation_controller(U, X, k_controller, k_controller, fp_urdf, t_total, dt, num_times, X0, t_eval_fwd)
 
     # Get the absolute difference in the final state between the croco integrated solution and the BC
     dif_fin_state = np.abs( solution.y[:, -1] - Xf.squeeze() )
@@ -88,7 +88,8 @@ def run_single(id, folder_scenarios, scenario_idx, k_controller, weight_x, weigh
 
     # store data required by matlab 
     data_mat = {
-        "q_traj_fin": X[:, 0:N],
+        "q_traj_soln": X[:, 0:N],
+        "q_traj_fwd": solution.y[0:N, :],
         "obs_mat": data_scenario['obs_mat_values'].astype(dtype=np.double, order='F'),
         "fp_urdf": fp_urdf,  
     }
@@ -103,17 +104,6 @@ def run_single(id, folder_scenarios, scenario_idx, k_controller, weight_x, weigh
         "dif_fin_state": dif_fin_state,
         "curr_inf_norm": curr_inf_norm,
     }
-
-    # fn_base = f"kinova_constrained_id={id}-sc_idx={scenario_idx}-k_cont={k_controller}-weight_x={weight_x}" + \
-    #          f"-weight_u={weight_u}-weight_xf={weight_xf}-w_obs={weight_obs}-w_obs_fin={weight_obs_fin}" + \
-    #          f"alpha_log-={alpha_log}-dt={dt}-robot_name={robot_name}-frame_names={str(frame_names)}-ths={str(ths)}"
-    # fn_mat = fn_base + "data_m.mat"
-    # fn_soln = fn_base + "data_soln.pkl"
-    # fp_mat_store = os.path.join(fp_folder_storage, fn_mat)
-    # fp_soln_store = os.path.join(fp_folder_storage, fn_soln)
-    
-    # save_to_pickle(data_soln, fp_soln_store)
-    # savemat(fp_mat_store, data_mat)
 
     return res, data_soln, data_mat
 
@@ -182,10 +172,8 @@ FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 TIMEOUT = 60 * 5
 print("mp.cpu_count(): ", mp.cpu_count())
-# MAX_WORKERS = mp.cpu_count()
-MAX_WORKERS = 10
-
-
+MAX_WORKERS = mp.cpu_count()
+# MAX_WORKERS = 10
 
 # Parameters for real run
 SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 65, 80, 90, 101, 12, 50, 13]
@@ -193,20 +181,17 @@ k_controller_vec = [0.0, 0.1, 1.0, 10.0]
 weight_u_vec = [1e-4, 1e-3, 1e-2]
 weight_x_vec = [1e-4, 1e-1, 0.0]
 weight_xf_vec = [1.0]
-weight_obs_vec = [1e-1, 1.0]
+weight_obs_vec = [1e-1, 1.0, 1e1]
 alpha_log_vec = [1e-2, 1e-1]
 dt_vec = [1e-2, 1e-3, 1e-4]
-# weight_obs_fin_vec = [1.0, 1e-1]
-# dt_vec = [1e-2, 1e-3, 1e-4]
 
-# Parameters for a test run
+# NOTE: Parameters for a test run
 # k_controller_vec = [0.1]
 # SCENARIO_INDICES = [8, 15]
 # weight_u_vec = [1e-2]
 # weight_x_vec = [1e-4]
 # weight_xf_vec = [1.0]
 # weight_obs_vec = [1e-1]
-# weight_obs_fin_vec = [1.0]
 # alpha_log_vec = [1e-2]
 # dt_vec = [1e-2]
 
@@ -231,20 +216,25 @@ cleanup_folder(fp_folder_storage)
 
 print("Total number of cases: ", n_total)
 
+DT_INTEGRATION = 1e-3
+T_EVAL_FWD = np.arange(0.0, t_total + DT_INTEGRATION, DT_INTEGRATION)
+
 # solve single 
+
 # idx = 0
 # scenario_idx = SCENARIO_INDICES[0]
-# k_controller = 10.0
-# weight_x = 1.0
-# weight_u = 1.0
-# weight_xf = 1e3
-# weight_obs = 1e-4
-# weight_obs_fin = 1e-4
-# alpha_log = 1e-2
-# dt = 1e-3
+# k_controller = k_controller_vec[0]
+# weight_x = weight_x_vec[0]
+# weight_u = weight_u_vec[0]
+# weight_xf = weight_xf_vec[0]
+# weight_obs = weight_obs_vec[0]
+# weight_obs_fin = weight_obs_vec[0]
+# alpha_log = alpha_log_vec[0]
+# dt = dt_vec[0]
 
 # res, data_soln, data_mat = run_single(idx, FOLDER_SCENARIOS, scenario_idx, k_controller, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt, robot_name, frame_names,
-#                       t_total, FP_URDF, THS, fp_folder_storage)
+#                       t_total, FP_URDF, THS, T_EVAL_FWD)
+
 
 
 # solve in parallel
@@ -258,7 +248,7 @@ with ProcessPool(max_workers=MAX_WORKERS) as pool:
         future = pool.schedule(
                 run_single,
                 args=(idx, FOLDER_SCENARIOS, scenario_idx, k_controller, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt, robot_name, frame_names,
-                      t_total, FP_URDF, THS, fp_folder_storage),
+                      t_total, FP_URDF, THS, T_EVAL_FWD),
                 timeout=TIMEOUT,
             )
         callback = create_callback_mp(fp_folder_storage, idx, scenario_idx, k_controller, weight_x, weight_u, weight_xf, 
@@ -275,4 +265,5 @@ pool.join()
 df = pd.DataFrame(results)
 fp_df = os.path.join(fp_folder_storage, "data_table.csv")
 df.to_csv(fp_df)
+
 ipdb.set_trace()
