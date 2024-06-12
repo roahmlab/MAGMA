@@ -10,10 +10,13 @@ addpath('../../../AGHF_comparisons/urdfs/');
 addpath(genpath('../../../AGHF_pinnochio/'))
 
 %%
-fp_data = "/home/cesarramos/repos/AGHF/AGHF_comparisons/Crocoddyl/test_scripts/temp_storage/data_croco_spheres.mat";
+% fp_data = "/home/cesarramos/repos/AGHF/AGHF_comparisons/Crocoddyl/test_scripts/temp_storage/data_croco_spheres.mat";
+fp_data = "/home/cesarramos/repos/AGHF/AGHF_comparisons/Crocoddyl/storage/kinova_constrained_obstacles_from_scenarios/kinova_constrained_id=1-sc_idx=15-k_cont=0.1-weight_x=0.0001-weight_u=0.01-weight_xf=1.0-w_obs=0.1-w_obs_fin=0.1alpha_log-=0.01-dt=0.01-robot_name=kinova_gen3data_m.mat";
+
+
 
 data = load(fp_data);
-q_traj_fin = data.q_traj_fin;
+q_traj_fin = data.q_traj_fwd.';
 fp_urdf = data.fp_urdf;
 
 obs_mat_values = data.obs_mat; % transpose required
