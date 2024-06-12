@@ -287,7 +287,6 @@ def run_scenario_obstacles(fp_mat, weight_x, weight_u, weight_xf, weight_obs, we
 
     run_obstacle_weights = np.array([weight_obs] * n_obstacles)
     fin_obstacle_weights = np.array([weight_obs_fin] * n_obstacles)
-    obstacles_R = [np.eye(3)] * n_obstacles
 
     num_times = math.ceil(t_total / dt)
 
@@ -296,18 +295,17 @@ def run_scenario_obstacles(fp_mat, weight_x, weight_u, weight_xf, weight_obs, we
     # init_xs = None
     # init_us = None
 
-    X, U, t_solve = run_obstacle_avoidance(obstacles_R, obstacles, frame_names, run_obstacle_weights, fin_obstacle_weights, robot_name, 
+    X, U, t_solve = run_obstacle_avoidance(obstacles, frame_names, run_obstacle_weights, fin_obstacle_weights, robot_name, 
                            weight_x, weight_u, weight_xf, dt, t_total, x0, xf,
                            alpha_log, init_xs, init_us)
     return X, U, t_solve
 
-def run_obstacle_avoidance(obstacles_R, obstacles, frame_names, run_obstacle_weights, fin_obstacle_weights, robot_name, 
+def run_obstacle_avoidance(obstacles, frame_names, run_obstacle_weights, fin_obstacle_weights, robot_name, 
                            weight_x, weight_u, weight_xf, dt, t_total, x0, xf,
                            alpha_log, init_xs=None, init_us=None):
     """
     Inputs:
     -------
-    obstacles_R: List[np.ndarray]: list of rotation matrices for each obstacle
     obstacles: np.ndarray: (4, n_obstacles)
     frame_names: List[str]
     obstacle_weights: List[float]
@@ -336,21 +334,26 @@ def run_obstacle_avoidance(obstacles_R, obstacles, frame_names, run_obstacle_wei
     # Create the residuals for the obstacles
     for ii in range(n_obstacles):
         pos_obs = obstacles[0 : 3, ii]
-        rot_obs = obstacles_R[ii]
         radius_obs = obstacles[3, ii]
         run_weight_obs = run_obstacle_weights[ii]
         fin_weight_obs = fin_obstacle_weights[ii]
         for frame_name in frame_names:
             # residual
-            residual_obs = crocoddyl.ResidualModelFramePlacement(
+            # residual_obs = crocoddyl.ResidualModelFramePlacement(
+            #     state,
+            #     robot_model.getFrameId(frame_name),
+            #     pin.SE3(rot_obs, pos_obs),
+            #     nu
+            # )
+            residual_obs = crocoddyl.ResidualModelFrameTranslation(
                 state,
                 robot_model.getFrameId(frame_name),
-                pin.SE3(rot_obs, pos_obs),
+                pos_obs,
                 nu
-            )
+            )            
             # ipdb.set_trace()
             # 6 is nr, the dimension of the residual vector
-            activation_obs = crocoddyl.ActivationModelQuadFlatLog(6, alpha_log)
+            activation_obs = crocoddyl.ActivationModelQuadFlatLog(3, alpha_log)
 
             # cost model
             obs_cost = crocoddyl.CostModelResidual(state, activation_obs, residual_obs)

@@ -89,6 +89,8 @@ sc1 = ax.scatter(gr_aghf_all["best_u_sq_real"], gr_aghf_all["t_solve"], c=gr_agh
 # Scatter plot for gr_croco with color map based on 'success_th_1'
 sc2 = ax.scatter(gr_croco_all["u_sq_real"], gr_croco_all["t_solve"], c=gr_croco_all[SUCCESS_COL], cmap='winter', label='CROCO')
 
+ipdb.set_trace()
+
 # Add a legend
 ax.legend()
 
