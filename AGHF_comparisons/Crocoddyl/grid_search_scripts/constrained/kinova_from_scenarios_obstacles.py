@@ -236,9 +236,9 @@ print("MAX_WORKERS: ", MAX_WORKERS)
 SCENARIO_INDICES = [8]
 k_controller_vec = [0.0, 0.1, 1.0, 10.0]
 weight_u_vec = [1e-4, 1e-3, 1e-2]
-weight_x_vec = [1e-4, 1e-1, 0.0]
+weight_x_vec = [1e-4, 0.0]
 weight_xf_vec = [1.0]
-weight_obs_vec = [1e-1, 1.0, 1e1]
+weight_obs_vec = [1e-1, 1.0]
 alpha_log_vec = [1e-2, 1e-1]
 dt_vec = [1e-2, 1e-3, 1e-4]
 
