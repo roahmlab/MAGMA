@@ -52,15 +52,15 @@ def run_single(folder_scenarios, scenario_idx, weight_x, weight_u, weight_xf, we
     x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
     xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-    vars = [scenario_idx, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt]
-    print("vars: before ", vars)
-    print(f"dt: {dt}")
-    print("len(init_xs): ", len(init_xs))
-    print("len(init_us): ", len(init_us))
+    # vars = [scenario_idx, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt]
+    # print("vars: before ", vars)
+    # print(f"dt: {dt}")
+    # print("len(init_xs): ", len(init_xs))
+    # print("len(init_us): ", len(init_us))
 
     X, U, t_solve = run_scenario_obstacles(weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, robot_name, dt, t_total, alpha_log, frame_names, init_xs, init_us,
                                         obstacles, x0, xf, n_obstacles)
-    print("vars: after ", vars)
+    # print("vars: after ", vars)
 
     return X, U, t_solve
 
@@ -132,7 +132,7 @@ def create_callback_mp(fp_folder_storage, idx, scenario_idx, k_controller, weigh
                 "weight_obs_fin": weight_obs_fin,
                 "alpha_log": alpha_log,
                 "dt": dt,
-                "t_solve": TIMEOUT_UNHANDLED_EXCEPTION,
+                "t_solve": t_solve,
             }
         else:
             # Means we didn't timeout or an unhandle exception wasn't raised
@@ -199,7 +199,7 @@ def create_callback_mp(fp_folder_storage, idx, scenario_idx, k_controller, weigh
         res["fp_mat_store"] = fp_mat_store
         res["fp_soln_store"] = fp_soln_store
 
-        # results.append(res)
+        results.append(res)
 
     return task_done
 
@@ -208,15 +208,19 @@ def create_callback_mp(fp_folder_storage, idx, scenario_idx, k_controller, weigh
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
-TIMEOUT = 60 * 6
+TIMEOUT = 60 * 5
+
+# NOTE: CHANGE FOR A REAL RUN
+# TIMEOUT = 10.0
 
 
 #print("mp.cpu_count(): ", mp.cpu_count())
-MAX_WORKERS = mp.cpu_count() - 10
-print("MAX_WORKERS: ", MAX_WORKERS)
+# MAX_WORKERS = mp.cpu_count() - 10
 
-# NOTE: comment for a real run
-# MAX_WORKERS = 30
+# NOTE: comment for a real run, unless croco is not thread safe
+MAX_WORKERS = 1
+
+print("MAX_WORKERS: ", MAX_WORKERS)
 
 # Parameters for real run
 # SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 65, 80, 90, 101, 12, 50, 13]
@@ -228,15 +232,25 @@ print("MAX_WORKERS: ", MAX_WORKERS)
 # alpha_log_vec = [1e-2, 1e-1]
 # dt_vec = [1e-2, 1e-3, 1e-4]
 
-# NOTE: parameters w hile debugging
-SCENARIO_INDICES = [8, 15, 18, 11, 22, 84, 48, 65, 80, 90, 101, 12, 50, 13]
-k_controller_vec = [10.0]
+# Parameters for a single scenario
+SCENARIO_INDICES = [8]
+k_controller_vec = [0.0, 0.1, 1.0, 10.0]
 weight_u_vec = [1e-4, 1e-3, 1e-2]
 weight_x_vec = [1e-4, 1e-1, 0.0]
 weight_xf_vec = [1.0]
 weight_obs_vec = [1e-1, 1.0, 1e1]
 alpha_log_vec = [1e-2, 1e-1]
 dt_vec = [1e-2, 1e-3, 1e-4]
+
+# NOTE: parameters w hile debugging
+# SCENARIO_INDICES = [8]
+# k_controller_vec = [10.0]
+# weight_u_vec = [1e-4]
+# weight_x_vec = [1e-4]
+# weight_xf_vec = [1.0]
+# weight_obs_vec = [1e-1, 1.0, 1e1]
+# alpha_log_vec = [1e-2, 1e-1]
+# dt_vec = [1e-2]
 
 # NOTE: Parameters for a test run
 # SCENARIO_INDICES = [11]
@@ -326,7 +340,7 @@ pool.close()
 pool.join()
 
 # Create a DataFrame from the results
-ipdb.set_trace()
+# ipdb.set_trace()
 
 df = pd.DataFrame(results)
 fp_df = os.path.join(fp_folder_storage, "data_table_croco_obs.csv")

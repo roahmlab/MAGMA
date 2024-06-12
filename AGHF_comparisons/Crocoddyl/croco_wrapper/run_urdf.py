@@ -396,6 +396,7 @@ def run_obstacle_avoidance(obstacles, frame_names, run_obstacle_weights, fin_obs
 
     # Generate the OCP
     problem = crocoddyl.ShootingProblem(x0, [running_model] * N, terminal_model)
+
     solver = crocoddyl.SolverFDDP(problem)
 
     # ipdb.set_trace()
