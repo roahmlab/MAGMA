@@ -171,8 +171,9 @@ def create_callback_mp(fp_folder_storage, idx, scenario_idx, k_controller, weigh
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 TIMEOUT = 60 * 5
-print("mp.cpu_count(): ", mp.cpu_count())
-MAX_WORKERS = mp.cpu_count()
+#print("mp.cpu_count(): ", mp.cpu_count())
+MAX_WORKERS = mp.cpu_count() - 10
+print("MAX_WORKERS: ", MAX_WORKERS)
 # MAX_WORKERS = 10
 
 # Parameters for real run
