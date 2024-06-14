@@ -44,4 +44,6 @@ for ii = 1 : height( data_table )
     end
 end
 
-writetable(data_table, output_csv);
+%%
+
+writetable(data_table, fp_csv_output);

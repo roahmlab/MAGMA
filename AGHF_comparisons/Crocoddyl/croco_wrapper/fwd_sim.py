@@ -1,7 +1,3 @@
-
-from croco_wrapper.run_urdf import run_croco
-from croco_wrapper.run_urdf import gen_init_guess
-
 import numpy as np
 import math
 import pinocchio as pin
