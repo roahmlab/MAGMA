@@ -57,6 +57,9 @@ class PostProcessing:
         run_name = post_aghf.pset.name
         ic_type = post_aghf.pset.IC_type
         scenario_idx = post_aghf.pset.scenario_idx
+
+        k_cons = getattr(post_aghf.pset, "k_cons", None)
+        c_cons = getattr(post_aghf.c_cons, "c_cons", None)
         
         # cout_ini, cout_fin, action_function_ini, action_function_fin
         # dif_velocities_ini, dif_velocities_end
@@ -153,6 +156,11 @@ class PostProcessing:
             data_dict['Qdd_mat'] = Qdd_mat
             data_dict['U_mat'] = U_mat
 
+        if c_cons is not None:
+            data_dict['c_cons'] = c_cons
+        if k_cons is not None:
+            data_dict['k_cons'] = k_cons
+
         return data_dict
     
     def process_pickle_simple(self, fp):
@@ -178,6 +186,13 @@ class PostProcessing:
         for r in results:
             # create dictionary with the keys that are in r but not in rows_np_arrays
             r_csv = {k: r[k] for k in r if k not in rows_np_arrays}
+
+            if 'c_cons' in r:
+                r_csv['c_cons'] = r['c_cons']
+            
+            if 'k_cons' in r:
+                r_csv['k_cons'] = r['k_cons']
+
             results_csv.append(r_csv)
 
         # create a dataframe that has no information along the way, this is easier to look at
