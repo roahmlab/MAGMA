@@ -1,5 +1,5 @@
 
-from aligator_wrapper.run_urdf import prepare_run_v2
+
 
 import numpy as np
 import example_robot_data as erd
@@ -8,7 +8,12 @@ import aligator
 from aligator import manifolds
 import os
 from scipy.io import loadmat
+from scipy.io import savemat
+
 from aligator_wrapper.run_urdf import gen_init_guess_from_q_traj
+from aligator_wrapper.run_urdf import prepare_run
+from aligator_wrapper.run_urdf import run_aligator
+
 
 FP_URDF = os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/kinova.urdf")
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
@@ -74,13 +79,23 @@ init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, n_steps, x0, xf)
 # With this converged in 178 iterations
 u0 = np.zeros(7)
 # Weights in the cost function
-w_u = 1.0
-w_x = 1
+w_u = 1.0 * dt
+w_x = 1.0 * dt
 w_xf = 10
-res = prepare_run_v2(init_xs, init_us, u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u, w_xf, max_threads=10, tol=1e-2,
-                     max_iters=1000)
+solver, problem = prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u, w_xf, max_threads=1, tol=1e-2,
+                                 max_iters=1000, mu_init=0.01)
 
-u0 = np.zeros(7)
+res, t_solve = run_aligator(solver, problem, init_xs, init_us)
+print("t_solve: ", t_solve)
+q_res = np.array(res.xs)[:, 0 : 7]
+
+data_mat = {
+    "q_traj_fwd": q_res,
+    "fp_urdf": FP_URDF,
+    "obs_mat": obstacles,
+}
+savemat("test_scripts/temp_storage/data_aligator_test.mat", data_mat)
+
 # Weights in the cost function
 # w_u = 1.0
 # w_x = 1e-4  
