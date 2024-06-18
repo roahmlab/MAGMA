@@ -30,28 +30,32 @@ obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
 n_obstacles = obstacles.shape[1]
 # Transpose required because of the way the c++ wrapper expects the matrix
 # obs_mat should be (n_obstacles, 4)
-q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-N = q_traj.shape[1]
-q_start = q_traj[0, :].reshape(N, 1)
-q_end = q_traj[-1, :].reshape(N, 1)
-qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
-x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
-# xf = x0
 
-# space = manifolds.MultibodyPhaseSpace(robot.model)
-# x0 = space.neutral()
-# xf = x0 + 0.1
-# ipdb.set_trace()
+# Form initial conditions from the .mat file
+# q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+# N = q_traj.shape[1]
+# q_start = q_traj[0, :].reshape(N, 1)
+# q_end = q_traj[-1, :].reshape(N, 1)
+# qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+# qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
+# x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+# xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-weight_x = 1.0
+# override initial and final conditions
+space = manifolds.MultibodyPhaseSpace(robot.model)
+
+x0 = np.concatenate([robot.q0, np.zeros(7)])
+x0[2] = 0.18
+xf = space.neutral()
+xf[:3] = (0.9, 0.8, 1.0)
+
+weight_x = 1e-4
 weight_u = 1.0
 # weight_xf = 0.0
 weight_obs = 1.0
 
 
-dt = 1e-3
+dt = 1e-2
 t_total = 2.0
 
 frame_names = [f"joint_{ii}" for ii in range(1, 8)]
@@ -60,16 +64,18 @@ n_nodes = int( math.ceil(t_total / dt) )
 
 # init_xs = [np.ones(14) for _ in range(n_nodes+1)]
 # init_us = [np.ones(7) for _ in range(n_nodes)]
-space = manifolds.MultibodyPhaseSpace(robot.model)
+
 ode_dynamics = aligator.dynamics.MultibodyFreeFwdDynamics(space)
 dynamics_model = aligator.dynamics.IntegratorSemiImplEuler(ode_dynamics, dt)
 
 init_us = [np.zeros(7) for _ in range(n_nodes)]
 init_xs = aligator.rollout(dynamics_model, x0, init_us).tolist()
 
-solver, problem = prepare_run(x0, xf, obstacles, frame_names, robot, dt, t_total, weight_x, weight_u, max_threads=MAX_THREADS)
 # init_xs = [x0] * (n_nodes+1)
 # init_us = [np.zeros(7)] * (n_nodes)
+
+solver, problem = prepare_run(x0, xf, obstacles, frame_names, robot, dt, t_total, weight_x, weight_u, max_threads=MAX_THREADS)
+
 
 
 res = run_aligator(solver, problem, init_xs, init_us)

@@ -19,6 +19,7 @@ import inspect
 import timeit
 import pickle
 import ipdb
+import time
 
 import pinocchio as pin
 import crocoddyl
@@ -101,23 +102,23 @@ class SphereObstacle(aligator.StageFunction):
         self.nq = nq
         self.frame_id = frame_id
         self.robot_data = robot_data
+        
     
     def evaluate(self, x, u, y, data): # distance function
-        print("a")
         q = x[ : self.nq ]
         pin.forwardKinematics(self.robot_model, self.robot_data, q)
         M: pin.SE3 = pin.updateFramePlacement(self.robot_model, self.robot_data, self.frame_id)
-        dist = M.translation - self.center
-        res = np.dot(dist, dist) - (self.radius**2)
-        ipdb.set_trace()
+        diff = M.translation[:3].reshape(-1) - self.center.reshape(-1)
+        res = np.dot(diff, diff) - (self.radius**2)
         data.value[:] -res
     
     def computeJacobians(self, x, u, y, data):
-        print("c")
         q = x[ : self.nq]
         J = pin.computeFrameJacobian(self.robot_model, self.robot_data, q, self.frame_id, pin.LOCAL_WORLD_ALIGNED)
-        err = x[:3] - self.center
-        data.Jx[:3] = -2 * J[:3].T @ err
+        pin.forwardKinematics(self.robot_model, self.robot_data, q)
+        M: pin.SE3 = pin.updateFramePlacement(self.robot_model, self.robot_data, self.frame_id)
+        err = M.translation - self.center
+        data.Jx[:7] = -2 * J[0:3, :].T @ err
 
 
 # def create_halfspace_sphere(ndx, nu, radius, pos, frame_id, robot_model):
@@ -136,115 +137,196 @@ class SphereObstacle(aligator.StageFunction):
 # def run_obstacle_avoidance(obstacles, frame_names, run_obstacle_weights, fin_obstacle_weights, robot_name, 
 #                            weight_x, weight_u, weight_xf, dt, t_total, x0, xf,
 #                            alpha_log, init_xs=None, init_us=None):
-def prepare_run(x0, xf, obstacles, frame_names, robot, dt, t_total, weight_x=None, weight_u=None, tol=1e-3,
-                max_threads=1):
-    """
-    Inputs:
-    ------
-    obs_mat_values: (4, n_obstacles)
-    """
-
+    
+def prepare_run_v2(init_xs, init_us, u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u, w_xf, tol=1e-3,
+                   max_threads=1, mu_init=1e-2, max_iters=200):
     robot_model = robot.model
     robot_data = robot.data
-
-    # Does everything except running the optimization.
-    # for obs in list_geom_obstacles:
-    #     robot.collision_model.addGeometryObject(obs)
-    
-    # get number of nodes from dt and t_total
-    n_nodes = int( math.ceil(t_total / dt) )
-
-    # set up ode dynamics
-    space = manifolds.MultibodyPhaseSpace(robot_model)
-    ode_dynamics = aligator.dynamics.MultibodyFreeFwdDynamics(space)
-    dynamics_model = aligator.dynamics.IntegratorSemiImplEuler(ode_dynamics, dt)
-
-
     nq = robot_model.nq
     nv = robot_model.nv
-    nu = nq # fully actuated assumption
-    nx = space.ndx # dimension of the state space
+    nu = robot_model.nq # fully actuated
 
-    # ipdb.set_trace()
+    space = manifolds.MultibodyPhaseSpace(robot_model)
+    ndx = space.ndx
 
-    # neutral_x = space.neutral() # neutral position
-    # neutral_x = np.zeros((nx))
-    neutral_x = space.neutral()
-    neutral_u = np.zeros((nu))    
+    ode_dynamics = aligator.dynamics.MultibodyFreeFwdDynamics(space)
+    n_steps = int(t_total / dt)
 
-    # create sphere obstacles functions for all joints
-    sphere_obs_instances = []
+    dynamics_model = aligator.dynamics.IntegratorSemiImplEuler(ode_dynamics, dt)
 
-    for idx_obstacle in range(obstacles.shape[1]):
-        pos_obs = obstacles[0 : 3, idx_obstacle]
-        radius_obs = obstacles[3, idx_obstacle]
-        for frame_name in frame_names:
-            frame_id = robot_model.getFrameId(frame_name)
-            sphere_obs_instances.append( 
-                SphereObstacle(nq, nx, nu, pos_obs, radius_obs, robot_model, frame_id, robot_data)
-            )
-
-    # Create the cost function
+    # stages
     stages = []
 
-    for ii in range(n_nodes):
+    for ii in range(n_steps):
 
-        # create cost stack
         cost_stack = aligator.CostStack(space, nu)
 
-        # cost x
-        if weight_x is not None:
-            x_reg_cost = aligator.QuadraticStateCost(space, nu, neutral_x, weight_x * np.eye(nx) * dt ) # some examples multiply by dt others don't...
-            cost_stack.addCost(x_reg_cost)
-            
-        # cost u
-        if weight_u is not None:
-            u_reg_cost = aligator.QuadraticControlCost(space, np.zeros(nu), weight_u * np.eye(nu) * dt)
-            cost_stack.addCost(u_reg_cost)
+        # reg cost
+        x_reg_cost = aligator.QuadraticStateCost(space, nu, xf, w_x*np.eye(ndx)*dt)
+        cost_stack.addCost(x_reg_cost)
 
-        # create stage
-        stage = aligator.StageModel(cost_stack, dynamics_model)            
+        # u cost
+        u_reg_cost = aligator.QuadraticControlCost(space, u0, w_u * np.eye(nu)*dt)
+        cost_stack.addCost(u_reg_cost)
 
-        # NOTE: removing obstacles        
-        # Add sphere obstacles
-        for sphere_obs in sphere_obs_instances:
-            stage.addConstraint(sphere_obs, constraints.NegativeOrthant())
-    
-        stages.append( stage )
+        stage = aligator.StageModel(cost_stack, dynamics_model)
 
-    """
-    Multiple of their examples add a terminal cost on the state even though
-    they are already enforcing an EqualityConstraint on the final state.
-    Here I am not doing that.
-    """
-    # add terminal cost
-    term_cost = aligator.CostStack(space, nu) # empty terminal cost
+        for idx_obstacle in range(obstacles.shape[1]):
+            pos_obs = obstacles[0 : 3, idx_obstacle]
+            radius_obs = obstacles[3, idx_obstacle]
+            for frame_name in frame_names:
+                frame_id = robot_model.getFrameId(frame_name)
+                sphere = SphereObstacle(nq, ndx, nu, pos_obs, radius_obs, robot_model, frame_id, robot_data)
 
-    # create traj opt problem
-    problem = aligator.TrajOptProblem( x0, stages, term_cost)
+                stage.addConstraint(sphere, constraints.NegativeOrthant())
+
+        stages.append(stage)
+
+    # empty terminal cost
+    # term_cost = aligator.CostStack(space, nu)
+    term_cost = aligator.QuadraticStateCost(space, nu, xf, w_xf*np.eye(ndx))
+ 
+    # problem
+    problem = aligator.TrajOptProblem(x0, stages, term_cost)
 
     # NOTE: add terminal constraint
     # add terminal constraint
-    # terminal_constraint = aligator.StageConstraint(
-    #     aligator.StateErrorResidual(space, nu, xf),
-    #     constraints.EqualityConstraintSet(),
-    # )
-    # problem.addTerminalConstraint(terminal_constraint)
+    terminal_constraint = aligator.StageConstraint(
+        aligator.StateErrorResidual(space, nu, xf),
+        constraints.EqualityConstraintSet(),
+    )
+    problem.addTerminalConstraint(terminal_constraint)   
 
-    # create solver with default args
-    solver = aligator.SolverProxDDP(tol, verbose=aligator.VERBOSE)
-    callback = aligator.HistoryCallback()
-    solver.registerCallback("hist", callback)
-    solver.setNumThreads(max_threads)
+    # solver
+    # verbose = aligator.VerboseLevel.VERBOSE
+    # solver = aligator.SolverProxDDP(tol, mu_init, verbose=verbose)
+    solver = aligator.SolverProxDDP(tol, mu_init)
+    solver.max_iters = max_iters
     solver.setup(problem)
-    # ipdb.set_trace()
+    solver.setNumThreads = max_threads
+    
+    t_ini = time.time()
+    solver.run(problem, init_xs, init_us)
+    t_solve = time.time() - t_ini
+    res = solver.results
+    ipdb.set_trace()
+    return res, t_solve
+                
 
-    # init_us = [np.zeros(nu) for _ in range(n_nodes)]
-    # init_xs = aligator.rollout(dynamics_model, x0, init_us).tolist()
-    # solver.run(problem, init_xs, init_us)
-    res = solver.results    
 
-    return solver, problem
+
+# def prepare_run(x0, xf, obstacles, frame_names, robot, dt, t_total, weight_x=None, weight_u=None, tol=1e-3,
+#                 max_threads=1):
+#     """
+#     Inputs:
+#     ------
+#     obs_mat_values: (4, n_obstacles)
+#     """
+
+#     robot_model = robot.model
+#     robot_data = robot.data
+
+#     # Does everything except running the optimization.
+#     # for obs in list_geom_obstacles:
+#     #     robot.collision_model.addGeometryObject(obs)
+    
+#     # get number of nodes from dt and t_total
+#     n_nodes = int( math.ceil(t_total / dt) )
+
+#     # set up ode dynamics
+#     space = manifolds.MultibodyPhaseSpace(robot_model)
+#     ode_dynamics = aligator.dynamics.MultibodyFreeFwdDynamics(space)
+#     dynamics_model = aligator.dynamics.IntegratorSemiImplEuler(ode_dynamics, dt)
+
+
+#     nq = robot_model.nq
+#     nv = robot_model.nv
+#     nu = nq # fully actuated assumption
+#     nx = space.ndx # dimension of the state space
+
+#     # ipdb.set_trace()
+
+#     # neutral_x = space.neutral() # neutral position
+#     # neutral_x = np.zeros((nx))
+#     neutral_x = space.neutral()
+#     neutral_u = np.zeros((nu))    
+
+#     # create sphere obstacles functions for all joints
+#     sphere_obs_instances = []
+
+#     for idx_obstacle in range(obstacles.shape[1]):
+#         pos_obs = obstacles[0 : 3, idx_obstacle]
+#         radius_obs = obstacles[3, idx_obstacle]
+#         print("pos_obs.shape: ", pos_obs.shape)
+#         print("radius_obs: ", radius_obs)
+#         for frame_name in frame_names:
+#             frame_id = robot_model.getFrameId(frame_name)
+#             sphere_obs_instances.append( 
+#                 SphereObstacle(nq, nx, nu, pos_obs, radius_obs, robot_model, frame_id, robot_data)
+#             )
+
+#     # Create the cost function
+#     stages = []
+    
+#     for ii in range(n_nodes):
+
+#         # create cost stack
+#         cost_stack = aligator.CostStack(space, nu)
+
+#         # # cost x
+#         if weight_x is not None:
+#             x_reg_cost = aligator.QuadraticStateCost(space, nu, neutral_x, weight_x * np.eye(nx) * dt ) # some examples multiply by dt others don't...
+#             # x_reg_cost = aligator.QuadraticStateCost(space, nu, neutral_x, weight_x * np.eye(nx) ) # some examples multiply by dt others don't...
+#             cost_stack.addCost(x_reg_cost)
+            
+#         # # cost u
+#         if weight_u is not None:
+#             u_reg_cost = aligator.QuadraticControlCost(space, np.zeros(nu), weight_u * np.eye(nu) * dt)
+#             # u_reg_cost = aligator.QuadraticControlCost(space, np.zeros(nu), weight_u * np.eye(nu) )
+#             cost_stack.addCost(u_reg_cost)
+
+#         # create stage
+#         stage = aligator.StageModel(cost_stack, dynamics_model)            
+
+#         # NOTE: removing obstacles        
+#         # Add sphere obstacles
+#         for sphere_obs in sphere_obs_instances:
+#             stage.addConstraint( sphere_obs, constraints.NegativeOrthant() )
+    
+#         stages.append( stage )
+
+#     """
+#     Multiple of their examples add a terminal cost on the state even though
+#     they are already enforcing an EqualityConstraint on the final state.
+#     Here I am not doing that.
+#     """
+#     # add terminal cost
+#     term_cost = aligator.CostStack(space, nu) # empty terminal cost
+
+#     # create traj opt problem
+#     problem = aligator.TrajOptProblem( x0, stages, term_cost)
+
+#     # NOTE: add terminal constraint
+#     # add terminal constraint
+#     terminal_constraint = aligator.StageConstraint(
+#         aligator.StateErrorResidual(space, nu, xf),
+#         constraints.EqualityConstraintSet(),
+#     )
+#     problem.addTerminalConstraint(terminal_constraint)
+
+#     # create solver with default args
+#     solver = aligator.SolverProxDDP(tol, verbose=aligator.VERBOSE)
+#     callback = aligator.HistoryCallback()
+#     solver.registerCallback("hist", callback)
+#     solver.setNumThreads(max_threads)
+#     solver.setup(problem)
+
+#     # init_us = [np.zeros(nu) for _ in range(n_nodes)]
+#     # init_xs = aligator.rollout(dynamics_model, x0, init_us).tolist()
+#     # solver.run(problem, init_xs, init_us)
+#     # res = solver.results    
+#     ipdb.set_trace()
+#     return solver, problem
 
 def run_aligator(solver, problem, init_xs, init_us):
     solver.run(problem, init_xs, init_us)

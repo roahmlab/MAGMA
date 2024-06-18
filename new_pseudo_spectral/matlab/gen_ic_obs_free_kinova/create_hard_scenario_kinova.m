@@ -28,8 +28,6 @@ robot = importrobot(FP_URDF);
 robot.DataFormat = 'col';
 model = create_model_from_urdf(FP_URDF);
 
-NB = model.NB;
-
 % predefine obstacles
 obs_mat_values = [[0, 0, 0.9, 0.05]
              [0, -0.3, 0.9, 0.05]
