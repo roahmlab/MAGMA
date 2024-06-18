@@ -2,6 +2,7 @@
 # TODO: handle imports better
 import sys
 sys.path.append("/home/cesarramos/repos/AGHF/AGHF_comparisons")
+sys.path.append("/home/cesarch/repos/AGHF/AGHF_comparisons")
 from common.fwd_sim import run_fwd_simulation_controller
 from common.fwd_sim import ode_fwd_integrate
 from common.fwd_sim import get_u_curr
@@ -11,6 +12,7 @@ from aligator_wrapper.run_urdf import SphereObstacle
 # This might be the wrong way to do this
 import sys
 sys.path.append("/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/")
+sys.path.append("/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/")
 from ps_aghf.utils import load_from_pickle
 from ps_aghf.utils import save_to_pickle
 from ps_aghf.utils import cleanup_folder
