@@ -12,6 +12,10 @@ close all;
 %%
 fp_csv_input = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_csv/result_aug_kinova_constrained_worlds_gs_fwd_success.csv";
 fp_csv_output = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_csv/result_aug_kinova_constrained_worlds_gs_fwd_success_collision_check.csv";
+
+% fp_csv_input = "/home/cesarramos/repos/AGHF/AGHF_comparisons/Crocoddyl/storage/kinova_constrained_obstacles_from_scenarios/data_table_croco_obs.csv";
+% fp_csv_output = "/home/cesarramos/repos/AGHF/AGHF_comparisons/Crocoddyl/storage/kinova_constrained_obstacles_from_scenarios/data_table_croco_obs_collision_check.csv";
+
 fp_urdf = "/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf";
 
 %%

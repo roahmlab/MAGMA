@@ -21,10 +21,10 @@ import os
 # import pinocchio as pin
 
 # Parameters
-s_max = 1
+s_max = 100
 # s_max = 1
-k = 1e3
-p  = 5
+k = 1e6
+p  = 10
 abs_tol = 1e-4
 rel_tol = 1e-4
 timeout = 200
