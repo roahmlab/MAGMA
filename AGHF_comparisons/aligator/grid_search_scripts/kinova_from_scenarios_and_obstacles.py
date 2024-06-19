@@ -32,8 +32,6 @@ fp_folder_storage = os.path.abspath( os.path.join(os.getcwd(), "storage", fn_fol
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 
-
-
 # Parameters for real run
 SCENARIO_INDICES = [15, 18, 11, 22, 84, 48, 65, 80, 90, 12, 50, 13, 8]
 k_controller_vec = [0.0, 0.1, 1.0, 10.0]
@@ -125,10 +123,10 @@ print("Finished creation of initial guesses")
 
 with Manager() as manager:
     results = manager.list()
-
+    idx = 0
     with ProcessPool(max_workers=MAX_WORKERS) as pool:
         for w_u, w_x, w_xf, dt, k_controller, scenario_idx, tol in product(weight_u_vec, weight_x_vec, weight_xf_vec, dt_vec, k_controller_vec, SCENARIO_INDICES, tol_vec):
-
+            idx += 1
             init_xs, init_us = scenario_idx_dt_to_IT[scenario_idx][dt]
             
             future = pool.schedule(
@@ -143,9 +141,11 @@ with Manager() as manager:
                                             FOLDER_SCENARIOS, THS, tol, MU_INIT_ALIGATOR, MAX_ITERS_ALIGATOR, results)
             future.add_done_callback(callback)
 
-
-    pool.join()
-    pool.close()
+        print("Finished creating all the futures: count: ", idx)
+        pool.join()
+        print("After pool join.")
+        pool.close()
+        print("After pool close.")
 
     final_results = list(results)
     df = pd.DataFrame(final_results)
