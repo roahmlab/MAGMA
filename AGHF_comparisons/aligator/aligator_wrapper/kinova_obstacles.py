@@ -31,9 +31,9 @@ def create_callback_mp(fp_folder_storage, scenario_idx, k_controller, w_x, w_u, 
     # Think of a way to store results, passing a list might work but not sure if it is thread safe.
     
     def task_done(future):
-        print("Entering callback")
+        # print("Entering callback")
         fn_base = f"kinova_constrained-sc_idx={scenario_idx}-k_cont={k_controller}-weight_x={w_x}" + \
-                f"-weight_u={w_u}-weight_xf={w_xf}-dt={dt}-robot_name={robot_name}"
+                f"-weight_u={w_u}-weight_xf={w_xf}-dt={dt}-robot_name={robot_name}-tol={tol}"
         fn_mat = fn_base + "data_m.mat"
         fn_soln = fn_base + "data_soln.pkl"
         fp_mat_store = os.path.join(fp_folder_storage, fn_mat)
