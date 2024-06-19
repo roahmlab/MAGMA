@@ -74,11 +74,9 @@ column_names = ["tol", "k_controller", "scenario_idx", "weight_x", "weight_u", '
 DT_INTEGRATION = 1e-3
 T_EVAL_FWD = np.arange(0.0, t_total + DT_INTEGRATION, DT_INTEGRATION)
 
-
-
 print("Starting creation of initial guesses")
 
-scenario_idx_dt_to_IT = create_scenario_idx_to_IT(SCENARIO_INDICES, FOLDER_SCENARIOS)
+scenario_idx_dt_to_IT = create_scenario_idx_to_IT(SCENARIO_INDICES, FOLDER_SCENARIOS, dt_vec, t_total, N)
 
 print("Finished creation of initial guesses")
 
@@ -89,6 +87,7 @@ print("Total number of cases: ", n_total)
 def run_chunk(parameter_sets, chunk_idx):
     # create chunk folder
     fp_chunk_folder = os.path.join(fp_chunks_folder, f"chunk_{chunk_idx}")
+    cleanup_folder(fp_chunk_folder)
 
     with Manager() as manager:
         results = manager.list()
@@ -112,6 +111,10 @@ def run_chunk(parameter_sets, chunk_idx):
                             MAX_THREADS_ALIGATOR, MU_INIT_ALIGATOR, MAX_ITERS_ALIGATOR, VERBOSE_LEVEL_ALIGATOR),
                     timeout=TIMEOUT
                 )
+                callback = create_callback_mp(fp_chunk_folder, scenario_idx, k_controller, w_x, w_u, w_xf, dt, robot_name, FP_URDF, T_EVAL_FWD, t_total,
+                                                FOLDER_SCENARIOS, THS, tol, MU_INIT_ALIGATOR, MAX_ITERS_ALIGATOR, results)
+                
+                future.add_done_callback(callback)
 
 
 

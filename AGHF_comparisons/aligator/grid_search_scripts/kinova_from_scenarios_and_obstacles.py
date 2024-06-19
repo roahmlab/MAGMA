@@ -128,10 +128,11 @@ with Manager() as manager:
 
         print("Finished creating all the futures: count: ", idx)
 
-    pool.join()
-    print("After pool join.")
     pool.close()
     print("After pool close.")
+    
+    pool.join()
+    print("After pool join.")
 
     final_results = list(results)
     df = pd.DataFrame(final_results)
