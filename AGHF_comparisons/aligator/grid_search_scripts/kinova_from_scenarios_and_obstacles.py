@@ -97,7 +97,7 @@ T_EVAL_FWD = np.arange(0.0, t_total + DT_INTEGRATION, DT_INTEGRATION)
 
 print("Starting creation of initial guesses")
 
-scenario_idx_dt_to_IT = create_scenario_idx_to_IT(SCENARIO_INDICES, FOLDER_SCENARIOS)
+scenario_idx_dt_to_IT = create_scenario_idx_to_IT(SCENARIO_INDICES, FOLDER_SCENARIOS, dt_vec, t_total, N)
 
 print("Finished creation of initial guesses")
 
