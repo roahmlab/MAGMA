@@ -84,6 +84,8 @@ all_cases_list = list(product(weight_u_vec, weight_x_vec, weight_xf_vec, dt_vec,
 n_total = len(all_cases_list)
 print("Total number of cases: ", n_total)
 
+
+
 def run_chunk(parameter_sets, chunk_idx):
     # create chunk folder
     fp_chunk_folder = os.path.join(fp_chunks_folder, f"chunk_{chunk_idx}")
@@ -116,8 +118,28 @@ def run_chunk(parameter_sets, chunk_idx):
                 
                 future.add_done_callback(callback)
 
+                print(f"chunk:{chunk_idx} : Finished creating all the futures: count: ", idx)
+
+        pool.close()
+        print(f"chunk_idx: {chunk_idx}: After pool close.")
+        
+        pool.join()
+        print(f"chunk_idx: {chunk_idx}: After pool join.")
+
+    final_results = list(results)
+    df = pd.DataFrame(final_results)
+    fp_df = os.path.join(fp_chunk_folder, "data_table_croco_obs.csv")
+    df.to_csv(fp_df)        
 
 
 # NOTE: this deletes the content without asking
 time.sleep(5)
 cleanup_folder(fp_chunks_folder)
+
+CHUNK_SIZE = 500
+
+idx = 0
+for ii in range(0, len(all_cases_list), CHUNK_SIZE):
+    parameter_sets = all_cases_list[ii : ii + CHUNK_SIZE]
+    run_chunk(parameter_sets, idx)
+    idx += 1

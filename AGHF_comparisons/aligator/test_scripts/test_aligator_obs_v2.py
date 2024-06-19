@@ -17,7 +17,8 @@ from aligator_wrapper.run_urdf import run_aligator
 
 FP_URDF = os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/kinova.urdf")
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
-scenario_idx = 8
+
+scenario_idx = 22
 
 t_total = 2.0
 robot = erd.load("kinova_gen3")
@@ -59,31 +60,28 @@ qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1
 x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
 xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-# x0 = np.concatenate([robot.q0, np.zeros(nv)])
-# x0[2] = 0.18
-# xf = space.neutral()
-# xf[:3] = (0.9, 0.8, 1.0)
-# obstacles = np.random.randn(4, 2)
-
-
-# tau = pin.rnea(rmodel, rdata, robot.q0, np.zeros(nv), np.zeros(nv))
-# u0, _, _, _ = np.linalg.lstsq(np.eye(nu), tau, rcond=-1)
-# print("u0: ", u0)
-# init_us = [u0] * n_steps
-# init_xs = aligator.rollout(dynamics_model, x0, init_us)
 frame_names = [f"joint_{ii}" for ii in range(1, 8)]
 
 
 init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, n_steps, x0, xf)
 
-# With this converged in 178 iterations
+# # With this converged in 178 iterations
+# u0 = np.zeros(7)
+# # Weights in the cost function
+# w_u = 1.0 * dt
+# w_x = 1.0 * dt
+# w_xf = 10
+# solver, problem = prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u, w_xf, max_threads=1, tol=1e-2,
+#                                  max_iters=1000, mu_init=0.01)
+
 u0 = np.zeros(7)
-# Weights in the cost function
-w_u = 1.0 * dt
-w_x = 1.0 * dt
-w_xf = 10
-solver, problem = prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u, w_xf, max_threads=1, tol=1e-2,
+w_x = 0.0001
+w_u = 0.0001
+w_xf = 1.0
+dt = 0.001
+solver, problem = prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u, w_xf, max_threads=1, tol=1e-3,
                                  max_iters=1000, mu_init=0.01)
+
 
 res, t_solve = run_aligator(solver, problem, init_xs, init_us)
 print("t_solve: ", t_solve)

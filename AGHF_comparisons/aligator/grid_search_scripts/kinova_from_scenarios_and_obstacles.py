@@ -47,7 +47,9 @@ tol_vec = [1e-2, 1e-3, 1e-6]
 # MAX_WORKERS = mp.cpu_count()
 MAX_WORKERS = 100
 print("Max workers: ", MAX_WORKERS)
-TIMEOUT = 60 * 10
+
+# TIMEOUT = 60 * 10
+TIMEOUT = 10
 
 # NOTE: Parameters for test run
 # SCENARIO_INDICES = [8]
@@ -130,7 +132,7 @@ with Manager() as manager:
 
     pool.close()
     print("After pool close.")
-    
+
     pool.join()
     print("After pool join.")
 
