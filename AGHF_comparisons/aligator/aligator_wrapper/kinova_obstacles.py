@@ -58,35 +58,12 @@ def create_scenario_idx_to_IT(scenario_indices, folder_scenarios, dt_vec, t_tota
     return scenario_idx_dt_to_IT
 
 
-def create_callback_mp(fp_folder_storage, scenario_idx, k_controller, w_x, w_u, w_xf, dt, robot_name, fp_urdf, t_eval_fwd, t_total,
-                       folder_scenarios, ths, tol, mu_init, max_iters, results):
+def create_callback_mp(fp_folder_storage, scenario_idx, _k_controller_vec, w_x, w_u, w_xf, dt, robot_name, fp_urdf, t_eval_fwd, t_total,
+                       folder_scenarios, ths, tol, mu_init, max_iters, results, N):
     # Think of a way to store results, passing a list might work but not sure if it is thread safe.
     
     def task_done(future):
-        # print("Entering callback")
-        fn_base = f"kinova_constrained-sc_idx={scenario_idx}-k_cont={k_controller}-weight_x={w_x}" + \
-                f"-weight_u={w_u}-weight_xf={w_xf}-dt={dt}-robot_name={robot_name}-tol={tol}"
-        fn_mat = fn_base + "data_m.mat"
-        fn_soln = fn_base + "data_soln.pkl"
-        fp_mat_store = os.path.join(fp_folder_storage, fn_mat)
-        fp_soln_store = os.path.join(fp_folder_storage, fn_soln)
-        num_times = math.ceil(t_total / dt)
-
-        fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
-        # get initial and final condition
-        data_scenario = loadmat(fp_mat)
-        obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
-        n_obstacles = obstacles.shape[1]
-        # Transpose required because of the way the c++ wrapper expects the matrix
-        # obs_mat should be (n_obstacles, 4)
-        q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-        N = q_traj.shape[1]
-        q_start = q_traj[0, :].reshape(N, 1)
-        q_end = q_traj[-1, :].reshape(N, 1)
-        qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-        qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
-        X0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-        Xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')     
+    
 
         try:
             X, U, t_solve = future.result()
@@ -101,7 +78,6 @@ def create_callback_mp(fp_folder_storage, scenario_idx, k_controller, w_x, w_u, 
             print("Uncaught exception when trying to access `future.result()` raised %s" % error)
             print(error)  # traceback of the function
             print("scenario_idx: ", scenario_idx)
-            print("k_controller: ", k_controller)
             print("weight_x: ", w_x)
             print("weight_u: ", w_u)
             print("weight_xf: ", w_xf)
@@ -111,80 +87,103 @@ def create_callback_mp(fp_folder_storage, scenario_idx, k_controller, w_x, w_u, 
             data_soln = None
             data_mat = None
 
+
         if X is None:
-            res = {
-                "k_controller": k_controller,
-                "scenario_idx": scenario_idx,
-                "weight_x": w_x,
-                "weight_u": w_u,
-                "weight_xf": w_xf,
-                "dt": dt,
-                "t_solve": t_solve,
-                "tol": tol,
-            }
+            for k_controller in _k_controller_vec:
+                res = {
+                    "scenario_idx": scenario_idx,
+                    "k_controller": k_controller,
+                    "weight_x": w_x,
+                    "weight_u": w_u,
+                    "weight_xf": w_xf,
+                    "dt": dt,
+                    "t_solve": t_solve,
+                    "tol": tol,
+                }
+                results.append(res)
         else:
-            # Means we didn't timeout or an unhandle exception wasn't raised
-            u_sq = np.sum(U**2) * dt
+            for k_controller in _k_controller_vec:
 
-            # Forward simulate with controller and get actual u^2 produced by the controller
-            solution, u_sq_real = run_fwd_simulation_controller(U, X, k_controller, k_controller, fp_urdf, t_total, dt, num_times, X0, t_eval_fwd)
+                # Update because now we pass _k_controller_vec instead of k_controller
+                fn_base = f"kinova_constrained-sc_idx={scenario_idx}-k_cont={k_controller}-weight_x={w_x}" + \
+                        f"-weight_u={w_u}-weight_xf={w_xf}-dt={dt}-robot_name={robot_name}-tol={tol}"
+                fn_mat = fn_base + "data_m.mat"
+                fn_soln = fn_base + "data_soln.pkl"
+                fn_res = fn_base + "data_res.pkl"
 
-            # Get the absolute difference in the final state between the croco integrated solution and the BC
-            dif_fin_state = np.abs( solution.y[:, -1] - Xf.squeeze() )
-            curr_inf_norm = np.linalg.norm(solution.y[:, -1] - Xf.squeeze(), ord=np.inf)
+                fp_mat_store = os.path.join(fp_folder_storage, fn_mat)
+                fp_soln_store = os.path.join(fp_folder_storage, fn_soln)
+                fp_res_store = os.path.join(fp_folder_storage, fn_res)
+                num_times = math.ceil(t_total / dt)
 
-            res = {
-                "k_controller": k_controller,
-                "scenario_idx": scenario_idx,
-                "weight_x": w_x,
-                "weight_u": w_u,
-                "weight_xf": w_xf,
-                "dt": dt,
-                "u_sq_soln": u_sq,
-                "t_solve": t_solve,
-                "u_sq_real": u_sq_real,
-                "inf_norm": curr_inf_norm,
-                "tol": tol,
-            }
+                fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
+                data_scenario = loadmat(fp_mat)
+                X0, Xf, _ = get_x0_xf_obstacles(scenario_idx, folder_scenarios)
 
-            for ii in range(N):
-                res[f"abs_diff_q_{ii+1}"] = dif_fin_state[ii]
-                res[f"abs_diff_qd_{ii+1}"] = dif_fin_state[N + ii]
+                # Means we didn't timeout or an unhandle exception wasn't raised
+                u_sq = np.sum(U**2) * dt
 
-            for ii, th in enumerate(ths):
-                res[f"th_{ii+1}"] = th
-                res[f"success_th_{ii+1}"] = (res["inf_norm"] <= th).astype(int)
+                # Forward simulate with controller and get actual u^2 produced by the controller
+                solution, u_sq_real = run_fwd_simulation_controller(U, X, k_controller, k_controller, fp_urdf, t_total, dt, num_times, X0, t_eval_fwd)
 
-            # store data required by matlab 
-            data_mat = {
-                "q_traj_soln": X[:, 0:N],
-                "q_traj_fwd": solution.y[0:N, :],
-                "obs_mat": data_scenario['obs_mat_values'].astype(dtype=np.double, order='F'),
-                "fp_urdf": fp_urdf,  
-            }
+                # Get the absolute difference in the final state between the croco integrated solution and the BC
+                dif_fin_state = np.abs( solution.y[:, -1] - Xf.squeeze() )
+                curr_inf_norm = np.linalg.norm(solution.y[:, -1] - Xf.squeeze(), ord=np.inf)
 
-            data_soln = {
-                "X": X,
-                "U": U,
-                "t_solve": t_solve,
-                "fwd_soln": solution,
-                "u_sq": u_sq,
-                "u_sq_real": u_sq_real,
-                "dif_fin_state": dif_fin_state,
-                "curr_inf_norm": curr_inf_norm,
-            }            
-            ####
+                res = {
+                    "k_controller": k_controller,
+                    "scenario_idx": scenario_idx,
+                    "weight_x": w_x,
+                    "weight_u": w_u,
+                    "weight_xf": w_xf,
+                    "dt": dt,
+                    "u_sq_soln": u_sq,
+                    "t_solve": t_solve,
+                    "u_sq_real": u_sq_real,
+                    "inf_norm": curr_inf_norm,
+                    "tol": tol,
+                }
 
-        if data_soln is not None:
-            save_to_pickle(data_soln, fp_soln_store)
-        
-        if data_mat is not None:
-            savemat(fp_mat_store, data_mat)
+                for ii in range(N):
+                    res[f"abs_diff_q_{ii+1}"] = dif_fin_state[ii]
+                    res[f"abs_diff_qd_{ii+1}"] = dif_fin_state[N + ii]
 
-        res["fp_mat_store"] = fp_mat_store
-        res["fp_soln_store"] = fp_soln_store
+                for ii, th in enumerate(ths):
+                    res[f"th_{ii+1}"] = th
+                    res[f"success_th_{ii+1}"] = (res["inf_norm"] <= th).astype(int)
 
-        results.append(res)
+                # store data required by matlab 
+                data_mat = {
+                    "q_traj_soln": X[:, 0:N],
+                    "q_traj_fwd": solution.y[0:N, :],
+                    "obs_mat": data_scenario['obs_mat_values'].astype(dtype=np.double, order='F'),
+                    "fp_urdf": fp_urdf,  
+                }
+
+                data_soln = {
+                    "X": X,
+                    "U": U,
+                    "t_solve": t_solve,
+                    "fwd_soln": solution,
+                    "u_sq": u_sq,
+                    "u_sq_real": u_sq_real,
+                    "dif_fin_state": dif_fin_state,
+                    "curr_inf_norm": curr_inf_norm,
+                }            
+
+                if data_soln is not None:
+                    save_to_pickle(data_soln, fp_soln_store)
+                
+                if data_mat is not None:
+                    savemat(fp_mat_store, data_mat)
+
+                res["fp_mat_store"] = fp_mat_store
+                res["fp_soln_store"] = fp_soln_store
+                res["fp_res_store"] = fp_res_store
+
+                save_to_pickle(res, fp_res_store)
+
+                results.append(res)
     
     return task_done
 

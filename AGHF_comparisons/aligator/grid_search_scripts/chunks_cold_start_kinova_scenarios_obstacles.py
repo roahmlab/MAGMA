@@ -18,6 +18,8 @@ from multiprocessing import Manager
 import example_robot_data as erd
 import aligator
 import time
+import shutil
+
 
 from aligator_wrapper.run_urdf import gen_init_guess_from_q_traj
 from aligator_wrapper.run_urdf import prepare_run
@@ -26,6 +28,14 @@ from aligator_wrapper.run_urdf import run_single
 from aligator_wrapper.kinova_obstacles import create_callback_mp
 from aligator_wrapper.kinova_obstacles import get_x0_xf_obstacles
 from aligator_wrapper.kinova_obstacles import create_scenario_idx_to_IT
+
+# This might be the wrong way to do this
+import sys
+sys.path.append("/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/")
+sys.path.append("/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/")
+from ps_aghf.utils import load_from_pickle
+from ps_aghf.utils import save_to_pickle
+from ps_aghf.utils import cleanup_folder
 
 # This might be the wrong way to do this
 import sys
@@ -41,16 +51,30 @@ FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparis
 
 # Parameters for real run
 SCENARIO_INDICES = [15, 18, 11, 22, 84, 48, 65, 80, 90, 12, 50, 13, 8]
+
+# Big grid
+# k_controller_vec = [0.0, 0.1, 1.0, 10.0]
+# weight_u_vec = [1e-4, 1e-3, 1e-2]
+# weight_x_vec = [1e-4, 1e-3, 0.0]
+# weight_xf_vec = [1.0, 1e1]
+# dt_vec = [1e-3, 1e-4]
+# tol_vec = [1e-2, 1e-3, 1e-6]
+
+# Small grid
 k_controller_vec = [0.0, 0.1, 1.0, 10.0]
 weight_u_vec = [1e-4, 1e-3, 1e-2]
-weight_x_vec = [1e-4, 1e-3, 0.0]
+weight_x_vec = [1e-4, 0.0]
 weight_xf_vec = [1.0, 1e1]
 dt_vec = [1e-3, 1e-4]
-tol_vec = [1e-2, 1e-3, 1e-6]
+tol_vec = [1e-2, 1e-6]
+
+
 # MAX_WORKERS = mp.cpu_count()
-MAX_WORKERS = 100
+MAX_WORKERS = 1
 print("Max workers: ", MAX_WORKERS)
+# NOTE:
 TIMEOUT = 60 * 10
+# TIMEOUT = 60
 
 MAX_THREADS_ALIGATOR = 1
 MU_INIT_ALIGATOR = 0.01
@@ -80,13 +104,8 @@ scenario_idx_dt_to_IT = create_scenario_idx_to_IT(SCENARIO_INDICES, FOLDER_SCENA
 
 print("Finished creation of initial guesses")
 
-all_cases_list = list(product(weight_u_vec, weight_x_vec, weight_xf_vec, dt_vec, k_controller_vec, SCENARIO_INDICES, tol_vec))
-n_total = len(all_cases_list)
-print("Total number of cases: ", n_total)
 
-
-
-def run_chunk(parameter_sets, chunk_idx):
+def run_chunk(parameter_sets, chunk_idx, _k_controller_vec):
     # create chunk folder
     fp_chunk_folder = os.path.join(fp_chunks_folder, f"chunk_{chunk_idx}")
     cleanup_folder(fp_chunk_folder)
@@ -101,9 +120,8 @@ def run_chunk(parameter_sets, chunk_idx):
                 w_x = param_set[1]
                 w_xf = param_set[2]
                 dt = param_set[3]
-                k_controller = param_set[4]
-                scenario_idx = param_set[5]
-                tol = param_set[6]
+                scenario_idx = param_set[4]
+                tol = param_set[5]
                 init_xs, init_us = scenario_idx_dt_to_IT[scenario_idx][dt]
                 x0, xf, obstacles = get_x0_xf_obstacles(scenario_idx, FOLDER_SCENARIOS)
 
@@ -113,12 +131,12 @@ def run_chunk(parameter_sets, chunk_idx):
                             MAX_THREADS_ALIGATOR, MU_INIT_ALIGATOR, MAX_ITERS_ALIGATOR, VERBOSE_LEVEL_ALIGATOR),
                     timeout=TIMEOUT
                 )
-                callback = create_callback_mp(fp_chunk_folder, scenario_idx, k_controller, w_x, w_u, w_xf, dt, robot_name, FP_URDF, T_EVAL_FWD, t_total,
-                                                FOLDER_SCENARIOS, THS, tol, MU_INIT_ALIGATOR, MAX_ITERS_ALIGATOR, results)
+                callback = create_callback_mp(fp_chunk_folder, scenario_idx, _k_controller_vec, w_x, w_u, w_xf, dt, robot_name, FP_URDF, T_EVAL_FWD, t_total,
+                                                FOLDER_SCENARIOS, THS, tol, MU_INIT_ALIGATOR, MAX_ITERS_ALIGATOR, results, N)
                 
                 future.add_done_callback(callback)
 
-                print(f"chunk:{chunk_idx} : Finished creating all the futures: count: ", idx)
+                # print(f"chunk:{chunk_idx} : Finished creating all the futures: count: ", idx)
 
         pool.close()
         print(f"chunk_idx: {chunk_idx}: After pool close.")
@@ -126,20 +144,32 @@ def run_chunk(parameter_sets, chunk_idx):
         pool.join()
         print(f"chunk_idx: {chunk_idx}: After pool join.")
 
-    final_results = list(results)
-    df = pd.DataFrame(final_results)
-    fp_df = os.path.join(fp_chunk_folder, "data_table_croco_obs.csv")
-    df.to_csv(fp_df)        
+        final_results = list(results)
+        df = pd.DataFrame(final_results)
+        fp_df = os.path.join(fp_chunk_folder, "data_table_croco_obs.csv")
+        df.to_csv(fp_df)        
 
 
 # NOTE: this deletes the content without asking
 time.sleep(5)
+if os.path.exists(fp_chunks_folder):
+    shutil.rmtree(fp_chunks_folder)
 cleanup_folder(fp_chunks_folder)
 
-CHUNK_SIZE = 500
+all_cases_list = list(product(weight_u_vec, weight_x_vec, weight_xf_vec, dt_vec, SCENARIO_INDICES, tol_vec))
+
+# store all_cases_list
+fp_all_cases_list = os.path.join(fp_chunks_folder, "all_cases_list.pkl")
+save_to_pickle(all_cases_list, fp_all_cases_list)
+
+
+n_total = len(all_cases_list)
+print("Total number of cases: ", n_total)
+
+CHUNK_SIZE = 10
 
 idx = 0
 for ii in range(0, len(all_cases_list), CHUNK_SIZE):
     parameter_sets = all_cases_list[ii : ii + CHUNK_SIZE]
-    run_chunk(parameter_sets, idx)
+    run_chunk(parameter_sets, idx, k_controller_vec)
     idx += 1
