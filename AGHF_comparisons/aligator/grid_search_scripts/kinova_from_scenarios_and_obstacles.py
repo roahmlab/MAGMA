@@ -45,7 +45,7 @@ weight_xf_vec = [1.0, 1e1]
 dt_vec = [1e-3, 1e-4]
 tol_vec = [1e-2, 1e-3, 1e-6]
 # MAX_WORKERS = mp.cpu_count()
-MAX_WORKERS = 100
+MAX_WORKERS = 50
 print("Max workers: ", MAX_WORKERS)
 
 # TIMEOUT = 60 * 10
