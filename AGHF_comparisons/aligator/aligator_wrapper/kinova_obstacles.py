@@ -9,6 +9,7 @@ from common.fwd_sim import get_u_curr
 from aligator_wrapper.run_urdf import gen_init_guess_from_q_traj
 from aligator_wrapper.run_urdf import SphereObstacle
 
+
 # This might be the wrong way to do this
 import sys
 sys.path.append("/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/")
@@ -25,6 +26,37 @@ from scipy.io import savemat
 
 TIMEOUT_T_SOLVE = 99_999
 TIMEOUT_UNHANDLED_EXCEPTION = 88_888
+
+def get_x0_xf_obstacles(scenario_idx, folder_scenarios):
+    fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
+    data_scenario = loadmat(fp_mat)
+    obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
+    n_obstacles = obstacles.shape[1]
+    q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+    N = q_traj.shape[1]
+    q_start = q_traj[0, :].reshape(N, 1)
+    q_end = q_traj[-1, :].reshape(N, 1)
+    qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+    qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
+
+    x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+    xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+    return x0, xf, obstacles
+
+def create_scenario_idx_to_IT(scenario_indices, folder_scenarios):
+    scenario_idx_dt_to_IT = {scenario_idx: {} for scenario_idx in scenario_indices}
+    for scenario_idx in scenario_indices:
+        for dt in dt_vec:
+            fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
+            data_scenario = loadmat(fp_mat)
+            x0, xf, _ = get_x0_xf_obstacles(scenario_idx, folder_scenarios)
+            q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+            num_times = math.ceil(t_total / dt)
+            init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
+
+            scenario_idx_dt_to_IT[scenario_idx][dt] = (init_xs, init_us)
+    return scenario_idx_dt_to_IT
+
 
 def create_callback_mp(fp_folder_storage, scenario_idx, k_controller, w_x, w_u, w_xf, dt, robot_name, fp_urdf, t_eval_fwd, t_total,
                        folder_scenarios, ths, tol, mu_init, max_iters, results):

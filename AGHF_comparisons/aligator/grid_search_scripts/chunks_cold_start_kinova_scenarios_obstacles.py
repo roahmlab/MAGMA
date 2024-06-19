@@ -17,12 +17,15 @@ from itertools import product
 from multiprocessing import Manager
 import example_robot_data as erd
 import aligator
+import time
 
 from aligator_wrapper.run_urdf import gen_init_guess_from_q_traj
 from aligator_wrapper.run_urdf import prepare_run
 from aligator_wrapper.run_urdf import run_aligator
 from aligator_wrapper.run_urdf import run_single
 from aligator_wrapper.kinova_obstacles import create_callback_mp
+from aligator_wrapper.kinova_obstacles import get_x0_xf_obstacles
+from aligator_wrapper.kinova_obstacles import create_scenario_idx_to_IT
 
 # This might be the wrong way to do this
 import sys
@@ -31,7 +34,7 @@ from ps_aghf.utils import cleanup_folder
 
 # Base storage folder
 chunks_fn_folder = "chunks_kinova_constrained_obstacles_from_scenarios_aligator"
-fp_chunks_folder = os.path.abspath( os.path.join(os.getcwd(), "storage", fn_folder))
+fp_chunks_folder = os.path.abspath( os.path.join(os.getcwd(), "storage", chunks_fn_folder))
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
@@ -75,26 +78,7 @@ T_EVAL_FWD = np.arange(0.0, t_total + DT_INTEGRATION, DT_INTEGRATION)
 
 print("Starting creation of initial guesses")
 
-scenario_idx_dt_to_IT = {scenario_idx: {} for scenario_idx in SCENARIO_INDICES}
-for scenario_idx in SCENARIO_INDICES:
-    for dt in dt_vec:
-        fp_mat = os.path.join(FOLDER_SCENARIOS, f"scenario_{scenario_idx}.mat")
-        data_scenario = loadmat(fp_mat)
-        obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
-        n_obstacles = obstacles.shape[1]
-        q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-        N = q_traj.shape[1]
-        q_start = q_traj[0, :].reshape(N, 1)
-        q_end = q_traj[-1, :].reshape(N, 1)
-        qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-        qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
-
-        x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
-        num_times = math.ceil(t_total / dt)
-        init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
-
-        scenario_idx_dt_to_IT[scenario_idx][dt] = (init_xs, init_us)
+scenario_idx_dt_to_IT = create_scenario_idx_to_IT(SCENARIO_INDICES, FOLDER_SCENARIOS)
 
 print("Finished creation of initial guesses")
 
@@ -103,6 +87,9 @@ n_total = len(all_cases_list)
 print("Total number of cases: ", n_total)
 
 def run_chunk(parameter_sets, chunk_idx):
+    # create chunk folder
+    fp_chunk_folder = os.path.join(fp_chunks_folder, f"chunk_{chunk_idx}")
+
     with Manager() as manager:
         results = manager.list()
         idx = 0
@@ -117,6 +104,7 @@ def run_chunk(parameter_sets, chunk_idx):
                 scenario_idx = param_set[5]
                 tol = param_set[6]
                 init_xs, init_us = scenario_idx_dt_to_IT[scenario_idx][dt]
+                x0, xf, obstacles = get_x0_xf_obstacles(scenario_idx, FOLDER_SCENARIOS)
 
                 future = pool.schedule(
                     run_single,
@@ -128,4 +116,5 @@ def run_chunk(parameter_sets, chunk_idx):
 
 
 # NOTE: this deletes the content without asking
+time.sleep(5)
 cleanup_folder(fp_chunks_folder)

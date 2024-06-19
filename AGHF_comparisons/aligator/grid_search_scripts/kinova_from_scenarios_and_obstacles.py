@@ -18,42 +18,15 @@ from aligator_wrapper.run_urdf import gen_init_guess_from_q_traj
 from aligator_wrapper.run_urdf import prepare_run
 from aligator_wrapper.run_urdf import run_aligator
 from aligator_wrapper.run_urdf import run_single
+
 from aligator_wrapper.kinova_obstacles import create_callback_mp
+from aligator_wrapper.kinova_obstacles import get_x0_xf_obstacles
+from aligator_wrapper.kinova_obstacles import create_scenario_idx_to_IT
 
 # This might be the wrong way to do this
 import sys
 sys.path.append("/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/")
 from ps_aghf.utils import cleanup_folder
-
-def get_x0_xf_obstacles(scenario_idx, folder_scenarios):
-    fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
-    data_scenario = loadmat(fp_mat)
-    obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
-    n_obstacles = obstacles.shape[1]
-    q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-    N = q_traj.shape[1]
-    q_start = q_traj[0, :].reshape(N, 1)
-    q_end = q_traj[-1, :].reshape(N, 1)
-    qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-    qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
-
-    x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-    xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
-    return x0, xf, obstacles
-
-def create_scenario_idx_to_IT(scenario_indices, folder_scenarios):
-    scenario_idx_dt_to_IT = {scenario_idx: {} for scenario_idx in scenario_indices}
-    for scenario_idx in scenario_indices:
-        for dt in dt_vec:
-            fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
-            data_scenario = loadmat(fp_mat)
-            x0, xf, _ = get_x0_xf_obstacles(scenario_idx, folder_scenarios)
-            q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-            num_times = math.ceil(t_total / dt)
-            init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
-
-            scenario_idx_dt_to_IT[scenario_idx][dt] = (init_xs, init_us)
-    return scenario_idx_dt_to_IT
 
 
 # Storage folder
@@ -154,10 +127,11 @@ with Manager() as manager:
             future.add_done_callback(callback)
 
         print("Finished creating all the futures: count: ", idx)
-        pool.join()
-        print("After pool join.")
-        pool.close()
-        print("After pool close.")
+
+    pool.join()
+    print("After pool join.")
+    pool.close()
+    print("After pool close.")
 
     final_results = list(results)
     df = pd.DataFrame(final_results)
