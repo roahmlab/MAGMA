@@ -43,7 +43,7 @@ def get_x0_xf_obstacles(scenario_idx, folder_scenarios):
     xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
     return x0, xf, obstacles
 
-def create_scenario_idx_to_IT(scenario_indices, folder_scenarios):
+def create_scenario_idx_to_IT(scenario_indices, folder_scenarios, dt_vec, t_total, N):
     scenario_idx_dt_to_IT = {scenario_idx: {} for scenario_idx in scenario_indices}
     for scenario_idx in scenario_indices:
         for dt in dt_vec:
