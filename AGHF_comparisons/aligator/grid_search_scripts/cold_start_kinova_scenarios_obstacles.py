@@ -102,8 +102,28 @@ all_cases_list = list(product(weight_u_vec, weight_x_vec, weight_xf_vec, dt_vec,
 n_total = len(all_cases_list)
 print("Total number of cases: ", n_total)
 
-def run_chunk(max_workers, parameter_set, scenario_idx_dt_to_IT):
-    
+def run_chunk(parameter_sets, chunk_idx):
+    with Manager() as manager:
+        results = manager.list()
+        idx = 0
+        with ProcessPool(max_workers=MAX_WORKERS) as pool:
+            for param_set in parameter_sets:
+                idx += 1
+                w_u = param_set[0]
+                w_x = param_set[1]
+                w_xf = param_set[2]
+                dt = param_set[3]
+                k_controller = param_set[4]
+                scenario_idx = param_set[5]
+                tol = param_set[6]
+                init_xs, init_us = scenario_idx_dt_to_IT[scenario_idx][dt]
+
+                future = pool.schedule(
+                    run_single,
+                    args=(init_xs, init_us, u0, x0, xf, obstacles, frame_names, robot_name, dt, t_total, w_x, w_u, w_xf, tol,
+                            MAX_THREADS_ALIGATOR, MU_INIT_ALIGATOR, MAX_ITERS_ALIGATOR, VERBOSE_LEVEL_ALIGATOR),
+                    timeout=TIMEOUT
+                )
 
 
 

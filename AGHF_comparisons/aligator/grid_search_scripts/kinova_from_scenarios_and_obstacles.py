@@ -25,6 +25,37 @@ import sys
 sys.path.append("/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/")
 from ps_aghf.utils import cleanup_folder
 
+def get_x0_xf_obstacles(scenario_idx, folder_scenarios):
+    fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
+    data_scenario = loadmat(fp_mat)
+    obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
+    n_obstacles = obstacles.shape[1]
+    q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+    N = q_traj.shape[1]
+    q_start = q_traj[0, :].reshape(N, 1)
+    q_end = q_traj[-1, :].reshape(N, 1)
+    qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+    qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
+
+    x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+    xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+    return x0, xf, obstacles
+
+def create_scenario_idx_to_IT(scenario_indices, folder_scenarios):
+    scenario_idx_dt_to_IT = {scenario_idx: {} for scenario_idx in scenario_indices}
+    for scenario_idx in scenario_indices:
+        for dt in dt_vec:
+            fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
+            data_scenario = loadmat(fp_mat)
+            x0, xf, _ = get_x0_xf_obstacles(scenario_idx, folder_scenarios)
+            q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+            num_times = math.ceil(t_total / dt)
+            init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
+
+            scenario_idx_dt_to_IT[scenario_idx][dt] = (init_xs, init_us)
+    return scenario_idx_dt_to_IT
+
+
 # Storage folder
 fn_folder = "kinova_constrained_obstacles_from_scenarios_alig"
 fp_folder_storage = os.path.abspath( os.path.join(os.getcwd(), "storage", fn_folder))
@@ -93,26 +124,7 @@ T_EVAL_FWD = np.arange(0.0, t_total + DT_INTEGRATION, DT_INTEGRATION)
 
 print("Starting creation of initial guesses")
 
-scenario_idx_dt_to_IT = {scenario_idx: {} for scenario_idx in SCENARIO_INDICES}
-for scenario_idx in SCENARIO_INDICES:
-    for dt in dt_vec:
-        fp_mat = os.path.join(FOLDER_SCENARIOS, f"scenario_{scenario_idx}.mat")
-        data_scenario = loadmat(fp_mat)
-        obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
-        n_obstacles = obstacles.shape[1]
-        q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-        N = q_traj.shape[1]
-        q_start = q_traj[0, :].reshape(N, 1)
-        q_end = q_traj[-1, :].reshape(N, 1)
-        qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-        qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
-
-        x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
-        num_times = math.ceil(t_total / dt)
-        init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
-
-        scenario_idx_dt_to_IT[scenario_idx][dt] = (init_xs, init_us)
+scenario_idx_dt_to_IT = create_scenario_idx_to_IT(SCENARIO_INDICES, FOLDER_SCENARIOS)
 
 print("Finished creation of initial guesses")
 
@@ -128,7 +140,7 @@ with Manager() as manager:
         for w_u, w_x, w_xf, dt, k_controller, scenario_idx, tol in product(weight_u_vec, weight_x_vec, weight_xf_vec, dt_vec, k_controller_vec, SCENARIO_INDICES, tol_vec):
             idx += 1
             init_xs, init_us = scenario_idx_dt_to_IT[scenario_idx][dt]
-            
+            x0, xf, obstacles = get_x0_xf_obstacles(scenario_idx, FOLDER_SCENARIOS)
             future = pool.schedule(
                 run_single,
                 args=(init_xs, init_us, u0, x0, xf, obstacles, frame_names, robot_name, dt, t_total, w_x, w_u, w_xf, tol,
