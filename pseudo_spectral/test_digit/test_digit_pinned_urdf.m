@@ -4,7 +4,7 @@
 urdfFile = '../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf';
 robot = importrobot(urdfFile);
 
-meshes_on = 1;
+meshes_on = 0;
 
 if meshes_on 
     mesh_flag = 'on';

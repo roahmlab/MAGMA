@@ -22,6 +22,8 @@ from typing import List, Dict, Any
 import re
 from scipy.io import loadmat
 from scipy.io import savemat
+import math
+
 
 class PostProcessing:
     def __init__(self, fp_folder_input, fp_folder_output, dt):
@@ -59,7 +61,7 @@ class PostProcessing:
         scenario_idx = post_aghf.pset.scenario_idx
 
         k_cons = getattr(post_aghf.pset, "k_cons", None)
-        c_cons = getattr(post_aghf.c_cons, "c_cons", None)
+        c_cons = getattr(post_aghf.pset, "c_cons", None)
         
         # cout_ini, cout_fin, action_function_ini, action_function_fin
         # dif_velocities_ini, dif_velocities_end
@@ -276,7 +278,7 @@ class PostProcessingFwdSuccess():
         sol = result.sol
 
         if isinstance(sol, list):
-            return None, None, None
+            return None, None, None, None, None
         else:
             num_trajectories = sol.shape[0]
             s_span = result.s_span
@@ -306,7 +308,7 @@ class PostProcessingFwdSuccess():
             norm_u_real = np.sum(U_actual * U_actual, axis=1)
             u_sq_real = self.dt * np.sum(norm_u_real)
 
-            return solution, u_sq_aghf, u_sq_real     
+            return solution, u_sq_aghf, u_sq_real, U_sol, U_actual   
     
     def _store_q_qd_diff(self, q_diff, qd_diff, res_dict, idx):
         # in place modifies res_dict
@@ -354,7 +356,7 @@ class PostProcessingFwdSuccess():
         if self.update_scenario_idx:
             scenario_idx = self._get_scenario_idx(Xf_str)
         else:
-            scenario_idx = row_dict['scenario_idx']
+            scenario_idx = row_dict.get('scenario_idx')
         
 
         num_cases = len(self.k_controller_list)
@@ -391,26 +393,46 @@ class PostProcessingFwdSuccess():
         fp_urdf =self.N_to_fp_urdf[N]
         xf_des = result.Xf
         for ii, k_controller in enumerate(self.k_controller_list):            
-            solution, u_sq_aghf, u_sq_real = self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_controller)
+            solution, u_sq_aghf, u_sq_real, U_sol, U_actual = self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_controller)
 
             if solution is not None:
                 if self.fp_folder_fwd_store is not None:
-                    # load obstacles
-                    scenario_idx = row_dict["scenario_idx"]
-                    fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"scenario_{scenario_idx}.mat")
-                    data_mat = loadmat(fp_scenario_mat)
+                    scenario_idx = row_dict.get("scenario_idx") or None
+                    if math.isnan(scenario_idx) or (scenario_idx is None):
+                        # Store fwd simulation solution
+                        fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
+                        fn_fwd_mat = fn_old + f"-k_controller={k_controller}.mat"
+                        fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
+                        data_mat = {
+                            "q_traj_fwd": solution.y[0:N, :],
+                            "solution_y": solution.y,
+                            "solution_t": solution.t,
+                            "U_sol": U_sol,
+                            "U_actual": U_actual,                            
+                        }
+                        res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
+                        savemat(fp_fwd_mat, data_mat)    
+                    else:
+                        # load obstacles
+                        fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"scenario_{scenario_idx}.mat")
+                        pre_data_mat = loadmat(fp_scenario_mat)
 
-                    # Store fwd simulation solution
-                    fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
-                    fn_fwd_mat = fn_old + f"-k_controller={k_controller}.mat"
-                    fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
-                    data_mat = {
-                        "q_traj_ini_guess": data_mat["q_traj"],
-                        "q_traj_fwd": solution.y[0:N, :],
-                        "obs_mat": data_mat["obs_mat_values"],
-                    }
-                    res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
-                    savemat(fp_fwd_mat, data_mat)
+                        # Store fwd simulation solution
+                        fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
+                        fn_fwd_mat = fn_old + f"-k_controller={k_controller}.mat"
+                        fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
+                        data_mat = {
+                            "q_traj_ini_guess": pre_data_mat["q_traj"],
+                            "q_traj_fwd": solution.y[0:N, :],
+                            "obs_mat": pre_data_mat["obs_mat_values"],
+                            "U_sol": U_sol,
+                            "U_actual": U_actual,
+                            "solution_y": solution.y,
+                            "solution_t": solution.t,                            
+                        }
+                        res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
+                        savemat(fp_fwd_mat, data_mat)
+    
 
 
                 q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
