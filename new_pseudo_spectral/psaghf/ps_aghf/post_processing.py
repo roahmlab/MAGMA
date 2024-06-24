@@ -24,17 +24,25 @@ from scipy.io import loadmat
 from scipy.io import savemat
 import math
 
+VALID_STOPPING_CRITERIA = ["u_sq", "acc_diff"]
 
 class PostProcessing:
-    def __init__(self, fp_folder_input, fp_folder_output, dt):
+    def __init__(self, fp_folder_input, fp_folder_output, dt, stopping_criteria="u_sq"):
         """
         Args:
             dt: float: time step used in the integration to obtain u squared
+            stopping_criteria: str: criteria used to choose the best_s, can be ["u_sq", "acc_diff"]
         """
         self.fp_folder_input = fp_folder_input
         self.fp_folder_output = fp_folder_output
         cleanup_folder(self.fp_folder_output)
         self.dt = dt
+        
+        if stopping_criteria in VALID_STOPPING_CRITERIA:
+            self.stopping_criteria = stopping_criteria
+        else:
+            raise(f"stopping criteria not valid because it is not one of {VALID_STOPPING_CRITERIA}(variable VALID_STOPPING_CRITERIA)")
+
     
     def process_pickle(self, fp):
         """
@@ -144,7 +152,15 @@ class PostProcessing:
             # we obtain the best idx and s with respect to u_sq
             # then we report the corresponding values for vel_dif, accel_dif, norm_dps_values_ds,
             # action functional
-            best_idx = np.argmin(u_sq_vec)
+                
+            if self.stopping_criteria == "u_sq":
+                best_idx = np.argmin(u_sq_vec)
+            elif self.stopping_criteria == "acc_diff":
+                best_idx = np.argmin(accel_dif_vec)
+            else:
+                raise(f"stopping_criteria = {self.stopping_criteria} not supported.")
+
+
             data_dict['best_idx'] = best_idx
             data_dict['best_s'] = real_s_span[best_idx]
             data_dict['best_u_sq'] = u_sq_vec[best_idx]
