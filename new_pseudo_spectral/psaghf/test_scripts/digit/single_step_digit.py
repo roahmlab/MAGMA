@@ -20,9 +20,9 @@ import os
 # import pinocchio as pin
 
 # Parameters
-s_max = 1
-k = 100000000
-p  = 10
+p  = 5
+s_max = 20
+k = 50000000
 
 abs_tol = 1e-4
 rel_tol = 1e-4
@@ -73,12 +73,12 @@ post_aghf = PostAghf(result) # This class has the functionality to compute thing
 
 # Uncommnet this block to plot the quantities along the s-span
 #### -------------- /#####
-action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
-               u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
+# action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+#                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
-plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-                                Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+# plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
+#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
+#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
 #### -------------- /#####
 
 # Obtain the final solution
@@ -162,4 +162,12 @@ norm_u_real = np.sum(U_actual * U_actual, axis=1)
 u_sq_real = dt * np.sum(norm_u_real)
 # print("u_sq_aghf: ", u_sq_aghf)
 print("u^2 real when using a controller: ", u_sq_real)
+
+# obtain the inf norm
+x_right_sol = solution.y[:, -1].reshape(-1, 1)
+dif_bc = Xf - x_right_sol
+# ipdb.set_trace()
+inf_norm = np.linalg.norm(dif_bc, ord=np.inf)
+print("Inf norm: ", inf_norm)
+
 plt.show()
