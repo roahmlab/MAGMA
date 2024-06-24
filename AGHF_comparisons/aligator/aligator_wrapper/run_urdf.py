@@ -196,7 +196,7 @@ def prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u
 
     solver.max_iters = max_iters
     solver.setup(problem)
-    solver.setNumThreads = max_threads
+    solver.setNumThreads( max_threads )
     
     return solver, problem
 
