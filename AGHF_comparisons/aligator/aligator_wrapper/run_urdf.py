@@ -195,8 +195,8 @@ def prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u
     solver = aligator.SolverProxDDP(tol, mu_init, verbose=verbose_level)
 
     solver.max_iters = max_iters
-    solver.setup(problem)
     solver.setNumThreads( max_threads )
+    solver.setup(problem)
     
     return solver, problem
 
