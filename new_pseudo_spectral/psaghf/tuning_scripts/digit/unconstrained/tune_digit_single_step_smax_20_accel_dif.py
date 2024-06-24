@@ -69,7 +69,7 @@ FP_FOLDER_INPUT = os.path.join(os.getcwd(), "storage/", FN_FOLDER)
 
 # For forward simulation
 DT = 1e-2
-THS = [0.05, 0.1]
+THS = [0.05, 0.1, 0.15, 0.20]
 T_TOTAL = 2.0
 K_CONTROLLER_LIST = [0, 0.1, 1, 10]
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
