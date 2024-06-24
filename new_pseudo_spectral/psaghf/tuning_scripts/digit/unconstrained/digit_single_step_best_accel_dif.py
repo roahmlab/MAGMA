@@ -45,6 +45,7 @@ FP_FOLDER_PICKLES = FP_FOLDER_INPUT
 cleanup_folder(FP_FOLDER_FWD_STORE)
 
 def main():
+    print("starting postprocessing")
     pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT, stopping_criteria=STOPPING_CRITERIA)
     _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
     print("finished postprocessing")
@@ -53,3 +54,5 @@ def main():
                                     fp_folder_fwd_store=FP_FOLDER_FWD_STORE)
     pp_fwd.run(MAX_WORKERS)
     print("finished forward simulating")
+
+main()
