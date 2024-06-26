@@ -51,7 +51,6 @@ FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparis
 
 # Parameters for real run
 SCENARIO_INDICES = [15, 18, 11, 22, 84, 48, 65, 80, 90, 12, 50, 13, 8]
-
 # Small grid
 k_controller_vec = [0.0, 0.1, 1.0, 10.0]
 weight_u_vec = [1e-4, 1e-2]
@@ -59,13 +58,13 @@ weight_x_vec = [1e-4]
 weight_xf_vec = [1.0, 1e1]
 dt_vec = [1e-3, 1e-4]
 tol_vec = [1e-2, 1e-6]
-
+TIMEOUT = 60 * 20
 
 # MAX_WORKERS = mp.cpu_count()
 MAX_WORKERS = 1
 print("Max workers: ", MAX_WORKERS)
 # NOTE:
-TIMEOUT = 60 * 20
+# TIMEOUT = 60 * 20
 # TIMEOUT = 60
 
 MAX_THREADS_ALIGATOR = 1

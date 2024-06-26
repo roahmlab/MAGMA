@@ -45,12 +45,13 @@ FN_FOLDER = "digit_single_step_tune_smax_20"
 #####################
 
 FP_FOLDER_STORE = os.path.join(os.getcwd(), "storage/", FN_FOLDER)
-
 FN_FOLDER_OUTPUT = FN_FOLDER + "_csv"
 FP_FOLDER_OUTPUT = os.path.join(os.getcwd(), "storage/", FN_FOLDER_OUTPUT)
 FN_TABLE = "result_" + FN_FOLDER + ".csv"
 FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 FN_FWD = "result_" + FN_FOLDER + "_fwd_success.csv"
+# for post processing
+FP_FOLDER_INPUT = os.path.join(os.getcwd(), "storage/", FN_FOLDER)
 
 # Parameters common to all runs
 SET_OBSTACLES = False
@@ -64,8 +65,6 @@ MAX_WORKERS = 150 # for particles
 N = 22 # number of bodies
 J_TYPE = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 
-# for post processing
-FP_FOLDER_INPUT = os.path.join(os.getcwd(), "storage/", FN_FOLDER)
 
 # For forward simulation
 DT = 1e-2

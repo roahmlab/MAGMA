@@ -373,7 +373,6 @@ class PostProcessingFwdSuccess():
             scenario_idx = self._get_scenario_idx(Xf_str)
         else:
             scenario_idx = row_dict.get('scenario_idx')
-        
 
         num_cases = len(self.k_controller_list)
 
@@ -413,7 +412,10 @@ class PostProcessingFwdSuccess():
 
             if solution is not None:
                 if self.fp_folder_fwd_store is not None:
-                    scenario_idx = row_dict.get("scenario_idx") or None
+
+                    scenario_idx = row_dict.get("scenario_idx")
+
+                    # print("scenario idx: ", scenario_idx)
                     if math.isnan(scenario_idx) or (scenario_idx is None):
                         # Store fwd simulation solution
                         fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
@@ -492,6 +494,7 @@ class PostProcessingFwdSuccess():
     def run(self, max_workers):
         # self.input_df
         list_of_dicts = self.input_df.to_dict(orient="records")
+        # ipdb.set_trace()
         with ProcessPoolExecutor(max_workers) as executor:
             results = list( tqdm( executor.map( self.process_row, list_of_dicts ), total=len( list_of_dicts ) ) )
         
