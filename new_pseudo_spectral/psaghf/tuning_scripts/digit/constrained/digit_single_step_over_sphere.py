@@ -65,8 +65,8 @@ NS_POINTS = int(50)
 RUN_NAME = "grid-search-over-obstacle-digit-tune"
 METHOD_NAME = "cvode"
 MAX_STEPS = int(1e8)
-MAX_WORKERS = mp.cpu_count() - 5 # for my laptop
-# MAX_WORKERS = 150 # for particles
+# MAX_WORKERS = mp.cpu_count() - 5 # for my laptop
+MAX_WORKERS = 150 # for particles
 
 
 N = 22 # number of bodies
@@ -111,7 +111,7 @@ def main():
     pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
                                     fp_folder_fwd_store=FP_FOLDER_FWD_STORE)
     pp_fwd.run(MAX_WORKERS)
-    print("finished forward simulating")    
+    print("finished forward simulating")
 
 if __name__ == "__main__":
     main()
