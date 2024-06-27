@@ -76,6 +76,11 @@ N_to_fp_urdf = {22: FP_URDF}
 FP_FOLDER_PICKLES = FP_FOLDER_INPUT
 STOPPING_CRITERIA = "acc_diff"
 
+# obstacles
+OBS_MAT = np.array([-0.18, -0.2, 0.0, 0.1]).reshape(1, -1)
+Q_TRAJ = None
+SCENARIO_IDX = None
+
 def main():
     cleanup_folder(FP_FOLDER_STORE)
 

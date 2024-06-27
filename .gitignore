@@ -24,6 +24,11 @@
 *.jpeg
 *.jpg
 
+# Ignore videos
+*.avi
+*.mp4
+*.wmv
+
 .vscode/
 *.gif
 *.so
