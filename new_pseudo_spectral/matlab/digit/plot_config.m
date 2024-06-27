@@ -1,4 +1,12 @@
-function plot_config(robot, mesh_flag, joint_positions, xlim_val, ylim_val, zlim_val, obstacles)
+function plot_config(robot, mesh_flag, joint_positions, xlim_val, ylim_val, zlim_val, obstacles, add_labels, view_value)
+
+if nargin < 8
+    add_labels = true;
+end
+
+if nargin < 9
+    view_value = [3];
+end
 
 
 joint_config = homeConfiguration(robot);
@@ -23,19 +31,22 @@ zlim(zlim_val);
 
 
 % view(90, 0);
-view(3);
+view(view_value);
 
 grid on;
 
 % Add text labels for each frame
-frames = robot.Bodies;
-for i = 1:length(frames)
-    % Get the transform of the current frame
-    tform = getTransform(robot, joint_config, frames{i}.Name);
-    % Get the position of the frame
-    pos = tform2trvec(tform);
-    % Display the name of the frame at its position
-    text(pos(1), pos(2), pos(3), frames{i}.Name, 'FontSize', 8, 'Color', 'r', 'Interpreter', 'none');
+
+if add_labels
+    frames = robot.Bodies;
+    for i = 1:length(frames)
+        % Get the transform of the current frame
+        tform = getTransform(robot, joint_config, frames{i}.Name);
+        % Get the position of the frame
+        pos = tform2trvec(tform);
+        % Display the name of the frame at its position
+        text(pos(1), pos(2), pos(3), frames{i}.Name, 'FontSize', 8, 'Color', 'r', 'Interpreter', 'none');
+    end
 end
 
 hold off;

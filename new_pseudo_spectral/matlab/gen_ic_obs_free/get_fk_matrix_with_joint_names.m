@@ -16,7 +16,7 @@ pos_fk_sto = zeros(n_times, NB, 3);
 for ii = 1 : length( frame_names )
     frame_name = frame_names{ii};
     for jj = 1 : n_times
-        fprintf("ii: %d \t jj: %d \n", ii, jj);
+        % fprintf("ii: %d \t jj: %d \n", ii, jj);
         curr_q = q_mat(jj, :);
         
 

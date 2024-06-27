@@ -417,6 +417,9 @@ class PostProcessingFwdSuccess():
 
                     # print("scenario idx: ", scenario_idx)
                     if math.isnan(scenario_idx) or (scenario_idx is None):
+                        """
+                        NOTE: THis logic doesn't work properly with digit if we do not specify an scenario.
+                        """
                         # Store fwd simulation solution
                         fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
                         fn_fwd_mat = fn_old + f"-k_controller={k_controller}.mat"

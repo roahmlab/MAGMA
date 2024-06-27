@@ -45,15 +45,39 @@ ylim_val = [-1, 1];
 zlim_val = [-0.5, inf];
 mesh_flag = 'off';
 obstacles = zeros(4, 1);
-obstacles(1:3, 1) = [-0.23; -0.23; 0.2];
-obstacles(4, 1) = 0.05;
+obstacles(1:3, 1) = [-0.18; -0.2; 0];
+obstacles(4, 1) = 0.1;
+[new_pos_fk, obs_diff, obs_dist, obs_check] = get_new_fk(obstacles, ini_fk_sto, 1);
+sum(obs_check, "all")
+
 
 %%
-time_idx = 1;
-plot_config(robot, mesh_flag, q_traj_fin(time_idx, :), xlim_val, ylim_val, zlim_val, obstacles);
+% time_idx = 1;
+figure_width = 500;
+figure_height = 500;
+% plot_config(robot, mesh_flag, q_traj_fin(time_idx, :), xlim_val, ylim_val, zlim_val, obstacles);
+multi_plot_config(robot, mesh_flag, q_traj_fin(6, :), xlim_val, ylim_val, zlim_val, obstacles, false, figure_width, ...
+        figure_height, true)
+
+multi_plot_config(robot, mesh_flag, q_traj_fin(1, :), xlim_val, ylim_val, zlim_val, obstacles, false, figure_width, ...
+        figure_height, true)
 
 %%
 % plot_scenario_and_obstacles(end_fk_sto, [], "a", false)
 
 [new_pos_fk, obs_diff, obs_dist, obs_check] = get_new_fk(obstacles, ini_fk_sto, 1);
 sum(obs_check, "all")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
