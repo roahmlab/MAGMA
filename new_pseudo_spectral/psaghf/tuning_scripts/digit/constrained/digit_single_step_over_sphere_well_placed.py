@@ -59,7 +59,7 @@ RUN_NAME = "grid-search-over-obstacle-digit-tune"
 METHOD_NAME = "cvode"
 MAX_STEPS = int(1e8)
 # MAX_WORKERS = mp.cpu_count() - 5 # for my laptop
-MAX_WORKERS = 150 # for particles
+MAX_WORKERS = 100 # for particles
 
 N = 22 # number of bodies
 J_TYPE = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')

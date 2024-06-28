@@ -10,16 +10,10 @@ clc;
 close all;
 
 %%
-% fp_csv_input = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_csv/result_aug_kinova_constrained_worlds_gs_fwd_success.csv";
-% fp_csv_output = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/aug_kinova_constrained_worlds_gs_csv/result_aug_kinova_constrained_worlds_gs_fwd_success_collision_check.csv";
 
-% fp_csv_input = "/home/cesarramos/repos/AGHF/AGHF_comparisons/Crocoddyl/storage/kinova_constrained_obstacles_from_scenarios/data_table_croco_obs.csv";
-% fp_csv_output = "/home/cesarramos/repos/AGHF/AGHF_comparisons/Crocoddyl/storage/kinova_constrained_obstacles_from_scenarios/data_table_croco_obs_collision_check.csv";
 
-% fp_urdf = "/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/kinova.urdf";
-
-fp_csv_input = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_step_over_obstacle_tune_csv/result_digit_step_over_obstacle_tune_fwd_success.csv";
-fp_csv_output = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_step_over_obstacle_tune_csv/result_digit_step_over_obstacle_tune_fwd_success_collision_check.csv";
+fp_csv_input = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_step_over_obstacle_tune_well_placed_csv/result_digit_step_over_obstacle_tune_well_placed_fwd_success.csv";
+fp_csv_output = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_step_over_obstacle_tune_well_placed_csv/result_digit_step_over_obstacle_tune_well_placed_fwd_success_collision_check.csv";
 fp_urdf = '../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf';
 
 %%
@@ -42,7 +36,7 @@ for ii = 1: N
 end
 
 %% add obstacle, for digit only
-obs_mat_values = [-0.23; -0.23; 0.2; 0.05];
+obs_mat_values = [-0.18; -0.2; 0.0; 0.1];
 
 %% Initialize two new columns
 data_table.n_collisions = cell(height(data_table), 1);

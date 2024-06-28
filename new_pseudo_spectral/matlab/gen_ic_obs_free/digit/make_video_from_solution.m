@@ -6,10 +6,11 @@ close all;
 %%
 addpath(genpath("../../digit/"))
 %%
-fp_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_step_over_obstacle_tune/grid-search-over-obstacle-digit-tune-p=7-s_max=50-k=100000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=14.7463538646698-fn_urdf=digit-v3-modified-pinned.urdf-c_cons=50-k_cons=10000.0-scenario_idx=None.-k_controller=10.mat";
+% fp_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_step_over_obstacle_tune/grid-search-over-obstacle-digit-tune-p=7-s_max=50-k=100000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=14.7463538646698-fn_urdf=digit-v3-modified-pinned.urdf-c_cons=50-k_cons=10000.0-scenario_idx=None.-k_controller=10.mat";
+fp_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat";
 
 %% add obstacle, for digit only
-obs_mat_values = [-0.23; -0.23; 0.2; 0.05];
+obs_mat_values = [-0.18; -0.2; 0.0; 0.1];
 
 data = load(fp_mat);
 

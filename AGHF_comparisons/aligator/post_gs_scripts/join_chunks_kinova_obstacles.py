@@ -1,10 +1,11 @@
 import pandas as pd
 import os
 
-FOLDER_NAME = "chunks_kinova_constrained_obstacles_from_scenarios_aligator"
+# FOLDER_NAME = "chunks_kinova_constrained_obstacles_from_scenarios_aligator"
 
-chunks_fn_folder = "chunks_kinova_constrained_obstacles_from_scenarios_aligator"
-fp_chunks_folder = os.path.abspath( os.path.join(os.getcwd(), "storage", chunks_fn_folder))
+FOLDER_NAME = "chunks_kinova_constrained_obstacles_from_scenarios_aligator_timeout_20min"
+
+fp_chunks_folder = os.path.abspath( os.path.join(os.getcwd(), "storage", FOLDER_NAME))
 
 chunk_folders = list( filter(lambda x: x.startswith("chunk"), os.listdir(fp_chunks_folder)) )
 fn_table = "data_table_croco_obs.csv"
