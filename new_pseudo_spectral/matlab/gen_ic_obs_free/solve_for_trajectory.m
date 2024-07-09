@@ -1,4 +1,5 @@
-function [n_pos_fk_sto, q_sto, after_check_sto] = solve_for_trajectory(obs_mat_values, pos_fk_sto, init_q, ik_parameters, robot, model, scaling)
+function [n_pos_fk_sto, q_sto, after_check_sto] = solve_for_trajectory(obs_mat_values, pos_fk_sto, init_q, ik_parameters, ...
+    robot, model, scaling)
 % Given obstacles `obs_mat_values` , initial joint configuration `init_q`,
 % initial FK `pos_fk_sto` for all times, compute a collision free FK and
 % its associated joint angles for all time.

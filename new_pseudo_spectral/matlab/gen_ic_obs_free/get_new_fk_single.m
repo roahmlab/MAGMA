@@ -8,7 +8,12 @@ if nargin < 4
 end
 
 % computes for a specific configuration(fixed time) and a single obstacle
-curr_diff = curr_fk - obs_center;
+try
+    curr_diff = curr_fk - obs_center;
+catch
+    a = 1;
+end
+
 curr_dist = vecnorm(curr_diff, 2, 2); % l2 norm
 curr_check = double(squeeze(curr_dist < obs_radius) );
 curr_direction = curr_diff ./ repmat(curr_dist, 1, 3); % remove repmat and vectorize

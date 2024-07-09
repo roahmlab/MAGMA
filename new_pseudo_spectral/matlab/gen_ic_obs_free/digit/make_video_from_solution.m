@@ -44,14 +44,14 @@ figure_height = 2000;
 [n_samples, ~] = size( q_traj_fwd );
 % for ii = 1 : n_samples
 % video = VideoWriter('output_video.mp4', 'MPEG-4');
-video = VideoWriter("digit_small_obstacle.avi")
+video = VideoWriter("digit_small_obstacle.avi");
 %%
 video.FrameRate = 30; % Set the frame rate (e.g., 30 frames per second)
 open(video);
 for ii = 1 : n_samples
     fprintf("%d / %d \n", ii, n_samples);
-    multi_plot_config(robot, mesh_flag, q_traj_fwd(ii, :), xlim_val, ylim_val, zlim_val, obs_mat_values, false, figure_width, ...
-        figure_height, false)
+    multi_plot_config(robot, mesh_flag, q_traj_fwd(ii, :), xlim_val, ylim_val, zlim_val, obs_mat_values, false, ...
+        figure_width, figure_height, false)
     frame = getframe(gcf);
     frame.cdata = imresize(frame.cdata, [figure_height, figure_width]);
     writeVideo(video, frame);

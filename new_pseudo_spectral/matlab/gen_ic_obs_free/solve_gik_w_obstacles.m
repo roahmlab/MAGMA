@@ -1,4 +1,5 @@
-function [config_sol, sol_info, after_check, new_pos_fk] =  solve_gik_w_obstacles(pos_fk, vec_should_move, q_guess, robot, ik_parameters, model, obs_mat_values)
+function [config_sol, sol_info, after_check, new_pos_fk] =  solve_gik_w_obstacles(pos_fk, vec_should_move, q_guess, ...
+    robot, ik_parameters, model, obs_mat_values)
 % Generates joint angular positions `config_sol` and corresponding FK 3D
 % positions`new_pos_fk` such that the 3D positions do not collided with
 % `obs_mat_values`.

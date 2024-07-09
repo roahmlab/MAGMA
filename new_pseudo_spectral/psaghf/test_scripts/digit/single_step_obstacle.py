@@ -55,7 +55,6 @@ j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 
 fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 
-# Wave ini
 # #Standing configuration
 X0 = np.array([
     0.03358, -0.221485, 0.877359, 0.0115728, 0.448144, 0.017877, -0.337767, 0, 0, 0, 0, -0.342536, 0.0181872, -0.0867913, -0.0173879, 0.72856, -0.57865, 0.0453272, 0, 0, 0, 0,  # positions
@@ -64,8 +63,8 @@ X0 = np.array([
 Xf = np.array([0.0453272, -0.57865, 0.72856, -0.0173877, -0.0867914, 0.0181872, -0.342536, 0, 0, 0, 0, -0.337767, 0.017877, 0.448144, 0.0115727, 0.877358, -0.221485, 0.03358, 0, 0, 0, 0, # positions
                0.0361534, -2.62255, 2.18627, 1.69161, 1.25502, 0.0234661, -1.24942, 0, 0, 0, 0, 1.30724, 0.00627199, 3.57403, 5.2248, -0.416963, -1.23411, 0.0288619, 0, 0, 0, 0]).reshape(-1, 1, order='F') # vel
 
-
 OBS_MAT = np.array([-0.18, -0.2, 0.0, 0.1]).reshape(1, -1)
+
 Q_TRAJ = None
 SCENARIO_IDX = None
 

@@ -416,6 +416,7 @@ class PostProcessingFwdSuccess():
                     scenario_idx = row_dict.get("scenario_idx")
 
                     # print("scenario idx: ", scenario_idx)
+                    # ipdb.set_trace()
                     if math.isnan(scenario_idx) or (scenario_idx is None):
                         """
                         NOTE: THis logic doesn't work properly with digit if we do not specify an scenario.
@@ -500,6 +501,11 @@ class PostProcessingFwdSuccess():
         # ipdb.set_trace()
         with ProcessPoolExecutor(max_workers) as executor:
             results = list( tqdm( executor.map( self.process_row, list_of_dicts ), total=len( list_of_dicts ) ) )
+        
+        # sequential, for debugging
+        # results = []
+        # for the_dict in list_of_dicts:
+        #     results.append(self.process_row(the_dict))
         
         df_res = self.create_df(results)
         df_res.to_csv( self.fp_table_output )

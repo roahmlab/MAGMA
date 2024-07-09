@@ -58,8 +58,12 @@ class ResultBase:
 
         elems = []
         for attr_name in data_include_base:
-            str_val = f"{attr_name}={getattr(self, attr_name)}"
-            elems.append(str_val)
+            if attr_name == "t_solve":
+                str_val = f"{attr_name}={round(getattr(self, attr_name), 3) }"
+                elems.append(str_val)
+            else:
+                str_val = f"{attr_name}={getattr(self, attr_name) }"
+                elems.append(str_val)                
         
         fn_urdf = os.path.basename(self.fp_urdf)
         elems.append(f"fn_urdf={fn_urdf}")

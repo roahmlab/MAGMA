@@ -9,6 +9,7 @@ close all;
 addpath('../../../AGHF_comparisons/urdfs/');
 addpath(genpath('../../../AGHF_pinnochio/'))
 addpath(genpath('../gen_ic_obs_free/'))
+addpath("plotting/")
 
 
 fp_data = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_single_step_tune_smax_20/name=grid-search-digit-tune-p=5-s_max=20-k=50000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=7.786191940307617-fn_urdf=digit-v3-modified-pinned.urdf-scenario_idx=None_trajectories.mat";

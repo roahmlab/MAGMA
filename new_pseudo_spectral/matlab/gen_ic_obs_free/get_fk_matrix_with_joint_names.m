@@ -10,7 +10,7 @@ joint_template = struct('JointName', 'a', 'JointPosition', 10);
 [n_times, NB] = size( q_mat );
 joint_config(NB) = joint_template;
 
-assert(NB == length( frame_names ), "body_names does not have the same length as q(10, :)");
+assert(NB == length( frame_names ), "body_names does not have the same length as q");
 pos_fk_sto = zeros(n_times, NB, 3);
 
 for ii = 1 : length( frame_names )
