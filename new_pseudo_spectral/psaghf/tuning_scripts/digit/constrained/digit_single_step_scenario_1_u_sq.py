@@ -25,20 +25,20 @@ ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 
 # Parameters for the test grid search
-# S_MAX_VEC = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
-# K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9]
-# P_VEC = [5]
-# TIMEOUT = 60 * 5 # time in seconds
-# C_CONS_VEC = [1, 50,  200]
-# K_CONS_VEC = [1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9]
+S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+K_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
+P_VEC = [5, 6, 7, 8, 9, 10]
+TIMEOUT = 60 * 5 # time in seconds
+C_CONS_VEC = [1, 50, 200]
+K_CONS_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
 
 # for a test run
-S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 10]
-K_VEC = [1e5, 1e8]
-P_VEC = [5]
-TIMEOUT = 60 * 5 # time in seconds
-C_CONS_VEC = [200]
-K_CONS_VEC = [1e7]
+# S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 10]
+# K_VEC = [1e5, 1e8]
+# P_VEC = [5]
+# TIMEOUT = 60 * 5 # time in seconds
+# C_CONS_VEC = [200]
+# K_CONS_VEC = [1e7]
 
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf" ) )
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
@@ -64,7 +64,7 @@ RUN_NAME = "grid-search-over-obstacle-digit-tune"
 METHOD_NAME = "cvode"
 MAX_STEPS = int(1e8)
 # MAX_WORKERS = mp.cpu_count() - 2 # for my laptop
-MAX_WORKERS = mp.cpu_count() - 30 # for a server
+MAX_WORKERS = mp.cpu_count() # for a server
 
 N = 22 # number of bodies
 J_TYPE = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
