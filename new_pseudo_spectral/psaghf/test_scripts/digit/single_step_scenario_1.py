@@ -21,13 +21,13 @@ import matplotlib.pyplot as plt
 import os
 from scipy.io import savemat, loadmat
 
-p = 5
-k = 100_000
-c_cons = 200
-k_cons = 10000000
+p = 8
+k = 10_000_000_000
+c_cons = 1
+k_cons = 1_000_000
 k_controller = 10
 do_plot = True
-s_max = 10
+s_max = 0.1
 
 print("Parameters: ")
 print("p: ", p)
@@ -69,7 +69,7 @@ pset = ParameterSetActivatedSimpleSphere(p=p, N=N, X0=x0, Xf=xf, name=run_name, 
                                          max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=FP_URDF, c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat,
                                          scenario_idx=SCENARIO_IDX, q_traj=q_traj)
 
-result = Experiment.run_single_static(pset=pset, timeout=timeout, use_jacobian=True, print_debug=True)
+result = Experiment.run_single_static(pset=pset, timeout=timeout, use_jacobian=True, print_debug=False)
 
 
 print(f"Finished solving in: {result.t_solve} seconds.")

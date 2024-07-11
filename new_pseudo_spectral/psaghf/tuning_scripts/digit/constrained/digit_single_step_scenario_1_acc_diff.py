@@ -23,14 +23,16 @@ from ps_aghf.parameter_set import ParameterSetActivatedSimpleSphere
 
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
+LOW_ABS_TOL_VEC = [1e-10]
+L0W_REL_TOL_VEC = [1e-10]
 
 # Parameters for the test grid search
-S_MAX_VEC = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
-K_VEC = [1e2, 5e2, 1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9]
-P_VEC = [5]
+S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+K_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
+P_VEC = [5, 6, 7, 8, 9, 10]
 TIMEOUT = 60 * 5 # time in seconds
-C_CONS_VEC = [1, 50,  200]
-K_CONS_VEC = [1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, None]
+C_CONS_VEC = [1, 50, 200]
+K_CONS_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
 
 # for a test run
 # S_MAX_VEC = [1]
@@ -65,7 +67,7 @@ RUN_NAME = "grid-search-over-obstacle-digit-tune"
 METHOD_NAME = "cvode"
 MAX_STEPS = int(1e8)
 # MAX_WORKERS = mp.cpu_count() - 2 # for my laptop
-MAX_WORKERS = mp.cpu_count() - 10 # for a server
+MAX_WORKERS = mp.cpu_count() # for a server
 
 N = 22 # number of bodies
 J_TYPE = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
@@ -100,10 +102,18 @@ def main():
     x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
     xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-    all_psets = generate_parameter_sets(P_VEC, S_MAX_VEC, K_VEC, ABS_TOL_VEC, REL_TOL_VEC, RUN_NAME,
+    all_psets = []
+    high_tol_psets = generate_parameter_sets(P_VEC, S_MAX_VEC, K_VEC, ABS_TOL_VEC, REL_TOL_VEC, RUN_NAME,
                                         METHOD_NAME, MAX_STEPS, NS_POINTS, N, J_TYPE, FP_URDF,
                                         x0, xf, class_cons=ParameterSetActivatedSimpleSphere, c_cons_v=C_CONS_VEC,
                                         k_cons_v=K_CONS_VEC, obs_mat=obs_mat, scenario_idx=SCENARIO_IDX, q_traj=q_traj)
+
+    low_tol_psets = generate_parameter_sets(P_VEC, S_MAX_VEC, K_VEC, LOW_ABS_TOL_VEC, L0W_REL_TOL_VEC, RUN_NAME,
+                                        METHOD_NAME, MAX_STEPS, NS_POINTS, N, J_TYPE, FP_URDF,
+                                        x0, xf, class_cons=ParameterSetActivatedSimpleSphere, c_cons_v=C_CONS_VEC,
+                                        k_cons_v=K_CONS_VEC, obs_mat=obs_mat, scenario_idx=SCENARIO_IDX, q_traj=q_traj)
+
+    all_psets = low_tol_psets + high_tol_psets
 
     print("number of cases: ", len(all_psets))
 
