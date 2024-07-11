@@ -24,7 +24,6 @@ opts = setvartype(opts, 'fp_fwd_mat', 'string');
 data_table = readtable(fp_csv_input, opts);
 
 
-model = create_model_from_urdf(fp_urdf);
 robot = importrobot(fp_urdf);
 
 config_standing = homeConfiguration(robot);
@@ -60,7 +59,6 @@ for ii = 1 : height( data_table )
         q_traj_fin = fwd_data.q_traj_fwd.';
 
 
-        % end_fk_sto = get_fk_matrix(q_traj_fin, model);
         [end_fk_sto] = get_fk_matrix_with_joint_names( q_traj_fin, robot, frame_names);
 
         [~, ~, ~, obs_check] = get_new_fk(obs_mat_values, end_fk_sto, 1);

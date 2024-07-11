@@ -102,18 +102,18 @@ def main():
     x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
     xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-    all_psets = []
-    high_tol_psets = generate_parameter_sets(P_VEC, S_MAX_VEC, K_VEC, ABS_TOL_VEC, REL_TOL_VEC, RUN_NAME,
+    # all_psets = []
+    # high_tol_psets = generate_parameter_sets(P_VEC, S_MAX_VEC, K_VEC, ABS_TOL_VEC, REL_TOL_VEC, RUN_NAME,
+    #                                     METHOD_NAME, MAX_STEPS, NS_POINTS, N, J_TYPE, FP_URDF,
+    #                                     x0, xf, class_cons=ParameterSetActivatedSimpleSphere, c_cons_v=C_CONS_VEC,
+    #                                     k_cons_v=K_CONS_VEC, obs_mat=obs_mat, scenario_idx=SCENARIO_IDX, q_traj=q_traj)
+
+    all_psets = generate_parameter_sets(P_VEC, S_MAX_VEC, K_VEC, LOW_ABS_TOL_VEC, L0W_REL_TOL_VEC, RUN_NAME,
                                         METHOD_NAME, MAX_STEPS, NS_POINTS, N, J_TYPE, FP_URDF,
                                         x0, xf, class_cons=ParameterSetActivatedSimpleSphere, c_cons_v=C_CONS_VEC,
                                         k_cons_v=K_CONS_VEC, obs_mat=obs_mat, scenario_idx=SCENARIO_IDX, q_traj=q_traj)
 
-    low_tol_psets = generate_parameter_sets(P_VEC, S_MAX_VEC, K_VEC, LOW_ABS_TOL_VEC, L0W_REL_TOL_VEC, RUN_NAME,
-                                        METHOD_NAME, MAX_STEPS, NS_POINTS, N, J_TYPE, FP_URDF,
-                                        x0, xf, class_cons=ParameterSetActivatedSimpleSphere, c_cons_v=C_CONS_VEC,
-                                        k_cons_v=K_CONS_VEC, obs_mat=obs_mat, scenario_idx=SCENARIO_IDX, q_traj=q_traj)
-
-    all_psets = low_tol_psets + high_tol_psets
+    # all_psets = low_tol_psets + high_tol_psets
 
     print("number of cases: ", len(all_psets))
 
