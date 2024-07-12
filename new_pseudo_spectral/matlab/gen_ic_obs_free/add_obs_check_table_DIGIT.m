@@ -12,9 +12,11 @@ close all;
 %%
 
 
-fp_csv_input = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_step_over_obstacle_tune_well_placed_csv/result_digit_step_over_obstacle_tune_well_placed_fwd_success.csv";
-fp_csv_output = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_step_over_obstacle_tune_well_placed_csv/result_digit_step_over_obstacle_tune_well_placed_fwd_success_collision_check.csv";
+fp_csv_input = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_scenario_1_tune_u_sq_csv/result_digit_scenario_1_tune_u_sq_fwd_success.csv";
+fp_csv_output = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_scenario_1_tune_u_sq_csv/result_digit_scenario_1_tune_u_sq_fwd_success_collision_check.csv";
+
 fp_urdf = '../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf';
+fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_scenario_1_tune_u_sq/grid-search-over-obstacle-digit-tune-p=8-s_max=0.1-k=10000000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=12.248-fn_urdf=digit-v3-modified-pinned-v2.urdf-c_cons=1-k_cons=1000000.0-scenario_idx=1.-k_controller=10.mat";
 
 %%
 
@@ -35,7 +37,8 @@ for ii = 1: N
 end
 
 %% add obstacle, for digit only
-obs_mat_values = [-0.18; -0.2; 0.0; 0.1];
+data_fwd = load(fp_fwd_mat);
+obs_mat_values = data_fwd.obs_mat;
 
 %% Initialize two new columns
 data_table.n_collisions = cell(height(data_table), 1);
