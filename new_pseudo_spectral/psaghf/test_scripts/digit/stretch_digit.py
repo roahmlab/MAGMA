@@ -23,9 +23,14 @@ import os
 # s_max = 10.0
 # k = 500000000
 # p  = 10
-p = 8
-k = 10_000_000_000
-s_max = 0.1
+p = 6
+k = 100000000
+s_max = 20
+
+print("Parameters: ")
+print("p: ", p)
+print("s_max: ", s_max)
+print("k: ", k)
 
 abs_tol = 1e-4
 rel_tol = 1e-4
@@ -76,12 +81,12 @@ post_aghf = PostAghf(result) # This class has the functionality to compute thing
 
 # Uncomment this block to plot the quantities along the s-span
 #### -------------- /#####
-# action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
-#                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
+action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+               u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
-# plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
+                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
+                                Qd_mat, Qdd_mat, U_mat, result, post_aghf)
 #### -------------- /#####
 
 # Obtain the final solution
@@ -165,4 +170,22 @@ norm_u_real = np.sum(U_actual * U_actual, axis=1)
 u_sq_real = dt * np.sum(norm_u_real)
 # print("u_sq_aghf: ", u_sq_aghf)
 print("u^2 real when using a controller: ", u_sq_real)
+
+# obtain the inf norm
+x_right_sol = solution.y[:, -1].reshape(-1, 1)
+dif_bc = Xf - x_right_sol
+dif_pos = Xf[:N, 0] - x_right_sol[:N, 0]
+dif_vel = Xf[N : , 0] - x_right_sol[N : , 0]
+
+
+# ipdb.set_trace()
+inf_norm_all = np.linalg.norm(dif_bc, ord=np.inf)
+inf_norm_pos = np.linalg.norm(dif_pos, ord=np.inf)
+inf_norm_vel = np.linalg.norm(dif_vel, ord=np.inf)
+
+print("Inf norm all: ", inf_norm_all)
+print("Inf norm pos: ", inf_norm_pos)
+print("Inf norm vel: ", inf_norm_vel)
+
+
 plt.show()
