@@ -38,7 +38,7 @@ method_name = "cvode"
 max_steps = 1e8
 ns_points = 50
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
+fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf" ) )
 c_cons = 80
 k_cons = 1_000_000_000
 SCENARIO_IDX = 1

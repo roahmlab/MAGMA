@@ -23,9 +23,9 @@ import os
 # s_max = 10.0
 # k = 500000000
 # p  = 10
-p = 6
-k = 100000000
-s_max = 20
+p = 5
+k = 10000000000
+s_max = 0.0954698466057699
 
 print("Parameters: ")
 print("p: ", p)
