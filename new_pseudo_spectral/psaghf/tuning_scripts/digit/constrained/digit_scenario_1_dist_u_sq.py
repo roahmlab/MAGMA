@@ -41,7 +41,7 @@ K_CONS_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
 # C_CONS_VEC = [200]
 # K_CONS_VEC = [1e7]
 
-FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf" ) )
+FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
 
 ##########################

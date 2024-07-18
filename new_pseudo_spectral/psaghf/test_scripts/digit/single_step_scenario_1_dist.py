@@ -23,11 +23,11 @@ from scipy.io import savemat, loadmat
 
 p = 8
 k = 10_000_000_000
-c_cons = 1
-k_cons = 1_000_000
+c_cons = 50
+k_cons = 10_000_000_000
 k_controller = 10
-do_plot = False
-s_max = 0.1
+do_plot = True
+s_max = 0.0425920123849946
 
 print("Parameters: ")
 print("p: ", p)
@@ -79,12 +79,12 @@ post_aghf = PostAghf(result) # This class has the functionality to compute thing
 
 # Uncommnet this block to plot the quantities along the s-span
 #### -------------- /#####
-# action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
-#                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
+action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+               u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
-# plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
+                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
+                                Qd_mat, Qdd_mat, U_mat, result, post_aghf)
 #### -------------- /#####
 
 # Obtain the final solution
