@@ -46,7 +46,7 @@ end
 %     add_labels)
 
 %% check for collisions in solution
-fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_scenario_1_dist_tune_u_sq/grid-search-over-obstacle-digit-tune-p=8-s_max=2-k=10000000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=11.183-fn_urdf=digit-v3-modified-pinned-v2.urdf-c_cons=50-k_cons=10000000000.0-scenario_idx=1.-k_controller=10.mat";
+fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_scenario_1_dist_tune_u_sq/grid-search-over-obstacle-digit-tune-p=5-s_max=10-k=10000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=8.232-fn_urdf=digit-v3-modified-pinned-v2.urdf-c_cons=50-k_cons=1000000000.0-scenario_idx=1.-k_controller=10.mat";
 data_fwd = load(fp_fwd_mat);
 
 q_traj_fin = data_fwd.q_traj_fwd.';
@@ -64,7 +64,7 @@ xlim_v = [-1, 1];
 ylim_v = [-1, 1];
 zlim_v = [0, inf];
 mesh_flag = 'off';
-fp_video = "u_sq_scenario_1_dist.avi";
+fp_video = "u_sq_scenario_1_dist_pos_inf_norm.avi";
 add_labels = false;
 
 make_video_4view(fp_urdf, q_traj_fin, obs_mat_values, figure_width, figure_height, xlim_v, ylim_v, zlim_v, mesh_flag, fp_video, ...

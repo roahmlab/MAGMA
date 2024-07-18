@@ -21,13 +21,13 @@ import matplotlib.pyplot as plt
 import os
 from scipy.io import savemat, loadmat
 
-p = 8
-k = 10_000_000_000
+p = 5
+k = 10000000.0
 c_cons = 50
-k_cons = 10_000_000_000
+k_cons = 1000000000.0
 k_controller = 10
 do_plot = True
-s_max = 0.0425920123849946
+s_max = 10.0
 
 print("Parameters: ")
 print("p: ", p)
