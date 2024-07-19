@@ -58,7 +58,6 @@ fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparis
 X0 = np.array([0.10, 0, 0, 0, -0.20, 0, -0.30, 0, 0, 0, 0, -0.20, 0, -0.10, 0.080, 0.020, -0.10, -0.10, 0, 0, 0, 0, #position states
                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).reshape(-1, 1, order='F') #velocity states
 
-#Stretching configuration
 Xf = np.array([0, 0, 0, 0, 0, 0.3000, -0.4000, 0, 0, 0, 0, 0, 0, -0.7000, -3.0000, 1.5708, 0, 0, 0, 0, 0, 0, #position states
                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).reshape(-1, 1, order='F')        #velocity states
 # Xf = X0.copy()

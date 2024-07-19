@@ -286,9 +286,12 @@ def run_scenario_obstacles(weight_x, weight_u, weight_xf, weight_obs, weight_obs
     # xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
     # num_times = math.ceil(t_total / dt)
 
-    run_obstacle_weights = np.array([weight_obs] * n_obstacles)
-    fin_obstacle_weights = np.array([weight_obs_fin] * n_obstacles)
-
+    if n_obstacles > 0:
+        run_obstacle_weights = np.array([weight_obs] * n_obstacles)
+        fin_obstacle_weights = np.array([weight_obs_fin] * n_obstacles)
+    else:
+        run_obstacle_weights = None
+        fin_obstacle_weights = None
 
     # NOTE: reactivate this to use an initial trajectory
     # init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
@@ -318,7 +321,10 @@ def run_obstacle_avoidance(obstacles, frame_names, run_obstacle_weights, fin_obs
     init_xs
     init_us
     """
-    n_obstacles = obstacles.shape[1]
+    if obstacles is None:
+        n_obstacles = 0
+    else:
+        n_obstacles = obstacles.shape[1]
 
     robot_model = example_robot_data.load(robot_name).model
     state = crocoddyl.StateMultibody(robot_model)

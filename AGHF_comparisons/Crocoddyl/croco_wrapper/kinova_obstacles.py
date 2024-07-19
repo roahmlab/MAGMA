@@ -34,18 +34,28 @@ from ps_aghf.utils import load_from_pickle
 from ps_aghf.utils import save_to_pickle
 from ps_aghf.utils import cleanup_folder
 
+"""
+NOTE: The name of the script kinova_obstacles.py is misleading. This code is written for a general articulated robotic system.
+"""
+
 TIMEOUT_T_SOLVE = 99_999
 TIMEOUT_UNHANDLED_EXCEPTION = 88_888
 
-def run_single(folder_scenarios, scenario_idx, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt, robot_name, frame_names, t_total,
+def run_single(folder_scenarios, scenario_name, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt, robot_name, frame_names, t_total,
                init_xs, init_us):
 
-    fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_idx}.mat")
+    fp_mat = os.path.join(folder_scenarios, f"scenario_{scenario_name}.mat")
     
     # get initial and final condition
     data_scenario = loadmat(fp_mat)
-    obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
-    n_obstacles = obstacles.shape[1]
+
+    obstacles = data_scenario.get('obs_mat_values')
+    if obstacles is None:
+        n_obstacles = 0
+    else:
+        obstacles = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F')
+        n_obstacles = obstacles.shape[1]
+
     # Transpose required because of the way the c++ wrapper expects the matrix
     # obs_mat should be (n_obstacles, 4)
     q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
