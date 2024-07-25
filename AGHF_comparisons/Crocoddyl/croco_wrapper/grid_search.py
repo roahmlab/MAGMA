@@ -101,7 +101,8 @@ class GridSearch:
               
         file_names = []
         idx = 0
-        for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt, k_controller, scenario_name in list( product(self.weight_u_vec, self.weight_x_vec, self.weight_xf_vec, self.weight_obs_vec, 
+        for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt, k_controller, scenario_name in \
+            list( product(self.weight_u_vec, self.weight_x_vec, self.weight_xf_vec, self.weight_obs_vec, 
                               self.alpha_log_vec, self.dt_vec, self.k_cont_vec, self.scenario_names) ):
             # Create and store filenames in a txt so we can use it to resume later
             fn_base = get_fn_base(idx, scenario_name, k_controller, weight_x, weight_u, weight_xf, weight_obs, weight_obs, alpha_log, dt, self.robot_name)
