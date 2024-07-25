@@ -101,14 +101,15 @@ class GridSearch:
               
         file_names = []
         idx = 0
-        # for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt, k_controller, scenario_name in cases:
-        #     # Create and store filenames in a txt so we can use it to resume later
-        #     fn_base = get_fn_base(idx, scenario_name, k_controller, weight_x, weight_u, weight_xf, weight_obs, weight_obs, alpha_log, dt, self.robot_name)
-        #     file_names.append(fn_base)
-        #     idx += 1
+        for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt, k_controller, scenario_name in list( product(self.weight_u_vec, self.weight_x_vec, self.weight_xf_vec, self.weight_obs_vec, 
+                              self.alpha_log_vec, self.dt_vec, self.k_cont_vec, self.scenario_names) ):
+            # Create and store filenames in a txt so we can use it to resume later
+            fn_base = get_fn_base(idx, scenario_name, k_controller, weight_x, weight_u, weight_xf, weight_obs, weight_obs, alpha_log, dt, self.robot_name)
+            file_names.append(fn_base)
+            idx += 1
             
-        # with open(self.fp_cases, 'w') as outfile:
-        #     outfile.write('\n'.join(str(i) for i in file_names))
+        with open(self.fp_cases, 'w') as outfile:
+            outfile.write('\n'.join(str(i) for i in file_names))
 
         scenario_name_dt_to_IT = self.generate_scenario_name_dt_to_IT()
 
