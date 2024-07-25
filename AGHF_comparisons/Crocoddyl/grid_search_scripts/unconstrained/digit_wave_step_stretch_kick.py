@@ -20,7 +20,7 @@ from ps_aghf.utils import cleanup_folder
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
-MAX_WORKERS_SOLVE = mp.cpu_count()# because it seems like crocoddyl is not thread/multiprocess safe
+MAX_WORKERS_SOLVE = 16 # because it seems like crocoddyl is not thread/multiprocess safe
 T_TOTAL = 2.0
 
 # Real run
