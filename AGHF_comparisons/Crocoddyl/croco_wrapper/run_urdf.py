@@ -351,12 +351,20 @@ def run_obstacle_avoidance(obstacles, frame_names, run_obstacle_weights, fin_obs
             #     pin.SE3(rot_obs, pos_obs),
             #     nu
             # )
-            residual_obs = crocoddyl.ResidualModelFrameTranslation(
-                state,
-                robot_model.getFrameId(frame_name),
-                pos_obs,
-                nu
-            )            
+            if robot_name == "digit_pinned":
+                residual_obs = crocoddyl.ResidualModelFrameTranslation(
+                    state,
+                    robot_model.getFrameId("left_toe_roll", pin.FrameType.JOINT),
+                    pos_obs,
+                    nu
+                )                
+            else:
+                residual_obs = crocoddyl.ResidualModelFrameTranslation(
+                    state,
+                    robot_model.getFrameId(frame_name),
+                    pos_obs,
+                    nu
+                )
             # ipdb.set_trace()
             # 6 is nr, the dimension of the residual vector
             activation_obs = crocoddyl.ActivationModelQuadFlatLog(3, alpha_log)

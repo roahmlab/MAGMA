@@ -13,14 +13,24 @@ T_TOTAL = 2.0
 TIMEOUT = 60 * 5
 K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
 
+# Real run
 WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
-WEIGHT_X_VEC = [1e-4, 0.0, 1]
-WEIGHT_XF_VEC = [1e-4, 1.0, 10]
-DT_VEC = [1e-2, 1e-3, 1e-4]
-WEIGHT_OBS_VEC = [1e-4, 1e-1, 1.0]
+WEIGHT_X_VEC = [1e-4,  1]
+WEIGHT_XF_VEC = [1e-4, 10]
+DT_VEC = [1e-3, 1e-4]
+WEIGHT_OBS_VEC = [1e-4, 1.0]
 ALPHA_LOG_VEC = [1e-2, 1e-1]
 
-SCENARIO_NAMES = [f"scenario_{ii}.mat" for ii in range(1, 12)]
+# Test run
+# WEIGHT_U_VEC = [1e-4]
+# WEIGHT_X_VEC = [1e-4,  1]
+# WEIGHT_XF_VEC = [1e-4]
+# DT_VEC = [1e-2]
+# WEIGHT_OBS_VEC = [1e-4]
+# ALPHA_LOG_VEC = [1e-1]
+
+
+SCENARIO_NAMES = [f"scenario_{ii}" for ii in range(1, 5)]
 
 FRAME_NAMES = ['left_toe_roll', 'left_toe_pitch', 'left_tarsus', 'left_knee', 'left_hip_pitch', 
                'left_hip_yaw', 'left_hip_roll', 'left_shoulder_roll', 'left_shoulder_pitch', 
@@ -49,8 +59,8 @@ gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=FP_URDF, timeout=TIME
 
 print("MAX_WORKERS_SOLVE: ", MAX_WORKERS_SOLVE)
 
-print("Start GS")
-gs.run_gs()
+# print("Start GS")
+# gs.run_gs()
 
 print("Start fwd sim")
 gs.run_fwd_sim_all(parallel=True)

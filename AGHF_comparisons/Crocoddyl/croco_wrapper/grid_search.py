@@ -212,7 +212,7 @@ class GridSearch:
             fn_base = "res_fwd_sim_" + res['fn_base'] + "_data_m.mat"
             fp_mat = os.path.join(self.fp_folder_store, fn_base)
             res['fp_mat_store'] = fp_mat
-            res['obstacles'] = res.get('obstacles') or np.nan
+            # res['obstacles'] = res.get('obstacles') or np.nan
             savemat(fp_mat, res)        
 
     def create_callback_store_fwd_result(self):
@@ -235,7 +235,7 @@ class GridSearch:
 
         pkl_files = filter(lambda x: x.startswith("croco_res"), os.listdir(self.fp_folder_store) )
         if parallel:
-            with ProcessPool(max_workers=self.max_workers_solve) as pool:
+            with ProcessPool(max_workers=self.max_workers_fwd) as pool:
                 for pkl_fn in pkl_files:
                     fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
                     future = pool.schedule(

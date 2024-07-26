@@ -326,7 +326,8 @@ def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, k_co
                     "alpha_log": alpha_log,
                     "dt_croco": dt_croco,
                     "t_solve": t_solve,
-                    "n_obstacles": n_obstacles,      
+                    "n_obstacles": n_obstacles,
+                    "obstacles": obstacles,      
                 }
 
             else:
