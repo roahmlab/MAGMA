@@ -25,7 +25,15 @@ from croco_wrapper.run_urdf import gen_init_guess_from_q_traj
 from croco_wrapper.kinova_obstacles import create_callback_store_opt_result
 from croco_wrapper.kinova_obstacles import run_single
 from croco_wrapper.kinova_obstacles import get_fn_base
-from croco_wrapper.fwd_sim import run_fwd_simulation_controller
+
+
+# from croco_wrapper.fwd_sim import run_fwd_simulation_controller
+# TODO: handle imports better
+import sys
+sys.path.append("/home/cesarramos/repos/AGHF/AGHF_comparisons")
+sys.path.append("/home/cesarch/repos/AGHF/AGHF_comparisons")
+from common.fwd_sim import run_fwd_simulation_controller
+
 
 import sys
 sys.path.append("/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/")

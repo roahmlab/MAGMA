@@ -1,0 +1,312 @@
+import os
+import math
+from itertools import product
+
+from scipy.io import loadmat
+from scipy.io import savemat
+import numpy as np
+from pebble import ProcessPool
+import pandas as pd
+import ipdb
+
+# There is a better way to do this
+import sys
+sys.path.append("/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/")
+sys.path.append("/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/")
+from ps_aghf.utils import cleanup_folder
+
+from aligator_wrapper.kinova_obstacles import get_fn_base
+from aligator_wrapper.kinova_obstacles import get_x0_xf_obstacles
+from aligator_wrapper.kinova_obstacles import create_callback_store_opt_result
+from aligator_wrapper.run_urdf import gen_init_guess_from_q_traj
+from aligator_wrapper.run_urdf import run_single
+
+# TODO: handle imports better
+import sys
+sys.path.append("/home/cesarramos/repos/AGHF/AGHF_comparisons")
+sys.path.append("/home/cesarch/repos/AGHF/AGHF_comparisons")
+from common.fwd_sim import run_fwd_simulation_controller
+
+
+"""
+This is mostly the same code as croco_wrapper.grid_search
+Later I will merge both into one.
+"""
+
+class GridSearch:
+    def __init__(self, folder_scenarios, fp_urdf, timeout, max_workers_solve, scenario_names, k_cont_vec, weight_u_vec, weight_x_vec, weight_xf_vec,
+                dt_vec, t_total, frame_names, fp_folder_store, robot_name, dt_integration, ths, max_workers_fwd, method_ivp, N, tol_vec, mu_init_vec,
+                max_iters_vec, max_threads_aligator, verbose_level_aligator):
+        self.folder_scenarios = folder_scenarios
+        self.fp_urdf = fp_urdf
+        self.timeout = timeout
+        self.max_workers_solve = max_workers_solve
+        self.scenario_names = scenario_names
+        self.k_cont_vec = k_cont_vec
+        self.weight_u_vec = weight_u_vec
+        self.weight_x_vec = weight_x_vec
+        self.weight_xf_vec = weight_xf_vec
+        self.dt_vec = dt_vec
+        self.t_total = t_total
+        self.fp_folder_store = fp_folder_store
+        self.dt_integration = dt_integration
+        self.t_eval_fwd = np.arange(0.0, t_total + self.dt_integration, self.dt_integration)
+        self.ths = ths
+        self.fp_cases = os.path.join(fp_folder_store, "cases_names.txt")
+        self.max_workers_fwd = max_workers_fwd
+        self.method_ivp = method_ivp
+
+        self.tol_vec = tol_vec
+        self.mu_init_vec = mu_init_vec
+        self.max_iters_vec = max_iters_vec
+        self.max_threads_aligator = max_threads_aligator
+        self.verbose_level_aligator = verbose_level_aligator
+
+        # This won't allow me to use a single grid search for all the pendulums! or for different robots.
+        # Grid search was designed to be run for a single robot.
+        self.robot_name = robot_name
+        self.frame_names = frame_names
+        self.N = N
+        self.u0 = np.zeros(N)
+    
+    def generate_scenario_name_dt_to_IT(self):
+        # Literal copy from croco_wrapper
+        scenario_name_dt_to_IT = {scenario_idx: {} for scenario_idx in self.scenario_names}
+        for scenario_name in self.scenario_names:
+            for dt in self.dt_vec:
+                fp_mat = os.path.join(self.folder_scenarios, f"{scenario_name}.mat")
+                data_scenario = loadmat(fp_mat)
+                q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+                N = q_traj.shape[1]
+                q_start = q_traj[0, :].reshape(N, 1)
+                q_end = q_traj[-1, :].reshape(N, 1)
+                qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+                qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
+
+                x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+                xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+                num_times = math.ceil(self.t_total / dt)
+                init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
+
+                scenario_name_dt_to_IT[scenario_name][dt] = (init_xs, init_us)
+        return scenario_name_dt_to_IT
+    
+    def run_gs(self, using_pool=True):
+        cleanup_folder(self.fp_folder_store)
+
+        cases = list( product( self.weight_u_vec, self.weight_x_vec, self.weight_xf_vec, self.dt_vec, self.scenario_names, \
+                              self.tol_vec, self.mu_init_vec, self.max_iters_vec ))
+
+        print("Total number of cases: ", len(list(cases)) )
+        file_names = []
+        idx = 0
+
+        for weight_u, weight_x, weight_xf, dt_alig, scenario_name, k_cont, tol, mu_init, max_iters in product(self.weight_u_vec, self.weight_x_vec,\
+                                                                                self.weight_xf_vec, self.dt_vec, self.scenario_names,\
+                                                                                self.k_cont_vec, self.tol_vec, self.mu_init_vec, self.max_iters_vec):
+            fn_base = get_fn_base(idx, scenario_name, k_cont, weight_x, weight_u, weight_xf, dt_alig, self.robot_name, tol, mu_init, max_iters)
+            file_names.append( fn_base )
+            idx += 1
+        
+        with open(self.fp_cases, 'w') as outfile:
+            outfile.write('\n'.join(str(i) for i in file_names))
+
+        scenario_name_dt_to_IT = self.generate_scenario_name_dt_to_IT()
+
+        print("Finished creation of initial guesses")
+        if using_pool:
+            with ProcessPool(max_workers=self.max_workers_solve) as pool:
+                idx = 0
+                for weight_u, weight_x, weight_xf, dt_alig, scenario_name, tol, mu_init, max_iters in cases:
+                    init_xs, init_us = scenario_name_dt_to_IT[scenario_name][dt_alig]
+                    x0, xf, obstacles = get_x0_xf_obstacles(scenario_name, self.folder_scenarios)
+                    future = pool.schedule(
+                        run_single,
+                        args=(init_xs, init_us, self.u0, x0, xf, obstacles, self.frame_names, self.robot_name, dt_alig, self.t_total, weight_x, weight_u, weight_xf,
+                            tol, self.max_threads_aligator, mu_init, max_iters, self.verbose_level_aligator),
+                        timeout=self.timeout,
+                    )
+
+                    callback = create_callback_store_opt_result(self.fp_folder_store, idx, scenario_name, self.k_cont_vec, 
+                                                                weight_x, weight_u, weight_xf, dt_alig, self.folder_scenarios, 
+                                                                self.robot_name, tol, mu_init, max_iters)
+                    future.add_done_callback(callback)
+                    idx += 1
+
+            pool.join()
+            pool.close()
+        else:
+            # INcomplete implementation
+            idx = 0
+            for weight_u, weight_x, weight_xf, dt_alig, scenario_name, tol, mu_init, max_iters in cases:
+                init_xs, init_us = scenario_name_dt_to_IT[scenario_name][dt_alig]
+                x0, xf, obstacles = get_x0_xf_obstacles(scenario_name, self.folder_scenarios)
+                res = run_single(init_xs, init_us, self.u0, x0, xf, obstacles, self.frame_names, self.robot_name, 
+                           dt_alig, self.t_total, weight_x, weight_u, weight_xf, tol, self.max_threads_aligator,
+                           mu_init, max_iters, self.verbose_level_aligator)
+
+
+    def run_fwd_sim_single(self, fp_pkl):
+        # An almost literal copy from croco_wrapper.grid_search
+        data_pkl = pd.read_pickle(fp_pkl)
+        
+        if data_pkl.get('u_sq_soln') is not None:
+                success_alig = 1
+        else:
+            success_alig = 0
+
+        if success_alig == 0:
+            res = {
+                'success_alig': success_alig,
+            }
+        else:
+            U = data_pkl['U']
+            X = data_pkl['X']
+            X0 = data_pkl['X0']
+
+            if data_pkl.get('dt_alig'):
+                dt_alig = data_pkl['dt_alig']
+            else:
+                raise("dt_alig not present in pickle: ", fp_pkl)
+
+            k_controller = data_pkl['k_controller']
+
+            
+            if data_pkl.get('fn_base'):
+                fn_base = data_pkl['fn_base']
+            else:
+                raise("fn_base is not one of the keys of the pickle: ", fp_pkl)
+
+
+            obstacles = data_pkl.get('obstacles')
+
+            num_times = math.ceil(self.t_total / dt_alig)
+
+            solution, u_sq_real = run_fwd_simulation_controller(U, X, k_controller, k_controller, self.fp_urdf, self.dt_integration, 
+                                                                dt_alig, self.t_total, num_times, X0, method_ivp=self.method_ivp)
+            res = {
+                'success_alig': 1,
+                'u_sq_real': u_sq_real,
+                'fn_base': fn_base,
+                "q_traj_soln": X[:, 0:self.N],
+                "q_traj_fwd": solution.y[0:self.N, :],
+                "qd_traj_fwd": solution.y[self.N:, :],
+                "obstacles": obstacles,
+                "fp_urdf": self.fp_urdf,
+                "solution_fwd": solution.y,
+            }
+
+        return res
+
+    def process_fwd_res(self, res):
+        # Literal copy from croco_wrapper.grid_search
+        if res['success_alig'] == 1:
+            fn_base = "res_fwd_sim_" + res['fn_base'] + "_data_m.mat"
+            fp_mat = os.path.join(self.fp_folder_store, fn_base)
+            res['fp_mat_store'] = fp_mat
+            # res['obstacles'] = res.get('obstacles') or np.nan
+            savemat(fp_mat, res)
+    
+    def create_callback_store_fwd_result(self):
+        # Literal copy from croco_wrapper.grid_search
+        def task_done(future):
+            try:
+                res = future.result()
+                res['success_fwd_sim'] = 1
+            except Exception as error:
+                print("Unacaught exception in forward simulation: ", error)
+                res = {'success_fwd_sim': 0}
+            
+            if res['success_fwd_sim'] == 1:
+                self.process_fwd_res(res)
+
+        return task_done
+    
+    def run_fwd_sim_all(self, parallel=True):
+        # Literal copy from croco_wrapper.grid_search
+
+        # get all pickles that start with "croco_res"
+        pkl_files = filter(lambda x: x.startswith("aligator_res"), os.listdir(self.fp_folder_store) )
+        if parallel:
+            with ProcessPool(max_workers=self.max_workers_fwd) as pool:
+                for pkl_fn in pkl_files:
+                    fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
+                    future = pool.schedule(
+                        self.run_fwd_sim_single,
+                        args=(fp_pkl,)
+                    )
+                    callback = self.create_callback_store_fwd_result()
+                    future.add_done_callback(callback)
+        else:
+            for pkl_fn in pkl_files:
+                fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
+                res_fwd_sim = self.run_fwd_sim_single(fp_pkl)
+                self.process_fwd_res(res_fwd_sim)
+    
+    def get_row_df(self, pkl_fn):
+        # Modified from croco_wrapper.grid_search, but mostly similar.
+        fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
+        data_pkl = pd.read_pickle(fp_pkl)
+
+        row_df = {
+            "k_controller": data_pkl['k_controller'],
+            "scenario_name": data_pkl['scenario_name'],
+            "weight_x": data_pkl['weight_x'],
+            "weight_u": data_pkl['weight_u'],
+            "weight_xf": data_pkl['weight_xf'],
+            "dt_alig": data_pkl['dt_alig'],
+            "t_solve": data_pkl['t_solve'],
+            "n_obstacles": data_pkl['n_obstacles'], 
+            "tol": data_pkl['tol'],
+            "mu_init": data_pkl['mu_init'],
+            "max_iters": data_pkl['max_iters'],                
+        }
+
+        if data_pkl.get('u_sq_soln') is not None:
+            row_df['u_sq_soln'] = data_pkl.get('u_sq_soln')
+            row_df['t_solve'] = data_pkl.get('t_solve')
+            X0 = data_pkl['X0']
+            Xf = data_pkl['Xf']
+
+            # load the corresponding .mat file
+            # if it doesn't exist it means that either croco failed or the fwd simulation failed
+            mat_fp = os.path.join(self.fp_folder_store, "res_fwd_sim_" + data_pkl['fn_base'] + "_data_m.mat")
+            if os.path.isfile(mat_fp):
+                data_mat = loadmat(mat_fp)
+                row_df['u_sq_real'] = data_mat['u_sq_real']
+                solution_fwd = data_mat['solution_fwd']
+
+                # Get the absolute difference in the final state between the croco integrated solution and the BC
+                dif_fin_state = np.abs( solution_fwd[:, -1] - Xf.squeeze() )
+                curr_inf_norm = np.linalg.norm(solution_fwd[:, -1] - Xf.squeeze(), ord=np.inf)
+
+                # compute inf norm of position, first N states are positions
+                inf_norm_pos = np.linalg.norm(solution_fwd[:self.N, -1] - Xf.squeeze()[:self.N], ord=np.inf)
+                inf_norm_vel = np.linalg.norm(solution_fwd[self.N:, -1] - Xf.squeeze()[self.N:], ord=np.inf)
+
+                row_df['inf_norm'] = curr_inf_norm
+                row_df['inf_norm_pos'] = inf_norm_pos
+                row_df['inf_norm_vel'] = inf_norm_vel
+
+                for ii in range(self.N):
+                    row_df[f"abs_diff_q_{ii+1}"] = dif_fin_state[ii]
+                    row_df[f"abs_diff_qd_{ii+1}"] = dif_fin_state[self.N + ii]
+
+                for ii, th in enumerate(self.ths):
+                    row_df[f"th_{ii+1}"] = th
+                    row_df[f"success_th_{ii+1}"] = (row_df["inf_norm"] <= th).astype(int)
+                    row_df[f"success_th_pos{ii+1}"] = (row_df["inf_norm_pos"] <= th).astype(int)
+                    row_df[f"success_th_vel{ii+1}"] = (row_df["inf_norm_vel"] <= th).astype(int)
+        return row_df
+
+    def create_result_df(self):
+        pkl_files = filter(lambda x: x.startswith("aligator_res"), os.listdir(self.fp_folder_store) )
+        rows = []
+
+        for pkl_fn in pkl_files:
+            rows.append( self.get_row_df(pkl_fn) )
+        
+        fp_df = os.path.join(self.fp_folder_store, "data_table_alig.csv")
+        df = pd.DataFrame(rows)
+        df.to_csv(fp_df)
+    

@@ -1,6 +1,5 @@
 import os
 import multiprocessing as mp
-import multiprocessing as mp
 
 from croco_wrapper.grid_search import GridSearch
 
