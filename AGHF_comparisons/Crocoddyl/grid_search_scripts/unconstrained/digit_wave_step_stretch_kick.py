@@ -62,10 +62,10 @@ print("MAX_WORKERS_SOLVE: ", MAX_WORKERS_SOLVE)
 # gs.run_gs()
 
 print("Start fwd sim")
-gs.run_fwd_sim_all(parallel=False)
+gs.run_fwd_sim_all(parallel=True)
 
-# print("Start create df")
-# gs.create_result_df()
+print("Start create df")
+gs.create_result_df()
 
 
 
