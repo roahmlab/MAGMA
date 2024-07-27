@@ -21,11 +21,7 @@ from pebble import ProcessPool
 from itertools import product
 from pprint import pprint
 
-from croco_wrapper.fwd_sim import ode_fwd_integrate
-from croco_wrapper.fwd_sim import get_u_curr
-from croco_wrapper.fwd_sim import run_fwd_simulation_controller
 from croco_wrapper.run_urdf import run_scenario_obstacles
-from croco_wrapper.run_urdf import gen_init_guess_from_q_traj
 
 # This might be the wrong way to do this
 import sys
@@ -263,7 +259,6 @@ def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, k_co
             fn_soln = "croco_res_" +  fn_base + "data_soln.pkl"
             fp_soln_store = os.path.join(fp_folder_storage, fn_soln)
 
-
             fp_mat = os.path.join(folder_scenarios, f"{scenario_name}.mat")
             # get initial and final condition
             data_scenario = loadmat(fp_mat)
@@ -293,8 +288,6 @@ def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, k_co
                 print("Timeout was triggered.")
                 X = None
                 t_solve = TIMEOUT_T_SOLVE
-                data_soln = None
-                data_mat = None
             except Exception as error:
                 print("Uncaught exception when trying to access `future.result()` raised %s" % error)
                 print(error)  # traceback of the function
@@ -310,7 +303,6 @@ def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, k_co
                 
                 X = None
                 t_solve = TIMEOUT_UNHANDLED_EXCEPTION
-                data_soln = None
             
             if X is None:
                 data_soln = {
@@ -331,7 +323,7 @@ def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, k_co
                 }
 
             else:
-                # Means we didn't timeout or an unhandle exception wasn't raised
+                # Means we didn't timeout and coroco solved successfully
                 u_sq = np.sum(U**2) * dt_croco
 
                 data_soln = {

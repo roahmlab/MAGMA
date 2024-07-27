@@ -66,7 +66,6 @@ def gen_init_guess(X0, Xf, ic_type, num_times, N, p):
     result_traj, _, _ = cheb_ins.get_joints_trajectory(init_ps_values, t_x)
     inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
     inits_us = [np.zeros(shape=(N, 1)) for _ in range(num_times-1)]
-    # ipdb.set_trace()
     return inits_xs, inits_us
 
 
@@ -88,7 +87,6 @@ def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf):
     
     inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
     inits_us = [np.ones(shape=(N, 1)) for _ in range(num_times)]
-    # ipdb.set_trace()
 
     return inits_xs, inits_us
 
@@ -126,9 +124,14 @@ def run_single(init_xs, init_us, u0, x0, xf, obstacles, frame_names, robot_name,
     robot = erd.load(robot_name)
     solver, problem = prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u, w_xf, tol,
                    max_threads, mu_init, max_iters, verbose_level)
+    
     res, t_solve = run_aligator(solver, problem, init_xs, init_us)
+
     X = np.array(res.xs)
     U = np.array(res.us)
+
+    print("X.shape: ", X.shape)
+    print("U.shape: ", X.shape)
     return X, U, t_solve
 
 
@@ -165,14 +168,18 @@ def prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u
 
         stage = aligator.StageModel(cost_stack, dynamics_model)
 
-        for idx_obstacle in range(obstacles.shape[1]):
-            pos_obs = obstacles[0 : 3, idx_obstacle]
-            radius_obs = obstacles[3, idx_obstacle]
-            for frame_name in frame_names:
-                frame_id = robot_model.getFrameId(frame_name)
-                sphere = SphereObstacle(nq, ndx, nu, pos_obs, radius_obs, robot_model, frame_id, robot_data)
+        if obstacles is not None:
+            for idx_obstacle in range(obstacles.shape[1]):
+                pos_obs = obstacles[0 : 3, idx_obstacle]
+                radius_obs = obstacles[3, idx_obstacle]
+                for frame_name in frame_names:
+                    
+                    # I added this for digit
+                    frame_id = robot_model.getFrameId(frame_name, pin.FrameType.JOINT)
 
-                stage.addConstraint(sphere, constraints.NegativeOrthant())
+                    sphere = SphereObstacle(nq, ndx, nu, pos_obs, radius_obs, robot_model, frame_id, robot_data)
+
+                    stage.addConstraint(sphere, constraints.NegativeOrthant())
 
         stages.append(stage)
 
@@ -183,7 +190,6 @@ def prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u
     # problem
     problem = aligator.TrajOptProblem(x0, stages, term_cost)
 
-    # NOTE: add terminal constraint
     # add terminal constraint
     terminal_constraint = aligator.StageConstraint(
         aligator.StateErrorResidual(space, nu, xf),
@@ -197,7 +203,6 @@ def prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u
     solver.max_iters = max_iters
     solver.setNumThreads( max_threads )
     solver.setup(problem)
-    
     return solver, problem
 
 
