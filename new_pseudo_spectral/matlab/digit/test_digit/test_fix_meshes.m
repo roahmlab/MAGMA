@@ -28,8 +28,8 @@ end
 
 %% plot digit with correct meshes
 % robot_fb.DataFormat = 'col';
-% x0_fb = zeros(40, 1);
-% robot.DataFormat = 'struct';
+x0_fb = zeros(40, 1);
+
 % plot_config(robot_fb, 'on', x0_fb, [-inf, inf], [-inf, inf], [-1, 1]);
 
 
@@ -47,7 +47,7 @@ joint_standing = [0.10; 0; 0; 0; -0.20; 0; -0.30; 0; 0; 0; 0; -0.20; 0; -0.10; 0
 %     fprintf("%d : %s \n", ii, config_standing(ii).JointName)
 % end
 %%
-
+robot.DataFormat = 'struct';
 plot_config(robot, 'on', joint_standing, xlim_val, ylim_val, zlim_val);
 % plot_config(robot, 'off', joint_wave_ini, xlim_val, ylim_val, zlim_val);
 
