@@ -59,14 +59,14 @@ gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=FP_URDF, timeout=TIME
 
 print("MAX_WORKERS_SOLVE: ", MAX_WORKERS_SOLVE)
 
-print("Start GS")
-gs.run_gs()
+# print("Start GS")
+# gs.run_gs()
 
 print("Start fwd sim")
-gs.run_fwd_sim_all(parallel=True)
+gs.run_fwd_sim_all(parallel=False)
 
-print("Start create df")
-gs.create_result_df()
+# print("Start create df")
+# gs.create_result_df()
 
 
 
