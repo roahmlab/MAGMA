@@ -52,61 +52,61 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/torso-v3/torso.stl"/>
+        <mesh filename="package://meshes/torso-v3/torso.stl"/>
       </geometry>
     </visual>
     <visual>
       <origin rpy="0 -1.5707963267948966192313216916398 0" xyz="-0.001 0.091 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-roll-housing.stl"/>
+        <mesh filename="package://meshes/leg-v3/hip-roll-housing.stl"/>
       </geometry>
     </visual>
     <visual>
       <origin rpy="-0.1745   -1.5707963267948966192313216916398         0" xyz="-0.001 0.12 0.4"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-0.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-0.stl"/>
       </geometry>
     </visual>
     <visual>
       <origin rpy="0 -1.5707963267948966192313216916398 0" xyz="-0.001 -0.091 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-roll-housing.stl"/>
+        <mesh filename="package://meshes/leg-v3/hip-roll-housing.stl"/>
       </geometry>
     </visual>
     <visual>
       <origin rpy="0.1745   -1.5707963267948966192313216916398         0" xyz="-0.001 -0.12 0.4"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-0.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-0.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/torso-v3/torso.stl"/>
+        <mesh filename="package://meshes/torso-v3/torso.stl"/>
       </geometry>
     </collision>
     <collision>
       <origin rpy="0 -1.5707963267948966192313216916398 0" xyz="-0.001 0.091 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-roll-housing.stl"/>
+        <mesh filename="package://meshes/leg-v3/hip-roll-housing.stl"/>
       </geometry>
     </collision>
     <collision>
       <origin rpy="-0.1745   -1.5707963267948966192313216916398         0" xyz="-0.001 0.12 0.4"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-0.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-0.stl"/>
       </geometry>
     </collision>
     <collision>
       <origin rpy="0 -1.5707963267948966192313216916398 0" xyz="-0.001 -0.091 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-roll-housing.stl"/>
+        <mesh filename="package://meshes/leg-v3/hip-roll-housing.stl"/>
       </geometry>
     </collision>
     <collision>
       <origin rpy="0.1745   -1.5707963267948966192313216916398         0" xyz="-0.001 -0.12 0.4"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-0.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-0.stl"/>
       </geometry>
     </collision>
   </link>
@@ -121,13 +121,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-yaw-housing.stl"/>
+        <mesh filename="package://meshes/leg-v3/hip-yaw-housing.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-yaw-housing.stl"/>
+        <mesh filename="package://meshes/leg-v3/hip-yaw-housing.stl"/>
       </geometry>
     </collision>
   </link>
@@ -140,13 +140,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-pitch-housing.stl"/>
+        <mesh filename="package://meshes/leg-v3/hip-pitch-housing.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-pitch-housing.stl"/>
+        <mesh filename="package://meshes/leg-v3/hip-pitch-housing.stl"/>
       </geometry>
     </collision>
   </link>
@@ -159,13 +159,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-pitch.stl"/>
+        <mesh filename="package://meshes/leg-v3/hip-pitch.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-pitch.stl"/>
+        <mesh filename="package://meshes/leg-v3/hip-pitch.stl"/>
       </geometry>
     </collision>
   </link>
@@ -180,13 +180,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/achilles-rod.stl"/>
+        <mesh filename="package://meshes/leg-v3/achilles-rod.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/achilles-rod.stl"/>
+        <mesh filename="package://meshes/leg-v3/achilles-rod.stl"/>
       </geometry>
     </collision>
   </link>
@@ -219,13 +219,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/knee.stl"/>
+        <mesh filename="package://meshes/leg-v3/knee.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/knee.stl"/>
+        <mesh filename="package://meshes/leg-v3/knee.stl"/>
       </geometry>
     </collision>
   </link>
@@ -238,13 +238,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/shin.stl"/>
+        <mesh filename="package://meshes/leg-v3/shin.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/shin.stl"/>
+        <mesh filename="package://meshes/leg-v3/shin.stl"/>
       </geometry>
     </collision>
   </link>
@@ -257,13 +257,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/tarsus.stl"/>
+        <mesh filename="package://meshes/leg-v3/tarsus.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/tarsus.stl"/>
+        <mesh filename="package://meshes/leg-v3/tarsus.stl"/>
       </geometry>
     </collision>
   </link>
@@ -276,13 +276,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/heel-spring.stl"/>
+        <mesh filename="package://meshes/leg-v3/heel-spring.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/heel-spring.stl"/>
+        <mesh filename="package://meshes/leg-v3/heel-spring.stl"/>
       </geometry>
     </collision>
   </link>
@@ -297,13 +297,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-output.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-output.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-output.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-output.stl"/>
       </geometry>
     </collision>
   </link>
@@ -316,13 +316,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-a-rod.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-a-rod.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-a-rod.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-a-rod.stl"/>
       </geometry>
     </collision>
   </link>
@@ -354,13 +354,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-output.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-output.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-output.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-output.stl"/>
       </geometry>
     </collision>
   </link>
@@ -373,13 +373,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-b-rod.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-b-rod.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-b-rod.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-b-rod.stl"/>
       </geometry>
     </collision>
   </link>
@@ -412,13 +412,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-pitch.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-pitch.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-pitch.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-pitch.stl"/>
       </geometry>
     </collision>
   </link>
@@ -431,13 +431,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-roll.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-roll.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-roll.stl"/>
+        <mesh filename="package://meshes/leg-v3/toe-roll.stl"/>
       </geometry>
     </collision>
   </link>
@@ -452,13 +452,13 @@
     <visual>
       <origin rpy="0         0   -0.2793" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-1.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-1.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0         0   -0.2793" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-1.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-1.stl"/>
       </geometry>
     </collision>
   </link>
@@ -471,13 +471,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-2.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-2.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-2.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-2.stl"/>
       </geometry>
     </collision>
   </link>
@@ -490,13 +490,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-3.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-3.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-3.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-3.stl"/>
       </geometry>
     </collision>
   </link>
@@ -509,13 +509,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-4.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-4.stl"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-4.stl"/>
+        <mesh filename="package://meshes/arm-v3/link-4.stl"/>
       </geometry>
     </collision>
   </link>
@@ -530,13 +530,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-yaw-housing.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/hip-yaw-housing.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-yaw-housing.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/hip-yaw-housing.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -549,13 +549,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-pitch-housing.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/hip-pitch-housing.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-pitch-housing.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/hip-pitch-housing.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -568,13 +568,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-pitch.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/hip-pitch.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/hip-pitch.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/hip-pitch.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -589,13 +589,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/achilles-rod.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/achilles-rod.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/achilles-rod.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/achilles-rod.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -628,13 +628,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/knee.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/knee.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/knee.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/knee.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -647,13 +647,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/shin.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/shin.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/shin.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/shin.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -666,13 +666,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/tarsus.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/tarsus.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/tarsus.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/tarsus.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -685,13 +685,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/heel-spring.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/heel-spring.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/heel-spring.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/heel-spring.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -706,13 +706,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-output.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-output.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-output.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-output.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -725,13 +725,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-a-rod.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-a-rod.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-a-rod.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-a-rod.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -763,13 +763,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-output.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-output.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-output.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-output.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -782,13 +782,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-b-rod.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-b-rod.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-b-rod.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-b-rod.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -821,13 +821,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-pitch.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-pitch.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-pitch.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-pitch.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -840,13 +840,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-roll.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-roll.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/leg-v3/toe-roll.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/leg-v3/toe-roll.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -861,13 +861,13 @@
     <visual>
       <origin rpy="0         0    0.2793" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-1.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/arm-v3/link-1.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0         0    0.2793" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-1.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/arm-v3/link-1.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -880,13 +880,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-2.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/arm-v3/link-2.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-2.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/arm-v3/link-2.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -899,13 +899,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-3.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/arm-v3/link-3.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-3.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/arm-v3/link-3.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>
@@ -918,13 +918,13 @@
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-4.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/arm-v3/link-4.stl" scale="1 1 1"/>
       </geometry>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="meshes/arm-v3/link-4.stl" scale="1 1 1"/>
+        <mesh filename="package://meshes/arm-v3/link-4.stl" scale="1 1 1"/>
       </geometry>
     </collision>
   </link>

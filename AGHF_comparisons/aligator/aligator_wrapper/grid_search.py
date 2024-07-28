@@ -266,7 +266,7 @@ class GridSearch:
 
         if data_pkl.get('u_sq_soln') is not None:
             row_df['u_sq_soln'] = data_pkl.get('u_sq_soln')
-            ipdb.set_trace()
+            # ipdb.set_trace()
             row_df['t_solve'] = data_pkl.get('t_solve')
             X0 = data_pkl['X0']
             Xf = data_pkl['Xf']

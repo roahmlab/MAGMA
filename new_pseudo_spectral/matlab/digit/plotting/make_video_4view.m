@@ -18,6 +18,7 @@ end
 
 video = VideoWriter(fp_video);
 video.FrameRate = 30;
+video.Quality = 100;
 open(video);
 for ii = 1 : n_samples
     fprintf("%d / %d \n", ii, n_samples);

@@ -8,7 +8,7 @@ clc;
 %% Parameters for plotting
 xlim_val = [-1, 1];
 ylim_val = [-1, 1];
-zlim_val = [0, inf];
+zlim_val = [-0.5, inf];
 
 %% Show default pose
 
@@ -43,7 +43,7 @@ joint_standing = [0.10; 0; 0; 0; -0.20; 0; -0.30; 0; 0; 0; 0; -0.20; 0; -0.10; 0
 %     joint_standing(i, 1) = config_standing(i).JointPosition;
 % end
 
-% for ii = 1: numel(joint_standing)
+% for ii = 1: numel(joint_standin   g)
 %     fprintf("%d : %s \n", ii, config_standing(ii).JointName)
 % end
 %%
