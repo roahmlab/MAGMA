@@ -81,7 +81,7 @@ FP_FOLDER_PICKLES = FP_FOLDER_INPUT
 STOPPING_CRITERIA = "u_sq"
 
 # SCENARIO_NAMES = [f"scenario_{ii}.mat" for ii in range(1, 12)]
-SCENARIOS_NAME_IDX = [(f"scenario_{ii}.mat", ii)  for ii in range(1, 12)]
+SCENARIOS_NAME_IDX = [(f"scenario_{ii}.mat", ii)  for ii in range(1, 6)]
 
 
 def main():

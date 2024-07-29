@@ -48,7 +48,8 @@ end
 
 if nargin > 6
 
-    h = show(robot, joint_positions, 'Frames', 'off');
+    h = show(robot, joint_positions, 'Frames', 'on');
+    % h = show(robot, joint_positions, 'Frames', 'off');
     
     hold on;
     % Plot obstacles
@@ -57,7 +58,7 @@ if nargin > 6
     end
 
     % add floor
-    fill3([-1e3, 1e3, 1e3, -1e3], [-1e3, -1e3, 1e3, 1e3], [0, 0, 0, 0], [0.5, 0.5, 0.5]); % Gray color for the plane
+    % fill3([-1e3, 1e3, 1e3, -1e3], [-1e3, -1e3, 1e3, 1e3], [0, 0, 0, 0], [0.5, 0.5, 0.5]); % Gray color for the plane
 
 
     axis equal;
@@ -70,7 +71,8 @@ if nargin > 6
     zlim(zlim_val);
     grid off;
     axis off;
-    set(gca, 'Visible', 'off');
+    
+    % set(gca, 'Visible', 'off');
     
 
 end

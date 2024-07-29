@@ -28,15 +28,28 @@ else
     mesh_flag = 'off';
 end
 
+%% Plot with meshes
+joint_standing = [0.10; 0; 0; 0; -0.20; 0; -0.30; 0; 0; 0; 0; -0.20; 0; -0.10; 0.080; 0.020; -0.10; -0.10; 0; 0; 0; 0]; 
+figure_width = 1e3;
+figure_height = 1e3;
+% xlim_v = [-0.5, 1];
+% ylim_v = [-1, 1];
+xlim_v = [-2, 2];
+ylim_v = [-2, 2];
+zlim_v = [-0.5, inf];
+show_figure = true;
+view_val = [3];
+single_show_config( robot, joint_standing, xlim_v, ylim_v, zlim_v, [], figure_width, figure_height, show_figure, view_val);
+
 %% plot digit with correct meshes
 % robot_fb.DataFormat = 'col';
-x0_fb = zeros(40, 1);
+% x0_fb = zeros(40, 1);
 
 % plot_config(robot_fb, 'on', x0_fb, [-inf, inf], [-inf, inf], [-1, 1]);
 
 
 %% Joint configurations
-joint_standing = [0.10; 0; 0; 0; -0.20; 0; -0.30; 0; 0; 0; 0; -0.20; 0; -0.10; 0.080; 0.020; -0.10; -0.10; 0; 0; 0; 0]; 
+% joint_standing = [0.10; 0; 0; 0; -0.20; 0; -0.30; 0; 0; 0; 0; -0.20; 0; -0.10; 0.080; 0.020; -0.10; -0.10; 0; 0; 0; 0]; 
 % joint_standing = zeros(22, 1);
 % 
 % config_standing = homeConfiguration(robot);
@@ -60,8 +73,8 @@ joint_standing = [0.10; 0; 0; 0; -0.20; 0; -0.30; 0; 0; 0; 0; -0.20; 0; -0.10; 0
 
 
 %%
-robot.DataFormat = 'struct';
-plot_config(robot, 'on', joint_standing, xlim_val, ylim_val, zlim_val);
+% robot.DataFormat = 'struct';
+% plot_config(robot, 'on', joint_standing, xlim_val, ylim_val, zlim_val);
 % plot_config(robot, 'off', joint_wave_ini, xlim_val, ylim_val, zlim_val);
 
 %%  helper functions

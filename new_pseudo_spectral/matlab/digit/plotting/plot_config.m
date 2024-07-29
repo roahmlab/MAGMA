@@ -23,7 +23,8 @@ if nargin > 6
     end    
 end
 
-show(robot, joint_config, Visuals=mesh_flag);
+% show(robot, joint_config, Visuals=mesh_flag);
+show(robot, joint_config);
 xlim(xlim_val);
 ylim(ylim_val);
 zlim(zlim_val);

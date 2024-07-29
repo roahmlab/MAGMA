@@ -195,7 +195,8 @@
       <inertia ixx="0.001128" ixy="0.001098" ixz="0.000196" iyy="0.022492" iyz="-3e-06" izz="0.022793"/>
     </inertial>
     <visual>
-      <origin rpy="0 0 -1.57" xyz="0.1 0.4 0"/>
+      <!-- <origin rpy="0 0 -1.57" xyz="0.1 0.4 0"/> -->
+      <origin rpy="0 0 -1.85" xyz="0.1 0.4 0"/>
       <geometry>
         <mesh filename="package://meshes/leg-v3/shin.stl"/>
       </geometry>
