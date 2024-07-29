@@ -130,8 +130,6 @@ def run_single(init_xs, init_us, u0, x0, xf, obstacles, frame_names, robot_name,
     X = np.array(res.xs)
     U = np.array(res.us)
 
-    print("X.shape: ", X.shape)
-    print("U.shape: ", X.shape)
     return X, U, t_solve
 
 

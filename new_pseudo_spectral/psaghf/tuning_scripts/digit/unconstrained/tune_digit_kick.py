@@ -22,7 +22,7 @@ K_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
 P_VEC = [5, 6, 7, 8, 9, 10]
 TIMEOUT = 60 * 5 # time in seconds
 
-FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf" ) )
+FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 
 # #Standing configuration
 X0 = np.array([0.10, 0, 0, 0, -0.20, 0, -0.30, 0, 0, 0, 0, -0.20, 0, -0.10, 0.080, 0.020, -0.10, -0.10, 0, 0, 0, 0, #position states

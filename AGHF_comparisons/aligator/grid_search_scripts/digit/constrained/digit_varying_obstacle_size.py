@@ -15,7 +15,10 @@ K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
 WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
 WEIGHT_X_VEC = [1e-4, 1e-3, 0.0]
 WEIGHT_XF_VEC = [1.0, 1e1]
+
 DT_VEC = [1e-3, 1e-4]
+# DT_VEC = [1e-4]
+
 TOL_VEC = [1e-2, 1e-3, 1e-6]
 MAX_THREADS_ALIGATOR = 1
 MU_INIT_ALIGATOR_VEC = [0.01]

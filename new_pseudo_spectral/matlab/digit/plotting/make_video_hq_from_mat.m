@@ -26,8 +26,8 @@ q_traj_fin = data_fwd.q_traj_fwd.';
 obstacles = data_fwd.obstacles;
 %% make the video
 
-figure_width = 4e3;
-figure_height = 4e3;
+figure_width = 1e3;
+figure_height = 1e3;
 % xlim_v = [-0.5, 1];
 % ylim_v = [-1, 1];
 xlim_v = [-2, 2];
@@ -38,7 +38,7 @@ zlim_v = [0, inf];
 fn_video_base = "test_video_bl";
 
 % downsample
-q_traj_ds = q_traj_fin(1 : 10 : size(q_traj_fin, 1), :);
+q_traj_ds = q_traj_fin(1 : 1 : size(q_traj_fin, 1), :);
 % q_traj_ds = q_traj_fin(1, :);
 
 
@@ -50,8 +50,9 @@ views = {
 };
 %%
 % make_video_hq_1view(fp_urdf, q_traj_ds, obstacles.', figure_width, figure_height, xlim_v, ylim_v, zlim_v, fp_video, false, [3]);
-for ii = 2 : 4
+for ii = 1 : 4
     curr_fn = fn_video_base + views{ii, 2} + ".avi";
+    
     make_video_hq_1view(fp_urdf, q_traj_ds, obstacles.', figure_width, figure_height, xlim_v, ylim_v, zlim_v, curr_fn, false, views{ii, 1});
 end
 % make_video_hq_1view(fp_urdf, q_traj_ds, obstacles.', figure_width, figure_height, xlim_v, ylim_v, zlim_v, fp_video, false, [2]);

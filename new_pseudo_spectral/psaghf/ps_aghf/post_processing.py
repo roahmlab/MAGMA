@@ -385,6 +385,9 @@ class PostProcessingFwdSuccess():
 
         # Add missings keys to res_dict
         res_dict["inf_norm"] = [9999] * num_cases
+        res_dict["inf_norm_pos"] = [9999] * num_cases
+        res_dict["inf_norm_vel"] = [9999] * num_cases
+
         for ii in range(self.max_N):
             res_dict[f"abs_diff_q_{ii+1}"] = [9999] * num_cases
             res_dict[f"abs_diff_qd_{ii+1}"] = [9999] * num_cases
@@ -460,12 +463,16 @@ class PostProcessingFwdSuccess():
                 q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
                 qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])
                 inf_norm = np.linalg.norm(xf_des.squeeze() - solution.y[:, -1], ord=np.inf)
+                inf_norm_pos = np.linalg.norm(q_diff, ord=np.inf)
+                inf_norm_vel = np.linalg.norm(qd_diff, ord=np.inf)
 
                 # update q diff, qd diff, k_controller
                 self._store_q_qd_diff(q_diff, qd_diff, res_dict, ii)
                 res_dict["k_controller"][ii] = k_controller
                 # update inf norm
                 res_dict["inf_norm"][ii] = inf_norm
+                res_dict["inf_norm_pos"][ii] = inf_norm_pos
+                res_dict["inf_norm_vel"][ii] = inf_norm_vel
 
                 # update successes
                 for jj, th in enumerate(self.ths):
@@ -495,17 +502,23 @@ class PostProcessingFwdSuccess():
         
         return df
     
-    def run(self, max_workers):
-        # self.input_df
-        list_of_dicts = self.input_df.to_dict(orient="records")
-        # ipdb.set_trace()
-        with ProcessPoolExecutor(max_workers) as executor:
-            results = list( tqdm( executor.map( self.process_row, list_of_dicts ), total=len( list_of_dicts ) ) )
-        
-        # sequential, for debugging
-        # results = []
-        # for the_dict in list_of_dicts:
-        #     results.append(self.process_row(the_dict))
-        
-        df_res = self.create_df(results)
-        df_res.to_csv( self.fp_table_output )
+    def run(self, max_workers, debug=False):
+        if debug:
+            list_of_dicts = self.input_df.to_dict(orient="records")
+            results = []
+            for the_dict in list_of_dicts:
+                results.append(self.process_row(the_dict))
+        else:
+            # self.input_df
+            list_of_dicts = self.input_df.to_dict(orient="records")
+            # ipdb.set_trace()
+            with ProcessPoolExecutor(max_workers) as executor:
+                results = list( tqdm( executor.map( self.process_row, list_of_dicts ), total=len( list_of_dicts ) ) )
+            
+            # sequential, for debugging
+            # results = []
+            # for the_dict in list_of_dicts:
+            #     results.append(self.process_row(the_dict))
+            
+            df_res = self.create_df(results)
+            df_res.to_csv( self.fp_table_output )
