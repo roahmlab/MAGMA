@@ -44,7 +44,7 @@ figure_height = 4e3;
 xlim_v = [-0.5, 1];
 ylim_v = [-1, 1];
 zlim_v = [0, inf];
-mesh_flag = 'on';
+mesh_flag = 'off';
 % fp_video = "u_sq_select_stretch_digit.avi";
 fp_video = "test_video.avi";
 add_labels = false;
@@ -55,4 +55,4 @@ add_labels = false;
 % to see results faster
 q_traj_ds = q_traj_fin(10, :);
 make_video_4view(fp_urdf, q_traj_ds , [], figure_width, figure_height, xlim_v, ylim_v, zlim_v, mesh_flag, fp_video, ...
-    add_labels)
+    add_labels);

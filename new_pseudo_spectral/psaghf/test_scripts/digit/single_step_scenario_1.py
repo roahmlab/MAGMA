@@ -26,7 +26,7 @@ k = 10_000_000_000
 c_cons = 1
 k_cons = 1_000_000
 k_controller = 10
-do_plot = True
+do_plot = False
 s_max = 0.1
 
 print("Parameters: ")
@@ -49,7 +49,7 @@ dt = 1e-2 # for integrating the u2
 
 N = 22
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf" ) )
+FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
 SCENARIO_IDX = 1
 FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"scenario_{SCENARIO_IDX}.mat")
@@ -79,12 +79,12 @@ post_aghf = PostAghf(result) # This class has the functionality to compute thing
 
 # Uncommnet this block to plot the quantities along the s-span
 #### -------------- /#####
-action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
-               u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
+# action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+#                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
-plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-                                Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+# plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
+#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
+#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
 #### -------------- /#####
 
 # Obtain the final solution
@@ -193,7 +193,7 @@ data_mat = {
     "obstacles": obs_mat,
 }
 
-# fp_mat = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat")
-# savemat(fp_mat, data_mat)
+fp_mat = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat")
+savemat(fp_mat, data_mat)
 
 plt.show()

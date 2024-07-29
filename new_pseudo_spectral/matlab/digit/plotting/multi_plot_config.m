@@ -17,7 +17,7 @@ if nargin < 10
 end
 
 if nargin < 11
-    show_figure = true
+    show_figure = true;
 end
 
 

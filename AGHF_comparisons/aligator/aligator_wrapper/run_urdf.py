@@ -116,7 +116,7 @@ class SphereObstacle(aligator.StageFunction):
         pin.forwardKinematics(self.robot_model, self.robot_data, q)
         M: pin.SE3 = pin.updateFramePlacement(self.robot_model, self.robot_data, self.frame_id)
         err = M.translation - self.center
-        data.Jx[:7] = -2 * J[0:3, :].T @ err
+        data.Jx[:self.nq] = -2 * J[0:3, :].T @ err
 
 
 def run_single(init_xs, init_us, u0, x0, xf, obstacles, frame_names, robot_name, dt, t_total, w_x, w_u, w_xf, tol=1e-3,
@@ -174,7 +174,6 @@ def prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u
                 radius_obs = obstacles[3, idx_obstacle]
                 for frame_name in frame_names:
                     
-                    # I added this for digit
                     frame_id = robot_model.getFrameId(frame_name, pin.FrameType.JOINT)
 
                     sphere = SphereObstacle(nq, ndx, nu, pos_obs, radius_obs, robot_model, frame_id, robot_data)
@@ -183,6 +182,8 @@ def prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u
 
         stages.append(stage)
 
+
+    
     # empty terminal cost
     # term_cost = aligator.CostStack(space, nu)
     term_cost = aligator.QuadraticStateCost(space, nu, xf, w_xf*np.eye(ndx))
@@ -203,6 +204,7 @@ def prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u
     solver.max_iters = max_iters
     solver.setNumThreads( max_threads )
     solver.setup(problem)
+
     return solver, problem
 
 

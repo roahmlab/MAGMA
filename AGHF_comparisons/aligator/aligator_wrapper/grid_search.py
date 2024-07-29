@@ -87,7 +87,6 @@ class GridSearch:
                 xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
                 num_times = math.ceil(self.t_total / dt)
                 init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
-
                 scenario_name_dt_to_IT[scenario_name][dt] = (init_xs, init_us)
         return scenario_name_dt_to_IT
     
