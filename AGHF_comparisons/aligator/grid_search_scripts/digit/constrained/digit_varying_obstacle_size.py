@@ -10,34 +10,34 @@ MAX_WORKERS_SOLVE = 1 # because it seems like crocoddyl is not thread/multiproce
 T_TOTAL = 2.0
 
 # Real run
+TIMEOUT = 60 * 10
+K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
+WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
+WEIGHT_X_VEC = [1e-4, 1e-3, 0.0]
+WEIGHT_XF_VEC = [1.0, 1e1]
+DT_VEC = [1e-3, 1e-4]
+TOL_VEC = [1e-2, 1e-3, 1e-6]
+MAX_THREADS_ALIGATOR = 1
+MU_INIT_ALIGATOR_VEC = [0.01]
+MAX_ITERS_ALIGATOR_VEC = [10_000]
+VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.QUIET
+SCENARIO_NAMES = [f"scenario_{ii}" for ii in range(1, 5)]
+
+# Test run
 # TIMEOUT = 60 * 10
-# K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
-# WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
-# WEIGHT_X_VEC = [1e-4, 1e-3, 0.0]
-# WEIGHT_XF_VEC = [1.0, 1e1]
-# DT_VEC = [1e-3, 1e-4]
-# TOL_VEC = [1e-2, 1e-3, 1e-6]
+# K_CONTROLLER_VEC = [10.0]
+# WEIGHT_U_VEC = [1e-4]
+# WEIGHT_X_VEC = [1e-4]
+# WEIGHT_XF_VEC = [1.0]
+# DT_VEC = [1e-3]
+# TOL_VEC = [1e-2]
 # MAX_THREADS_ALIGATOR = 1
 # MU_INIT_ALIGATOR_VEC = [0.01]
 # MAX_ITERS_ALIGATOR_VEC = [1000]
-# VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.QUIET
-# SCENARIO_NAMES = [f"scenario_{ii}" for ii in range(1, 5)]
-
-# Test run
-TIMEOUT = 60 * 10
-K_CONTROLLER_VEC = [10.0]
-WEIGHT_U_VEC = [1e-4]
-WEIGHT_X_VEC = [1e-4]
-WEIGHT_XF_VEC = [1.0]
-DT_VEC = [1e-3]
-TOL_VEC = [1e-2]
-MAX_THREADS_ALIGATOR = 1
-MU_INIT_ALIGATOR_VEC = [0.01]
-MAX_ITERS_ALIGATOR_VEC = [1000]
-# VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.QUIET
-VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.VERBOSE
-# SCENARIO_NAMES = [f"scenario_{ii}" for ii in range(1, 5)]
-SCENARIO_NAMES = ['scenario_1']
+# # VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.QUIET
+# VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.VERBOSE
+# # SCENARIO_NAMES = [f"scenario_{ii}" for ii in range(1, 5)]
+# SCENARIO_NAMES = ['scenario_1']
 
 FRAME_NAMES = ['left_toe_roll', 'left_toe_pitch', 'left_tarsus', 'left_knee', 'left_hip_pitch', 
                'left_hip_yaw', 'left_hip_roll', 'left_shoulder_roll', 'left_shoulder_pitch', 
@@ -65,10 +65,10 @@ gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=FP_URDF, timeout=TIME
 print("MAX_WORKERS_SOLVE: ", MAX_WORKERS_SOLVE)
 
 print("Start GS")
-gs.run_gs(using_pool=False)
+gs.run_gs(using_pool=True)
 
 print("Start fwd sim")
-gs.run_fwd_sim_all(parallel=False)
+gs.run_fwd_sim_all(parallel=True)
 
 print("Start create df")
 gs.create_result_df()
