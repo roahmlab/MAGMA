@@ -14,7 +14,7 @@ addpath(genpath('../../gen_ic_obs_free/'))
 %% folders and files
 folder_pre_scenarios = "../../../../AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios";
 fp_urdf = '../../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf';
-fp_scenario = fullfile(folder_pre_scenarios, "scenario_1.mat");
+fp_scenario = fullfile(folder_pre_scenarios, "scenario_5.mat");
 
 %% load robot and get frame names
 robot = importrobot(fp_urdf);
@@ -46,7 +46,11 @@ end
 %     add_labels)
 
 %% check for collisions in solution
-fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_scenario_1_dist_tune_u_sq/grid-search-over-obstacle-digit-tune-p=5-s_max=10-k=10000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=8.232-fn_urdf=digit-v3-modified-pinned-v2.urdf-c_cons=50-k_cons=1000000000.0-scenario_idx=1.-k_controller=10.mat";
+% fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_scenario_1_dist_tune_u_sq/grid-search-over-obstacle-digit-tune-p=5-s_max=10-k=10000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=8.232-fn_urdf=digit-v3-modified-pinned-v2.urdf-c_cons=50-k_cons=1000000000.0-scenario_idx=1.-k_controller=10.mat";
+
+
+fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_scenario_5_tune/grid-search-over-obstacle-digit-tune-p=8-s_max=0.1-k=1000000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=9.123-fn_urdf=digit-v3-modified-pinned.urdf-c_cons=200-k_cons=1000000.0-scenario_idx=5.-k_controller=10.mat";
+
 data_fwd = load(fp_fwd_mat);
 
 q_traj_fin = data_fwd.q_traj_fwd.';

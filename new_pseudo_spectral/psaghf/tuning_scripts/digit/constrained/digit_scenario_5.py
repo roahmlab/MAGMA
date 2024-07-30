@@ -22,10 +22,10 @@ REL_TOL_VEC = [1e-4]
 
 # Parameters for the test grid search
 S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-K_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
-P_VEC = [5, 6, 7, 8, 9, 10]
+K_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11]
+P_VEC = [5, 6, 7, 8, 9, 10, 11]
 TIMEOUT = 60 * 5 # time in seconds
-C_CONS_VEC = [1, 50, 200]
+C_CONS_VEC = [1e-2, 1e-1, 1, 25, 50, 100, 150, 200]
 K_CONS_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
 SCENARIOS_NAME_IDX = [("scenario_5.mat", 5)  ]
 
