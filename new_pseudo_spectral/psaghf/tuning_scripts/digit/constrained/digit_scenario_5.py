@@ -42,7 +42,7 @@ FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparis
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
 
 ##############################
-FN_FOLDER = "digit_scenario_5_tune"
+FN_FOLDER = "digit_scenario_5_tune_finer"
 ##############################
 
 FP_FOLDER_STORE = os.path.join(os.getcwd(), "storage/", FN_FOLDER)
