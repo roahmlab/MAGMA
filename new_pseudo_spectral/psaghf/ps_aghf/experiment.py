@@ -188,9 +188,13 @@ class Experiment:
             except Exception as error:
                 print("Uncaught exception when trying to access `future.result()` raised %s" % error)
                 print(error)  # traceback of the function
-                print(pset.k)
-                print(pset.p)
-                print(pset.N)
+                print("k:", pset.k)
+                print("p: ", pset.p)
+                print("N: ", pset.N)
+                print("s_max: ", pset.get('s_max'))
+                print("c_cons: ", pset.get('c_cons'))
+                print("k_cons: ", pset.get('k_cons'))
+                print("scenario_idx: ", pset.get('scenario_idx'))
                 result = ResultBase(sol=[], t_solve=self.timeout, timeout=self.timeout,
                                     type_result=ResultType.OTHER_ERROR, pset=pset)
             
