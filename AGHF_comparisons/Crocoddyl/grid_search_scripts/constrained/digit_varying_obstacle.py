@@ -1,6 +1,5 @@
 import os
 import multiprocessing as mp
-import multiprocessing as mp
 
 from croco_wrapper.grid_search import GridSearch
 
@@ -59,8 +58,8 @@ gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=FP_URDF, timeout=TIME
 
 print("MAX_WORKERS_SOLVE: ", MAX_WORKERS_SOLVE)
 
-# print("Start GS")
-# gs.run_gs()
+print("Start GS")
+gs.run_gs()
 
 print("Start fwd sim")
 gs.run_fwd_sim_all(parallel=True)

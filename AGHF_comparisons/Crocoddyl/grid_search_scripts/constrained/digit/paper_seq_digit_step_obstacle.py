@@ -1,27 +1,14 @@
 import numpy as np
-import math
 import os
-import ipdb
-import matplotlib.pyplot as plt
-import pandas as pd
-from itertools import product
-from scipy.io import loadmat
-import multiprocessing as mp
-from pebble import ProcessPool
-from itertools import product
 
 from croco_wrapper.grid_search import GridSearch
 
-# This might be the wrong way to do this
-import sys
-sys.path.append("/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/")
-from ps_aghf.utils import cleanup_folder
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 MAX_WORKERS = 1 # because it seems like crocoddyl is not thread/multiprocess safe
 
-SCENARIO_NAMES = ["scenario_1.mat"]
+SCENARIO_NAMES = ["scenario_1"]
 T_TOTAL = 2.0
 
 # Real run
@@ -40,7 +27,7 @@ FRAME_NAMES = ['left_toe_roll', 'left_toe_pitch', 'left_tarsus', 'left_knee', 'l
                'right_knee', 'right_tarsus', 'right_toe_pitch', 'right_toe_roll', 'right_shoulder_roll',
                'right_shoulder_pitch', 'right_shoulder_yaw', 'right_elbow']
 
-FN_FOLDER_STORE = "digit_step_scenario_1"
+FN_FOLDER_STORE = "paper_seq_digit_step_scenario_1"
 FP_FOLDER_STORE = os.path.abspath( os.path.join( os.getcwd(), "storage", FN_FOLDER_STORE))
 ROBOT_NAME = "digit_pinned"
 DT_INTEGRATION = 1e-2
