@@ -81,7 +81,7 @@ def main():
 
         curr_psets = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC, abs_tol_v=ABS_TOL_VEC, rel_tol_v=REL_TOL_VEC, 
                                              run_name=RUN_NAME, method_name=METHOD_NAME, max_steps=MAX_STEPS, ns_points=NS_POINTS,
-                                             scenario_idx=, N=N, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj, class_cons=ParameterSetBase)
+                                             scenario_name=scenario_name, N=N, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj, class_cons=ParameterSetBase)
         
         all_psets += curr_psets
     
