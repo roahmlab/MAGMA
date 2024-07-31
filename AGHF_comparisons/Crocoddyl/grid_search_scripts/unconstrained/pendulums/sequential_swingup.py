@@ -48,6 +48,7 @@ for N in N_links:
     fn_folder_store = N_to_folder_store[N]
     robot_name = N_to_robot_name[N]
     fp_folder_store = os.path.abspath( os.path.join( os.getcwd(), "storage", fn_folder_store))
+    print("fp_folder_store: ", fp_folder_store)
     gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=fp_urdf, timeout=TIMEOUT, max_workers_solve=MAX_WORKERS_SOLVE, 
                     scenario_names=[scenario_name], k_cont_vec=K_CONTROLLER_VEC, weight_u_vec=WEIGHT_U_VEC, 
                     weight_x_vec=WEIGHT_X_VEC, weight_xf_vec=WEIGHT_XF_VEC, weight_obs_vec=WEIGHT_OBS_VEC,
