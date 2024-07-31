@@ -46,8 +46,8 @@ class ResultBase:
         if hasattr(pset, "obs_mat"):
             self.obs_mat = pset.obs_mat
         
-        if hasattr(pset, "scenario_idx"):
-            self.scenario_idx = pset.scenario_idx
+        if hasattr(pset, "scenario_name"):
+            self.scenario_name = pset.scenario_name
 
     def generate_uniquename(self):
 
@@ -78,8 +78,8 @@ class ResultBase:
             elems.append(f"c_cons={self.c_cons}")
             elems.append(f"k_cons={self.k_cons}")
 
-        if hasattr(self, "scenario_idx"):
-            elems.append(f"scenario_idx={self.scenario_idx}")
+        if hasattr(self, "scenario_name"):
+            elems.append(f"scenario_name={self.scenario_name}")
 
         uniquename = "-".join(elems)
 

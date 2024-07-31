@@ -24,7 +24,7 @@ K_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
 P_VEC = [5, 6, 7, 8, 9, 10, 15, 20]
 TIMEOUT = 60 * 3 # time in seconds
 N_links = [1, 2, 3, 4,  5]
-N_to_scenario_name = {ii: f"scenario_pendulum_swingup_n_links={ii}.mat" for ii in range(1, 6)}
+N_to_scenario_name = {ii: f"scenario_pendulum_swingup_n_links={ii}" for ii in range(1, 6)}
 N_to_fp_urdf = {ii: os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(ii)}.urdf") \
                 for ii in range(1, 6)}
 N_to_j_type = {ii: (2 * np.ones(shape=(ii, 1))).astype(dtype=np.double, order='F') for ii in range(1, 6)}
@@ -66,7 +66,7 @@ def main():
     all_psets = []
     for N in N_links:
         scenario_name = N_to_scenario_name[N]
-        fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name)
+        fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
         fp_urdf = N_to_fp_urdf[N]
         j_type = N_to_j_type[N]
         data_scenario = loadmat(fp_scenario)
@@ -81,7 +81,7 @@ def main():
 
         curr_psets = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC, abs_tol_v=ABS_TOL_VEC, rel_tol_v=REL_TOL_VEC, 
                                              run_name=RUN_NAME, method_name=METHOD_NAME, max_steps=MAX_STEPS, ns_points=NS_POINTS,
-                                             scenario_idx=N, N=N, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj, class_cons=ParameterSetBase)
+                                             scenario_idx=, N=N, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj, class_cons=ParameterSetBase)
         
         all_psets += curr_psets
     

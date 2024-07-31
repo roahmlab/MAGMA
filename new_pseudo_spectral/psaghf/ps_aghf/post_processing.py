@@ -66,7 +66,7 @@ class PostProcessing:
         t_solve = post_aghf.first_result.t_solve
         run_name = post_aghf.pset.name
         ic_type = post_aghf.pset.IC_type
-        scenario_idx = post_aghf.pset.scenario_idx
+        scenario_name = post_aghf.pset.scenario_name
 
         k_cons = getattr(post_aghf.pset, "k_cons", None)
         c_cons = getattr(post_aghf.pset, "c_cons", None)
@@ -101,7 +101,7 @@ class PostProcessing:
                 'ic_type': ic_type,
                 'x0': str(post_aghf.X0),
                 'xf': str(post_aghf.Xf),
-                'scenario_idx': scenario_idx,
+                'scenario_name': scenario_name,
             }
         else:
             action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec,\
@@ -135,7 +135,7 @@ class PostProcessing:
                 'ic_type': ic_type,
                 'x0': str(post_aghf.X0),
                 'xf': str(post_aghf.Xf),       
-                'scenario_idx': scenario_idx,         
+                'scenario_name': scenario_name,         
             }
 
             # add vectors of values along the way for plotting
@@ -371,16 +371,16 @@ class PostProcessingFwdSuccess():
 
         # Get the scenario idx
         if self.update_scenario_idx:
-            scenario_idx = self._get_scenario_idx(Xf_str)
+            scenario_name = self._get_scenario_idx(Xf_str)
         else:
-            scenario_idx = row_dict.get('scenario_idx')
+            scenario_name = row_dict.get('scenario_name')
 
         num_cases = len(self.k_controller_list)
 
-        # update res_dict with all the data from row_dict plus updating the scenario_idx
+        # update res_dict with all the data from row_dict plus updating the scenario_name
         for k, v in row_dict.items():
-            if k == "scenario_idx":
-                res_dict[k] = [scenario_idx] * num_cases
+            if k == "scenario_name":
+                res_dict[k] = [scenario_name] * num_cases
             else:
                 res_dict[k] = [v] * num_cases
 
@@ -416,37 +416,20 @@ class PostProcessingFwdSuccess():
 
             if solution is not None:
                 if self.fp_folder_fwd_store is not None:
+                    
+                    # We always require scenario_name in the data
+                    scenario_name = row_dict["scenario_name"] 
 
-                    scenario_idx = row_dict.get("scenario_idx")
+                    # load obstacles
+                    fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"{scenario_name}.mat")
+                    pre_data_mat = loadmat(fp_scenario_mat)
 
-                    # print("scenario idx: ", scenario_idx)
-                    # ipdb.set_trace()
-                    if math.isnan(scenario_idx) or (scenario_idx is None):
-                        """
-                        NOTE: THis logic doesn't work properly with digit if we do not specify an scenario.
-                        """
-                        # Store fwd simulation solution
-                        fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
-                        fn_fwd_mat = fn_old + f"-k_controller={k_controller}.mat"
-                        fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
-                        data_mat = {
-                            "q_traj_fwd": solution.y[0:N, :],
-                            "solution_y": solution.y,
-                            "solution_t": solution.t,
-                            "U_sol": U_sol,
-                            "U_actual": U_actual,                            
-                        }
-                        res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
-                        savemat(fp_fwd_mat, data_mat)    
-                    else:
-                        # load obstacles
-                        fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"scenario_{scenario_idx}.mat")
-                        pre_data_mat = loadmat(fp_scenario_mat)
+                    # Store fwd simulation solution
+                    fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
+                    fn_fwd_mat = fn_old + f"-k_controller={k_controller}.mat"
+                    fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
 
-                        # Store fwd simulation solution
-                        fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
-                        fn_fwd_mat = fn_old + f"-k_controller={k_controller}.mat"
-                        fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
+                    if pre_data_mat.get('obs_mat_values'):
                         data_mat = {
                             "q_traj_ini_guess": pre_data_mat["q_traj"],
                             "q_traj_fwd": solution.y[0:N, :],
@@ -456,8 +439,18 @@ class PostProcessingFwdSuccess():
                             "solution_y": solution.y,
                             "solution_t": solution.t,                            
                         }
-                        res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
-                        savemat(fp_fwd_mat, data_mat)
+                    else:
+                        data_mat = {
+                            "q_traj_ini_guess": pre_data_mat["q_traj"],
+                            "q_traj_fwd": solution.y[0:N, :],
+                            "U_sol": U_sol,
+                            "U_actual": U_actual,
+                            "solution_y": solution.y,
+                            "solution_t": solution.t,                            
+                        }
+
+                    res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
+                    savemat(fp_fwd_mat, data_mat)
     
 
 
