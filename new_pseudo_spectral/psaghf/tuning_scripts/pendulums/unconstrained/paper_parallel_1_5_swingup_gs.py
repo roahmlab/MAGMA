@@ -98,7 +98,7 @@ def main():
 
         
         pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
-                                        fp_folder_fwd_store=FP_FOLDER_FWD_STORE)
+                                        fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS)
         pp_fwd.run(MAX_WORKERS)
         print("finished forward simulating")    
 
