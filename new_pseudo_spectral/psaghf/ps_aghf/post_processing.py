@@ -238,7 +238,7 @@ class PostProcessingFwdSuccess():
     was designed with the 1 to 5 link pendulum case
     """
     def __init__(self, fp_table_csv, fp_table_output, dt, ths, fp_folder_pickles, t_total, k_controller_list, N_to_fp_urdf, fp_ics=None, update_scenario_idx=True,
-                 fp_folder_fwd_store=None, fp_folder_scenarios=None):
+                 fp_folder_fwd_store=None, fp_folder_scenarios=None, method_int='RK45'):
         """
         Inputs:
         ------
@@ -257,6 +257,7 @@ class PostProcessingFwdSuccess():
         self.update_scenario_idx = update_scenario_idx
         self.fp_folder_fwd_store = fp_folder_fwd_store
         self.fp_folder_scenarios = fp_folder_scenarios
+        self.method_int = method_int
 
         # NOTE: This is making a big assumption: that there will be ONLY one robot with N=1, N=2, ... links
         self.N_to_fp_urdf = N_to_fp_urdf
@@ -312,7 +313,7 @@ class PostProcessingFwdSuccess():
             lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, self.t_sim, post_aghf.model, X_spec_t, self.t_sim, k_controller,
                                                     k_controller)
             x0 = post_aghf.X0
-            solution = solve_ivp(lam_ode, [self.t_sim[0], self.t_sim[-1]], x0.squeeze(), method='RK45', t_eval=self.t_sim)
+            solution = solve_ivp(lam_ode, [self.t_sim[0], self.t_sim[-1]], x0.squeeze(), method=self.method_int, t_eval=self.t_sim)
 
             # get actual u
             U_actual = np.zeros(shape=(self.t_sim.shape[0], post_aghf.N))
@@ -462,7 +463,7 @@ class PostProcessingFwdSuccess():
 
                 q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
                 qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])
-                inf_norm = np.linalg.norm(xf_des.squeeze() - solution.y[:, -1], ord=np.inf)
+                inf_norm = np.linalg.norm(np.abs(xf_des.squeeze() - solution.y[:, -1]), ord=np.inf)
                 inf_norm_pos = np.linalg.norm(q_diff, ord=np.inf)
                 inf_norm_vel = np.linalg.norm(qd_diff, ord=np.inf)
 

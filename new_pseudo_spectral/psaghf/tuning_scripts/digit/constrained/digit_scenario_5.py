@@ -83,8 +83,6 @@ STOPPING_CRITERIA = "u_sq"
 
 # SCENARIO_NAMES = [f"scenario_{ii}.mat" for ii in range(1, 12)]
 
-
-
 def main():
     cleanup_folder(FP_FOLDER_STORE)
     all_psets = []
