@@ -49,7 +49,7 @@ NS_POINTS = int(50)
 RUN_NAME = "grid-search-over-obstacle-digit-tune"
 METHOD_NAME = "cvode"
 MAX_STEPS = int(1e8)
-MAX_WORKERS = 100 # for a server
+MAX_WORKERS = 150 # for a server
 
 # For forward simulation
 DT = 1e-2
