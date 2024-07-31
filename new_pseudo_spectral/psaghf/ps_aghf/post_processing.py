@@ -463,7 +463,7 @@ class PostProcessingFwdSuccess():
 
                 q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
                 qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])
-                inf_norm = np.linalg.norm(np.abs(xf_des.squeeze() - solution.y[:, -1]), ord=np.inf)
+                inf_norm = np.linalg.norm(xf_des.squeeze() - solution.y[:, -1], ord=np.inf)
                 inf_norm_pos = np.linalg.norm(q_diff, ord=np.inf)
                 inf_norm_vel = np.linalg.norm(qd_diff, ord=np.inf)
 
