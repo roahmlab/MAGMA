@@ -14,11 +14,12 @@ T_TOTAL = 2.0
 # Real run
 TIMEOUT = 60 * 5
 K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
-WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
-WEIGHT_X_VEC = [1e-4, 1e-2, 0.0, 1]
-WEIGHT_XF_VEC = [1e-4, 1.0, 10]
+
+WEIGHT_U_VEC = [1e-4, 1e-2, 1e-1]
+WEIGHT_X_VEC = [1e-4, 1e-2, 0.0]
+WEIGHT_XF_VEC = [1e-4, 1, 10]
 DT_VEC = [1e-2, 1e-3, 1e-4]
-WEIGHT_OBS_VEC = [1e-4, 1e-1, 1.0] 
+WEIGHT_OBS_VEC = [1e-4, 1e-1, 1.0]
 ALPHA_LOG_VEC = [1e-2, 1e-1]
 
 FRAME_NAMES = ['left_toe_roll', 'left_toe_pitch', 'left_tarsus', 'left_knee', 'left_hip_pitch', 
