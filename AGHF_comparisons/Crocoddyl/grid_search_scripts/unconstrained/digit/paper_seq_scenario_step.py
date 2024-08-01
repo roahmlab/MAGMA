@@ -37,7 +37,7 @@ FRAME_NAMES = ['left_toe_roll', 'left_toe_pitch', 'left_tarsus', 'left_knee', 'l
                'right_shoulder_pitch', 'right_shoulder_yaw', 'right_elbow']
 
 ###########
-FN_FOLDER_STORE = "digit_wave_step_stretch_kick"
+FN_FOLDER_STORE = "paper_seq_scenario_step"
 ############
 
 

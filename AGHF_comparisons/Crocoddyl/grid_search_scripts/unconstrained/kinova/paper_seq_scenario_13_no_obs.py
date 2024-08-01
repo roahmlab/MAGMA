@@ -11,6 +11,7 @@ T_TOTAL = 2.0
 # Real run
 K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
 
+# Real run
 TIMEOUT = 60 * 5
 WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
 WEIGHT_X_VEC = [1e-4, 1e-2, 0.0, 1]
@@ -19,7 +20,18 @@ DT_VEC = [1e-2, 1e-3, 1e-4]
 WEIGHT_OBS_VEC = [None]
 ALPHA_LOG_VEC = [None]
 N = 7
-SCENARIO_NAMES = ["scenario_13_no_obs.mat"]
+SCENARIO_NAMES = ["scenario_13_no_obs"]
+
+# Test run
+# TIMEOUT = 60 * 1
+# WEIGHT_U_VEC = [1e-4]
+# WEIGHT_X_VEC = [1e-4]
+# WEIGHT_XF_VEC = [1]
+# DT_VEC = [1e-2]
+# WEIGHT_OBS_VEC = [None]
+# ALPHA_LOG_VEC = [None]
+# N = 7
+# SCENARIO_NAMES = ["scenario_13_no_obs"]
 
 FRAME_NAMES = [f"joint_{ii}" for ii in range(1, N + 1)]
 ROBOT_NAME = "kinova_gen3"
