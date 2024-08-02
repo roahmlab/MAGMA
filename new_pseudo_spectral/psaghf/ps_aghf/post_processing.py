@@ -244,7 +244,8 @@ class PostProcessingFwdSuccess():
         ------
         dt: to determine the grid over which the ODE integrator will return results
         ths: List[float]: threshold that we will use to measure success of a trial based on the max inf norm.
-        k_controller_list: List[float] : gains for the controller that we will use when forward simulating
+        k_controller_list: List[Tuple(float, float)] : gains for the controller that we will use when forward simulating
+            It is a list of tuples (kp, kv) = (gain for pos error, gain for velo error)
         """
         self.fp_table_csv = fp_table_csv
         self.fp_table_output = fp_table_output
@@ -282,7 +283,7 @@ class PostProcessingFwdSuccess():
     def _get_pkl_fn(self, fp_pkl):
         return os.path.basename(fp_pkl)
 
-    def run_fwd_sim(self, fp_urdf, fp_pickle, s_query, k_controller):
+    def run_fwd_sim(self, fp_urdf, fp_pickle, s_query, k_p, k_v):
         """
         Returns:
         --------
@@ -310,8 +311,8 @@ class PostProcessingFwdSuccess():
             X_spec_t, _ = post_aghf.get_X_Xd_spec_t(ps_values, self.t_sim)
             u_sq_aghf, _ = post_aghf.compute_u_sq(q, qd, qdd, self.dt)
             
-            lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, self.t_sim, post_aghf.model, X_spec_t, self.t_sim, k_controller,
-                                                    k_controller)
+            lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, self.t_sim, post_aghf.model, X_spec_t, self.t_sim, k_p,
+                                                    k_v)
             x0 = post_aghf.X0
             solution = solve_ivp(lam_ode, [self.t_sim[0], self.t_sim[-1]], x0.squeeze(), method=self.method_int, t_eval=self.t_sim)
 
@@ -321,7 +322,7 @@ class PostProcessingFwdSuccess():
             for ii in range(solution.y.shape[1]):
                 # print(f"{ii} / {solution.y.shape[1]}")
                 U_actual[ii, :] = get_u_curr(self.t_sim[ii], solution.y[:, ii], U_sol, self.t_sim, 
-                                            post_aghf.model, X_spec_t, self.t_sim, k_controller, k_controller)
+                                            post_aghf.model, X_spec_t, self.t_sim, k_p, k_v)
             norm_u_real = np.sum(U_actual * U_actual, axis=1)
             u_sq_real = self.dt * np.sum(norm_u_real)
 
@@ -392,7 +393,8 @@ class PostProcessingFwdSuccess():
         for ii in range(self.max_N):
             res_dict[f"abs_diff_q_{ii+1}"] = [9999] * num_cases
             res_dict[f"abs_diff_qd_{ii+1}"] = [9999] * num_cases
-        res_dict["k_controller"] = [9999] * num_cases
+        res_dict["k_p"] = [9999] * num_cases
+        res_dict["k_v"] = [9999] * num_cases
 
         for ii, th in enumerate(self.ths):
             res_dict[f"th_{ii+1}"] = [th] * num_cases
@@ -411,8 +413,9 @@ class PostProcessingFwdSuccess():
         N = row_dict["N"]
         fp_urdf =self.N_to_fp_urdf[N]
         xf_des = result.Xf
-        for ii, k_controller in enumerate(self.k_controller_list):            
-            solution, u_sq_aghf, u_sq_real, U_sol, U_actual = self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_controller)
+        # update k_controller in this file
+        for ii, (k_p, k_v) in enumerate(self.k_controller_list):
+            solution, u_sq_aghf, u_sq_real, U_sol, U_actual = self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_p, k_v)
 
             if solution is not None:
                 if self.fp_folder_fwd_store is not None:
@@ -426,10 +429,10 @@ class PostProcessingFwdSuccess():
 
                     # Store fwd simulation solution
                     fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
-                    fn_fwd_mat = fn_old + f"-k_controller={k_controller}.mat"
+                    fn_fwd_mat = fn_old + f"-k_p={k_p}-k_v={k_v}.mat"
                     fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
 
-                    if pre_data_mat.get('obs_mat_values'):
+                    if isinstance(pre_data_mat.get('obs_mat_values'), np.ndarray):
                         data_mat = {
                             "q_traj_ini_guess": pre_data_mat["q_traj"],
                             "q_traj_fwd": solution.y[0:N, :],
@@ -462,7 +465,8 @@ class PostProcessingFwdSuccess():
 
                 # update q diff, qd diff, k_controller
                 self._store_q_qd_diff(q_diff, qd_diff, res_dict, ii)
-                res_dict["k_controller"][ii] = k_controller
+                res_dict["k_p"][ii] = k_p
+                res_dict["k_v"][ii] = k_v
                 # update inf norm
                 res_dict["inf_norm"][ii] = inf_norm
                 res_dict["inf_norm_pos"][ii] = inf_norm_pos

@@ -24,6 +24,14 @@ fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_script
 data_fwd = load(fp_fwd_mat);
 q_traj_fin = data_fwd.q_traj_fwd.';
 obstacles = data_fwd.obstacles;
+
+%%% hard coded
+% obstacles(4) = 0.17;
+% obstacles = obstacles(:, 1 : 2);
+% obstacles = obstacles.';
+% obstacles = obstacles(1 : 2, :);
+
+
 %% make the video
 
 figure_width = 1e3;
@@ -35,10 +43,10 @@ ylim_v = [-2, 2];
 zlim_v = [0, inf];
 
 % fp_video = "test_video_bl.avi";
-fn_video_base = "test_video_bl";
+fn_video_base = "test_video_bl_";
 
 % downsample
-q_traj_ds = q_traj_fin(1 : 1 : size(q_traj_fin, 1), :);
+q_traj_ds = q_traj_fin(1 : 10 : size(q_traj_fin, 1), :);
 % q_traj_ds = q_traj_fin(1, :);
 
 

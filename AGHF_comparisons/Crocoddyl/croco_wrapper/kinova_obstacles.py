@@ -75,8 +75,8 @@ def run_single(folder_scenarios, scenario_name, weight_x, weight_u, weight_xf, w
 
     return X, U, t_solve
 
-def get_fn_base(idx, scenario_name, k_controller, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt, robot_name):
-        return f"kinova_constrained_id={idx}-sc_idx={scenario_name}-k_cont={k_controller}-weight_x={weight_x}" + \
+def get_fn_base(idx, scenario_name, k_p, k_v, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt, robot_name):
+        return f"kinova_constrained_id={idx}-sc_idx={scenario_name}-k_p={k_p}-k_v={k_v}-weight_x={weight_x}" + \
                 f"-weight_u={weight_u}-weight_xf={weight_xf}-w_obs={weight_obs}-w_obs_fin={weight_obs_fin}" + \
                 f"alpha_log-={alpha_log}-dt={dt}-robot_name={robot_name}"    
 
@@ -247,15 +247,15 @@ uSE `create_callback_store_opt_result` INSTEAD!!
 
 #     return task_done
 
-def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, k_controller_vec, weight_x, weight_u, weight_xf, 
+def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, k_p_vec, k_v_vec, weight_x, weight_u, weight_xf, 
                                      weight_obs, weight_obs_fin, alpha_log, dt_croco, robot_name, folder_scenarios):
     """
     Similar to `create_callback_mp` only that we do not do the forward simulation.
     """
     def task_done(future):
 
-        for k_controller in k_controller_vec:
-            fn_base = get_fn_base(idx, scenario_name, k_controller, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt_croco, robot_name)
+        for k_p, k_v in product(k_p_vec, k_v_vec):
+            fn_base = get_fn_base(idx, scenario_name, k_p, k_v, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin, alpha_log, dt_croco, robot_name)
             fn_soln = "croco_res_" +  fn_base + "data_soln.pkl"
             fp_soln_store = os.path.join(fp_folder_storage, fn_soln)
 
@@ -292,7 +292,8 @@ def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, k_co
                 print("Uncaught exception when trying to access `future.result()` raised %s" % error)
                 print(error)  # traceback of the function
                 print("scenario_name: ", scenario_name)
-                print("k_controller: ", k_controller)
+                print("k_p: ", k_p)
+                print("k_v: ", k_v)
                 print("weight_x: ", weight_x)
                 print("weight_u: ", weight_u)
                 print("weight_xf: ", weight_xf)
@@ -308,7 +309,8 @@ def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, k_co
                 data_soln = {
                     "success": 0,
                     "idx": idx,
-                    "k_controller": k_controller,
+                    "k_p": k_p,
+                    "k_v": k_v,
                     "scenario_name": scenario_name,
                     "weight_x": weight_x,
                     "weight_u": weight_u,
@@ -333,7 +335,7 @@ def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, k_co
                     "Xf": Xf,
                     "U": U,
                     "t_solve": t_solve,
-                    "k_controller": k_controller,
+                    "k_p": k_v,
                     "u_sq_soln": u_sq,
                     "dt_croco": dt_croco,
                     "idx": idx,

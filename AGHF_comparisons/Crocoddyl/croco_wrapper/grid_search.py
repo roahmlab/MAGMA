@@ -42,7 +42,7 @@ from ps_aghf.utils import cleanup_folder
 
 
 class GridSearch:
-    def __init__(self, folder_scenarios, fp_urdf, timeout, max_workers_solve, scenario_names, k_cont_vec, weight_u_vec, 
+    def __init__(self, folder_scenarios, fp_urdf, timeout, max_workers_solve, scenario_names, k_p_vec, k_v_vec, weight_u_vec, 
                  weight_x_vec, weight_xf_vec, weight_obs_vec, alpha_log_vec, dt_vec, t_total, frame_names, fp_folder_store,
                  robot_name, dt_integration, ths, max_workers_fwd, method_ivp, N):
         self.folder_scenarios = folder_scenarios
@@ -50,7 +50,8 @@ class GridSearch:
         self.timeout = timeout
         self.max_workers_solve = max_workers_solve
         self.scenario_names = scenario_names
-        self.k_cont_vec = k_cont_vec
+        self.k_p_vec = k_p_vec
+        self.k_v_vec = k_v_vec
         self.weight_u_vec = weight_u_vec
         self.weight_x_vec = weight_x_vec
         self.weight_xf_vec = weight_xf_vec
@@ -109,11 +110,11 @@ class GridSearch:
               
         file_names = []
         idx = 0
-        for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt, k_controller, scenario_name in \
+        for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt, k_p, k_v, scenario_name in \
             list( product(self.weight_u_vec, self.weight_x_vec, self.weight_xf_vec, self.weight_obs_vec, 
-                              self.alpha_log_vec, self.dt_vec, self.k_cont_vec, self.scenario_names) ):
+                              self.alpha_log_vec, self.dt_vec, self.k_p_vec, self.k_v_vec, self.scenario_names) ):
             # Create and store filenames in a txt so we can use it to resume later
-            fn_base = get_fn_base(idx, scenario_name, k_controller, weight_x, weight_u, weight_xf, weight_obs, weight_obs, alpha_log, dt, self.robot_name)
+            fn_base = get_fn_base(idx, scenario_name, k_p, k_v, weight_x, weight_u, weight_xf, weight_obs, weight_obs, alpha_log, dt, self.robot_name)
             file_names.append(fn_base)
             idx += 1
             
@@ -141,7 +142,8 @@ class GridSearch:
                     fp_folder_storage=self.fp_folder_store, 
                     idx=idx, 
                     scenario_name=scenario_name,
-                    k_controller_vec=self.k_cont_vec,
+                    k_p_vec=self.k_p_vec,
+                    k_v_vec=self.k_v_vec,
                     weight_x=weight_x,
                     weight_u=weight_u,
                     weight_xf=weight_xf, 
@@ -184,7 +186,8 @@ class GridSearch:
             else:
                 raise("dt or dt_croco not presnet in pickle: ", fp_pkl)
 
-            k_controller = data_pkl['k_controller']
+            k_p = data_pkl['k_p']
+            k_v = data_pkl['k_v']
 
             
             if data_pkl.get('fn_base'):
@@ -199,7 +202,7 @@ class GridSearch:
 
             num_times = math.ceil(self.t_total / dt_croco)
 
-            solution, u_sq_real = run_fwd_simulation_controller(U, X, k_controller, k_controller, self.fp_urdf, self.dt_integration, 
+            solution, u_sq_real = run_fwd_simulation_controller(U, X, k_p, k_v, self.fp_urdf, self.dt_integration, 
                                                                 dt_croco, self.t_total, num_times, X0, method_ivp=self.method_ivp)
             res = {
                 'success_croco': 1,
@@ -265,7 +268,8 @@ class GridSearch:
         data_pkl = pd.read_pickle(fp_pkl)
 
         row_df = {
-            "k_controller": data_pkl['k_controller'],
+            "k_p": data_pkl['k_p'],
+            "k_v": data_pkl['k_v'],
             "scenario_name": data_pkl['scenario_name'],
             "weight_x": data_pkl['weight_x'],
             "weight_u": data_pkl['weight_u'],

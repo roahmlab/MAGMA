@@ -69,8 +69,8 @@ if nargin > 6
     xlim(xlim_val);
     ylim(ylim_val);
     zlim(zlim_val);
-    grid off;
-    axis off;
+    % grid off;
+    % axis off;
     
     % set(gca, 'Visible', 'off');
     

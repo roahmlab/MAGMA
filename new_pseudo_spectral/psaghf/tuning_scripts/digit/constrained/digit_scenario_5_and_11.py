@@ -21,14 +21,23 @@ ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 
 # Parameters for the test grid search
-S_MAX_VEC = [1e-4, 1e-2, 1, 5, 10]
-K_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11]
+# S_MAX_VEC = [1e-4, 1e-2, 1, 5, 10]
+# K_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11]
+# P_VEC = [5]
+# TIMEOUT = 60 * 1 # time in seconds
+# C_CONS_VEC = [1e-2, 1, 25, 100, 200]
+# K_CONS_VEC = [1e7, 1e8, 1e9, 1e10]
+
+S_MAX_VEC = [1e-4, 1e-2, 1, 5, 10, 50, 100, 150, 200]
+K_VEC = [1e9]
 P_VEC = [5]
 TIMEOUT = 60 * 1 # time in seconds
 C_CONS_VEC = [1e-2, 1, 25, 100, 200]
-K_CONS_VEC = [1e7, 1e8, 1e9, 1e10]
+K_CONS_VEC = [1e9]
 
-SCENARIOS_NAME_IDX = [("scenario_5.mat", 5), ("scenario_11.mat", 11)]
+
+# SCENARIOS_NAME_IDX = [("scenario_5.mat", 5), ("scenario_11.mat", 11)]
+SCENARIOS_NAME_IDX = [("scenario_11", 11)]
 
 # NOTE: test run
 # S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
@@ -80,10 +89,10 @@ FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
 N_to_fp_urdf = {22: FP_URDF}
 FP_FOLDER_PICKLES = FP_FOLDER_INPUT
+METHOD_INT = 'BDF'
 
 # STOPPING_CRITERIA = "acc_diff"
 STOPPING_CRITERIA = "u_sq"
-
 # SCENARIO_NAMES = [f"scenario_{ii}.mat" for ii in range(1, 12)]
 
 def main():
@@ -105,7 +114,7 @@ def main():
         curr_psets = generate_parameter_sets(P_VEC, S_MAX_VEC, K_VEC, ABS_TOL_VEC, REL_TOL_VEC, RUN_NAME,
                                                 METHOD_NAME, MAX_STEPS, NS_POINTS, N, J_TYPE, FP_URDF,
                                                 x0, xf, class_cons=ParameterSetActivatedSimpleSphere, c_cons_v=C_CONS_VEC,
-                                                k_cons_v=K_CONS_VEC, obs_mat=obs_mat, scenario_idx=scenario_index, q_traj=q_traj)
+                                                k_cons_v=K_CONS_VEC, obs_mat=obs_mat, scenario_name=scenario_name, q_traj=q_traj)
         
         all_psets += curr_psets
     
@@ -122,7 +131,7 @@ def main():
 
     
     pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
-                                    fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS)
+                                    fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS, method_int=METHOD_INT)
     pp_fwd.run(MAX_WORKERS_FWD, debug=False)
     print("finished forward simulating")
 

@@ -15,7 +15,7 @@ addpath(genpath('../../gen_ic_obs_free/'))
 %% folders and files
 folder_pre_scenarios = "../../../../AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios";
 fp_urdf = '../../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf';
-fp_scenario = fullfile(folder_pre_scenarios, "pre_scenario_1_dist.mat");
+fp_scenario = fullfile(folder_pre_scenarios, "scenario_13.mat");
 
 %% load robot and get frame names
 robot = importrobot(fp_urdf);
@@ -40,8 +40,10 @@ xlim_v = [-1, 1];
 ylim_v = [-1, 1];
 zlim_v = [0, inf];
 mesh_flag = 'off';
-fp_video = "pre_scenario_1_dist.avi";
+fp_video = "scenario_13_no_solve.avi";
 add_labels = false;
+
+q_traj = q_traj(1 : 10 : size(q_traj, 1), :);
 
 make_video_4view(fp_urdf, q_traj, obs_mat_values, figure_width, figure_height, xlim_v, ylim_v, zlim_v, mesh_flag, fp_video, ...
     add_labels)

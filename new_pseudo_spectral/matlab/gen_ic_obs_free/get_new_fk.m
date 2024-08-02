@@ -22,17 +22,17 @@ new_pos_fk = zeros(n_times, NB, 3);
 
 % this could be vectorized
 for ii = 1 : n_times
-    curr_fk = squeeze( pos_fk_sto(ii, :, : ) );
+    new_fk = squeeze( pos_fk_sto(ii, :, : ) );
     for jj = 1 : n_obstacles
         obs_center = obs_mat_values(1 : 3, jj).';
         obs_radius = obs_mat_values( 4, jj ).';
-        [curr_fk, curr_diff, curr_dist, curr_check] = get_new_fk_single(obs_center, obs_radius, curr_fk, scaling);
-        % the next 3 assignments are for debugging purposes
-        obs_diff(ii, jj, :, :) = curr_diff;
-        obs_dist(ii, jj, :) = curr_dist;
-        obs_check(ii, jj, :) = curr_check;
+        [new_fk, old_diff, old_dist, old_check] = get_new_fk_single(obs_center, obs_radius, new_fk, scaling);
+
+        obs_diff(ii, jj, :, :) = old_diff;
+        obs_dist(ii, jj, :) = old_dist;
+        obs_check(ii, jj, :) = old_check;
     end
-    new_pos_fk(ii, :, :) = curr_fk;
+    new_pos_fk(ii, :, :) = new_fk;
 end
 
 end
