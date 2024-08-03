@@ -4,6 +4,7 @@ import multiprocessing as mp
 import os
 import os
 from scipy.io import loadmat
+from itertools import product
 
 from ps_aghf.aghf import PostAghf
 from ps_aghf.parameter_set import generate_parameter_sets
@@ -55,46 +56,52 @@ MAX_WORKERS = 150 # for a server
 DT = 1e-2
 THS = [0.05, 0.1, 0.15, 0.20]
 T_TOTAL = 2.0
-K_CONTROLLER_LIST = [0, 0.1, 1, 10]
+
+# K_CONTROLLER_LIST = [0, 0.1, 1, 10]
+K_P_LIST = [0.0, 0.1, 10, 50, 100, 200]
+K_V_LIST = [0.0, 0.1, 10, 50, 100, 200]
+K_CONTROLLER_LIST = product(K_P_LIST, K_V_LIST)
+
+
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
 FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
 FP_FOLDER_PICKLES = FP_FOLDER_INPUT
 
 def main():
-    cleanup_folder(FP_FOLDER_STORE)
-    all_psets = []
-    for N in N_links:
-        scenario_name = N_to_scenario_name[N]
-        fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
-        fp_urdf = N_to_fp_urdf[N]
-        j_type = N_to_j_type[N]
-        data_scenario = loadmat(fp_scenario)
-        q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-        q_start = q_traj[0, :].reshape(N, 1)
-        q_end = q_traj[-1, :].reshape(N, 1)
-        qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-        qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
+    # cleanup_folder(FP_FOLDER_STORE)
+    # all_psets = []
+    # for N in N_links:
+    #     scenario_name = N_to_scenario_name[N]
+    #     fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
+    #     fp_urdf = N_to_fp_urdf[N]
+    #     j_type = N_to_j_type[N]
+    #     data_scenario = loadmat(fp_scenario)
+    #     q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+    #     q_start = q_traj[0, :].reshape(N, 1)
+    #     q_end = q_traj[-1, :].reshape(N, 1)
+    #     qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+    #     qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
 
-        x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+    #     x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+    #     xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-        curr_psets = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC, abs_tol_v=ABS_TOL_VEC, rel_tol_v=REL_TOL_VEC, 
-                                             run_name=RUN_NAME, method_name=METHOD_NAME, max_steps=MAX_STEPS, ns_points=NS_POINTS,
-                                             scenario_name=scenario_name, N=N, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj, class_cons=ParameterSetBase)
+    #     curr_psets = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC, abs_tol_v=ABS_TOL_VEC, rel_tol_v=REL_TOL_VEC, 
+    #                                          run_name=RUN_NAME, method_name=METHOD_NAME, max_steps=MAX_STEPS, ns_points=NS_POINTS,
+    #                                          scenario_name=scenario_name, N=N, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj, class_cons=ParameterSetBase)
         
-        all_psets += curr_psets
+    #     all_psets += curr_psets
     
-    print("number of cases: ", len(all_psets))
-    experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
-    experiment.run_parallel(max_workers=int(MAX_WORKERS))   
+    # print("number of cases: ", len(all_psets))
+    # experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
+    # experiment.run_parallel(max_workers=int(MAX_WORKERS))   
 
-    print("finished solving in parallel.")
+    # print("finished solving in parallel.")
 
-    # TO POST PROCESS part 1
-    pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
-    _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
-    print("finished postprocessing")
+    # # TO POST PROCESS part 1
+    # pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
+    # _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
+    # print("finished postprocessing")
 
     
     pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,

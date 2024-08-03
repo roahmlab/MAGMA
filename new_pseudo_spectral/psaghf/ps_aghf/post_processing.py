@@ -326,7 +326,7 @@ class PostProcessingFwdSuccess():
             norm_u_real = np.sum(U_actual * U_actual, axis=1)
             u_sq_real = self.dt * np.sum(norm_u_real)
 
-            return solution, u_sq_aghf, u_sq_real, U_sol, U_actual   
+            return solution, u_sq_aghf, u_sq_real, U_sol, U_actual, X_spec_t 
     
     def _store_q_qd_diff(self, q_diff, qd_diff, res_dict, idx):
         # in place modifies res_dict
@@ -415,7 +415,7 @@ class PostProcessingFwdSuccess():
         xf_des = result.Xf
         # update k_controller in this file
         for ii, (k_p, k_v) in enumerate(self.k_controller_list):
-            solution, u_sq_aghf, u_sq_real, U_sol, U_actual = self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_p, k_v)
+            solution, u_sq_aghf, u_sq_real, U_sol, U_actual, X_spec_t = self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_p, k_v)
 
             if solution is not None:
                 if self.fp_folder_fwd_store is not None:
@@ -440,7 +440,8 @@ class PostProcessingFwdSuccess():
                             "U_sol": U_sol,
                             "U_actual": U_actual,
                             "solution_y": solution.y,
-                            "solution_t": solution.t,                            
+                            "solution_t": solution.t,
+                            "X_spec_t": X_spec_t,         
                         }
                     else:
                         data_mat = {
@@ -449,7 +450,8 @@ class PostProcessingFwdSuccess():
                             "U_sol": U_sol,
                             "U_actual": U_actual,
                             "solution_y": solution.y,
-                            "solution_t": solution.t,                            
+                            "solution_t": solution.t,
+                            "X_spec_t": X_spec_t,
                         }
 
                     res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
