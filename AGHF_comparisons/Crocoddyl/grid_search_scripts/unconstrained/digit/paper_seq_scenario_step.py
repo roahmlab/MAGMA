@@ -12,24 +12,24 @@ K_P_VEC = [0.0, 10, 50, 100, 200]
 K_V_VEC = [0.0, 0.1, 10, 50, 100]
 
 # Real run
-# TIMEOUT = 60 * 5
-# WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
-# WEIGHT_X_VEC = [1e-4, 1e-2, 0.0, 1]
-# WEIGHT_XF_VEC = [1e-4, 1.0, 10]
-# DT_VEC = [1e-2, 1e-3, 1e-4]
-# WEIGHT_OBS_VEC = [None]
-# ALPHA_LOG_VEC = [None]
-# SCENARIO_NAMES = ["scenario_step"]
-
-# Test run
-TIMEOUT = 15
-WEIGHT_U_VEC = [1e-4]
-WEIGHT_X_VEC = [1e-4]
-WEIGHT_XF_VEC = [1]
-DT_VEC = [1e-2, 1e-4]
+TIMEOUT = 60 * 5
+WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
+WEIGHT_X_VEC = [1e-4, 1e-2, 0.0, 1]
+WEIGHT_XF_VEC = [1e-4, 1.0, 10]
+DT_VEC = [1e-2, 1e-3, 1e-4]
 WEIGHT_OBS_VEC = [None]
 ALPHA_LOG_VEC = [None]
 SCENARIO_NAMES = ["scenario_step"]
+
+# Test run
+# TIMEOUT = 15
+# WEIGHT_U_VEC = [1e-4]
+# WEIGHT_X_VEC = [1e-4]
+# WEIGHT_XF_VEC = [1]
+# DT_VEC = [1e-2, 1e-4]
+# WEIGHT_OBS_VEC = [None]
+# ALPHA_LOG_VEC = [None]
+# SCENARIO_NAMES = ["scenario_step"]
 
 FRAME_NAMES = ['left_toe_roll', 'left_toe_pitch', 'left_tarsus', 'left_knee', 'left_hip_pitch', 
                'left_hip_yaw', 'left_hip_roll', 'left_shoulder_roll', 'left_shoulder_pitch', 

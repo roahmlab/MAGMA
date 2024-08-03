@@ -28,22 +28,22 @@ K_P_VEC = [0.0, 10, 50, 100, 200]
 K_V_VEC = [0.0, 0.1, 10, 50, 100]
 
 # Real run
-# WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
-# WEIGHT_X_VEC = [1e-4, 1e-2, 0.0, 1]
-# WEIGHT_XF_VEC = [1e-4, 1.0, 10]
-# DT_VEC = [1e-2, 1e-3, 1e-4]
-# WEIGHT_OBS_VEC = [None]
-# ALPHA_LOG_VEC = [None]
-# TIMEOUT = 60 * 3
-
-# Test run
-WEIGHT_U_VEC = [1e-4]
-WEIGHT_X_VEC = [1e-4]
-WEIGHT_XF_VEC = [1e-4]
-DT_VEC = [1e-2, 1e-4]
+WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
+WEIGHT_X_VEC = [1e-4, 1e-2, 0.0, 1]
+WEIGHT_XF_VEC = [1e-4, 1.0, 10]
+DT_VEC = [1e-2, 1e-3, 1e-4]
 WEIGHT_OBS_VEC = [None]
 ALPHA_LOG_VEC = [None]
-TIMEOUT = 15
+TIMEOUT = 60 * 3
+
+# Test run
+# WEIGHT_U_VEC = [1e-4]
+# WEIGHT_X_VEC = [1e-4]
+# WEIGHT_XF_VEC = [1e-4]
+# DT_VEC = [1e-2, 1e-4]
+# WEIGHT_OBS_VEC = [None]
+# ALPHA_LOG_VEC = [None]
+# TIMEOUT = 15
 
 DT_INTEGRATION = 1e-2
 THS = [0.05, 0.1, 0.15, 0.20]

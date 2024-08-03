@@ -21,16 +21,16 @@ REL_TOL_VEC = [1e-4]
 STOPPING_CRITERIA = "u_sq"
 
 # Real run
-# S_MAX_VEC = [1e-4, 1e-2, 1, 10, 100]
-# K_VEC = [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
-# P_VEC = [5, 6, 7, 8, 9, 10, 15, 20]
-# TIMEOUT = 60 * 3 # time in seconds
+S_MAX_VEC = [1e-4, 1e-2, 1, 10, 100]
+K_VEC = [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
+P_VEC = [5, 6, 7, 8, 9, 10, 15, 20]
+TIMEOUT = 60 * 3 # time in seconds
 
 # Test run
-S_MAX_VEC = [1]
-K_VEC = [1e5]
-P_VEC = [5, 100]
-TIMEOUT = 10 # time in seconds
+# S_MAX_VEC = [1]
+# K_VEC = [1e5]
+# P_VEC = [5, 100]
+# TIMEOUT = 10 # time in seconds
 
 
 
