@@ -51,6 +51,7 @@ RUN_NAME = "grid-search-over-obstacle-digit-tune"
 METHOD_NAME = "cvode"
 MAX_STEPS = int(1e8)
 MAX_WORKERS = 150 # for a server
+MAX_WORKERS_FWD = mp.cpu_count()
 
 # For forward simulation
 DT = 1e-2
@@ -106,7 +107,7 @@ def main():
     
     pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
                                     fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS)
-    pp_fwd.run(MAX_WORKERS)
+    pp_fwd.run(MAX_WORKERS_FWD)
     print("finished forward simulating")    
 
 if __name__ == "__main__":
