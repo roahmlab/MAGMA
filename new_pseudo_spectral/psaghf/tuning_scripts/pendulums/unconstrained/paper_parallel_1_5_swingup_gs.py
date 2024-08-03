@@ -114,7 +114,7 @@ def main():
 
     # TO POST PROCESS part 1
     pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
-    _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS)
+    _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS_FWD)
     print("finished postprocessing")
 
     
