@@ -5,7 +5,6 @@ cd /home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf
 
 # Activate the conda environment
 echo "Activating conda environment 'ps_aghf'..."
-conda init
 conda activate ps_aghf
 
 # Run the Python scripts with informative messages
