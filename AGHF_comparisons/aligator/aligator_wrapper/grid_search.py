@@ -101,10 +101,8 @@ class GridSearch:
         file_names = []
         idx = 0
 
-        for weight_u, weight_x, weight_xf, dt_alig, scenario_name, k_p, k_v, tol, mu_init, max_iters in product(self.weight_u_vec, self.weight_x_vec,\
-                                                                                self.weight_xf_vec, self.dt_vec, self.scenario_names,\
-                                                                                self.k_p_vec, self.k_v_vec, self.tol_vec, self.mu_init_vec, self.max_iters_vec):
-            fn_base = get_fn_base(idx, scenario_name, k_p, k_v, weight_x, weight_u, weight_xf, dt_alig, self.robot_name, tol, mu_init, max_iters)
+        for weight_u, weight_x, weight_xf, dt_alig, scenario_name, tol, mu_init, max_iters in cases:
+            fn_base = get_fn_base(idx, scenario_name, weight_x, weight_u, weight_xf, dt_alig, self.robot_name, tol, mu_init, max_iters)
             file_names.append( fn_base )
             idx += 1
         
@@ -127,7 +125,7 @@ class GridSearch:
                         timeout=self.timeout,
                     )
 
-                    callback = create_callback_store_opt_result(self.fp_folder_store, idx, scenario_name, self.k_p_vec, self.k_v_vec, 
+                    callback = create_callback_store_opt_result(self.fp_folder_store, idx, scenario_name, 
                                                                 weight_x, weight_u, weight_xf, dt_alig, self.folder_scenarios, 
                                                                 self.robot_name, tol, mu_init, max_iters)
                     future.add_done_callback(callback)
@@ -146,7 +144,7 @@ class GridSearch:
                            mu_init, max_iters, self.verbose_level_aligator)
 
 
-    def run_fwd_sim_single(self, fp_pkl):
+    def run_fwd_sim_single(self, fp_pkl, k_p, k_v):
         # An almost literal copy from croco_wrapper.grid_search
         data_pkl = pd.read_pickle(fp_pkl)
         
@@ -168,9 +166,6 @@ class GridSearch:
                 dt_alig = data_pkl['dt_alig']
             else:
                 raise("dt_alig not present in pickle: ", fp_pkl)
-
-            k_p = data_pkl['k_p']
-            k_v = data_pkl['k_v']
 
             
             if data_pkl.get('fn_base'):
@@ -195,6 +190,8 @@ class GridSearch:
                 "obstacles": obstacles,
                 "fp_urdf": self.fp_urdf,
                 "solution_fwd": solution.y,
+                "k_p": k_p,
+                "k_v": k_v,
             }
 
         return res
@@ -202,7 +199,7 @@ class GridSearch:
     def process_fwd_res(self, res):
         # Literal copy from croco_wrapper.grid_search
         if res['success_alig'] == 1:
-            fn_base = "res_fwd_sim_" + res['fn_base'] + "_data_m.mat"
+            fn_base = "res_fwd_sim_" + res['fn_base'] +f"-k_p={res['k_p']}-k_v={res['k_v']}"+ "_data_m.mat"
             fp_mat = os.path.join(self.fp_folder_store, fn_base)
             res['fp_mat_store'] = fp_mat
             if res.get('obstacles') is None:
@@ -225,29 +222,33 @@ class GridSearch:
 
         return task_done
     
-    def run_fwd_sim_all(self, parallel=True):
+    def run_fwd_sim_all(self, k_p_list, k_v_list, parallel=True):
         # Literal copy from croco_wrapper.grid_search
 
         # get all pickles that start with "croco_res"
         pkl_files = filter(lambda x: x.startswith("aligator_res"), os.listdir(self.fp_folder_store) )
         if parallel:
             with ProcessPool(max_workers=self.max_workers_fwd) as pool:
-                for pkl_fn in pkl_files:
+                for (pkl_fn, k_p, k_v) in product(pkl_files, k_p_list, k_v_list):
                     fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
                     future = pool.schedule(
                         self.run_fwd_sim_single,
-                        args=(fp_pkl,)
+                        args=(fp_pkl, k_p, k_v)
                     )
                     callback = self.create_callback_store_fwd_result()
                     future.add_done_callback(callback)
         else:
-            for pkl_fn in pkl_files:
+            for (pkl_fn, k_p, k_v) in product(pkl_files, k_p_list, k_v_list):
                 fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
-                res_fwd_sim = self.run_fwd_sim_single(fp_pkl)
+                res_fwd_sim = self.run_fwd_sim_single(fp_pkl, k_p, k_v)
                 self.process_fwd_res(res_fwd_sim)
     
-    def get_row_df(self, pkl_fn):
+    def get_row_df(self, mat_fn):
         # Modified from croco_wrapper.grid_search, but mostly similar.
+        fp_mat = os.path.join(self.fp_folder_store, mat_fn)
+        data_mat = loadmat(fp_mat)
+        pkl_fn = data_mat['fp_pkl'][0]
+
         fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
         data_pkl = pd.read_pickle(fp_pkl)
 
@@ -305,7 +306,7 @@ class GridSearch:
         return row_df
 
     def create_result_df(self):
-        pkl_files = filter(lambda x: x.startswith("aligator_res"), os.listdir(self.fp_folder_store) )
+        mat_files = filter(lambda x: x.startswith("res_fwd_sim_"), os.listdir(self.fp_folder_store) )
         rows = []
 
         for pkl_fn in pkl_files:
