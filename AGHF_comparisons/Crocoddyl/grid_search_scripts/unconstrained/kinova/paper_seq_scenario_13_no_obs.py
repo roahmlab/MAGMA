@@ -9,7 +9,10 @@ MAX_WORKERS_SOLVE = 1 # because it seems like crocoddyl is not thread/multiproce
 T_TOTAL = 2.0
 
 # Real run
-K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
+# K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
+K_P_VEC = [0.0, 0.1, 10, 50, 100, 200]
+K_V_VEC = [0.0, 0.1, 10, 50, 100, 200]
+
 
 # Real run
 TIMEOUT = 60 * 5
@@ -48,7 +51,7 @@ FP_FOLDER_STORE = os.path.abspath( os.path.join( os.getcwd(), "storage", FN_FOLD
 
 gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=FP_URDF, timeout=TIMEOUT, 
                 max_workers_solve=MAX_WORKERS_SOLVE, scenario_names=SCENARIO_NAMES,
-                k_cont_vec=K_CONTROLLER_VEC, weight_u_vec=WEIGHT_U_VEC, weight_x_vec=WEIGHT_X_VEC, 
+                k_p_vec=K_P_VEC, k_v_vec=K_V_VEC, weight_u_vec=WEIGHT_U_VEC, weight_x_vec=WEIGHT_X_VEC, 
                 weight_xf_vec=WEIGHT_XF_VEC, weight_obs_vec=WEIGHT_OBS_VEC, alpha_log_vec=ALPHA_LOG_VEC, 
                 dt_vec=DT_VEC, t_total=T_TOTAL, frame_names=FRAME_NAMES, fp_folder_store=FP_FOLDER_STORE,
                 robot_name=ROBOT_NAME, dt_integration=DT_INTEGRATION, ths=THS, max_workers_fwd=MAX_WORKERS_FWD,

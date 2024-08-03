@@ -110,11 +110,9 @@ class GridSearch:
               
         file_names = []
         idx = 0
-        for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt, k_p, k_v, scenario_name in \
-            list( product(self.weight_u_vec, self.weight_x_vec, self.weight_xf_vec, self.weight_obs_vec, 
-                              self.alpha_log_vec, self.dt_vec, self.k_p_vec, self.k_v_vec, self.scenario_names) ):
+        for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt, k_p, k_v, scenario_name in cases:
             # Create and store filenames in a txt so we can use it to resume later
-            fn_base = get_fn_base(idx, scenario_name, k_p, k_v, weight_x, weight_u, weight_xf, weight_obs, weight_obs, alpha_log, dt, self.robot_name)
+            fn_base = get_fn_base(idx, scenario_name, weight_x, weight_u, weight_xf, weight_obs, weight_obs, alpha_log, dt, self.robot_name)
             file_names.append(fn_base)
             idx += 1
             
@@ -142,8 +140,6 @@ class GridSearch:
                     fp_folder_storage=self.fp_folder_store, 
                     idx=idx, 
                     scenario_name=scenario_name,
-                    k_p_vec=self.k_p_vec,
-                    k_v_vec=self.k_v_vec,
                     weight_x=weight_x,
                     weight_u=weight_u,
                     weight_xf=weight_xf, 
@@ -162,7 +158,7 @@ class GridSearch:
         pool.join()
         pool.close()
 
-    def run_fwd_sim_single(self, fp_pkl):
+    def run_fwd_sim_single(self, fp_pkl, k_p, k_v):
         data_pkl = pd.read_pickle(fp_pkl)
         
         if data_pkl.get('u_sq_soln') is not None:
@@ -184,12 +180,8 @@ class GridSearch:
             elif data_pkl.get('dt'):
                 dt_croco = data_pkl['dt']
             else:
-                raise("dt or dt_croco not presnet in pickle: ", fp_pkl)
+                raise("dt or dt_croco not in pickle: ", fp_pkl)
 
-            k_p = data_pkl['k_p']
-            k_v = data_pkl['k_v']
-
-            
             if data_pkl.get('fn_base'):
                 fn_base = data_pkl['fn_base']
             else:
@@ -209,6 +201,8 @@ class GridSearch:
                 'u_sq_real': u_sq_real,
                 'fn_base': fn_base,
                 "q_traj_soln": X[:, 0:self.N],
+                "X_soln": X,
+                "U_soln": U,
                 "q_traj_fwd": solution.y[0:self.N, :],
                 "qd_traj_fwd": solution.y[self.N:, :],
                 "obstacles": obstacles,
@@ -242,24 +236,24 @@ class GridSearch:
         return task_done
 
 
-    def run_fwd_sim_all(self, parallel=True):
+    def run_fwd_sim_all(self, k_p_list, k_v_list, parallel=True):
         # get all pickles that start with "croco_res"
 
         pkl_files = filter(lambda x: x.startswith("croco_res"), os.listdir(self.fp_folder_store) )
         if parallel:
             with ProcessPool(max_workers=self.max_workers_fwd) as pool:
-                for pkl_fn in pkl_files:
+                for (pkl_fn, k_p, k_v) in product(pkl_files, k_p_list, k_v_list):
                     fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
                     future = pool.schedule(
                         self.run_fwd_sim_single,
-                        args=(fp_pkl,)
+                        args=(fp_pkl, k_p, k_v)
                     )
                     callback = self.create_callback_store_fwd_result()
                     future.add_done_callback(callback)
         else:
-            for pkl_fn in pkl_files:
+            for (pkl_fn, k_p, k_v) in product(pkl_files, k_p_list, k_v_list):
                 fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
-                res_fwd_sim = self.run_fwd_sim_single(fp_pkl)
+                res_fwd_sim = self.run_fwd_sim_single(fp_pkl, k_p, k_v)
                 self.process_fwd_res(res_fwd_sim)
 
 
