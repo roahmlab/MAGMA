@@ -408,79 +408,82 @@ class PostProcessingFwdSuccess():
         # run fwd simulation for each k_controller
         fn_pickle = self._get_pkl_fn(row_dict["fp"])
         fp_pickle = os.path.join(self.fp_folder_pickles, fn_pickle)
-        s_query = res_dict["best_s"][0]
         result = load_from_pickle(fp_pickle)
-        N = row_dict["N"]
-        fp_urdf =self.N_to_fp_urdf[N]
-        xf_des = result.Xf
-        # update k_controller in this file
-        for ii, (k_p, k_v) in enumerate(self.k_controller_list):
-            solution, u_sq_aghf, u_sq_real, U_sol, U_actual, X_spec_t = self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_p, k_v)
 
-            if solution is not None:
-                if self.fp_folder_fwd_store is not None:
+        if result.type_result == 1:
+
+            s_query = res_dict["best_s"][0]
+            N = row_dict["N"]
+            fp_urdf =self.N_to_fp_urdf[N]
+            xf_des = result.Xf
+            # update k_controller in this file
+            for ii, (k_p, k_v) in enumerate(self.k_controller_list):
+                solution, u_sq_aghf, u_sq_real, U_sol, U_actual, X_spec_t = self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_p, k_v)
+
+                if solution is not None:
+                    if self.fp_folder_fwd_store is not None:
+                        
+                        # We always require scenario_name in the data
+                        scenario_name = row_dict["scenario_name"] 
+
+                        # load obstacles
+                        fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"{scenario_name}.mat")
+                        pre_data_mat = loadmat(fp_scenario_mat)
+
+                        # Store fwd simulation solution
+                        fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
+                        fn_fwd_mat = fn_old + f"-k_p={k_p}-k_v={k_v}.mat"
+                        fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
+
+                        if isinstance(pre_data_mat.get('obs_mat_values'), np.ndarray):
+                            data_mat = {
+                                "q_traj_ini_guess": pre_data_mat["q_traj"],
+                                "q_traj_fwd": solution.y[0:N, :],
+                                "obs_mat": pre_data_mat["obs_mat_values"],
+                                "U_sol": U_sol,
+                                "U_actual": U_actual,
+                                "solution_y": solution.y,
+                                "solution_t": solution.t,
+                                "X_spec_t": X_spec_t,         
+                            }
+                        else:
+                            data_mat = {
+                                "q_traj_ini_guess": pre_data_mat["q_traj"],
+                                "q_traj_fwd": solution.y[0:N, :],
+                                "U_sol": U_sol,
+                                "U_actual": U_actual,
+                                "solution_y": solution.y,
+                                "solution_t": solution.t,
+                                "X_spec_t": X_spec_t,
+                            }
+
+                        res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
+                        savemat(fp_fwd_mat, data_mat)
+        
+
+
+                    q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
+                    qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])
+                    inf_norm = np.linalg.norm(xf_des.squeeze() - solution.y[:, -1], ord=np.inf)
+                    inf_norm_pos = np.linalg.norm(q_diff, ord=np.inf)
+                    inf_norm_vel = np.linalg.norm(qd_diff, ord=np.inf)
+
+                    # update q diff, qd diff, k_controller
+                    self._store_q_qd_diff(q_diff, qd_diff, res_dict, ii)
+                    res_dict["k_p"][ii] = k_p
+                    res_dict["k_v"][ii] = k_v
+                    # update inf norm
+                    res_dict["inf_norm"][ii] = inf_norm
+                    res_dict["inf_norm_pos"][ii] = inf_norm_pos
+                    res_dict["inf_norm_vel"][ii] = inf_norm_vel
+
+                    # update successes
+                    for jj, th in enumerate(self.ths):
+                        res_dict[f"success_th_{jj+1}"][ii] = 1 if inf_norm < th else 0
                     
-                    # We always require scenario_name in the data
-                    scenario_name = row_dict["scenario_name"] 
-
-                    # load obstacles
-                    fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"{scenario_name}.mat")
-                    pre_data_mat = loadmat(fp_scenario_mat)
-
-                    # Store fwd simulation solution
-                    fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
-                    fn_fwd_mat = fn_old + f"-k_p={k_p}-k_v={k_v}.mat"
-                    fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
-
-                    if isinstance(pre_data_mat.get('obs_mat_values'), np.ndarray):
-                        data_mat = {
-                            "q_traj_ini_guess": pre_data_mat["q_traj"],
-                            "q_traj_fwd": solution.y[0:N, :],
-                            "obs_mat": pre_data_mat["obs_mat_values"],
-                            "U_sol": U_sol,
-                            "U_actual": U_actual,
-                            "solution_y": solution.y,
-                            "solution_t": solution.t,
-                            "X_spec_t": X_spec_t,         
-                        }
-                    else:
-                        data_mat = {
-                            "q_traj_ini_guess": pre_data_mat["q_traj"],
-                            "q_traj_fwd": solution.y[0:N, :],
-                            "U_sol": U_sol,
-                            "U_actual": U_actual,
-                            "solution_y": solution.y,
-                            "solution_t": solution.t,
-                            "X_spec_t": X_spec_t,
-                        }
-
-                    res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
-                    savemat(fp_fwd_mat, data_mat)
-    
-
-
-                q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
-                qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])
-                inf_norm = np.linalg.norm(xf_des.squeeze() - solution.y[:, -1], ord=np.inf)
-                inf_norm_pos = np.linalg.norm(q_diff, ord=np.inf)
-                inf_norm_vel = np.linalg.norm(qd_diff, ord=np.inf)
-
-                # update q diff, qd diff, k_controller
-                self._store_q_qd_diff(q_diff, qd_diff, res_dict, ii)
-                res_dict["k_p"][ii] = k_p
-                res_dict["k_v"][ii] = k_v
-                # update inf norm
-                res_dict["inf_norm"][ii] = inf_norm
-                res_dict["inf_norm_pos"][ii] = inf_norm_pos
-                res_dict["inf_norm_vel"][ii] = inf_norm_vel
-
-                # update successes
-                for jj, th in enumerate(self.ths):
-                    res_dict[f"success_th_{jj+1}"][ii] = 1 if inf_norm < th else 0
-                
-                # update u^2
-                res_dict["best_u_sq_real"][ii] = u_sq_real
-                res_dict["best_u_sq_aghf"][ii] = u_sq_aghf
+                    # update u^2
+                    res_dict["best_u_sq_real"][ii] = u_sq_real
+                    res_dict["best_u_sq_aghf"][ii] = u_sq_aghf
         
         return res_dict
 

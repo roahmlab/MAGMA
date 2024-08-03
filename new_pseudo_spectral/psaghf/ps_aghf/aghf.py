@@ -574,7 +574,17 @@ class PostAghf(Aghf):
             ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
             Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
 
+            # ------------------------------------------------------------ #
+            # NOTE: # NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:
+            # I commented this line because we didn't need this value
+            # for post processing and it was taking too much computation
+            # time
+            
             # action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
+
+            # NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:
+            # ------------------------------------------------------------ #
+
             vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi_e, dXi_e)
             accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi_e, ddXi_e)
             d_ps_values_ds = self.compute_d_ps_values_ds(Xi_e, dXi_e, ddXi_e)
