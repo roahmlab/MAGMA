@@ -59,9 +59,9 @@ THS = [0.05, 0.1, 0.15, 0.20]
 T_TOTAL = 2.0
 
 # K_CONTROLLER_LIST = [0, 0.1, 1, 10]
-K_P_LIST = [0.0, 10, 50, 100]
-K_V_LIST = [0.0, 0.1, 10, 50]
-K_CONTROLLER_LIST = list( product(K_P_LIST, K_V_LIST) )
+K_P_VEC = [0.0, 10, 50, 100, 200]
+K_V_VEC = [0.0, 0.1, 10, 50, 100]
+K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
 
 
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
