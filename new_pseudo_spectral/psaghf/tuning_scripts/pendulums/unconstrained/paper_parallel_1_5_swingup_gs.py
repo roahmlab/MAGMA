@@ -61,7 +61,7 @@ T_TOTAL = 2.0
 # K_CONTROLLER_LIST = [0, 0.1, 1, 10]
 K_P_LIST = [0.0, 0.1, 10, 50, 100, 200]
 K_V_LIST = [0.0, 0.1, 10, 50, 100, 200]
-K_CONTROLLER_LIST = product(K_P_LIST, K_V_LIST)
+K_CONTROLLER_LIST = list( product(K_P_LIST, K_V_LIST) )
 
 
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
