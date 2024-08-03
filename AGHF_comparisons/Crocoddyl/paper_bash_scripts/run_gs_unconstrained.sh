@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Navigate to the working directory
-cd /home/cesarch/repos/AGHF/AGHF_comparisons/Crocoddyl
+cd /home/$(whoami)/repos/AGHF/AGHF_comparisons/Crocoddyl
 
 # Activate the conda environment
 echo "Activating conda environment 'croco_env'..."

@@ -263,7 +263,7 @@ class GridSearch:
     def get_row_df(self, mat_fn):
         fp_mat = os.path.join(self.fp_folder_store, mat_fn)
         data_mat = loadmat(fp_mat)
-        pkl_fn = data_mat['fp_pkl']
+        pkl_fn = data_mat['fp_pkl'][0]
 
         fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
         data_pkl = pd.read_pickle(fp_pkl)

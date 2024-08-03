@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Navigate to the working directory
-cd /home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf
+cd /home/$(whoami)/repos/AGHF/new_pseudo_spectral/psaghf
 
 # Activate the conda environment
 echo "Activating conda environment 'ps_aghf'..."
