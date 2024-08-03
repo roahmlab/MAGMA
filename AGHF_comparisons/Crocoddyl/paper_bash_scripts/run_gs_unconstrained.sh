@@ -16,3 +16,5 @@ python3 -m grid_search_scripts.unconstrained.kinova.paper_seq_scenario_13_no_obs
 
 echo "Running grid search script for Digit: unconstrained paper_seq_scenario_step"
 python3 -m grid_search_scripts.unconstrained.digit.paper_seq_scenario_step
+
+conda deactivate

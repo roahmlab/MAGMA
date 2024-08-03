@@ -17,4 +17,4 @@ python3 -m tuning_scripts.kinova.unconstrained.paper_parallel_kinova_scenario_13
 echo "Running tuning script for Digit: unconstrained paper_parallel_digit_scenario_step"
 python3 -m tuning_scripts.digit.unconstrained.paper_parallel_digit_scenario_step
 
-conda deactivate ps_aghf
+conda deactivate

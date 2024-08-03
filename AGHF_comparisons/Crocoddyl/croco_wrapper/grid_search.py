@@ -110,7 +110,7 @@ class GridSearch:
               
         file_names = []
         idx = 0
-        for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt, k_p, k_v, scenario_name in cases:
+        for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt, scenario_name in cases:
             # Create and store filenames in a txt so we can use it to resume later
             fn_base = get_fn_base(idx, scenario_name, weight_x, weight_u, weight_xf, weight_obs, weight_obs, alpha_log, dt, self.robot_name)
             file_names.append(fn_base)
