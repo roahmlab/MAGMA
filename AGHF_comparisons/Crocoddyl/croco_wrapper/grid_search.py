@@ -208,13 +208,16 @@ class GridSearch:
                 "obstacles": obstacles,
                 "fp_urdf": self.fp_urdf,
                 "solution_fwd": solution.y,
+                "k_p": k_p,
+                "k_v": k_v,
+                "fp_pkl": fp_pkl,
             }
 
         return res
 
     def process_fwd_res(self, res):
         if res['success_croco'] == 1:
-            fn_base = "res_fwd_sim_" + res['fn_base'] + "_data_m.mat"
+            fn_base = "res_fwd_sim_" + res['fn_base'] +f"-k_p={res['k_p']}-k_v={res['k_v']}"+ "_data_m.mat"
             fp_mat = os.path.join(self.fp_folder_store, fn_base)
             res['fp_mat_store'] = fp_mat
             if res.get('obstacles') is None:
@@ -257,13 +260,17 @@ class GridSearch:
                 self.process_fwd_res(res_fwd_sim)
 
 
-    def get_row_df(self, pkl_fn):
+    def get_row_df(self, mat_fn):
+        fp_mat = os.path.join(self.fp_folder_store, mat_fn)
+        data_mat = loadmat(fp_mat)
+        pkl_fn = data_mat['fp_pkl']
+
         fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
         data_pkl = pd.read_pickle(fp_pkl)
 
         row_df = {
-            "k_p": data_pkl['k_p'],
-            "k_v": data_pkl['k_v'],
+            "k_p": data_mat['k_p'],
+            "k_v": data_mat['k_v'],
             "scenario_name": data_pkl['scenario_name'],
             "weight_x": data_pkl['weight_x'],
             "weight_u": data_pkl['weight_u'],
@@ -285,41 +292,42 @@ class GridSearch:
 
             # load the corresponding .mat file
             # if it doesn't exist it means that either croco failed or the fwd simulation failed
-            mat_fp = os.path.join(self.fp_folder_store, "res_fwd_sim_" + data_pkl['fn_base'] + "_data_m.mat")
-            if os.path.isfile(mat_fp):
-                data_mat = loadmat(mat_fp)
-                row_df['u_sq_real'] = data_mat['u_sq_real']
-                solution_fwd = data_mat['solution_fwd']
+            # mat_fp = os.path.join(self.fp_folder_store, "res_fwd_sim_" + data_pkl['fn_base'] + "_data_m.mat")
+            # if os.path.isfile(mat_fp):
+                # data_mat = loadmat(mat_fp)
+            row_df['u_sq_real'] = data_mat['u_sq_real']
+            solution_fwd = data_mat['solution_fwd']
 
-                # Get the absolute difference in the final state between the croco integrated solution and the BC
-                dif_fin_state = np.abs( solution_fwd[:, -1] - Xf.squeeze() )
-                curr_inf_norm = np.linalg.norm(solution_fwd[:, -1] - Xf.squeeze(), ord=np.inf)
+            # Get the absolute difference in the final state between the croco integrated solution and the BC
+            dif_fin_state = np.abs( solution_fwd[:, -1] - Xf.squeeze() )
+            curr_inf_norm = np.linalg.norm(solution_fwd[:, -1] - Xf.squeeze(), ord=np.inf)
 
-                # compute inf norm of position, first N states are positions
-                inf_norm_pos = np.linalg.norm(solution_fwd[:self.N, -1] - Xf.squeeze()[:self.N], ord=np.inf)
-                inf_norm_vel = np.linalg.norm(solution_fwd[self.N:, -1] - Xf.squeeze()[self.N:], ord=np.inf)
+            # compute inf norm of position, first N states are positions
+            inf_norm_pos = np.linalg.norm(solution_fwd[:self.N, -1] - Xf.squeeze()[:self.N], ord=np.inf)
+            inf_norm_vel = np.linalg.norm(solution_fwd[self.N:, -1] - Xf.squeeze()[self.N:], ord=np.inf)
 
-                row_df['inf_norm'] = curr_inf_norm
-                row_df['inf_norm_pos'] = inf_norm_pos
-                row_df['inf_norm_vel'] = inf_norm_vel
+            row_df['inf_norm'] = curr_inf_norm
+            row_df['inf_norm_pos'] = inf_norm_pos
+            row_df['inf_norm_vel'] = inf_norm_vel
 
-                for ii in range(self.N):
-                    row_df[f"abs_diff_q_{ii+1}"] = dif_fin_state[ii]
-                    row_df[f"abs_diff_qd_{ii+1}"] = dif_fin_state[self.N + ii]
+            for ii in range(self.N):
+                row_df[f"abs_diff_q_{ii+1}"] = dif_fin_state[ii]
+                row_df[f"abs_diff_qd_{ii+1}"] = dif_fin_state[self.N + ii]
 
-                for ii, th in enumerate(self.ths):
-                    row_df[f"th_{ii+1}"] = th
-                    row_df[f"success_th_{ii+1}"] = (row_df["inf_norm"] <= th).astype(int)
-                    row_df[f"success_th_pos{ii+1}"] = (row_df["inf_norm_pos"] <= th).astype(int)
-                    row_df[f"success_th_vel{ii+1}"] = (row_df["inf_norm_vel"] <= th).astype(int)
+            for ii, th in enumerate(self.ths):
+                row_df[f"th_{ii+1}"] = th
+                row_df[f"success_th_{ii+1}"] = (row_df["inf_norm"] <= th).astype(int)
+                row_df[f"success_th_pos{ii+1}"] = (row_df["inf_norm_pos"] <= th).astype(int)
+                row_df[f"success_th_vel{ii+1}"] = (row_df["inf_norm_vel"] <= th).astype(int)
+
         return row_df            
 
     def create_result_df(self):
-        pkl_files = filter(lambda x: x.startswith("croco_res"), os.listdir(self.fp_folder_store) )
+        mat_files = filter(lambda x: x.startswith("res_fwd_sim_"), os.listdir(self.fp_folder_store) )
         rows = []
 
-        for pkl_fn in pkl_files:
-            rows.append( self.get_row_df(pkl_fn) )
+        for mat_file in mat_files:
+            rows.append( self.get_row_df(mat_file) )
         
         fp_df = os.path.join(self.fp_folder_store, "data_table_croco.csv")
         df = pd.DataFrame(rows)
