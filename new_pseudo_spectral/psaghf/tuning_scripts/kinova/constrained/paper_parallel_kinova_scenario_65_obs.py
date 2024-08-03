@@ -3,6 +3,7 @@ import multiprocessing as mp
 import os
 import os
 from scipy.io import loadmat
+from itertools import product
 
 from ps_aghf.parameter_set import generate_parameter_sets
 from ps_aghf.parameter_set import ParameterSetBase
@@ -20,7 +21,7 @@ STOPPING_CRITERIA = "u_sq"
 N = 7
 
 S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20]
-K_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
+K_VEC = [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
 P_VEC = [5, 6, 7, 8, 9, 10, 15, 20]
 C_CONS_VEC = [1, 50, 200]
 K_CONS_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
@@ -58,7 +59,9 @@ MAX_STEPS = int(1e8)
 DT = 1e-2
 THS = [0.05, 0.1, 0.15, 0.20]
 T_TOTAL = 2.0
-K_CONTROLLER_LIST = [0, 0.1, 1, 10]
+K_P_VEC = [0.0, 10, 50, 100, 200]
+K_V_VEC = [0.0, 0.1, 10, 50, 100]
+K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
 FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
@@ -100,7 +103,9 @@ def main():
     pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
                                     fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS)
     pp_fwd.run(MAX_WORKERS_FWD)
-    print("finished forward simulating")    
+    print("finished forward simulating")
+
+    print("Finished scenario 65 obs kinova")
 
 if __name__ == "__main__":
     main()

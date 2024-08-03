@@ -10,8 +10,8 @@ T_TOTAL = 2.0
 
 # Real run
 # K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
-K_P_VEC = [0.0, 10, 50, 100]
-K_V_VEC = [0.0, 0.1, 10, 50]
+K_P_VEC = [0.0, 10, 50, 100, 200]
+K_V_VEC = [0.0, 0.1, 10, 50, 100]
 
 WEIGHT_U_VEC = [1e-4, 1e-2, 1e-1]
 WEIGHT_X_VEC = [1e-4, 1e-2, 0.0]

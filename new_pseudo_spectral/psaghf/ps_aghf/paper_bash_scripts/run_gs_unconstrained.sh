@@ -1,0 +1,4 @@
+cd ..
+python3 -m tuning_scripts.pendulums.unconstrained.paper_parallel_1_5_swingup_gs
+python3 -m tuning_scripts.kinova.unconstrained.paper_parallel_kinova_scenario_13
+python3 -m tuning_scripts.digit.unconstrained.paper_parallel_digit_scenario_step
