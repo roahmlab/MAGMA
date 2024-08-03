@@ -73,7 +73,7 @@ for N in N_links:
     gs.run_gs()
 
     print("Start fwd sim")
-    gs.run_fwd_sim_all(parallel=True)
+    gs.run_fwd_sim_all(K_P_VEC, K_V_VEC, parallel=True)
 
     print("Start create df")
     gs.create_result_df()
