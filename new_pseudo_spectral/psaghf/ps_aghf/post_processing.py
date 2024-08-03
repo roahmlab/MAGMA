@@ -296,7 +296,7 @@ class PostProcessingFwdSuccess():
         sol = result.sol
 
         if isinstance(sol, list):
-            return None, None, None, None, None
+            return None, None, None, None, None, None
         else:
             num_trajectories = sol.shape[0]
             s_span = result.s_span

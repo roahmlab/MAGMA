@@ -25,8 +25,8 @@ T_TOTAL = 2.0
 # Real run
 TIMEOUT = 60 * 3
 # K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
-K_P_VEC = [0.0, 0.1, 10, 50, 100, 200]
-K_V_VEC = [0.0, 0.1, 10, 50, 100, 200]
+K_P_VEC = [0.0, 10, 50, 100]
+K_V_VEC = [0.0, 0.1, 10, 50]
 
 WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
 WEIGHT_X_VEC = [1e-4, 1e-2, 0.0, 1]
@@ -37,7 +37,8 @@ ALPHA_LOG_VEC = [None]
 
 DT_INTEGRATION = 1e-2
 THS = [0.05, 0.1, 0.15, 0.20]
-METHOD_IVP = "RK45"
+METHOD_IVP = "BDF"
+# METHOD_IVP = "RK45"
 MAX_WORKERS_FWD = mp.cpu_count()
 
 N_links = [1, 2, 3, 4, 5]
