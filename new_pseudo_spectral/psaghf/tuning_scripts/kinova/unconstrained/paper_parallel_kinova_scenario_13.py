@@ -72,6 +72,7 @@ FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
 FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
 FP_FOLDER_PICKLES = FP_FOLDER_INPUT
+METHOD_INT = "BDF"
 
 def main():
     cleanup_folder(FP_FOLDER_STORE)
@@ -107,7 +108,7 @@ def main():
     print("finished postprocessing")
 
     pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
-                                    fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS)
+                                    fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS, method_int=METHOD_INT)
     pp_fwd.run(MAX_WORKERS_FWD)
     print("finished forward simulating")    
 
