@@ -1,0 +1,5 @@
+cd /home/cesarramos/repos/AGHF/AGHF_comparisons/Crocoddyl
+conda activate croco_env
+python3 -m grid_search_scripts.unconstrained.pendulums.paper_sequential_swingup
+python3 -m grid_search_scripts.unconstrained.kinova.paper_seq_scenario_13_no_obs
+python3 -m grid_search_scripts.unconstrained.digit.paper_seq_scenario_step
