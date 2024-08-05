@@ -23,6 +23,7 @@ import re
 from scipy.io import loadmat
 from scipy.io import savemat
 import math
+from .constants import ResultType
 
 VALID_STOPPING_CRITERIA = ["u_sq", "acc_diff"]
 
@@ -410,7 +411,7 @@ class PostProcessingFwdSuccess():
         fp_pickle = os.path.join(self.fp_folder_pickles, fn_pickle)
         result = load_from_pickle(fp_pickle)
 
-        if result.type_result == 1:
+        if result.type_result == ResultType.SUCCESS:
 
             s_query = res_dict["best_s"][0]
             N = row_dict["N"]
