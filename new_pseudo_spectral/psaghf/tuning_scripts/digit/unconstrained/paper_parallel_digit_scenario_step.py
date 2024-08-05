@@ -21,8 +21,8 @@ STOPPING_CRITERIA = "u_sq"
 N = 22
 
 # Real run
-S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20]
-K_VEC = [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
+S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100]
+K_VEC = [1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
 P_VEC = [5, 6, 7, 8, 9, 10]
 TIMEOUT = 60 * 5 # time in seconds
 
@@ -32,7 +32,7 @@ TIMEOUT = 60 * 5 # time in seconds
 # P_VEC = [5, 100]
 # TIMEOUT = 10 # time in seconds
 
-MAX_WORKERS_SOLVE = 30
+MAX_WORKERS_SOLVE = 15
 MAX_WORKERS_FWD = 150
 
 # Test run
