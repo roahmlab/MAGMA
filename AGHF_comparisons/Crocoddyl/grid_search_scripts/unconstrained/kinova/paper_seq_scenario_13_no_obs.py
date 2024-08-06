@@ -14,26 +14,28 @@ K_P_VEC = [0.0, 10, 50, 100, 200]
 K_V_VEC = [0.0, 0.1, 10, 50, 100]
 
 # Real run
-TIMEOUT = 60 * 5
-WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
-WEIGHT_X_VEC = [1e-4, 1e-2, 0.0, 1]
-WEIGHT_XF_VEC = [1e-4, 1.0, 10]
-DT_VEC = [1e-2, 1e-3, 1e-4]
+# TIMEOUT = 60 * 5
+# WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2]
+# WEIGHT_X_VEC = [1e-4, 1e-2, 0.0, 1]
+# WEIGHT_XF_VEC = [1e-4, 1.0, 10]
+# DT_VEC = [1e-2, 1e-3, 1e-4]
+# SCENARIO_NAMES = ["scenario_13_no_obs"]
+# WEIGHT_OBS_VEC = [None]
+# ALPHA_LOG_VEC = [None]
+# N = 7
+
+# Test run
+TIMEOUT = 15
+WEIGHT_U_VEC = [1e-4]
+WEIGHT_X_VEC = [1e-4]
+WEIGHT_XF_VEC = [1]
+DT_VEC = [1e-2]
 WEIGHT_OBS_VEC = [None]
 ALPHA_LOG_VEC = [None]
 N = 7
 SCENARIO_NAMES = ["scenario_13_no_obs"]
-
-# Test run
-# TIMEOUT = 15
-# WEIGHT_U_VEC = [1e-4]
-# WEIGHT_X_VEC = [1e-4]
-# WEIGHT_XF_VEC = [1]
-# DT_VEC = [1e-2, 1e-4]
-# WEIGHT_OBS_VEC = [None]
-# ALPHA_LOG_VEC = [None]
-# N = 7
-# SCENARIO_NAMES = ["scenario_13_no_obs"]
+MODE_U = "x0_rnea"
+MODE_X = "x0_repeated"
 
 FRAME_NAMES = [f"joint_{ii}" for ii in range(1, N + 1)]
 ROBOT_NAME = "kinova_gen3"
@@ -54,7 +56,7 @@ gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=FP_URDF, timeout=TIME
                 weight_xf_vec=WEIGHT_XF_VEC, weight_obs_vec=WEIGHT_OBS_VEC, alpha_log_vec=ALPHA_LOG_VEC, 
                 dt_vec=DT_VEC, t_total=T_TOTAL, frame_names=FRAME_NAMES, fp_folder_store=FP_FOLDER_STORE,
                 robot_name=ROBOT_NAME, dt_integration=DT_INTEGRATION, ths=THS, max_workers_fwd=MAX_WORKERS_FWD,
-                method_ivp=METHOD_IVP, N=len(FRAME_NAMES))
+                method_ivp=METHOD_IVP, N=len(FRAME_NAMES), mode_u=MODE_U, mode_x=MODE_X)
 
 print("MAX_WORKERS_SOLVE: ", MAX_WORKERS_SOLVE)
 

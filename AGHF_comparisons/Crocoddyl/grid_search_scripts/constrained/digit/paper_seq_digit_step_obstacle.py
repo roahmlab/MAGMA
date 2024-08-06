@@ -8,12 +8,11 @@ FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 MAX_WORKERS = 1 # because it seems like crocoddyl is not thread/multiprocess safe
 
-SCENARIO_NAMES = ["scenario_1"]
 T_TOTAL = 2.0
 
 # Real run
 TIMEOUT = 60 * 5
-K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
+# K_CONTROLLER_VEC = [0.0, 0.1, 1.0, 10.0]
 
 WEIGHT_U_VEC = [1e-4, 1e-2, 1e-1]
 WEIGHT_X_VEC = [1e-4, 1e-2, 0.0]
@@ -21,10 +20,11 @@ WEIGHT_XF_VEC = [1e-4, 1, 10]
 DT_VEC = [1e-2, 1e-3, 1e-4]
 WEIGHT_OBS_VEC = [1e-4, 1e-1, 1.0]
 ALPHA_LOG_VEC = [1e-2, 1e-1]
+SCENARIO_NAMES = ["scenario_1"]
 
 FRAME_NAMES = ['left_toe_roll', 'left_toe_pitch', 'left_tarsus', 'left_knee', 'left_hip_pitch', 
                'left_hip_yaw', 'left_hip_roll', 'left_shoulder_roll', 'left_shoulder_pitch', 
-               'left_shoulder_yaw', 'left_elbow', 'right_hip_roll', 'right_hip_yaw', 'right_hip_pitch', 
+               'left_shoulder_yaw', 'left_elbow', 'right_hip_roll', 'right_hip_yaw', 'right_hip_pitch',     
                'right_knee', 'right_tarsus', 'right_toe_pitch', 'right_toe_roll', 'right_shoulder_roll',
                'right_shoulder_pitch', 'right_shoulder_yaw', 'right_elbow']
 

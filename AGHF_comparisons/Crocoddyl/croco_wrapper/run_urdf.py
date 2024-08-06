@@ -53,7 +53,15 @@ def gen_init_guess(X0, Xf, ic_type, num_times, N, p):
     # ipdb.set_trace()
     return inits_xs, inits_us
 
-def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf):
+def compute_quasi_static(model: pin.Model, x0, a, nq, nv):
+    data = model.createData()
+    q0 = x0[:nq]
+    v0 = x0[nq : nq + nv]
+
+    return pin.rnea(model, data, q0, v0, a)
+
+
+def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf, mode_u, mode_x, model: pin.Model):
     """
 
     Input:
@@ -69,9 +77,24 @@ def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf):
     ps_values = cheb.generate_ps_traj_from_q_traj(q_traj)
     result_traj, q_states, q_dot_states = cheb.get_joints_trajectory(ps_values, query_times)
     
-    inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
-    inits_us = [np.ones(shape=(N, 1)) for _ in range(num_times)]
+    if mode_x == "q_traj":
+        inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
+    elif mode_x == "x0_repeated":
+        inits_xs = [result_traj[1, :].reshape(-1, 1) for _ in range(result_traj.shape[0])]
+    else:
+        raise(f"mode_x can only be 'q_traj', 'x0_repeated', but mode_x={mode_x} was passed")
+    # inits_xs = [result_traj[1, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
     # ipdb.set_trace()
+
+    if mode_u == "ones":
+        inits_us = [np.ones(shape=(N, 1)) for _ in range(num_times)]
+    elif mode_u == "x0_rnea":
+        inits_us = [compute_quasi_static(model, X0, np.zeros(N), N, N, )  for _ in range(num_times)]
+    elif mode_u == "zeros":
+        inits_us = [np.zeros(shape=(N, 1)) for _ in range(num_times)]
+    else:
+        raise(f"mode_u can only be 'ones', 'x0_rnea', 'zeros'1, but mode_u={mode_u} was passed")
+
 
     return inits_xs, inits_us
 
@@ -157,21 +180,21 @@ def run_croco(x0, xf, weight_x=1e-2, weight_u=1e-3, weight_xf=1e3,
     # Set callbacks
     solver.setCallbacks(
         [
-            # crocoddyl.CallbackVerbose(),
+            crocoddyl.CallbackVerbose(),
             crocoddyl.CallbackLogger(),
         ]
     )
-    
     # Solve with either init_xs and init_us passed in or by using the default values to solve these
     if pass_init_val:
         t_ini = time.time()
-        # import pdb; pdb.set_trace()
         solver.solve(init_xs, init_us)
         t_solve = time.time() - t_ini
     else:
         t_ini = time.time()
         solver.solve()
         t_solve = time.time() - t_ini
+    
+    
         
         
     # Get solutions
@@ -418,14 +441,15 @@ def run_obstacle_avoidance(obstacles, frame_names, run_obstacle_weights, fin_obs
     # Set callbacks
     solver.setCallbacks(
         [
-            # crocoddyl.CallbackVerbose(),
             crocoddyl.CallbackLogger(),
+            # crocoddyl.CallbackVerbose(),
         ]
     )    
     if (init_xs is not None) and (init_us is not None):
         t_ini = time.time()
         solver.solve(init_xs, init_us)
         t_solve = time.time() - t_ini
+        # print("init_xs[10]: ", init_xs[10])
     else:
         t_ini = time.time()
         solver.solve()
@@ -434,6 +458,11 @@ def run_obstacle_avoidance(obstacles, frame_names, run_obstacle_weights, fin_obs
     log = solver.getCallbacks()[0]
     U = np.array(log.us)
     X = np.array(log.xs)
+
+    # print("solve time: ", t_solve)
+    
+    # print("solver.xs[-1]: ", solver.xs[-1])
+    # print("X[-1, :]: ", X[-1, :])
 
     # ipdb.set_trace()
     return X, U, t_solve

@@ -20,6 +20,8 @@ import numpy as np
 from pebble import ProcessPool
 import pandas as pd
 import ipdb
+import pinocchio as pin
+import example_robot_data
 
 from croco_wrapper.run_urdf import gen_init_guess_from_q_traj
 from croco_wrapper.kinova_obstacles import create_callback_store_opt_result
@@ -44,7 +46,7 @@ from ps_aghf.utils import cleanup_folder
 class GridSearch:
     def __init__(self, folder_scenarios, fp_urdf, timeout, max_workers_solve, scenario_names, k_p_vec, k_v_vec, weight_u_vec, 
                  weight_x_vec, weight_xf_vec, weight_obs_vec, alpha_log_vec, dt_vec, t_total, frame_names, fp_folder_store,
-                 robot_name, dt_integration, ths, max_workers_fwd, method_ivp, N):
+                 robot_name, dt_integration, ths, max_workers_fwd, method_ivp, N, mode_u, mode_x):
         self.folder_scenarios = folder_scenarios
         self.fp_urdf = fp_urdf
         self.timeout = timeout
@@ -66,14 +68,17 @@ class GridSearch:
         self.fp_cases = os.path.join(fp_folder_store, "cases_names.txt")
         self.max_workers_fwd = max_workers_fwd
         self.method_ivp = method_ivp
+        self.robot_model = example_robot_data.load(robot_name).model
 
         # This won't allow me to use a single grid search for all the pendulums! or for different robots.
         # Grid search was designed to be run for a single robot.
         self.robot_name = robot_name
         self.frame_names = frame_names
         self.N = N
+        self.mode_u = mode_u
+        self.mode_x = mode_x
     
-    def generate_scenario_name_dt_to_IT(self):
+    def generate_scenario_name_dt_to_IT(self, mode_u, mode_x, model: pin.Model):
         scenario_name_dt_to_IT = {scenario_idx: {} for scenario_idx in self.scenario_names}
         for scenario_name in self.scenario_names:
             for dt in self.dt_vec:
@@ -88,8 +93,13 @@ class GridSearch:
 
                 x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
                 xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+                # print("x0: ", x0)
+                # print("xf: ", xf)
                 num_times = math.ceil(self.t_total / dt)
-                init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf)
+
+
+                init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf, mode_u, mode_x, model)
+                # gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf, mode_u, model: pin.Model):
 
                 scenario_name_dt_to_IT[scenario_name][dt] = (init_xs, init_us)
         return scenario_name_dt_to_IT
@@ -119,7 +129,7 @@ class GridSearch:
         with open(self.fp_cases, 'w') as outfile:
             outfile.write('\n'.join(str(i) for i in file_names))
 
-        scenario_name_dt_to_IT = self.generate_scenario_name_dt_to_IT()
+        scenario_name_dt_to_IT = self.generate_scenario_name_dt_to_IT(self.mode_u, self.mode_x, self.robot_model)
 
         print("Finished creation of initial guesses")
 
