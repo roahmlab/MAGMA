@@ -309,8 +309,8 @@ class GridSearch:
         mat_files = filter(lambda x: x.startswith("res_fwd_sim_"), os.listdir(self.fp_folder_store) )
         rows = []
 
-        for pkl_fn in pkl_files:
-            rows.append( self.get_row_df(pkl_fn) )
+        for mat_fn in mat_files:
+            rows.append( self.get_row_df(mat_fn) )
         
         fp_df = os.path.join(self.fp_folder_store, "data_table_alig.csv")
         df = pd.DataFrame(rows)

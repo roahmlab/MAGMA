@@ -14,12 +14,11 @@ from ps_aghf.post_processing import PostProcessingFwdSuccess
 from ps_aghf.parameter_set import generate_parameter_sets
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
+N = 7
 
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 STOPPING_CRITERIA = "u_sq"
-N = 7
-
 S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20]
 K_VEC = [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
 P_VEC = [5, 6, 7, 8, 9, 10, 15, 20]

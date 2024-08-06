@@ -152,6 +152,9 @@ def prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u
     # stages
     stages = []
 
+    print("xf: ", xf)
+    print("x0: ", x0)
+
     for ii in range(n_steps):
 
         cost_stack = aligator.CostStack(space, nu)
@@ -166,17 +169,17 @@ def prepare_run(u0, x0, xf, obstacles, frame_names, robot, dt, t_total, w_x, w_u
 
         stage = aligator.StageModel(cost_stack, dynamics_model)
 
-        if obstacles is not None:
-            for idx_obstacle in range(obstacles.shape[1]):
-                pos_obs = obstacles[0 : 3, idx_obstacle]
-                radius_obs = obstacles[3, idx_obstacle]
-                for frame_name in frame_names:
+        # if obstacles is not None:
+        #     for idx_obstacle in range(obstacles.shape[1]):
+        #         pos_obs = obstacles[0 : 3, idx_obstacle]
+        #         radius_obs = obstacles[3, idx_obstacle]
+        #         for frame_name in frame_names:
                     
-                    frame_id = robot_model.getFrameId(frame_name, pin.FrameType.JOINT)
+        #             frame_id = robot_model.getFrameId(frame_name, pin.FrameType.JOINT)
 
-                    sphere = SphereObstacle(nq, ndx, nu, pos_obs, radius_obs, robot_model, frame_id, robot_data)
+        #             sphere = SphereObstacle(nq, ndx, nu, pos_obs, radius_obs, robot_model, frame_id, robot_data)
 
-                    stage.addConstraint(sphere, constraints.NegativeOrthant())
+        #             stage.addConstraint(sphere, constraints.NegativeOrthant())
 
         stages.append(stage)
 
