@@ -5,13 +5,24 @@ from croco_wrapper.grid_search import GridSearch
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/kinova.urdf")
-MAX_WORKERS_SOLVE = 10 # because it seems like crocoddyl is not thread/multiprocess safe
+MAX_WORKERS_SOLVE = mp.cpu_count() - 5 # because it seems like crocoddyl is not thread/multiprocess safe
 T_TOTAL = 2.0
 
 K_P_VEC = [0.0, 10, 50, 100, 200]
 K_V_VEC = [0.0, 0.1, 10, 50, 100]
 
 # Real run
+# WEIGHT_U_VEC = [1e-4, 1e-2, 1e-1]
+# WEIGHT_X_VEC = [1e-4, 1e-2, 0.0]
+# WEIGHT_XF_VEC = [1e-4, 1, 10]
+# DT_VEC = [1e-2, 1e-3, 1e-4]
+# WEIGHT_OBS_VEC = [1e-4, 1e-1, 1.0]
+# ALPHA_LOG_VEC = [1e-2, 1e-1]
+# SCENARIO_NAMES = ["scenario_65"]
+# N = 7
+# TIMEOUT = 60 * 5
+
+# Test run parallel
 WEIGHT_U_VEC = [1e-4, 1e-2, 1e-1]
 WEIGHT_X_VEC = [1e-4, 1e-2, 0.0]
 WEIGHT_XF_VEC = [1e-4, 1, 10]
