@@ -170,7 +170,11 @@ class GridSearch:
 
     def run_fwd_sim_single(self, fp_pkl, k_p, k_v):
         data_pkl = pd.read_pickle(fp_pkl)
-        
+        fn_base = data_pkl['fn_base']
+        obstacles = data_pkl.get('obstacles')
+        if obstacles is None:
+            obstacles = np.nan
+
         if data_pkl.get('u_sq_soln') is not None:
                 success_croco = 1
         else:
@@ -179,72 +183,84 @@ class GridSearch:
         if success_croco == 0:
             res = {
                 'success_croco': success_croco,
+                "k_p": k_p,
+                "k_v": k_v,
+                "fp_pkl": fp_pkl,
+                "fn_base": fn_base,
+                "obstacles": obstacles,
+                "fp_urdf": self.fp_urdf,
             }
+            res['success_fwd_sim'] = 1
         else:
             U = data_pkl['U']
             X = data_pkl['X']
             X0 = data_pkl['X0']
 
             if data_pkl.get('dt_croco'):
-                dt_croco = data_pkl['dt_croco']
+                dt_opt = data_pkl['dt_croco']
             elif data_pkl.get('dt'):
-                dt_croco = data_pkl['dt']
+                dt_opt = data_pkl['dt']
             else:
                 raise("dt or dt_croco not in pickle: ", fp_pkl)
 
-            if data_pkl.get('fn_base'):
-                fn_base = data_pkl['fn_base']
-            else:
-                # construct fn from the pkl
-                fn_pkl = os.path.basename(fn_base)
-                fn_base = fn_pkl[:-13]
+            num_times = math.ceil(self.t_total / dt_opt)
 
+            try:
+                solution, u_sq_real = run_fwd_simulation_controller(U, X, k_p, k_v, self.fp_urdf, self.dt_integration, 
+                                                                    dt_opt, self.t_total, num_times, X0, method_ivp=self.method_ivp)
+                res = {
+                    'success_croco': 1,
+                    'u_sq_real': u_sq_real,
+                    'fn_base': fn_base,
+                    "q_traj_soln": X[:, 0:self.N],
+                    "X_soln": X,
+                    "U_soln": U,
+                    "q_traj_fwd": solution.y[0:self.N, :],
+                    "qd_traj_fwd": solution.y[self.N:, :],
+                    "obstacles": obstacles,
+                    "fp_urdf": self.fp_urdf,
+                    "solution_fwd": solution.y,
+                    "k_p": k_p,
+                    "k_v": k_v,
+                    "fp_pkl": fp_pkl,
+                }
+                res['success_fwd_sim'] = 1
+            except Exception as error:
+                print("Unacaught exception in forward simulation: ", error)
+                print("fp_pkl: ", fp_pkl)
 
-            obstacles = data_pkl.get('obstacles')
-
-            num_times = math.ceil(self.t_total / dt_croco)
-
-            solution, u_sq_real = run_fwd_simulation_controller(U, X, k_p, k_v, self.fp_urdf, self.dt_integration, 
-                                                                dt_croco, self.t_total, num_times, X0, method_ivp=self.method_ivp)
-            res = {
-                'success_croco': 1,
-                'u_sq_real': u_sq_real,
-                'fn_base': fn_base,
-                "q_traj_soln": X[:, 0:self.N],
-                "X_soln": X,
-                "U_soln": U,
-                "q_traj_fwd": solution.y[0:self.N, :],
-                "qd_traj_fwd": solution.y[self.N:, :],
-                "obstacles": obstacles,
-                "fp_urdf": self.fp_urdf,
-                "solution_fwd": solution.y,
-                "k_p": k_p,
-                "k_v": k_v,
-                "fp_pkl": fp_pkl,
-            }
+                ipdb.set_trace()
+                res = {
+                    'success_croco': success_croco,
+                    "k_p": k_p,
+                    "k_v": k_v,
+                    "fp_pkl": fp_pkl,
+                    "fn_base": fn_base,
+                    "obstacles": obstacles,
+                    "fp_urdf": self.fp_urdf,
+                }
+                res['success_fwd_sim'] = 0
 
         return res
 
     def process_fwd_res(self, res):
-        if res['success_croco'] == 1:
-            fn_base = "res_fwd_sim_" + res['fn_base'] +f"-k_p={res['k_p']}-k_v={res['k_v']}"+ "_data_m.mat"
-            fp_mat = os.path.join(self.fp_folder_store, fn_base)
-            res['fp_mat_store'] = fp_mat
-            if res.get('obstacles') is None:
-                res['obstacles'] = np.nan
-            savemat(fp_mat, res)
+        # if res['success_croco'] == 1:
+        fn_base = "res_fwd_sim_" + res['fn_base'] +f"-k_p={res['k_p']}-k_v={res['k_v']}"+ "_data_m.mat"
+        fp_mat = os.path.join(self.fp_folder_store, fn_base)
+        res['fp_mat_store'] = fp_mat
+        if res.get('obstacles') is None:
+            res['obstacles'] = np.nan
+        savemat(fp_mat, res)
 
     def create_callback_store_fwd_result(self):
         def task_done(future):
             try:
                 res = future.result()
-                res['success_fwd_sim'] = 1
             except Exception as error:
-                print("Unacaught exception in forward simulation: ", error)
+                print("future.result() : uncaught exception in callback for fwd result: ", error)
                 res = {'success_fwd_sim': 0}
             
-            if res['success_fwd_sim'] == 1:
-                self.process_fwd_res(res)
+            self.process_fwd_res(res)
 
         return task_done
 
@@ -292,9 +308,8 @@ class GridSearch:
             "t_solve": data_pkl['t_solve'],
             "n_obstacles": data_pkl['n_obstacles'],      
         }
-        success_croco = 0
+
         if data_pkl.get('u_sq_soln') is not None:
-            success_croco = 1
             row_df['u_sq_soln'] = data_pkl.get('u_sq_soln')
             row_df['t_solve'] = data_pkl.get('t_solve')
             X0 = data_pkl['X0']

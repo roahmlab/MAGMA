@@ -31,7 +31,7 @@ WEIGHT_OBS_VEC = [1e-4, 1e-1, 1.0]
 ALPHA_LOG_VEC = [1e-2, 1e-1]
 SCENARIO_NAMES = ["scenario_65"]
 N = 7
-TIMEOUT = 60 * 5
+TIMEOUT = 10
 
 # Test run
 # WEIGHT_U_VEC = [1e-4, 1e-2]
@@ -58,7 +58,7 @@ MODE_X = "q_traj"
 
 DT_INTEGRATION = 1e-2
 THS = [0.05, 0.1, 0.15, 0.20]
-METHOD_IVP = "BDF"
+METHOD_IVP = "RK45"
 MAX_WORKERS_FWD = mp.cpu_count()
 
 ###########
@@ -76,8 +76,8 @@ gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=FP_URDF, timeout=TIME
 
 print("MAX_WORKERS_SOLVE: ", MAX_WORKERS_SOLVE)
 
-print("Start GS")
-gs.run_gs()
+# print("Start GS")
+# gs.run_gs()
 
 print("Start fwd sim")
 gs.run_fwd_sim_all(K_P_VEC, K_V_VEC, parallel=True)
