@@ -61,7 +61,7 @@ def compute_quasi_static(model: pin.Model, x0, a, nq, nv):
     return pin.rnea(model, data, q0, v0, a)
 
 
-def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf, mode_u, mode_x, model: pin.Model):
+def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf, mode_init_guess, model: pin.Model):
     """
 
     Input:
@@ -71,30 +71,26 @@ def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf, mode_u, mode_x, mod
     p: degree of the polynomial
     t_total: float: total time
     """
+
     n_samples_traj = q_traj.shape[0]
     cheb = Cheb(p=n_samples_traj-1, N=N, X0=X0, Xf=Xf)
     query_times = np.linspace(-1, 1, num_times+1)
     ps_values = cheb.generate_ps_traj_from_q_traj(q_traj)
-    result_traj, q_states, q_dot_states = cheb.get_joints_trajectory(ps_values, query_times)
-    
-    if mode_x == "q_traj":
-        inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
-    elif mode_x == "x0_repeated":
-        inits_xs = [result_traj[1, :].reshape(-1, 1) for _ in range(result_traj.shape[0])]
-    else:
-        raise(f"mode_x can only be 'q_traj', 'x0_repeated', but mode_x={mode_x} was passed")
-    # inits_xs = [result_traj[1, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
-    # ipdb.set_trace()
+    q_t, qd_t, qdd_t = cheb.get_q_qd_qdd(ps_values, query_times)
+    result_traj = np.concatenate( (q_t, qd_t), axis=1)
 
-    if mode_u == "ones":
-        inits_us = [np.ones(shape=(N, 1)) for _ in range(num_times)]
-    elif mode_u == "x0_rnea":
-        inits_us = [compute_quasi_static(model, X0, np.zeros(N), N, N, )  for _ in range(num_times)]
-    elif mode_u == "zeros":
+    if mode_init_guess == "zeros":
+        inits_xs = [ np.zeros((2*N, 1)) for _ in range(num_times + 1)]
         inits_us = [np.zeros(shape=(N, 1)) for _ in range(num_times)]
+    elif mode_init_guess == "line_and_rnea":
+        inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
+        inits_us = [compute_quasi_static(model, result_traj[i, :].reshape(-1, 1), qdd_t[i, :], N, N, )  \
+                    for i in range(num_times)]
+    elif mode_init_guess == "x0_rnea":
+        inits_xs = [result_traj[1, :].reshape(-1, 1) for _ in range(result_traj.shape[0])]
+        inits_us = [compute_quasi_static(model, X0, np.zeros(N), N, N, )  for _ in range(num_times)]
     else:
-        raise(f"mode_u can only be 'ones', 'x0_rnea', 'zeros'1, but mode_u={mode_u} was passed")
-
+        raise(f"`mode_init_guess` only possible values are: 'zeros', 'line_and_rnea', 'x0_rnea' but `f{mode_init_guess}` was given. ")
 
     return inits_xs, inits_us
 

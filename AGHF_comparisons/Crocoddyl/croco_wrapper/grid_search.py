@@ -46,7 +46,7 @@ from ps_aghf.utils import cleanup_folder
 class GridSearch:
     def __init__(self, folder_scenarios, fp_urdf, timeout, max_workers_solve, scenario_names, k_p_vec, k_v_vec, weight_u_vec, 
                  weight_x_vec, weight_xf_vec, weight_obs_vec, alpha_log_vec, dt_vec, t_total, frame_names, fp_folder_store,
-                 robot_name, dt_integration, ths, max_workers_fwd, method_ivp, N, mode_u, mode_x):
+                 robot_name, dt_integration, ths, max_workers_fwd, method_ivp, N, mode_init_guess):
         self.folder_scenarios = folder_scenarios
         self.fp_urdf = fp_urdf
         self.timeout = timeout
@@ -75,10 +75,9 @@ class GridSearch:
         self.robot_name = robot_name
         self.frame_names = frame_names
         self.N = N
-        self.mode_u = mode_u
-        self.mode_x = mode_x
+        self.mode_init_guess = mode_init_guess
     
-    def generate_scenario_name_dt_to_IT(self, mode_u, mode_x, model: pin.Model):
+    def generate_scenario_name_dt_to_IT(self, mode_init_guess, model: pin.Model):
         scenario_name_dt_to_IT = {scenario_idx: {} for scenario_idx in self.scenario_names}
         for scenario_name in self.scenario_names:
             for dt in self.dt_vec:
@@ -98,7 +97,7 @@ class GridSearch:
                 num_times = math.ceil(self.t_total / dt)
 
 
-                init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf, mode_u, mode_x, model)
+                init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf, mode_init_guess, model)
                 # gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf, mode_u, model: pin.Model):
 
                 scenario_name_dt_to_IT[scenario_name][dt] = (init_xs, init_us)
@@ -129,7 +128,7 @@ class GridSearch:
         with open(self.fp_cases, 'w') as outfile:
             outfile.write('\n'.join(str(i) for i in file_names))
 
-        scenario_name_dt_to_IT = self.generate_scenario_name_dt_to_IT(self.mode_u, self.mode_x, self.robot_model)
+        scenario_name_dt_to_IT = self.generate_scenario_name_dt_to_IT(self.mode_init_guess, self.robot_model)
 
         print("Finished creation of initial guesses")
 
@@ -295,8 +294,8 @@ class GridSearch:
         data_pkl = pd.read_pickle(fp_pkl)
 
         row_df = {
-            "k_p": data_mat['k_p'],
-            "k_v": data_mat['k_v'],
+            "k_p": data_mat['k_p'][0][0],
+            "k_v": data_mat['k_v'][0][0],
             "scenario_name": data_pkl['scenario_name'],
             "weight_x": data_pkl['weight_x'],
             "weight_u": data_pkl['weight_u'],

@@ -175,8 +175,6 @@ class Cheb:
         ddXi_e = np.asfortranarray(ddXi[ 1 : -1, :])
 
         return Xi_e, dXi_e, ddXi_e
-        
-
 
     def get_joints_trajectory(self, ps_values, t):
         """
@@ -209,34 +207,6 @@ class Cheb:
         q_dot_states = result_traj[:, self.N:]
         return result_traj, q_states, q_dot_states
     
-    # def get_q_qd_qdd(self, ps_values, t):
-    #     """
-    #     Args:
-    #         ps_values: pseudo spectral values that we are evolving: np.ndarray: ( (p-1) * 2*N , 1 )
-    #         t: time at which we want values of the trajectory, has to be [-1, 1] : np.ndarray (l,)
-    #     Returns:
-    #         q: np.ndarray: (len(t), N)
-    #         qd: np.ndarray: (len(t), N)
-    #         qdd: np.ndarray: (len(t), N)
-    #     """
-
-    #     # Containers where data will be stored
-    #     q_states = np.zeros(shape = (t.shape[0], self.N) ) # q
-    #     qd_states = np.zeros(shape = (t.shape[0], self.N) ) # qd
-    #     qdd_states = np.zeros(shape = (t.shape[0], self.N) ) # qdd
-    #     # Get the pseudo-spectral values at the chebyshev nodes
-    #     Xi = self.encode(ps_values)
-    #     dXi = np.dot(self.D, Xi)
-    #     ddXi = np.dot(self.D2, Xi)
-    #     q_mat = self.get_q_mat(t)
-
-    #     for ii in range(self.N):
-    #         q_states[:, ii] = q_mat @ self.get_cheb_coeffs(Xi[:, ii])
-    #         qd_states[:, ii] = q_mat @ self.get_cheb_coeffs(dXi[:, ii])
-    #         qdd_states[:, ii] = q_mat @ self.get_cheb_coeffs(ddXi[:, ii])
-        
-    #     return q_states, qd_states, qdd_states
-
     def get_X_Xd_spec_t(self, ps_values, t):
         """
         NOTE: This follows the control extraction the way it is done in Matlab.
