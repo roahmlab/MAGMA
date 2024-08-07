@@ -26,6 +26,7 @@ import crocoddyl
 import aligator
 from aligator import manifolds
 from proxsuite_nlp import constraints
+from aligator import dynamics
 
 
 # This might be the wrong way to do this
@@ -69,7 +70,13 @@ def gen_init_guess(X0, Xf, ic_type, num_times, N, p):
     return inits_xs, inits_us
 
 
-def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf):
+def compute_quasi_static(model: pin.Model, x0, a, nq, nv):
+    data = model.createData()
+    q0 = x0[:nq]
+    v0 = x0[nq : nq + nv]
+    return pin.rnea(model, data, q0, v0, a)
+
+def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf, mode_init_guess, model: pin.Model, dt):
     """
     NOTE: This function is repeated in Crocoddyl, work to improve this later.
     Input:
@@ -83,10 +90,33 @@ def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf):
     cheb = Cheb(p=n_samples_traj-1, N=N, X0=X0, Xf=Xf)
     query_times = np.linspace(-1, 1, num_times+1)
     ps_values = cheb.generate_ps_traj_from_q_traj(q_traj)
-    result_traj, q_states, q_dot_states = cheb.get_joints_trajectory(ps_values, query_times)
+    q_t, qd_t, qdd_t = cheb.get_q_qd_qdd(ps_values, query_times)
+    result_traj = np.concatenate( (q_t, qd_t), axis=1)
+
+    # copied from aligator's examples
+    space = manifolds.MultibodyPhaseSpace(model)
+    B_mat = np.eye(N)
+    ode = dynamics.MultibodyFreeFwdDynamics(space, B_mat)
+    discrete_dynamics = dynamics.IntegratorSemiImplEuler(ode, dt)
+
+    if mode_init_guess == "zeros":
+        inits_xs = [ np.zeros((2*N, 1)) for _ in range(num_times + 1)]
+        inits_us = [np.zeros(shape=(N, 1)) for _ in range(num_times)]
+    elif mode_init_guess == "line_and_rnea":
+        inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
+        inits_us = [compute_quasi_static(model, result_traj[i, :].reshape(-1, 1), qdd_t[i, :], N, N, )  \
+                    for i in range(num_times)]
+    elif mode_init_guess == "zeros_u_rollout_x":
+        inits_us = [np.zeros(shape=(N, 1)) for _ in range(num_times)]
+        xs_init = aligator.rollout(discrete_dynamics, X0, inits_us).tolist()
+    elif mode_init_guess == "x0_rnea_rollout":
+        pass
+    else:
+        raise(f"mode_init_guess={mode_init_guess} is not valid.")
     
-    inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
-    inits_us = [np.ones(shape=(N, 1)) for _ in range(num_times)]
+    # zeros, line_rnea, zeros_u_rollout_x, x0_rnea_rollout
+    # inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
+    # inits_us = [np.ones(shape=(N, 1)) for _ in range(num_times)]
 
     return inits_xs, inits_us
 
@@ -100,7 +130,6 @@ class SphereObstacle(aligator.StageFunction):
         self.nq = nq
         self.frame_id = frame_id
         self.robot_data = robot_data
-        
     
     def evaluate(self, x, u, y, data): # distance function
         q = x[ : self.nq ]
