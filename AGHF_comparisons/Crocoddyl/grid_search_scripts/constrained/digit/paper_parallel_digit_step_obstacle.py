@@ -17,7 +17,7 @@ T_TOTAL = 2.0
 ROBOT_NAME = "digit_pinned"
 DT_INTEGRATION = 1e-2
 THS = [0.05, 0.1, 0.15, 0.20]
-METHOD_IVP = "RK45"
+METHOD_IVP = "BDF"
 
 
 # Real run

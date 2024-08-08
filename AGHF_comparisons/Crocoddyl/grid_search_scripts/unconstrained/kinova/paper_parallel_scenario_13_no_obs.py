@@ -12,7 +12,7 @@ FRAME_NAMES = [f"joint_{ii}" for ii in range(1, N + 1)]
 ROBOT_NAME = "kinova_gen3"
 DT_INTEGRATION = 1e-2
 THS = [0.05, 0.1, 0.15, 0.20]
-METHOD_IVP = "RK45"
+METHOD_IVP = "BDF"
 MAX_WORKERS_FWD = mp.cpu_count()
 
 # Real run

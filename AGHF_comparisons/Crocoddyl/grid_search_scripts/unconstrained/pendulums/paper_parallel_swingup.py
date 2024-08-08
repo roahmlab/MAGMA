@@ -37,7 +37,9 @@ DT_VEC = [1e-2, 1e-3, 1e-4]
 WEIGHT_OBS_VEC = [None]
 ALPHA_LOG_VEC = [None]
 TIMEOUT = 60 * 3
-MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "x0_rnea"]
+# MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "x0_rnea"]
+MODE_INIT_GUESS_LIST = ["x0_rnea"] # only as a temporary fix
+
 K_P_VEC = [10, 100]
 K_V_VEC = [10, 100]
 N_links = [1, 2, 3, 4, 5]
@@ -67,50 +69,33 @@ frame_names = N_to_frame_names[N]
 fn_folder_store = N_to_folder_store[N] + f"_{mode_init_guess}"
 #######################################3
 
-robot_name = N_to_robot_name[N]
-fp_folder_store = os.path.abspath( os.path.join( os.getcwd(), "storage", fn_folder_store))
-print("fp_folder_store: ", fp_folder_store)
-gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=fp_urdf, timeout=TIMEOUT, max_workers_solve=MAX_WORKERS_SOLVE, 
-                scenario_names=[scenario_name], k_p_vec=K_P_VEC, k_v_vec=K_V_VEC, weight_u_vec=WEIGHT_U_VEC, 
-                weight_x_vec=WEIGHT_X_VEC, weight_xf_vec=WEIGHT_XF_VEC, weight_obs_vec=WEIGHT_OBS_VEC,
-                alpha_log_vec=ALPHA_LOG_VEC, dt_vec=DT_VEC, t_total=T_TOTAL, frame_names=frame_names, 
-                fp_folder_store=fp_folder_store, robot_name=robot_name, dt_integration=DT_INTEGRATION,
-                ths=THS, max_workers_fwd=MAX_WORKERS_FWD, method_ivp=METHOD_IVP, N=N, mode_init_guess=mode_init_guess)
-# print("Start GS")
-# gs.run_gs()
 
-print("Start fwd sim")
-gs.run_fwd_sim_all(K_P_VEC, K_V_VEC, parallel=True)
+for mode_init_guess in MODE_INIT_GUESS_LIST:
+    for N in N_links:
+        print("N: ", N)
+        fp_urdf = N_to_fp_urdf[N]
+        scenario_name = N_to_scenario_name[N]
+        j_type = N_to_j_type[N]
+        frame_names = N_to_frame_names[N]
+        #######################################3
+        fn_folder_store = N_to_folder_store[N] + f"_{mode_init_guess}"
+        #######################################3
 
-print("Start create df")
-gs.create_result_df()
+        robot_name = N_to_robot_name[N]
+        fp_folder_store = os.path.abspath( os.path.join( os.getcwd(), "storage", fn_folder_store))
+        print("fp_folder_store: ", fp_folder_store)
+        gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=fp_urdf, timeout=TIMEOUT, max_workers_solve=MAX_WORKERS_SOLVE, 
+                        scenario_names=[scenario_name], k_p_vec=K_P_VEC, k_v_vec=K_V_VEC, weight_u_vec=WEIGHT_U_VEC, 
+                        weight_x_vec=WEIGHT_X_VEC, weight_xf_vec=WEIGHT_XF_VEC, weight_obs_vec=WEIGHT_OBS_VEC,
+                        alpha_log_vec=ALPHA_LOG_VEC, dt_vec=DT_VEC, t_total=T_TOTAL, frame_names=frame_names, 
+                        fp_folder_store=fp_folder_store, robot_name=robot_name, dt_integration=DT_INTEGRATION,
+                        ths=THS, max_workers_fwd=MAX_WORKERS_FWD, method_ivp=METHOD_IVP, N=N, mode_init_guess=mode_init_guess)
+        print("Start GS")
+        gs.run_gs()
 
-# for mode_init_guess in MODE_INIT_GUESS_LIST:
-#     for N in N_links:
-#         print("N: ", N)
-#         fp_urdf = N_to_fp_urdf[N]
-#         scenario_name = N_to_scenario_name[N]
-#         j_type = N_to_j_type[N]
-#         frame_names = N_to_frame_names[N]
-#         #######################################3
-#         fn_folder_store = N_to_folder_store[N] + f"_{mode_init_guess}"
-#         #######################################3
+        print("Start fwd sim")
+        gs.run_fwd_sim_all(K_P_VEC, K_V_VEC, parallel=True)
 
-#         robot_name = N_to_robot_name[N]
-#         fp_folder_store = os.path.abspath( os.path.join( os.getcwd(), "storage", fn_folder_store))
-#         print("fp_folder_store: ", fp_folder_store)
-#         gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=fp_urdf, timeout=TIMEOUT, max_workers_solve=MAX_WORKERS_SOLVE, 
-#                         scenario_names=[scenario_name], k_p_vec=K_P_VEC, k_v_vec=K_V_VEC, weight_u_vec=WEIGHT_U_VEC, 
-#                         weight_x_vec=WEIGHT_X_VEC, weight_xf_vec=WEIGHT_XF_VEC, weight_obs_vec=WEIGHT_OBS_VEC,
-#                         alpha_log_vec=ALPHA_LOG_VEC, dt_vec=DT_VEC, t_total=T_TOTAL, frame_names=frame_names, 
-#                         fp_folder_store=fp_folder_store, robot_name=robot_name, dt_integration=DT_INTEGRATION,
-#                         ths=THS, max_workers_fwd=MAX_WORKERS_FWD, method_ivp=METHOD_IVP, N=N, mode_init_guess=mode_init_guess)
-#         print("Start GS")
-#         gs.run_gs()
-
-#         print("Start fwd sim")
-#         gs.run_fwd_sim_all(K_P_VEC, K_V_VEC, parallel=True)
-
-#         print("Start create df")
-#         gs.create_result_df()
+        print("Start create df")
+        gs.create_result_df()
     
