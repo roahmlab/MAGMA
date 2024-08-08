@@ -38,8 +38,8 @@ WEIGHT_OBS_VEC = [None]
 ALPHA_LOG_VEC = [None]
 TIMEOUT = 60 * 3
 MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "x0_rnea"]
-K_P_VEC = [0.0, 10, 50, 100, 200]
-K_V_VEC = [0.0, 0.1, 10, 50, 100]
+K_P_VEC = [10, 100]
+K_V_VEC = [10, 100]
 N_links = [1, 2, 3, 4, 5]
 
 # Test run

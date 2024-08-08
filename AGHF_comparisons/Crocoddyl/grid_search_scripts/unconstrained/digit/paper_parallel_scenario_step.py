@@ -27,8 +27,8 @@ DT_VEC = [1e-2, 1e-3, 1e-4]
 SCENARIO_NAMES = ["scenario_step"]
 WEIGHT_OBS_VEC = [None]
 ALPHA_LOG_VEC = [None]
-K_P_VEC = [0.0, 10, 50, 100, 200]
-K_V_VEC = [0.0, 0.1, 10, 50, 100]
+K_P_VEC = [10, 100]
+K_V_VEC = [10, 100]
 MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "x0_rnea"]
 
 # Test run

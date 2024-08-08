@@ -25,9 +25,8 @@ SCENARIO_NAMES = ["scenario_13_no_obs"]
 WEIGHT_OBS_VEC = [None]
 ALPHA_LOG_VEC = [None]
 MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "x0_rnea"]
-K_P_VEC = [0.0, 10, 50, 100, 200]
-K_V_VEC = [0.0, 0.1, 10, 50, 100]
-
+K_P_VEC = [10, 100]
+K_V_VEC = [10, 100]
 # Test run
 # TIMEOUT = 15
 # WEIGHT_U_VEC = [1e-4]
