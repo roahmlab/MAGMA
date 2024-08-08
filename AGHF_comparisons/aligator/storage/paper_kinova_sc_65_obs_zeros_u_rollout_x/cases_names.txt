@@ -1,0 +1,2 @@
+kinova_constrained_idx=0-sc_name=scenario_65-weight_x=1-weight_u=0.0001-weight_xf=0.1-dt=0.01-robot_name=kinova_gen3-tol=0.01-mu_init=1e-07-max_iters=500
+kinova_constrained_idx=1-sc_name=scenario_65-weight_x=0.0001-weight_u=0.0001-weight_xf=0.1-dt=0.01-robot_name=kinova_gen3-tol=0.01-mu_init=1e-07-max_iters=500

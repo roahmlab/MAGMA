@@ -13,8 +13,9 @@ addpath(genpath('../../gen_ic_obs_free/'))
 
 %% folders and files
 folder_pre_scenarios = "../../../../AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios";
-fp_urdf = '../../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf';
-fp_scenario = fullfile(folder_pre_scenarios, "scenario_11.mat");
+fp_urdf = '../../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf';
+% fp_scenario = fullfile(folder_pre_scenarios, "scenario_11.mat");
+% draft_scenario = fullfile(folder_pre_scenarios, "pre_scenario_stair.mat");
 
 %% load robot and get frame names
 robot = importrobot(fp_urdf);
@@ -29,9 +30,11 @@ end
 
 
 %% make initial video
-% data_scenario = load(fp_scenario);
-% obs_mat_values = data_scenario.obs_mat_values;
+% data_scenario = load(draft_scenario);
+% obs_mat_values = [];
 % q_traj = data_scenario.q_traj;
+% % downsample
+% q_traj  = q_traj(1 : 25 : size(q_traj, 1), :);
 % 
 % figure_width = 2000;
 % figure_height = 2e3;
@@ -39,7 +42,7 @@ end
 % ylim_v = [-1, 1];
 % zlim_v = [0, inf];
 % mesh_flag = 'off';
-% fp_video = "scenario_1_init_traj.avi";
+% fp_video = "draft_18_cm.avi";
 % add_labels = false;
 % 
 % make_video_4view(fp_urdf, q_traj, obs_mat_values, figure_width, figure_height, xlim_v, ylim_v, zlim_v, mesh_flag, fp_video, ...
@@ -50,7 +53,8 @@ end
 
 
 % fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_scenario_5_tune/grid-search-over-obstacle-digit-tune-p=8-s_max=0.1-k=1000000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=9.123-fn_urdf=digit-v3-modified-pinned.urdf-c_cons=200-k_cons=1000000.0-scenario_idx=5.-k_controller=10.mat";
-fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat";
+% fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat";
+fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scripts/digit/temp_storage/digit_single_step_obstacle_manual_tune"
 
 data_fwd = load(fp_fwd_mat);
 
@@ -58,7 +62,7 @@ q_traj_fin = data_fwd.q_traj_fwd.';
 obs_mat_values = data_fwd.obstacles.';
 
 %%% hard coded
-obs_mat_values(4) = 0.17;
+% obs_mat_values(4) = 0.17;
 %%%
 
 [end_fk_sto] = get_fk_matrix_with_joint_names( q_traj_fin, robot, frame_names);

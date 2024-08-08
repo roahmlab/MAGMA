@@ -228,7 +228,6 @@ class GridSearch:
                 print("Unacaught exception in forward simulation: ", error)
                 print("fp_pkl: ", fp_pkl)
 
-                ipdb.set_trace()
                 res = {
                     'success_croco': success_croco,
                     "k_p": k_p,

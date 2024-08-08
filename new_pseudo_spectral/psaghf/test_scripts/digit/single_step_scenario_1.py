@@ -25,9 +25,15 @@ p = 8
 k = 10_000_000_000
 c_cons = 1
 k_cons = 1_000_000
-k_controller = 10
 do_plot = False
 s_max = 0.1
+
+# p = 5
+# k = 1e6
+# c_cons = 1
+# k_cons = 1e5
+# do_plot = False
+# s_max = 100
 
 print("Parameters: ")
 print("p: ", p)
@@ -47,12 +53,15 @@ method_name = "cvode"
 max_steps = 1e8
 dt = 1e-2 # for integrating the u2
 
+METHOD_IVP = "BDF"
+
 N = 22
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
 SCENARIO_IDX = 1
 FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"scenario_{SCENARIO_IDX}.mat")
+SCENARIO_NAME = f"scenario_{SCENARIO_IDX}"
 
 data_scenario = loadmat(FP_SCENARIO_IDX)
 obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T 
@@ -67,7 +76,7 @@ xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
 pset = ParameterSetActivatedSimpleSphere(p=p, N=N, X0=x0, Xf=xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
                                          max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=FP_URDF, c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat,
-                                         scenario_idx=SCENARIO_IDX, q_traj=q_traj)
+                                         scenario_name=SCENARIO_NAME, q_traj=q_traj)
 
 result = Experiment.run_single_static(pset=pset, timeout=timeout, use_jacobian=True, print_debug=False)
 
@@ -100,14 +109,14 @@ u_sq_aghf, _ = post_aghf.compute_u_sq(q, qd, qdd, dt)
 print("u^2 of the AGHF solution: ", u_sq_aghf)
 
 # Forward simulate the AGHF solution
-k_pos = 10
-k_vel = 10
+k_pos = 100
+k_vel = 100
 lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, post_aghf.model, 
                                            X_aghf_t, t_interp, k_pos,
                                            k_vel)
 x0 = post_aghf.X0
 t_simul = [ t_interp[0], t_interp[-1] ]
-solution = solve_ivp(lam_ode, t_simul, x0.squeeze(), method='RK45', t_eval=t_interp)
+solution = solve_ivp(lam_ode, t_simul, x0.squeeze(), method=METHOD_IVP, t_eval=t_interp)
 
 # get actual u
 U_actual = np.zeros(shape=(t_interp.shape[0], post_aghf.N))
@@ -193,7 +202,7 @@ data_mat = {
     "obstacles": obs_mat,
 }
 
-fp_mat = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat")
+fp_mat = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/digit_single_step_obstacle_manual_tune.mat")
 savemat(fp_mat, data_mat)
 
 plt.show()
