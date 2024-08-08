@@ -57,18 +57,6 @@ N_links = [1, 2, 3, 4, 5]
 # K_V_VEC = [50]
 # N_links = [1]
 
-# To run the 5link line_and rnea
-N = 5
-mode_init_guess = "line_and_rnea"
-print("N: ", N)
-fp_urdf = N_to_fp_urdf[N]
-scenario_name = N_to_scenario_name[N]
-j_type = N_to_j_type[N]
-frame_names = N_to_frame_names[N]
-#######################################3
-fn_folder_store = N_to_folder_store[N] + f"_{mode_init_guess}"
-#######################################3
-
 
 for mode_init_guess in MODE_INIT_GUESS_LIST:
     for N in N_links:
