@@ -87,7 +87,7 @@ def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf, mode_init_guess, mo
         inits_us = [compute_quasi_static(model, result_traj[i, :].reshape(-1, 1), qdd_t[i, :], N, N, )  \
                     for i in range(num_times)]
     elif mode_init_guess == "x0_rnea":
-        inits_xs = [X0 for _ in range(num_times)]
+        inits_xs = [X0 for _ in range(num_times+1)]
         inits_us = [compute_quasi_static(model, X0, np.zeros(N), N, N, )  for _ in range(num_times)]
     else:
         raise(f"`mode_init_guess` only possible values are: 'zeros', 'line_and_rnea', 'x0_rnea' but `f{mode_init_guess}` was given. ")

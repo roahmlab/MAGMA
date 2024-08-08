@@ -54,7 +54,7 @@ end
 
 % fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_scenario_5_tune/grid-search-over-obstacle-digit-tune-p=8-s_max=0.1-k=1000000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=9.123-fn_urdf=digit-v3-modified-pinned.urdf-c_cons=200-k_cons=1000000.0-scenario_idx=5.-k_controller=10.mat";
 % fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat";
-fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scripts/digit/temp_storage/digit_single_step_obstacle_manual_tune.mat"
+fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scripts/digit/temp_storage/digit_single_step_obstacle_manual_tune.mat";
 
 data_fwd = load(fp_fwd_mat);
 

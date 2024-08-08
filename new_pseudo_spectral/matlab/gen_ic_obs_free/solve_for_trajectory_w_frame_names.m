@@ -21,9 +21,6 @@ after_check_sto = zeros(n_times, NB, n_obstacles);
 should_move = get_should_move_mat(obs_check);
 
 for idx_time = 1 : n_times
-    if idx_time == 52
-        a = 3
-    end
     fprintf("Finished time : %d \n", idx_time);
     curr_pos_fk = squeeze( new_pos_fk_f(idx_time, :, :) );
     vec_should_move = should_move(idx_time, :).';

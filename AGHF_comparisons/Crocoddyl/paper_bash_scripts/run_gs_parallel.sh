@@ -8,8 +8,8 @@ echo "Activating conda environment 'croco_env'..."
 conda activate croco_env
 
 # Run the Python scripts with informative messages
-# echo "Running grid search script for pendulums: unconstrained paper_paralllel_swingup"
-# python3 -m grid_search_scripts.unconstrained.pendulums.paper_parallel_swingup
+echo "Running grid search script for pendulums: unconstrained paper_paralllel_swingup"
+python3 -m grid_search_scripts.unconstrained.pendulums.paper_parallel_swingup
 
 echo "Running grid search script for Kinova: unconstrained paper_paralllel_scenario_13_no_obs"
 python3 -m grid_search_scripts.unconstrained.kinova.paper_parallel_scenario_13_no_obs
