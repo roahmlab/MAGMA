@@ -17,7 +17,7 @@ addpath(genpath('../../gen_ic_obs_free/'))
 n_waypoints = 200;
 t_ini = 0;  
 t_fin = 2.0;
-fp_urdf = '../../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf';
+fp_urdf = '../../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf';
 ik_parameters = struct("MaxIterations", 1e6, "EnforceJointLimits", true, "SolutionTolerance", 1e-5, "MaxTime", 5 );
 scaling = 2.5;
 figure_width = 500;

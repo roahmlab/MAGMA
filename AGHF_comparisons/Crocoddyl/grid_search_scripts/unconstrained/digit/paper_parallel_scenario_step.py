@@ -5,7 +5,7 @@ from croco_wrapper.grid_search import GridSearch
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
-MAX_WORKERS_SOLVE = 100
+MAX_WORKERS_SOLVE = 50
 T_TOTAL = 2.0
 ROBOT_NAME = "digit_pinned"
 DT_INTEGRATION = 1e-2
