@@ -123,7 +123,7 @@ def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf, mode_init_guess, mo
 
     return inits_xs, inits_us
 
-class SphereObstacle(aligator.StageFunction):
+class   SphereObstacle(aligator.StageFunction):
     def __init__(self, nq, ndx, nu, center, radius, robot_model, frame_id, robot_data) -> None:
         super().__init__(ndx, nu, 1)
         self.ndx = ndx
@@ -141,6 +141,58 @@ class SphereObstacle(aligator.StageFunction):
         diff = M.translation[:3].reshape(-1) - self.center.reshape(-1)
         res = np.dot(diff, diff) - (self.radius**2)
         data.value[:] = -res
+
+    # def get_pos_com(self, q, fid):
+    #     pin.forwardKinematics(self.robot_model, self.robot_data, q)
+    #     M: pin.SE3 = pin.updateFramePlacement(self.robot_model, self.robot_data, fid)
+    #     return M.translation
+    
+    # def compute_distance_fid(self, q, fid):
+    #     pin.forwardKinematics(self.robot_model, self.robot_data, q)
+    #     M: pin.SE3 = pin.updateFramePlacement(self.robot_model, self.robot_data, fid)
+    #     diff = M.translation[:3].reshape(-1) - self.center.reshape(-1)
+    #     res = np.dot(diff, diff) - (self.radius**2)
+    #     return -res
+
+    # def get_numerical_jacobian(self, func, q0, fid, epsilon=1e-6):
+    #     """
+    #     Computes the numerical Jacobian of the function `func` around `q0`.
+        
+    #     Parameters:
+    #     - func: Function for which to compute the Jacobian.
+    #     - q0: Point around which to compute the Jacobian (7-dimensional).
+    #     - epsilon: Perturbation value for finite differences.
+        
+    #     Returns:
+    #     - Jacobian matrix (3, 7).
+    #     """
+
+    #     # ipdb.set_trace()
+    #     q0 = np.array(q0)
+    #     num_params = len(q0)
+    #     # Compute the function value at q0
+    #     f0 = func(q0, fid)
+
+    #     # ipdb.set_trace()
+    #     if isinstance(f0, float):
+    #         jacobian = np.zeros((1, num_params))
+    #     else:
+    #         jacobian = np.zeros((f0.shape[0], num_params))
+
+    #     for i in range(num_params):
+    #         q_perturbed = np.copy(q0)
+    #         q_perturbed[i] += epsilon
+            
+    #         f_perturbed = func(q_perturbed, fid)
+            
+    #         # Compute the finite difference for each parameter
+    #         jacobian[:, i] = (f_perturbed - f0) / epsilon
+    #         print("i: ", i )
+    #         print("value: ", (f_perturbed - f0) / epsilon)
+    #         print("f_perturbed: ", f_perturbed)
+    #         print(" f0: ", f0)
+            
+    #     return jacobian    
     
     def computeJacobians(self, x, u, y, data):
         q = x[ : self.nq]
@@ -149,7 +201,15 @@ class SphereObstacle(aligator.StageFunction):
         M: pin.SE3 = pin.updateFramePlacement(self.robot_model, self.robot_data, self.frame_id)
         err = M.translation - self.center
         data.Jx[:self.nq] = -2 * J[0:3, :].T @ err
-        ipdb.set_trace()
+        # fid = 15
+        # # num_J = self.get_numerical_jacobian(self.get_pos_com, q, fid)
+        # q_rand = q + np.random.randn(7)
+        # ana_J = pin.computeFrameJacobian(self.robot_model, self.robot_data, q_rand, fid, pin.LOCAL_WORLD_ALIGNED)
+        # num_Jx = self.get_numerical_jacobian(self.compute_distance_fid, q_rand, fid)
+        # ana_err = self.get_pos_com(q_rand, fid) - self.center
+        # ana_Jx = -2 * ana_J[0:3, :].T @ ana_err
+        # print("err jacobian: ", np.linalg.norm(num_Jx - ana_Jx))
+        # ipdb.set_trace()
 
 
 

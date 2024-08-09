@@ -34,7 +34,7 @@ MAX_WORKERS_FWD = mp.cpu_count() - 5
 # MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "zeros_u_rollout_x", "x0_rnea_rollout"]
 
 # Test run
-TIMEOUT = 60*5
+TIMEOUT = 15
 WEIGHT_U_VEC = [1e-4]
 WEIGHT_X_VEC = [1, 1e-4]
 WEIGHT_XF_VEC = [1e-1]

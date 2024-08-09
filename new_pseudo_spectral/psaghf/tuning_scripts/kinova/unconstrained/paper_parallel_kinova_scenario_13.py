@@ -16,6 +16,7 @@ from ps_aghf.parameter_set import generate_parameter_sets
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 SCENARIO_NAMES = ["scenario_13_no_obs"]
+N = 7
 J_TYPE = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 N_to_fp_urdf = {N: FP_URDF}
 

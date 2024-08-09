@@ -7,7 +7,7 @@ from aligator_wrapper.grid_search import GridSearch
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 
-MAX_WORKERS_SOLVE = 50 # because it seems like crocoddyl is not thread/multiprocess safe
+MAX_WORKERS_SOLVE = 50
 T_TOTAL = 2.0
 FRAME_NAMES = ['left_toe_roll', 'left_toe_pitch', 'left_tarsus', 'left_knee', 'left_hip_pitch', 
                'left_hip_yaw', 'left_hip_roll', 'left_shoulder_roll', 'left_shoulder_pitch', 
@@ -38,7 +38,7 @@ MAX_WORKERS_FWD = mp.cpu_count() - 5
 # MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "zeros_u_rollout_x", "x0_rnea_rollout"]
 
 # Test run
-TIMEOUT = 60*5
+TIMEOUT = 60
 WEIGHT_U_VEC = [1e-4]
 WEIGHT_X_VEC = [1]
 WEIGHT_XF_VEC = [1e-1]
@@ -76,7 +76,7 @@ for mode_init_guess in MODE_INIT_GUESS_LIST:
 
     print("Start GS")
     # NOTE: ONLY FOR DEBUGGING POOL FALSE
-    gs.run_gs(using_pool=False)  
+    gs.run_gs(using_pool=True)  
 
     print("Start fwd sim")
     gs.run_fwd_sim_all(K_P_VEC, K_V_VEC, parallel=True)

@@ -51,7 +51,7 @@ xf[:3] = (0.9, 0.8, 1.0)
 
 weight_x = 1e-4
 weight_u = 1.0
-# weight_xf = 0.0
+weight_xf = 0.0
 weight_obs = 1.0
 
 
@@ -74,7 +74,7 @@ init_xs = aligator.rollout(dynamics_model, x0, init_us).tolist()
 # init_xs = [x0] * (n_nodes+1)
 # init_us = [np.zeros(7)] * (n_nodes)
 
-solver, problem = prepare_run(x0, xf, obstacles, frame_names, robot, dt, t_total, weight_x, weight_u, max_threads=MAX_THREADS)
+solver, problem = prepare_run(np.zeros(7), x0, xf, obstacles, frame_names, robot, dt, t_total, weight_x, weight_u, weight_xf, max_threads=MAX_THREADS)
 
 
 
