@@ -17,4 +17,11 @@ python3 -m tuning_scripts.kinova.unconstrained.paper_parallel_kinova_scenario_13
 echo "Running tuning script for Digit: unconstrained paper_parallel_digit_scenario_step"
 python3 -m tuning_scripts.digit.unconstrained.paper_parallel_digit_scenario_step
 
+# Run constrained experiments
+echo "Running tuning_scripts.kinova.constrained.paper_parallel_kinova_scenario_65_obs"
+python3 -m tuning_scripts.kinova.constrained.paper_parallel_kinova_scenario_65_obs
+
+echo "Running tuning_scripts.digit.constrained.paper_parallel_digit_scenario_1_obs"
+python3 -m tuning_scripts.digit.constrained.paper_parallel_digit_scenario_1_obs
+
 conda deactivate

@@ -19,28 +19,45 @@ ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 STOPPING_CRITERIA = "u_sq"
 N = 22
+# Parameters common to all runs
+SET_OBSTACLES = True # this will be deprecated soon
+PRINT_DEBUG = False
+NS_POINTS = int(50)
+RUN_NAME = "digit-step-no-obs"
+METHOD_NAME = "cvode"
+MAX_STEPS = int(1e8)
+# For forward simulation
+DT = 1e-2
+THS = [0.05, 0.1, 0.15, 0.20]
+T_TOTAL = 2.0
+K_P_VEC = [10, 100]
+K_V_VEC = [10, 100]
+K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
+
+METHOD_INT = "BDF"
 
 # Real run
-S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100]
-K_VEC = [1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
-P_VEC = [5, 6, 7, 8, 9, 10]
-TIMEOUT = 60 * 5 # time in seconds
+# S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100]
+# K_VEC = [1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
+# P_VEC = [5, 6, 7, 8, 9, 10]
+# TIMEOUT = 60 * 5 # time in seconds
+# MAX_WORKERS_SOLVE = 50
+# MAX_WORKERS_FWD = mp.cpu_count()
 
 # Test run
+S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 50, 100]
+K_VEC = [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
+P_VEC = [5, 6, 7, 8, 9, 10]
+TIMEOUT = 60 * 5 # time in seconds
+MAX_WORKERS_SOLVE = mp.cpu_count()
+MAX_WORKERS_FWD = mp.cpu_count()
+
 # S_MAX_VEC = [1]
 # K_VEC = [1e5]
 # P_VEC = [5, 100]
 # TIMEOUT = 10 # time in seconds
-
-MAX_WORKERS_SOLVE = 15
-MAX_WORKERS_FWD = 150
-
-# Test run
-# S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20]
-# K_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
-# P_VEC = [5, 6, 7, 8, 9, 10]
-# TIMEOUT = 60 * 5 # time in seconds
-# MAX_WORKERS = 15 # for a server
+# MAX_WORKERS_SOLVE = 50
+# MAX_WORKERS_FWD = mp.cpu_count()
 
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 SCENARIO_NAMES = ["scenario_step"]
@@ -59,27 +76,11 @@ FN_FWD = "result_" + FN_FOLDER + "_fwd_success.csv"
 # for post processing
 FP_FOLDER_INPUT = os.path.join(os.getcwd(), "storage/", FN_FOLDER)
 
-# Parameters common to all runs
-SET_OBSTACLES = True # this will be deprecated soon
-PRINT_DEBUG = False
-NS_POINTS = int(50)
-RUN_NAME = "digit-step-no-obs"
-METHOD_NAME = "cvode"
-MAX_STEPS = int(1e8)
-
-
-# For forward simulation
-DT = 1e-2
-THS = [0.05, 0.1, 0.15, 0.20]
-T_TOTAL = 2.0
-K_P_VEC = [0.0, 10, 50, 100, 200]
-K_V_VEC = [0.0, 0.1, 10, 50, 100]
-K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
 FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
 FP_FOLDER_PICKLES = FP_FOLDER_INPUT
-METHOD_INT = "BDF"
+
 
 def main():
     cleanup_folder(FP_FOLDER_STORE)

@@ -15,18 +15,34 @@ from ps_aghf.post_processing import PostProcessing
 from ps_aghf.post_processing import PostProcessingFwdSuccess
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/pendulum_saved_worlds" ) )
-
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 STOPPING_CRITERIA = "u_sq"
+# For forward simulation
+DT = 1e-2
+THS = [0.05, 0.1, 0.15, 0.20]
+T_TOTAL = 2.0
+K_P_VEC = [10, 100]
+K_V_VEC = [10, 100]
+K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
+# Parameters common to all runs
+SET_OBSTACLES = True # this will be deprecated soon
+PRINT_DEBUG = False
+NS_POINTS = int(50)
+RUN_NAME = "grid-search-pendulum-1-5-tune"
+METHOD_NAME = "cvode"
+MAX_STEPS = int(1e8)
+
 
 # Real run
-S_MAX_VEC = [1e-4, 1e-2, 1, 10, 100]
+S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 50, 100]
 K_VEC = [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
-P_VEC = [5, 6, 7, 8, 9, 10, 15, 20]
+P_VEC = [5, 6, 7, 8, 9, 10, 15]
+
 TIMEOUT = 60 * 3 # time in seconds
-MAX_WORKERS = 150 # for a server
+MAX_WORKERS = mp.cpu_count() # for a server
 MAX_WORKERS_FWD = mp.cpu_count() - 5
+METHOD_INT = "BDF"
 
 # Test run
 # S_MAX_VEC = [1]
@@ -35,8 +51,6 @@ MAX_WORKERS_FWD = mp.cpu_count() - 5
 # TIMEOUT = 10 # time in seconds
 # MAX_WORKERS = 10
 # MAX_WORKERS_FWD = mp.cpu_count() - 5
-
-
 
 N_links = [1, 2, 3, 4,  5]
 N_to_scenario_name = {ii: f"scenario_pendulum_swingup_n_links={ii}" for ii in range(1, 6)}
@@ -56,34 +70,11 @@ FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 FN_FWD = "result_" + FN_FOLDER + "_fwd_success.csv"
 # for post processing
 FP_FOLDER_INPUT = os.path.join(os.getcwd(), "storage/", FN_FOLDER)
-
-# Parameters common to all runs
-SET_OBSTACLES = True # this will be deprecated soon
-PRINT_DEBUG = False
-NS_POINTS = int(50)
-RUN_NAME = "grid-search-over-obstacle-digit-tune"
-METHOD_NAME = "cvode"
-MAX_STEPS = int(1e8)
-
-
-# For forward simulation
-DT = 1e-2
-THS = [0.05, 0.1, 0.15, 0.20]
-T_TOTAL = 2.0
-
-# K_CONTROLLER_LIST = [0, 0.1, 1, 10]
-K_P_VEC = [0.0, 10, 50, 100, 200]
-K_V_VEC = [0.0, 0.1, 10, 50, 100]
-K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
-
-
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
 FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
 FP_FOLDER_PICKLES = FP_FOLDER_INPUT
 
-METHOD_INT = "BDF"
-# METHOD_INT = "RK45"
 
 def main():
     cleanup_folder(FP_FOLDER_STORE)

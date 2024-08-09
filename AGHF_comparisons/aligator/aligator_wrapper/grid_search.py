@@ -140,14 +140,13 @@ class GridSearch:
             pool.close()
         else:
             # INcomplete implementation
-            raise("Not implemented!")
-            # idx = 0
-            # for weight_u, weight_x, weight_xf, dt_alig, scenario_name, tol, mu_init, max_iters in cases:
-            #     init_xs, init_us = scenario_name_dt_to_IT[scenario_name][dt_alig]
-            #     x0, xf, obstacles = get_x0_xf_obstacles(scenario_name, self.folder_scenarios)
-            #     res = run_single(init_xs, init_us, self.u0, x0, xf, obstacles, self.frame_names, self.robot_name, 
-            #                dt_alig, self.t_total, weight_x, weight_u, weight_xf, tol, self.max_threads_aligator,
-            #                mu_init, max_iters, self.verbose_level_aligator)
+            # raise("Not implemented!")
+            idx = 0
+            for weight_u, weight_x, weight_xf, dt_alig, scenario_name, tol, mu_init, max_iters in cases:
+                init_xs, init_us = scenario_name_dt_to_IT[scenario_name][dt_alig]
+                x0, xf, obstacles = get_x0_xf_obstacles(scenario_name, self.folder_scenarios)
+                X, U, t_solve = run_single(init_xs, init_us, self.u0, x0, xf, obstacles, self.frame_names, self.robot_name, dt_alig, self.t_total, weight_x, weight_u, weight_xf,
+                            tol, self.max_threads_aligator, mu_init, max_iters, self.verbose_level_aligator)
 
 
     def run_fwd_sim_single(self, fp_pkl, k_p, k_v):

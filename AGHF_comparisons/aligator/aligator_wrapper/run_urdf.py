@@ -115,6 +115,8 @@ def gen_init_guess_from_q_traj(q_traj, N, num_times, X0, Xf, mode_init_guess, mo
     else:
         raise(f"mode_init_guess={mode_init_guess} is not valid.")
     
+    # ipdb.set_trace()
+    
     # zeros, line_rnea, zeros_u_rollout_x, x0_rnea_rollout
     # inits_xs = [result_traj[i, :].reshape(-1, 1) for i in range(result_traj.shape[0])]
     # inits_us = [np.ones(shape=(N, 1)) for _ in range(num_times)]
@@ -138,7 +140,7 @@ class SphereObstacle(aligator.StageFunction):
         M: pin.SE3 = pin.updateFramePlacement(self.robot_model, self.robot_data, self.frame_id)
         diff = M.translation[:3].reshape(-1) - self.center.reshape(-1)
         res = np.dot(diff, diff) - (self.radius**2)
-        data.value[:] -res
+        data.value[:] = -res
     
     def computeJacobians(self, x, u, y, data):
         q = x[ : self.nq]
@@ -147,6 +149,8 @@ class SphereObstacle(aligator.StageFunction):
         M: pin.SE3 = pin.updateFramePlacement(self.robot_model, self.robot_data, self.frame_id)
         err = M.translation - self.center
         data.Jx[:self.nq] = -2 * J[0:3, :].T @ err
+        ipdb.set_trace()
+
 
 
 def run_single(init_xs, init_us, u0, x0, xf, obstacles, frame_names, robot_name, dt, t_total, w_x, w_u, w_xf, tol=1e-3,

@@ -23,8 +23,8 @@ pos_fk_sto = get_fk_matrix_with_joint_names(q_ex , robot, frame_names);
 n_collisions = get_n_collisions(obs_mat_values, pos_fk_sto, radial_offset);
 fprintf("n_collisions: %d \n", n_collisions)
 
-min_value = -pi/2;
-max_value = pi/2;
+min_value = -pi/4;
+max_value = pi/4;
 
  while n_collisions > 0
      joint_offset = min_value + (max_value-min_value) .* rand(n_samples-2, NB);

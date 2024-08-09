@@ -12,7 +12,7 @@ fp_urdf = '/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs/digit/digit-v3-mod
 % Example usage
 fn_18 = 'joint_positions_018.txt';
 fn_21 = 'joint_positions_021.txt';
-
+fn_30 = 'joint_positions_30.txt';
 
 joint_names_bz = {'Px', 'Py', 'Pz', 'Rx', 'Ry', 'Rz', 'left_hip_roll', 'left_hip_yaw', 'left_hip_pitch', ...
         'left_achilles_rod', 'left_ach2', 'left_knee', 'left_tarsus', 'left_toe_A', 'left_toe_A_rod', ...
@@ -33,32 +33,46 @@ joint_name_to_us_idx = containers.Map(joint_names_us, num2cell(1:22));
 
 %%
 % Process the files and store the results
-q_traj_18 = process_joint_positions(fn_18, 'draft_scenario_18_cm.mat', joint_name_to_bz_idx, joint_name_to_us_idx, joint_names_us, joint_names_bz);
-q_traj_22 = process_joint_positions(fn_21, 'draft_scenario_21_cm.mat', joint_name_to_bz_idx, joint_name_to_us_idx, joint_names_us, joint_names_bz);
+q_traj_18 = process_joint_positions(fn_18,  joint_name_to_bz_idx, joint_name_to_us_idx, joint_names_us, joint_names_bz);
+q_traj_22 = process_joint_positions(fn_21, joint_name_to_bz_idx, joint_name_to_us_idx, joint_names_us, joint_names_bz);
+q_traj_30 = process_joint_positions(fn_30,  joint_name_to_bz_idx, joint_name_to_us_idx, joint_names_us, joint_names_bz);
 
 %% visualize and add obstacle
 robot = importrobot(fp_urdf);
 robot.DataFormat = 'col';
+robot_struct = importrobot(fp_urdf);
+%% obstacles
 
+
+% obstacle_1 = [0; -0.2; 0; 0.06];
+% obstacle_2 = [0; -0.2; 0.06; 0.06];
+% obstacle_3 =[0; -0.2; 0.12; 0.06]; 
+% 
+% obstacle_4 = [0; -0.32; 0; 0.06];
+% obstacle_5 = [0; -0.32; 0.06; 0.06];
+% obstacle_6 = [0; -0.32; 0.12; 0.06];
+% 
+% obstacles(1, :) = obstacles(1, :) -0.1;
+% 
+% obstacles = [obstacle_1, obstacle_2, obstacle_3, obstacle_4, obstacle_5, obstacle_6];
+t1 = create_obstacle_tower(0.06, 0, -0.23, 0.0, 4);
+t2 = create_obstacle_tower(0.06, 0, -0.35, 0.0, 6);
+t3 = create_obstacle_tower(0.06, 0, -0.47, 0, 6);
+
+back = [t1, t2, t3];
+
+front = [t2, t3];
+front(1, :) = front(1, :) + 0.12;
+
+obstacles = [back, front];
 %%
-joint_ini = q_traj_22(1, :).';
-joint_end = q_traj_22(end, :).';
-joint_mid = q_traj_22(160, :).';
+joint_ini = q_traj_30(1, :).';
+joint_end = q_traj_30(end, :).';
+joint_mid = q_traj_30(160, :).';
 xlim_val = [-0.5, 1];
 ylim_val = [-0.5, 0.5];
 zlim_val = [0, 1.2];
 
-obstacle_1 = [0; -0.2; 0; 0.06];
-obstacle_2 = [0; -0.2; 0.06; 0.06];
-obstacle_3 =[0; -0.2; 0.12; 0.06]; 
-
-obstacle_4 = [0; -0.32; 0; 0.06];
-obstacle_5 = [0; -0.32; 0.06; 0.06];
-obstacle_6 = [0; -0.32; 0.12; 0.06];
-
-obstacles(1, :) = obstacles(1, :) -0.1;
-
-obstacles = [obstacle_1, obstacle_2, obstacle_3, obstacle_4, obstacle_5, obstacle_6];
 
 figure_width = 1000;
 figure_height = 1000;
@@ -72,14 +86,44 @@ single_show_config(robot, joint_ini, xlim_val, ylim_val, zlim_val, obstacles, fi
 single_show_config(robot, joint_mid, xlim_val, ylim_val, zlim_val, obstacles, figure_width, ...
     figure_height, show_figure, view_val, title_str)
 % 
-% single_show_config(robot, joint_end, xlim_val, ylim_val, zlim_val, obstacles, figure_width, ...
-%     figure_height, show_figure, view_val, title_str)
+single_show_config(robot, joint_end, xlim_val, ylim_val, zlim_val, obstacles, figure_width, ...
+    figure_height, show_figure, view_val, title_str)
+
+
+%% get frames digit
+% get frame names
+config_standing = homeConfiguration(robot_struct);
+N_digit = size( config_standing, 2 );
+frames_digit = cell(1, N_digit);
+
+for ii = 1: N_digit
+    frames_digit{ii} = config_standing(ii).JointName;
+end
+
+
+%% check collisions
+check_digit = 0;
+
+for ii = 1 : size(q_traj_30, 1)
+    q_digit = q_traj_30(ii, :);
+    digit_fk = squeeze( get_fk_matrix_with_joint_names( q_digit, robot_struct, frames_digit) );
+
+    for jj = 1: size(obstacles, 2)
+        obs_center = obstacles(1:3, jj).';
+        obs_radius = obstacles(4, jj);     
+        [~, ~, ~, curr_check] = get_new_fk_single(obs_center, obs_radius, digit_fk, 1.0);
+        check_digit = check_digit + sum(check_digit, "all");
+    end
+    % [~, ~, ~, obs_check] = get_new_fk(obs_mat_values, end_fk_sto, 1);
+end
+check_digit
+
 
 %% generate scenario step
 qd_start = zeros(22, 1);
 qd_end = zeros(22, 1);
-fn_store = "pre_scenario_stair.mat";
-q_traj = q_traj_22;
+fn_store = "/home/cesarramos/repos/AGHF/AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios/scenario_30_height_obstacles.mat";
+q_traj = q_traj_30;
 obs_mat_values = obstacles;
 save(fn_store, "q_traj", "qd_start", "qd_end", "obs_mat_values");
 
@@ -89,7 +133,7 @@ save(fn_store, "q_traj", "qd_start", "qd_end", "obs_mat_values");
 
 %% process txt
 
-function [q_traj] =  process_joint_positions(txt_fn, fn_store, joint_name_to_bz_idx, joint_name_to_us_idx, joint_names_us, joint_names_bz)
+function [q_traj] =  process_joint_positions(txt_fn, joint_name_to_bz_idx, joint_name_to_us_idx, joint_names_us, joint_names_bz)
 data = load(txt_fn).';
 q_traj = zeros(200, 22);
 
@@ -114,6 +158,18 @@ end
 % save(fn_store, "q_traj", "qd_start", "qd_end");
 
 end
+
+
+function obstacles = create_obstacle_tower(obs_radius, obs_x, obs_y, obs_z, n_obs)
+
+obstacles = zeros(4, n_obs);
+
+for ii = 1 : n_obs
+    obstacles(:, ii) = [obs_x; obs_y; obs_z + (ii-1)*obs_radius; obs_radius];
+end
+
+end
+
 
 
 

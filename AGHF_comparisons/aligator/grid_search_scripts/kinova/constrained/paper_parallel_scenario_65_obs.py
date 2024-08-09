@@ -14,7 +14,7 @@ N = 7
 ROBOT_NAME = "kinova_gen3"
 DT_INTEGRATION = 1e-2
 THS = [0.05, 0.1, 0.15, 0.20]
-METHOD_IVP = "RK45"
+METHOD_IVP = "BDF"
 MAX_WORKERS_FWD = mp.cpu_count() - 5
 
 # Real run
@@ -28,8 +28,8 @@ MAX_WORKERS_FWD = mp.cpu_count() - 5
 # MAX_ITERS_ALIGATOR_VEC = [100_000]
 # MAX_THREADS_ALIGATOR = 1
 # VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.QUIET
-# K_P_VEC = [0.0, 10, 50, 100, 200]
-# K_V_VEC = [0.0, 0.1, 10, 50, 100]
+# K_P_VEC = [10, 100]
+# K_V_VEC = [10, 100]
 # SCENARIO_NAMES = ["scenario_65"]
 # MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "zeros_u_rollout_x", "x0_rnea_rollout"]
 
