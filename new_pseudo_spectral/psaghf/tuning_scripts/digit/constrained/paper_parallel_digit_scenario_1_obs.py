@@ -73,39 +73,39 @@ FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
 FP_FOLDER_PICKLES = FP_FOLDER_INPUT
 
 def main():
-    cleanup_folder(FP_FOLDER_STORE)
-    all_psets = []
-    for scenario_name in SCENARIO_NAMES:
-        fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
-        data_scenario = loadmat(fp_scenario)
-        obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T 
-        q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-        q_start = q_traj[0, :].reshape(N, 1)
-        q_end = q_traj[-1, :].reshape(N, 1)
-        qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-        qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
+    # cleanup_folder(FP_FOLDER_STORE)
+    # all_psets = []
+    # for scenario_name in SCENARIO_NAMES:
+    #     fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
+    #     data_scenario = loadmat(fp_scenario)
+    #     obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T 
+    #     q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+    #     q_start = q_traj[0, :].reshape(N, 1)
+    #     q_end = q_traj[-1, :].reshape(N, 1)
+    #     qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+    #     qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
 
-        x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+    #     x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+    #     xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-        curr_psets = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC, abs_tol_v=ABS_TOL_VEC, rel_tol_v=REL_TOL_VEC, 
-                                             run_name=RUN_NAME, method_name=METHOD_NAME, max_steps=MAX_STEPS, ns_points=NS_POINTS,
-                                             scenario_name=scenario_name, N=N, j_type=J_TYPE, fp_urdf=FP_URDF, X0=x0, Xf=xf, 
-                                             q_traj=q_traj, class_cons=ParameterSetActivatedSimpleSphere, c_cons_v=C_CONS_VEC,
-                                             k_cons_v=K_CONS_VEC, obs_mat=obs_mat,)
+    #     curr_psets = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC, abs_tol_v=ABS_TOL_VEC, rel_tol_v=REL_TOL_VEC, 
+    #                                          run_name=RUN_NAME, method_name=METHOD_NAME, max_steps=MAX_STEPS, ns_points=NS_POINTS,
+    #                                          scenario_name=scenario_name, N=N, j_type=J_TYPE, fp_urdf=FP_URDF, X0=x0, Xf=xf, 
+    #                                          q_traj=q_traj, class_cons=ParameterSetActivatedSimpleSphere, c_cons_v=C_CONS_VEC,
+    #                                          k_cons_v=K_CONS_VEC, obs_mat=obs_mat,)
 
-        all_psets += curr_psets        
+    #     all_psets += curr_psets        
 
-    print("number of cases: ", len(all_psets))
-    experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
-    experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE))   
+    # print("number of cases: ", len(all_psets))
+    # experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
+    # experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE))   
 
-    print("finished solving in parallel.")
+    # print("finished solving in parallel.")
 
-    # TO POST PROCESS part 1
-    pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
-    _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS_FWD)
-    print("finished postprocessing")
+    # # TO POST PROCESS part 1
+    # pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
+    # _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS_FWD)
+    # print("finished postprocessing")
 
     pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
                                     fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS, method_int=METHOD_INT)
