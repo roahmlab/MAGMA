@@ -25,6 +25,7 @@ T_TOTAL = 2.0
 K_P_VEC = [10, 100]
 K_V_VEC = [10, 100]
 K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
+METHOD_INT = "BDF"
 # Parameters common to all runs
 SET_OBSTACLES = True # this will be deprecated soon
 PRINT_DEBUG = False
