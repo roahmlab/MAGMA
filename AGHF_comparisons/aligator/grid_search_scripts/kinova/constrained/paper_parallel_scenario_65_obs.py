@@ -18,37 +18,37 @@ METHOD_IVP = "BDF"
 MAX_WORKERS_FWD = mp.cpu_count() - 5
 
 # Real run
-# TIMEOUT = 60 * 5
-# WEIGHT_U_VEC = [1e-5, 1e-4, 1e-3, 1e-2, 1e-1]
-# WEIGHT_X_VEC = [1e-6, 1e-4, 1e-3, 0.0, 1, 1e2, 1e3]
-# WEIGHT_XF_VEC = [1e-6, 1e-4, 1.0, 1e1, 1e3]
-# DT_VEC = [1e-2, 1e-3, 1e-4]
-# TOL_VEC = [1e-3, 1e-4, 1e-7]
-# MU_INIT_ALIGATOR_VEC = [1e-2, 1e-7, 1e-8]
-# MAX_ITERS_ALIGATOR_VEC = [100_000]
-# MAX_THREADS_ALIGATOR = 1
-# VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.QUIET
-# K_P_VEC = [10, 100]
-# K_V_VEC = [10, 100]
-# SCENARIO_NAMES = ["scenario_65"]
-# MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "zeros_u_rollout_x", "x0_rnea_rollout"]
-
-# Test run
-TIMEOUT = 15
-WEIGHT_U_VEC = [1e-4]
-WEIGHT_X_VEC = [1, 1e-4]
-WEIGHT_XF_VEC = [1e-1]
-DT_VEC = [1e-2]
-# TOL_VEC = [1e-6]
-TOL_VEC = [1e-2]
-MU_INIT_ALIGATOR_VEC = [1e-7]
-MAX_ITERS_ALIGATOR_VEC = [500]
+TIMEOUT = 60 * 5
+WEIGHT_U_VEC = [1e-5, 1e-4, 1e-3, 1e-2, 1e-1]
+WEIGHT_X_VEC = [1e-6, 1e-4, 1e-3, 0.0, 1, 1e2, 1e3]
+WEIGHT_XF_VEC = [1e-6, 1e-4, 1.0, 1e1, 1e3]
+DT_VEC = [1e-2, 1e-3, 1e-4]
+TOL_VEC = [1e-3, 1e-4, 1e-7]
+MU_INIT_ALIGATOR_VEC = [1e-2, 1e-7, 1e-8]
+MAX_ITERS_ALIGATOR_VEC = [100_000]
 MAX_THREADS_ALIGATOR = 1
-VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.VERBOSE
-K_P_VEC = [100]
-K_V_VEC = [100]
+VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.QUIET
+K_P_VEC = [10, 100]
+K_V_VEC = [10, 100]
 SCENARIO_NAMES = ["scenario_65"]
 MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "zeros_u_rollout_x", "x0_rnea_rollout"]
+
+# Test run
+# TIMEOUT = 15
+# WEIGHT_U_VEC = [1e-4]
+# WEIGHT_X_VEC = [1, 1e-4]
+# WEIGHT_XF_VEC = [1e-1]
+# DT_VEC = [1e-2]
+# # TOL_VEC = [1e-6]
+# TOL_VEC = [1e-2]
+# MU_INIT_ALIGATOR_VEC = [1e-7]
+# MAX_ITERS_ALIGATOR_VEC = [500]
+# MAX_THREADS_ALIGATOR = 1
+# VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.VERBOSE
+# K_P_VEC = [100]
+# K_V_VEC = [100]
+# SCENARIO_NAMES = ["scenario_65"]
+# MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "zeros_u_rollout_x", "x0_rnea_rollout"]
 
 ###########
 BASE_FN_FOLDER_STORE = "paper_kinova_sc_65_obs"
