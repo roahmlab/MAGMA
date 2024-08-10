@@ -7,7 +7,7 @@ from aligator_wrapper.grid_search import GridSearch
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 
-MAX_WORKERS_SOLVE = mp.cpu_count() # because it seems like crocoddyl is not thread/multiprocess safe
+MAX_WORKERS_SOLVE = 100
 T_TOTAL = 2.0
 FRAME_NAMES = [f"joint_{ii}" for ii in range(1, 8)]
 N = 7
