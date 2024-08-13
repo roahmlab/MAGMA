@@ -27,7 +27,7 @@ X0 = np.array([
 Xf = np.array([0.0453272, -0.57865, 0.72856, -0.0173877, -0.0867914, 0.0181872, -0.342536, 0, 0, 0, 0, -0.337767, 0.017877, 0.448144, 0.0115727, 0.877358, -0.221485, 0.03358, 0, 0, 0, 0, # positions
                0.0361534, -2.62255, 2.18627, 1.69161, 1.25502, 0.0234661, -1.24942, 0, 0, 0, 0, 1.30724, 0.00627199, 3.57403, 5.2248, -0.416963, -1.23411, 0.0288619, 0, 0, 0, 0]).reshape(-1, 1, order='F') # vel
 
-obs_radius_list = [0.1073, 0.1145, 0.1218, 0.1291, 0.1364, 0.1436, 0.1509, 0.1582, 0.1655, 0.17]
+obs_radius_list = [0.01 , 0.042, 0.074, 0.107, 0.139, 0.171, 0.203, 0.236, 0.268, 0.3]
 
 p = 199
 N = 22
@@ -54,7 +54,7 @@ for ii, radius in enumerate(obs_radius_list):
     obs_mat_values = np.array([-0.18, -0.2, 0.0, radius]).reshape(1, -1)
     pset = ParameterSetActivatedSimpleSphere(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
                                             max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat_values,
-                                            scenario_idx=scenario_idx, q_traj=Q_TRAJ)
+                                            scenario_name=str(scenario_idx), q_traj=Q_TRAJ)
     Xi = pset.encode(pset.init_ps_values)
     q_traj = Xi[:, : N] # q_traj has time flipped
     q_traj = np.flip(q_traj, axis=0)

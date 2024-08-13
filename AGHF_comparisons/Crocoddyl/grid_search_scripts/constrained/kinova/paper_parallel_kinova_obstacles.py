@@ -22,7 +22,7 @@ WEIGHT_XF_VEC = [1e-4, 1.0, 10, 1e3]
 DT_VEC = [1e-2, 1e-3, 1e-4]
 WEIGHT_OBS_VEC = [1e-4, 1e-1, 1.0]
 ALPHA_LOG_VEC = [1e-2, 1e-1]
-SCENARIO_NAMES = ["scenario_65"]
+SCENARIO_NAMES = ["scenario_12", "scenario_13", "scenario_22", "scenario_48", "scenario_65"]
 TIMEOUT = 60 * 5
 K_P_VEC = [10, 100]
 K_V_VEC = [10, 100]
@@ -42,13 +42,11 @@ MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "x0_rnea"]
 # MODE_INIT_GUESS_LIST = ["zeros"]
 
 ###########
-FN_FOLDER_STORE = "paper_parallel_scenario_65_obs_kinova"
+FN_FOLDER_STORE = "paper_parallel_scenario_obs_kinova"
 ############
 
 for mode_init_guess in MODE_INIT_GUESS_LIST:
     fp_folder_store = os.path.abspath( os.path.join( os.getcwd(), "storage", FN_FOLDER_STORE + f"_{mode_init_guess}"))
-
-
 
     gs = GridSearch(folder_scenarios=FOLDER_SCENARIOS, fp_urdf=FP_URDF, timeout=TIMEOUT, 
                     max_workers_solve=MAX_WORKERS_SOLVE, scenario_names=SCENARIO_NAMES,
@@ -60,11 +58,11 @@ for mode_init_guess in MODE_INIT_GUESS_LIST:
 
     print("MAX_WORKERS_SOLVE: ", MAX_WORKERS_SOLVE)
 
-    # print("Start GS")
-    # gs.run_gs()
+    print("Start GS")
+    gs.run_gs()
 
-    # print("Start fwd sim")
-    # gs.run_fwd_sim_all(K_P_VEC, K_V_VEC, parallel=True)
+    print("Start fwd sim")
+    gs.run_fwd_sim_all(K_P_VEC, K_V_VEC, parallel=True)
 
     print("Start create df")
     gs.create_result_df()
