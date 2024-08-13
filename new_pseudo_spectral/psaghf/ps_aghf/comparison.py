@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import ipdb
 import matplotlib.pyplot as plt
+import os
 
 def get_best_pset(gr_df, cols_sort, ascending, top_k, pset_keys):
     """
@@ -84,3 +85,231 @@ def filter_df(in_df, list_dict):
     res_df = in_df[combined_condition]
     
     return res_df
+
+
+# For the new code for scatter plots
+
+def pre_process_dicts(fps):
+    """
+    This assumes that the dfs have the exact same column
+    """
+    df_list = []
+    for ic_name, fp_csv in fps.items():
+        curr_df = pd.read_csv(fp_csv)
+        curr_df['ic_name'] = ic_name
+        df_list.append( curr_df.copy() )
+    return pd.concat(df_list)
+
+def pre_process_list(fps):
+    df_list = []
+    for fp, ic_name, N in fps:
+        curr_df = pd.read_csv(fp)
+        curr_df['ic_name'] = ic_name
+        curr_df['N'] = N
+        df_list.append( curr_df.copy() )
+    return pd.concat( df_list )
+
+def pre_process_fps(fps):
+    if isinstance(fps, dict):
+        df = pre_process_dicts(fps)
+    elif isinstance(fps, list):
+        df = pre_process_list(fps)
+    elif fps is None:
+        df = None
+    else:
+        raise("Unhandled type for fps")
+    return df
+
+def filter_df_th_top_sort(df, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision):
+    # Does not modify the input
+
+    if df is not None:
+        curr_df = df.copy()
+        
+        # drop rows that did not finish
+        # ipdb.set_trace()
+
+        # NOt the best way to handle this
+        if 'inf_norm' not in curr_df:
+            return None
+
+        curr_df = curr_df[curr_df['inf_norm'] != '']
+        curr_df['t_solve'] = curr_df['t_solve'].astype(float)
+
+        if filter_collision:
+            if type( curr_df['obs_check'].iloc[0] ) == str:
+                curr_df = curr_df[curr_df['obs_check'] == '1']
+            else:
+                curr_df = curr_df[curr_df['obs_check'] == 1]
+
+        if 'kp' in curr_df:
+            curr_df['kp'] = curr_df['kp'].astype(float)
+            curr_df['kv'] = curr_df['kv'].astype(float)
+
+            curr_df = curr_df[curr_df['kp'].isin(kp_list)]
+            curr_df = curr_df[curr_df['kv'].isin(kv_list)]
+
+
+        # fix u2 for aligator and croco
+        if "u_sq_real" in curr_df:
+            # ipdb.set_trace()
+            curr_df["u_sq_real"] = curr_df["u_sq_real"].map(lambda x: str(x)[2:-2] )
+            curr_df = curr_df[curr_df['u_sq_real'] != '']
+            curr_df['u_sq_real'] = curr_df['u_sq_real'].astype(float)
+        else:
+            curr_df['best_u_sq_real'] = curr_df['best_u_sq_real'].astype(float)
+
+        curr_df = curr_df[curr_df["N"] == N]
+        curr_df = curr_df[curr_df['inf_norm'] < th_val]
+
+        u2_col_name = get_u2_col(curr_df)
+
+        curr_df = curr_df[curr_df['t_solve'] < max_t_solve]
+        curr_df = curr_df[curr_df[u2_col_name].astype(float) < max_u2]
+
+
+        if sort_col == "t_solve":
+            curr_df = curr_df.sort_values(by=sort_col, ascending=True)
+        elif sort_col == "u2":
+            curr_df = curr_df.sort_values(by=u2_col_name, ascending=True)
+
+        curr_df = curr_df.head(top_k)
+
+        return curr_df
+    else:
+        return None
+
+def count_not_none(the_iterable):
+    count = 0
+    for v in the_iterable:
+        if v is not None:
+            count += 1
+    return count
+
+def get_u2_col(df):
+    possible_vals = ["best_u_sq_real", "u_sq_real"]
+    for val in possible_vals:
+        if val in df:
+            return val
+
+def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store,
+            max_t_solve, max_u2, kp_list, kv_list, filter_collision=False, ylog=False, xlog=False):
+    """"
+    Generates a scatter plot and 3 tables with the best results for the
+    three methods. 
+
+    Inputs:
+    ------
+    fps_aghf: List[str]: points to a csv
+    fps_aligator: List[str]
+    fps_croco: List[str]
+    th_val: float : inf norm threshold of the BC
+    top_k: number of successes to consider
+    sort_col: value that will be used to rank results from best to worst
+    """
+
+    df_aghf = pre_process_fps(fps_aghf)
+    df_croco = pre_process_fps(fps_croco)
+    df_alig = pre_process_fps(fps_aligator)
+
+    for N in N_list:
+        # apply filter, sorting and top
+        
+        top_aghf = filter_df_th_top_sort(df_aghf, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision)
+        top_croco = filter_df_th_top_sort(df_croco, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision)
+        top_alig = filter_df_th_top_sort(df_alig, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision)
+
+        data = {
+            "aghf": (top_aghf, "best_u_sq_real"),
+            "croco": (top_croco, "u_sq_real"),
+            "alig": (top_alig, "u_sq_real"),
+        }
+        
+        method_to_color = {
+            "aghf": "b",
+            "croco": "r",
+            "alig": "g",
+        }
+        # fig, axs = plt.subplots( nrows=1, ncols=3, sharex=True, sharey=True)
+        # fig, axs = plt.subplots( nrows=1, ncols=3)
+        fig, ax = plt.subplots( nrows=1, ncols=1)
+
+        fig.set_size_inches(9.5, 5.5)
+        fig.supxlabel('u^2 fwd sim')
+        fig.supylabel('t_solve[s]')
+        fig.suptitle(f"{exp_title}, N={N}, th_val={th_val}, sort_col={sort_col}")
+
+        # for ii, (method_name, vals) in enumerate(data.items()):
+        #     curr_df = vals[0]
+        #     u2_name = vals[1]
+        #     if curr_df is not None:
+        #         axs[ii].scatter( curr_df[u2_name], curr_df["t_solve"], c=curr_df['inf_norm'], cmap='copper', label=method_name )
+            
+        #     axs[ii].legend()
+        #     axs[ii].set_xticks(axs[ii].get_xticks(), axs[ii].get_xticklabels(), rotation=45, ha='right')
+        #     axs[ii].grid()
+        
+        max_u = 0
+        min_u = np.inf
+
+        max_t = 0
+        min_t = np.inf
+
+        for ii, (method_name, vals) in enumerate(data.items()):
+            curr_df = vals[0]
+            u2_name = vals[1]
+            if method_name == "alig":
+                ipdb.set_trace()
+            if curr_df is not None:
+                print("N: ", N)
+                print("#"*100)
+                ax.scatter( curr_df[u2_name], curr_df["t_solve"], c=method_to_color[method_name], label=method_name )
+
+                    
+                # ipdb.set_trace()
+                if curr_df.shape[0] > 0:
+                    max_u = max( curr_df[u2_name].max(), max_u)
+                    min_u = min( curr_df[u2_name].min(), min_u)
+
+                    max_t = max( curr_df['t_solve'].max(), max_t)
+                    min_t = min( curr_df['t_solve'].min(), min_t)
+
+                print("method name: ", method_name)
+                if method_name == "aghf":
+                    if filter_collision:
+                        print(curr_df[["k", "p", "t_solve", "best_u_sq", "N", "ic_name", "k_cons", "c_cons"]])
+                    else:
+                        print(curr_df[["k", "p", "t_solve", "best_u_sq", "N", "ic_name"]])
+                elif method_name == "croco":
+                    print(curr_df[["dt_croco", "t_solve", "u_sq_real", "N", "ic_name"]])
+                elif method_name == "alig":
+                    print(curr_df[["dt_alig", "t_solve", "u_sq_real", "N", "ic_name"]])
+                print("#"*100)
+
+        ax.legend()
+        ax.grid()
+        # ax.set_xticks(ax.get_xticks(), ax.get_xticklabels(), rotation=45, ha='right')
+        if (N == 5) or xlog:
+            ax.set_xscale('log')
+            # ticks = np.logspace(np.floor(np.log10(min_u)), np.ceil(np.log10(max_u)), num=15)
+
+        # Force specific ticks on the x-axis (choose appropriate values for your data)
+        # 
+        ticks = np.linspace(np.floor(min_u), np.ceil(max_u), num=15)
+        ax.set_xticks(ticks)
+        ax.set_xticklabels([f'{tick:.2f}' for tick in ticks], rotation=45, ha='right')
+
+        ax.get_xaxis().set_major_formatter(plt.ScalarFormatter())  # Use scalar formatter for the ticks
+
+        if ylog:
+            ax.set_yscale('log')
+            y_ticks = np.logspace(np.floor(np.log10(min_t)), np.ceil(np.log10(max_t)), num=15)
+            ax.set_yticks(y_ticks)
+            ax.set_yticklabels([f'{tick:.2f}' for tick in y_ticks])
+            # ipdb.set_trace()
+
+        fn = f"{exp_title}-N={N}-th_val={th_val}.png"
+        fp = os.path.join(fp_folder_store, fn)
+        plt.tight_layout()
+        plt.savefig(fp)
+

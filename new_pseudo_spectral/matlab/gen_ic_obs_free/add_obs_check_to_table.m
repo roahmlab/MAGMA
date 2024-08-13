@@ -20,7 +20,7 @@ close all;
 
 fp_csv_input = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_step_over_obstacle_tune_csv/result_digit_step_over_obstacle_tune_fwd_success.csv";
 fp_csv_output = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_step_over_obstacle_tune_csv/result_digit_step_over_obstacle_tune_fwd_success_collision_check.csv";
-fp_urdf = '../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-v2.urdf';
+fp_urdf = '../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf';
 
 %%
 

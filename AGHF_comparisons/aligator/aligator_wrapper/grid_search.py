@@ -289,7 +289,9 @@ class GridSearch:
             "n_obstacles": data_pkl['n_obstacles'], 
             "tol": data_pkl['tol'],
             "mu_init": data_pkl['mu_init'],
-            "max_iters": data_pkl['max_iters'],                
+            "max_iters": data_pkl['max_iters'],
+            "fp_pkl": data_pkl.get('fp_soln_store'),
+            "fp_mat": fp_mat,            
         }
 
         if data_pkl.get('u_sq_soln') is not None:

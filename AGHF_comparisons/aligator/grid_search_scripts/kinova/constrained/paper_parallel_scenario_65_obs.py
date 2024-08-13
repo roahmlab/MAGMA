@@ -68,11 +68,11 @@ for mode_init_guess in MODE_INIT_GUESS_LIST:
                     max_threads_aligator=MAX_THREADS_ALIGATOR, verbose_level_aligator=VERBOSE_LEVEL_ALIGATOR, mode_init_guess=mode_init_guess)
     print("MAX_WORKERS_SOLVE: ", MAX_WORKERS_SOLVE)
 
-    print("Start GS")
-    gs.run_gs(using_pool=True)
+    # print("Start GS")
+    # gs.run_gs(using_pool=True)
 
-    print("Start fwd sim")
-    gs.run_fwd_sim_all(K_P_VEC, K_V_VEC, parallel=True)
+    # print("Start fwd sim")
+    # gs.run_fwd_sim_all(K_P_VEC, K_V_VEC, parallel=True)
 
     print("Start create df")
     gs.create_result_df()

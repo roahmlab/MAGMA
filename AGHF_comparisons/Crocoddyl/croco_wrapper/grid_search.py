@@ -109,7 +109,7 @@ class GridSearch:
 
         """
 
-        # cleanup the folder
+        # wipes without asking
         cleanup_folder(self.fp_folder_store)
 
         cases = list( product(self.weight_u_vec, self.weight_x_vec, self.weight_xf_vec, self.weight_obs_vec, 
@@ -292,6 +292,7 @@ class GridSearch:
         fp_pkl = os.path.join(self.fp_folder_store, pkl_fn)
         data_pkl = pd.read_pickle(fp_pkl)
 
+
         row_df = {
             "k_p": data_mat['k_p'][0][0],
             "k_v": data_mat['k_v'][0][0],
@@ -304,7 +305,9 @@ class GridSearch:
             "alpha_log": data_pkl['alpha_log'],
             "dt_croco": data_pkl['dt_croco'],
             "t_solve": data_pkl['t_solve'],
-            "n_obstacles": data_pkl['n_obstacles'],      
+            "n_obstacles": data_pkl['n_obstacles'],
+            "fp_pkl": data_pkl.get('fp_soln_store'),
+            "fp_mat": fp_mat,
         }
 
         if data_pkl.get('u_sq_soln') is not None:

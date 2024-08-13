@@ -1,4 +1,4 @@
-% Given a .csv that has a column named 'fp_fwd_mat', we load that .mat
+`% Given a .csv that has a column named 'fp_fwd_mat', we load that .mat
 % file that corresponds to the forward simulation of an open loop
 % controller and we count the number of collisions. We add this 
 % count as a new column n_collision. We also create a new column called 
