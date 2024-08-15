@@ -334,15 +334,15 @@ class PostAghf(Aghf):
             self.first_result = temp_result[0]
             self.s_span = temp_result[0].s_span
             if hasattr(temp_result[0], "k_cons"):
-                self.pset = temp_result[0].c_cons
-                self.pset = temp_result[0].k_cons            
+                self.pset.c_cons = temp_result[0].c_cons
+                self.pset.k_cons = temp_result[0].k_cons            
         else:
             self.pset = ParameterSetBase.create_instance_from_result(temp_result)
             self.first_result = temp_result
             self.s_span = temp_result.s_span
             if hasattr(temp_result, "k_cons"):
-                self.pset = temp_result.c_cons
-                self.pset = temp_result.k_cons               
+                self.pset.c_cons = temp_result.c_cons
+                self.pset.k_cons = temp_result.k_cons               
     
         
         if fp_urdf:

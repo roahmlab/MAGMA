@@ -170,12 +170,17 @@ class Experiment:
             
             self.store_experiment(all_res)
 
-    def run_parallel(self, max_workers=1, max_tasks=1, use_jacobian=True):
-        with ProcessPool(max_workers=max_workers, max_tasks=max_tasks) as pool:
+    def run_parallel(self, max_workers=1, max_tasks=1, use_jacobian=True, debug=False):
+        if debug:
             for pset in self.parameter_sets:
-                future = pool.schedule(self.run_single, args=(pset,), kwargs={"use_jacobian": use_jacobian}, timeout=self.timeout)
-                callback = self.create_callback_mp(pset)
-                future.add_done_callback(callback)
+                res = self.run_single(pset, use_jacobian=use_jacobian)
+                ipdb.set_trace()
+        else:
+            with ProcessPool(max_workers=max_workers, max_tasks=max_tasks) as pool:
+                for pset in self.parameter_sets:
+                    future = pool.schedule(self.run_single, args=(pset,), kwargs={"use_jacobian": use_jacobian}, timeout=self.timeout)
+                    callback = self.create_callback_mp(pset)
+                    future.add_done_callback(callback)
     
     def create_callback_mp(self, pset):
         def task_done(future):
