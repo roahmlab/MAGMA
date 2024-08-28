@@ -120,23 +120,25 @@ def pre_process_fps(fps):
         raise("Unhandled type for fps")
     return df
 
-def filter_df_th_top_sort(df, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision):
+def filter_df_th_top_sort(df, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision, scenario_name=None):
     # Does not modify the input
 
     if df is not None:
         curr_df = df.copy()
         
-        # drop rows that did not finish
-        # ipdb.set_trace()
-
         # NOt the best way to handle this
         if 'inf_norm' not in curr_df:
             return None
+
+        if scenario_name is not None:
+            curr_df = curr_df[curr_df['scenario_name'] == scenario_name]
+        
 
         curr_df = curr_df[curr_df['inf_norm'] != '']
         curr_df['t_solve'] = curr_df['t_solve'].astype(float)
 
         if filter_collision:
+            # ipdb.set_trace()
             if type( curr_df['obs_check'].iloc[0] ) == str:
                 curr_df = curr_df[curr_df['obs_check'] == '1']
             else:
@@ -193,7 +195,7 @@ def get_u2_col(df):
             return val
 
 def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store,
-            max_t_solve, max_u2, kp_list, kv_list, filter_collision=False, ylog=False, xlog=False):
+            max_t_solve, max_u2, kp_list, kv_list, filter_collision=False, ylog=False, xlog=False, scenario_name=None):
     """"
     Generates a scatter plot and 3 tables with the best results for the
     three methods. 
@@ -209,15 +211,19 @@ def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, 
     """
 
     df_aghf = pre_process_fps(fps_aghf)
+    # remove trivial results
+    df_aghf = df_aghf[df_aghf['best_s'] != 0]
+
     df_croco = pre_process_fps(fps_croco)
     df_alig = pre_process_fps(fps_aligator)
 
+    # ipdb.set_trace()
+
     for N in N_list:
         # apply filter, sorting and top
-        
-        top_aghf = filter_df_th_top_sort(df_aghf, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision)
-        top_croco = filter_df_th_top_sort(df_croco, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision)
-        top_alig = filter_df_th_top_sort(df_alig, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision)
+        top_aghf = filter_df_th_top_sort(df_aghf, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision, scenario_name)
+        top_croco = filter_df_th_top_sort(df_croco, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision, scenario_name)
+        top_alig = filter_df_th_top_sort(df_alig, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision, scenario_name)
 
         data = {
             "aghf": (top_aghf, "best_u_sq_real"),
@@ -258,8 +264,8 @@ def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, 
         for ii, (method_name, vals) in enumerate(data.items()):
             curr_df = vals[0]
             u2_name = vals[1]
-            if method_name == "alig":
-                ipdb.set_trace()
+            # if method_name == "alig":
+                # ipdb.set_trace()
             if curr_df is not None:
                 print("N: ", N)
                 print("#"*100)
@@ -277,13 +283,14 @@ def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, 
                 print("method name: ", method_name)
                 if method_name == "aghf":
                     if filter_collision:
-                        print(curr_df[["k", "p", "t_solve", "best_u_sq", "N", "ic_name", "k_cons", "c_cons"]])
+                        print(curr_df[["best_s", "k", "p", "t_solve", "best_u_sq", "N", "ic_name", "k_cons", "c_cons", "scenario_name"]])
                     else:
-                        print(curr_df[["k", "p", "t_solve", "best_u_sq", "N", "ic_name"]])
+                        print(curr_df[["best_s", "k", "p", "t_solve", "best_u_sq", "N", "ic_name", "scenario_name"]])
+                        # ipdb.set_trace()
                 elif method_name == "croco":
-                    print(curr_df[["dt_croco", "t_solve", "u_sq_real", "N", "ic_name"]])
+                    print(curr_df[["dt_croco", "t_solve", "u_sq_real", "N", "ic_name", "scenario_name"]])
                 elif method_name == "alig":
-                    print(curr_df[["dt_alig", "t_solve", "u_sq_real", "N", "ic_name"]])
+                    print(curr_df[["dt_alig", "t_solve", "u_sq_real", "N", "ic_name", "scenario_name"]])
                 print("#"*100)
 
         ax.legend()

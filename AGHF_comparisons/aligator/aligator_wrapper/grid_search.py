@@ -1,5 +1,6 @@
 import os
 import math
+import re
 from itertools import product
 
 from scipy.io import loadmat
@@ -95,6 +96,140 @@ class GridSearch:
                 init_xs, init_us = gen_init_guess_from_q_traj(q_traj, N, num_times, x0, xf, mode_init_guess, model, dt)
                 scenario_name_dt_to_IT[scenario_name][dt] = (init_xs, init_us)
         return scenario_name_dt_to_IT
+
+    def get_diff_cases(self, list_all_files, pkl_files):
+        # list_all_files: does not have the pkl extension
+        # pkl_files: have the .pkl extension
+
+        if not list_all_files[0].startswith('aligator_res_'):
+            list_all_files = [f"aligator_res_{fn}data_soln" for fn in list_all_files]
+
+        fns_all = [f"{fn}.pkl" for fn in list_all_files]
+
+        left_cases = list( set(fns_all) - set(pkl_files) )
+        return left_cases
+  
+    def get_cases_from_fns(self, left_files):
+        # left_files: contains the .pkl extension
+        # example: kinova_constrained_idx=0-sc_name=scenario_12-weight_x=1e-06-weight_u=1e-05-weight_xf=1e-06-dt=0.01-robot_name=kinova_gen3-tol=0.001-mu_init=0.01-max_iters=1000
+        # we want to extract (weight_u, weight_x, weight_xf, dt, sc_name, tol, mu_init, max_iters)
+
+        # Define regex patterns for each target key
+        patterns = {
+            'idx': r'idx=(\d+)',
+            'weight_u': r'weight_u=([\d.eE+-]+)(?=-|$)',
+            'weight_x': r'weight_x=([\d.eE+-]+)(?=-|$)',
+            'weight_xf': r'weight_xf=([\d.eE+-]+)(?=-|$)',
+            'dt': r'dt=([\d.eE+-]+)(?=-|$)',
+            'sc_name': r'sc_name=([\w\d_]+)(?=-|$)',
+            'tol': r'tol=([\d.eE+-]+)(?=-|$)',
+            'mu_init': r'mu_init=([\d.eE+-]+)(?=-|$)',
+            'max_iters': r'max_iters=([0-9.eE+-]+)'
+        }
+
+        results = []  # Initialize a list to hold all the results
+
+        # Iterate through each file string in left_files
+        for file_str in left_files:
+            case_data = {}  # Initialize dictionary to store values for the current string
+            
+            # Extract each target value using the corresponding regex pattern
+            for key, pattern in patterns.items():
+
+                # if key == "max_iters":
+                    # ipdb.set_trace()
+
+                match = re.search(pattern, file_str)  # Search for the pattern in the string
+                if match:
+                    value = match.group(1)  # Extract the value (first capturing group)
+
+                    # Convert to float if not 'sc_name'
+                    if (key == 'max_iters') or (key == 'idx'):
+                        case_data[key] = int(value)
+                    elif key == 'sc_name':
+                        case_data[key] = value
+                    else:
+                        case_data[key] = float(value)
+            
+            # create tuple of values in the correct order
+            vals = (
+                case_data['idx'],
+                case_data['weight_u'],
+                case_data['weight_x'],
+                case_data['weight_xf'],
+                case_data['dt'],
+                case_data['sc_name'],
+                case_data['tol'],
+                case_data['mu_init'],
+                case_data['max_iters'],
+            )
+            
+            results.append(vals)  # Append the dictionary to the results list
+
+        return results
+
+    
+    def get_left_cases(self):
+        # Read txt file
+        with open(self.fp_cases, 'r') as file:
+            list_all_files = [line.strip() for line in file]
+
+        # Get list of all pkls created
+        pkl_files = os.listdir(self.fp_folder_store)
+
+        # Get the set of cases that is not in pkls
+        left_files = self.get_diff_cases(list_all_files, pkl_files)
+
+        # Extract weight_u, weight_x, weight_xf, dt_alig, scenario_name, tol, mu_init, max_iters and create cases variable
+        left_cases = self.get_cases_from_fns(left_files)
+        return left_cases        
+
+    def continue_gs(self, using_pool=True):
+        
+        left_cases = self.get_left_cases()
+        print("Left number of cases: ", len(list(left_cases)) )
+
+        while len(left_cases) > 0:
+
+            # Create scenario_name_dt_to_IT
+            scenario_name_dt_to_IT = self.generate_scenario_name_dt_to_IT(self.mode_init_guess, self.robot_model)
+
+            # Run parallel run
+            print("Finished creation of initial guesses")
+            if using_pool:
+                with ProcessPool(max_workers=self.max_workers_solve) as pool:
+                    for idx, weight_u, weight_x, weight_xf, dt_alig, scenario_name, tol, mu_init, max_iters in left_cases:
+                        init_xs, init_us = scenario_name_dt_to_IT[scenario_name][dt_alig]
+                        x0, xf, obstacles = get_x0_xf_obstacles(scenario_name, self.folder_scenarios)
+                        future = pool.schedule(
+                            run_single,
+                            args=(init_xs, init_us, self.u0, x0, xf, obstacles, self.frame_names, self.robot_name, dt_alig, self.t_total, weight_x, weight_u, weight_xf,
+                                tol, self.max_threads_aligator, mu_init, max_iters, self.verbose_level_aligator),
+                            timeout=self.timeout,
+                        )
+
+                        callback = create_callback_store_opt_result(self.fp_folder_store, idx, scenario_name, 
+                                                                    weight_x, weight_u, weight_xf, dt_alig, self.folder_scenarios, 
+                                                                    self.robot_name, tol, mu_init, max_iters)
+                        future.add_done_callback(callback)
+            else:
+                # INcomplete implementation
+                # raise("Not implemented!")
+                for idx, weight_u, weight_x, weight_xf, dt_alig, scenario_name, tol, mu_init, max_iters in cases:
+                    init_xs, init_us = scenario_name_dt_to_IT[scenario_name][dt_alig]
+                    x0, xf, obstacles = get_x0_xf_obstacles(scenario_name, self.folder_scenarios)
+                    try:
+                        ipdb.set_trace()
+                        X, U, t_solve = run_single(init_xs, init_us, self.u0, x0, xf, obstacles, self.frame_names, self.robot_name, dt_alig, self.t_total, weight_x, weight_u, weight_xf,
+                                    tol, self.max_threads_aligator, mu_init, max_iters, self.verbose_level_aligator)
+                    except Exception as error:
+                        print("Uncaught exception when trying to access `future.result()` raised %s" % error)
+                        ipdb.set_trace()
+                        print(error)  # traceback of the function                        
+
+            left_cases = self.get_left_cases()
+            print("Left number of cases: ", len(list(left_cases)) )
+
     
     def run_gs(self, using_pool=True):
         cleanup_folder(self.fp_folder_store)
@@ -108,7 +243,7 @@ class GridSearch:
 
         for weight_u, weight_x, weight_xf, dt_alig, scenario_name, tol, mu_init, max_iters in cases:
             fn_base = get_fn_base(idx, scenario_name, weight_x, weight_u, weight_xf, dt_alig, self.robot_name, tol, mu_init, max_iters)
-            file_names.append( fn_base )
+            file_names.append( 'aligator_res_' + fn_base + "data_soln")
             idx += 1
         
         with open(self.fp_cases, 'w') as outfile:
@@ -135,9 +270,6 @@ class GridSearch:
                                                                 self.robot_name, tol, mu_init, max_iters)
                     future.add_done_callback(callback)
                     idx += 1
-
-            pool.join()
-            pool.close()
         else:
             # INcomplete implementation
             # raise("Not implemented!")
@@ -145,8 +277,13 @@ class GridSearch:
             for weight_u, weight_x, weight_xf, dt_alig, scenario_name, tol, mu_init, max_iters in cases:
                 init_xs, init_us = scenario_name_dt_to_IT[scenario_name][dt_alig]
                 x0, xf, obstacles = get_x0_xf_obstacles(scenario_name, self.folder_scenarios)
-                X, U, t_solve = run_single(init_xs, init_us, self.u0, x0, xf, obstacles, self.frame_names, self.robot_name, dt_alig, self.t_total, weight_x, weight_u, weight_xf,
-                            tol, self.max_threads_aligator, mu_init, max_iters, self.verbose_level_aligator)
+                try:
+                    X, U, t_solve = run_single(init_xs, init_us, self.u0, x0, xf, obstacles, self.frame_names, self.robot_name, dt_alig, self.t_total, weight_x, weight_u, weight_xf,
+                                tol, self.max_threads_aligator, mu_init, max_iters, self.verbose_level_aligator)
+                except Exception as error:
+                    print("Uncaught exception when trying to access `future.result()` raised %s" % error)
+                    ipdb.set_trace()
+                    print(error)  # traceback of the function
 
 
     def run_fwd_sim_single(self, fp_pkl, k_p, k_v):

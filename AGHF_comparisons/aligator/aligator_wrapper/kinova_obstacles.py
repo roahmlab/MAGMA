@@ -134,6 +134,8 @@ def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, weig
             print("dt: ", dt_alig)
             X = None
             t_solve = TIMEOUT_UNHANDLED_EXCEPTION
+            data_soln = None
+            data_mat = None       
         
         if X is None:
             # Add the other parameters that are only in aligator:
@@ -179,6 +181,7 @@ def create_callback_store_opt_result(fp_folder_storage, idx, scenario_name, weig
                 "fn_base": fn_base,
                 "obstacles": obstacles,                    
             }
+        
         save_to_pickle(data_soln, fp_soln_store)
 
     return task_done

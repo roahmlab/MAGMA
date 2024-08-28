@@ -43,7 +43,8 @@ import os
 from ps_aghf.comparison import run_all
 
 # Scenario 13
-fps_aghf = {"line": "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_no_obs_scenario_13_csv/result_paper_parallel_kinova_no_obs_scenario_13_fwd_success.csv"}
+fps_aghf = {"line": 
+    "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_no_obs_scenario_13_csv/result_paper_parallel_kinova_no_obs_scenario_13_fwd_success.csv"}
 fps_aligator = None
 fps_croco = [
     ( "/home/cesarch/repos/AGHF/AGHF_comparisons/Crocoddyl/storage/paper_parallel_scenario_13_no_obs_kinova_line_and_rnea/data_table_croco.csv", "line_and_rnea", 7 ),

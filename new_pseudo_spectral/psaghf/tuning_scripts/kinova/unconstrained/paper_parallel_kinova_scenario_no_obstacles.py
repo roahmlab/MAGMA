@@ -17,8 +17,8 @@ FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 
 # SCENARIO_NAMES = ["scenario_13_no_obs"]
-# SCENARIO_NAMES = ["scenario_12_no_obs", "scenario_13_no_obs", "scenario_22_no_obs", "scenario_48_no_obs", "scenario_65_no_obs"]
-SCENARIO_NAMES = ["scenario_12_no_obs", "scenario_22_no_obs", "scenario_48_no_obs", "scenario_65_no_obs"]
+SCENARIO_NAMES = ["scenario_12_no_obs", "scenario_13_no_obs", "scenario_22_no_obs", "scenario_48_no_obs", "scenario_65_no_obs"]
+# SCENARIO_NAMES = ["scenario_12_no_obs", "scenario_22_no_obs", "scenario_48_no_obs", "scenario_65_no_obs"]
 
 N = 7
 J_TYPE = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
@@ -35,13 +35,6 @@ K_P_VEC = [10, 100]
 K_V_VEC = [10, 100]
 K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
 
-# For forward simulation
-DT = 1e-2
-THS = [0.05, 0.1, 0.15, 0.20]
-T_TOTAL = 2.0
-K_P_VEC = [10, 100]
-K_V_VEC = [10, 100]
-K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
 METHOD_INT = "BDF"
 # Parameters common to all runs
 SET_OBSTACLES = True # this will be deprecated soon

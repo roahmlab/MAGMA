@@ -53,7 +53,11 @@ FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparis
 J_TYPE = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 N_to_fp_urdf = {N : FP_URDF}
 
-SCENARIO_NAMES = [f"scenario_{ii}" for ii in range(2, 12, 2)]
+# SCENARIO_NAMES = [f"scenario_{ii}" for ii in range(2, 12, 2)]
+# SCENARIO_NAMES = [f"scenario_{ii}" for ii in range(4, 12, 2)]
+# SCENARIO_NAMES = [f"scenario_{ii}" for ii in range(6, 12, 2)]
+SCENARIO_NAMES = [f"scenario_{ii}" for ii in range(10, 12, 2)]
+
 
 def main():
     for scenario_name in SCENARIO_NAMES:
@@ -76,6 +80,7 @@ def main():
         FP_FOLDER_PICKLES = FP_FOLDER_INPUT
 
         cleanup_folder(FP_FOLDER_STORE)
+        print(f"Running: {FN_FOLDER}")
 
         fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
         data_scenario = loadmat(fp_scenario)
@@ -112,7 +117,7 @@ def main():
         pp_fwd.run(MAX_WORKERS_FWD)
         print("finished forward simulating")
 
-        print("Finished scenario 1 digit obs kinova")
+        print("Finished scenario 1 digit obs")
 
 if __name__ == "__main__":
     main()

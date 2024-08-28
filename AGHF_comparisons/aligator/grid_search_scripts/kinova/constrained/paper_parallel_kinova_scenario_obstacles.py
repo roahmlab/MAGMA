@@ -7,7 +7,7 @@ from aligator_wrapper.grid_search import GridSearch
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 
-MAX_WORKERS_SOLVE = 100
+MAX_WORKERS_SOLVE = 50
 T_TOTAL = 2.0
 FRAME_NAMES = [f"joint_{ii}" for ii in range(1, 8)]
 N = 7
@@ -31,7 +31,10 @@ VERBOSE_LEVEL_ALIGATOR = aligator.VerboseLevel.QUIET
 K_P_VEC = [10, 100]
 K_V_VEC = [10, 100]
 SCENARIO_NAMES = ["scenario_12", "scenario_13", "scenario_22", "scenario_48", "scenario_65"]
-MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "zeros_u_rollout_x", "x0_rnea_rollout"]
+# MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "zeros_u_rollout_x", "x0_rnea_rollout"]
+MODE_INIT_GUESS_LIST = ["line_and_rnea", "zeros_u_rollout_x", "x0_rnea_rollout"]
+
+# MODE_INIT_GUESS_LIST = ["line_and_rnea"]
 
 # Test run
 # TIMEOUT = 15
