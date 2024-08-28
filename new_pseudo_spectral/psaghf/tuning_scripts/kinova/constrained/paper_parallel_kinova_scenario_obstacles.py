@@ -4,6 +4,7 @@ import os
 import os
 from scipy.io import loadmat
 from itertools import product
+import ipdb
 
 from ps_aghf.parameter_set import generate_parameter_sets
 from ps_aghf.parameter_set import ParameterSetActivatedSimpleSphere
@@ -56,7 +57,7 @@ MAX_WORKERS_FWD = mp.cpu_count()
 # C_CONS_VEC = [1]
 # K_CONS_VEC = [1e5]
 # TIMEOUT = 60 * 5 # time in seconds
-# MAX_WORKERS_SOLVE = 50
+# MAX_WORKERS_SOLVE = mp.cpu_count()
 # MAX_WORKERS_FWD = mp.cpu_count()
 
 
@@ -114,7 +115,7 @@ def main():
 
         print("number of cases: ", len(all_psets))
         experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
-        experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE))   
+        experiment.run_parallel( max_workers=int(MAX_WORKERS_SOLVE) )
 
         print("finished solving in parallel.")
 
