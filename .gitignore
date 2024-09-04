@@ -53,3 +53,6 @@
 
 # Txt files
 *.txt
+
+# Ignore
+*.pdf

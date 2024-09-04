@@ -139,10 +139,10 @@ def filter_df_th_top_sort(df, th_val, top_k, sort_col, N, max_t_solve, max_u2, k
 
         if filter_collision:
             # ipdb.set_trace()
-            if type( curr_df['obs_check'].iloc[0] ) == str:
-                curr_df = curr_df[curr_df['obs_check'] == '1']
-            else:
-                curr_df = curr_df[curr_df['obs_check'] == 1]
+            # if type( curr_df['obs_check'].iloc[0] ) == str:
+            curr_df = curr_df[curr_df['obs_check'] == '1']
+            # else:
+            #     curr_df = curr_df[curr_df['obs_check'] == 1]
 
         if 'kp' in curr_df:
             curr_df['kp'] = curr_df['kp'].astype(float)
@@ -217,7 +217,13 @@ def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, 
     df_croco = pre_process_fps(fps_croco)
     df_alig = pre_process_fps(fps_aligator)
 
-    # ipdb.set_trace()
+    if 'obs_check' in df_aghf:
+        df_aghf['obs_check'] = df_aghf['obs_check'].astype(str)
+        df_croco['obs_check'] = df_croco['obs_check'].astype(str)
+        df_alig['obs_check'] = df_alig['obs_check'].astype(str)
+
+    if scenario_name == "scenario_10":
+        ipdb.set_trace()
 
     for N in N_list:
         # apply filter, sorting and top
@@ -232,9 +238,9 @@ def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, 
         }
         
         method_to_color = {
-            "aghf": "b",
-            "croco": "r",
-            "alig": "g",
+            "aghf": "#1C7709",
+            "croco": "#FFA719",
+            "alig": "#D3168A",
         }
         # fig, axs = plt.subplots( nrows=1, ncols=3, sharex=True, sharey=True)
         # fig, axs = plt.subplots( nrows=1, ncols=3)
@@ -315,8 +321,8 @@ def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, 
             ax.set_yticklabels([f'{tick:.2f}' for tick in y_ticks])
             # ipdb.set_trace()
 
-        fn = f"{exp_title}-N={N}-th_val={th_val}.png"
+        fn = f"{exp_title}-N={N}-th_val={th_val}.pdf"
         fp = os.path.join(fp_folder_store, fn)
         plt.tight_layout()
-        plt.savefig(fp)
+        plt.savefig(fp, format="pdf")
 

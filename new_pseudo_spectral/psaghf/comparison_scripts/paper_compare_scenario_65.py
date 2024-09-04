@@ -10,6 +10,7 @@ fps_aligator = [
     ("/home/cesarch/repos/AGHF/AGHF_comparisons/aligator/storage/paper_kinova_sc_65_obs_zeros/data_table_alig.csv", "zeros", 7),
     ("/home/cesarch/repos/AGHF/AGHF_comparisons/aligator/storage/paper_kinova_sc_65_obs_zeros_u_rollout_x/data_table_alig.csv", "zeros_u_rollout_x", 7),
 ]
+
 fps_croco = [
     ("/home/cesarch/repos/AGHF/AGHF_comparisons/Crocoddyl/storage/paper_parallel_scenario_65_obs_kinova_line_and_rnea/data_table_croco.csv", "line_and_rnea", 7),
     ("/home/cesarch/repos/AGHF/AGHF_comparisons/Crocoddyl/storage/paper_parallel_scenario_65_obs_kinova_x0_rnea/data_table_croco.csv", "x0_rnea", 7),

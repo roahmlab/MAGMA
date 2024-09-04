@@ -27,15 +27,25 @@ kp_list = [10, 100]
 kv_list = [10, 100]
 fp_folder_store = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/figures/"
 
-sort_col = "t_solve"
+# sort_col = "t_solve"
+sort_col = "u2"
+
+# scenario_name_title = [
+#     ('scenario_12_no_obs', "Kinova Scenario 12 no obstacles: t solve sort:  "),
+#     ('scenario_22_no_obs', "Kinova Scenario 22 no obstacles: t solve sort: "),
+#     ('scenario_65_no_obs', "Kinova Scenario 65 no obstacles: t solve sort: "),
+#     ('scenario_13_no_obs', "Kinova Scenario 13 no obstacles: t solve sort: "),
+#     ('scenario_48_no_obs', "Kinova Scenario 48 no obstacles: t solve sort: "),
+# ]
 
 scenario_name_title = [
-    ('scenario_12_no_obs', "Kinova Scenario 12 no obstacles: "),
-    ('scenario_22_no_obs', "Kinova Scenario 22 no obstacles: "),
-    ('scenario_65_no_obs', "Kinova Scenario 65 no obstacles: "),
-    ('scenario_13_no_obs', "Kinova Scenario 13 no obstacles: "),
-    ('scenario_48_no_obs', "Kinova Scenario 48 no obstacles: "),
+    ('scenario_12_no_obs', "Kinova Scenario 12 no obstacles: u2 sort:  "),
+    ('scenario_22_no_obs', "Kinova Scenario 22 no obstacles: u2 sort: "),
+    ('scenario_65_no_obs', "Kinova Scenario 65 no obstacles: u2 sort: "),
+    ('scenario_13_no_obs', "Kinova Scenario 13 no obstacles: u2 sort: "),
+    ('scenario_48_no_obs', "Kinova Scenario 48 no obstacles: u2 sort: "),
 ]
+
 
 for scenario_name, exp_title in scenario_name_title:
     run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store, max_t_solve, max_u2,

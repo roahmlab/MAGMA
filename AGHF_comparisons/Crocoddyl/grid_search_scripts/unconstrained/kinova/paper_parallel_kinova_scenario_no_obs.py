@@ -6,6 +6,7 @@ from croco_wrapper.grid_search import GridSearch
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 FP_URDF = os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/kinova.urdf")
 MAX_WORKERS_SOLVE = mp.cpu_count()
+# MAX_WORKERS_SOLVE = 150
 T_TOTAL = 2.0
 N = 7
 FRAME_NAMES = [f"joint_{ii}" for ii in range(1, N + 1)]
