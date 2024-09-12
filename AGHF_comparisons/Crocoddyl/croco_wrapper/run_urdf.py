@@ -373,7 +373,7 @@ def run_obstacle_avoidance(obstacles, frame_names, run_obstacle_weights, fin_obs
             if robot_name == "digit_pinned":
                 residual_obs = crocoddyl.ResidualModelFrameTranslation(
                     state,
-                    robot_model.getFrameId("left_toe_roll", pin.FrameType.JOINT),
+                    robot_model.getFrameId(frame_name, pin.FrameType.JOINT),
                     pos_obs,
                     nu
                 )                

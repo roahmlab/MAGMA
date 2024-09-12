@@ -1,7 +1,9 @@
 
 import os
+import ipdb
 
 from ps_aghf.comparison import run_all
+from ps_aghf.utils import save_to_pickle
 
 
 
@@ -34,10 +36,15 @@ max_u2 = 100_000
 sort_col = "t_solve"
 exp_title = "Pendulum swingup "
 fp_folder_store = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/figures/"
+fp_folder_params = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/best_parameters/"
+
 kp_list = [10, 100]
 kv_list = [10, 100]
-run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store, max_t_solve, max_u2,
-        kp_list, kv_list)
+res = run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store, max_t_solve, max_u2,
+        kp_list, kv_list, do_plot=False)
+
+fp_params = os.path.join(fp_folder_params, "pendulum_params.pkl")
+save_to_pickle(res, fp_params)
 
 
 

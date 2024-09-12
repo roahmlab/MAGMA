@@ -515,6 +515,7 @@ class PostProcessingFwdSuccess():
         else:
             # self.input_df
             list_of_dicts = self.input_df.to_dict(orient="records")
+
             # ipdb.set_trace()
             with ProcessPoolExecutor(max_workers) as executor:
                 results = list( tqdm( executor.map( self.process_row, list_of_dicts ), total=len( list_of_dicts ) ) )

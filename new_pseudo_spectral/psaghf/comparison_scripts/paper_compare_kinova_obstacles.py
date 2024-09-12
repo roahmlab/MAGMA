@@ -1,6 +1,7 @@
 import os
 
 from ps_aghf.comparison import run_all
+from ps_aghf.utils import save_to_pickle
 
 fps_aghf = [
     ( "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_scenario_12_obs_csv/result_paper_parallel_kinova_scenario_12_obs_fwd_success.csv", "line", 7),
@@ -57,6 +58,10 @@ sort_col = "t_solve"
 # sort_col = "u2"
 
 fp_folder_store = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/figures/"
+fp_folder_params = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/best_parameters/"
+
 for scenario_name, exp_title in scenario_name_title:
-    run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store, max_t_solve, max_u2,
-            kp_list, kv_list, filter_collision=filter_collision, scenario_name=scenario_name)
+    res = run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store, max_t_solve, max_u2,
+            kp_list, kv_list, filter_collision=filter_collision, scenario_name=scenario_name, do_plot=False)
+    fp_params = os.path.join( fp_folder_params, f"scenario_name={scenario_name}_kinova_obs.pkl")
+    save_to_pickle(res, fp_params)            

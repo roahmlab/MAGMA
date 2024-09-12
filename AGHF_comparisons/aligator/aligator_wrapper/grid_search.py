@@ -272,7 +272,7 @@ class GridSearch:
                     idx += 1
         else:
             # INcomplete implementation
-            # raise("Not implemented!")
+            raise("Not implemented!")
             idx = 0
             for weight_u, weight_x, weight_xf, dt_alig, scenario_name, tol, mu_init, max_iters in cases:
                 init_xs, init_us = scenario_name_dt_to_IT[scenario_name][dt_alig]

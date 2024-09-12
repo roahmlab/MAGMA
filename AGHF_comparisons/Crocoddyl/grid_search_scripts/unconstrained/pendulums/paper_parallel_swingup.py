@@ -34,11 +34,12 @@ WEIGHT_U_VEC = [1e-4, 1e-3, 1e-2, 1e-1]
 WEIGHT_X_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 0.0, 1, 1e1]
 WEIGHT_XF_VEC = [1e-4, 1.0, 10, 1e3]
 DT_VEC = [1e-2, 1e-3, 1e-4]
+
 WEIGHT_OBS_VEC = [None]
 ALPHA_LOG_VEC = [None]
 TIMEOUT = 60 * 3
-# MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "x0_rnea"]
-MODE_INIT_GUESS_LIST = ["x0_rnea"] # only as a temporary fix
+MODE_INIT_GUESS_LIST = ["zeros", "line_and_rnea", "x0_rnea"]
+# MODE_INIT_GUESS_LIST = ["x0_rnea"] # only as a temporary fix
 
 K_P_VEC = [10, 100]
 K_V_VEC = [10, 100]

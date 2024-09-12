@@ -2,11 +2,22 @@
 Functions to compare the results of crocoddyl and AGHF
 """
 
+from scipy.io import loadmat
 import numpy as np
 import pandas as pd
 import ipdb
 import matplotlib.pyplot as plt
 import os
+from typing import Optional, Dict, Any
+
+from ps_aghf.aghf import PostAghf
+from ps_aghf.parameter_set import generate_parameter_sets
+from ps_aghf.parameter_set import ParameterSetBase
+from ps_aghf.experiment import Experiment
+from ps_aghf.utils import cleanup_folder
+from ps_aghf.post_processing import PostProcessing
+from ps_aghf.post_processing import PostProcessingFwdSuccess
+
 
 def get_best_pset(gr_df, cols_sort, ascending, top_k, pset_keys):
     """
@@ -177,6 +188,8 @@ def filter_df_th_top_sort(df, th_val, top_k, sort_col, N, max_t_solve, max_u2, k
 
         curr_df = curr_df.head(top_k)
 
+        # ipdb.set_trace()
+
         return curr_df
     else:
         return None
@@ -194,8 +207,25 @@ def get_u2_col(df):
         if val in df:
             return val
 
+def get_best_param(df: Optional['pd.DataFrame'], check_col_obs: str, 
+                   cols_obs: list[str], cols_no_obs: list[str]) -> Optional[Dict[str, Any]]:
+    # Check if the dataframe is None
+    if df is None:
+        return None
+    
+    # Check if the dataframe is empty
+    if df.empty:
+        return None
+
+    # Return the appropriate parameter based on the presence of check_col_obs in the dataframe
+    if check_col_obs in df:
+        return df[cols_obs].iloc[0].to_dict()
+    else:
+        return df[cols_no_obs].iloc[0].to_dict()
+
 def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store,
-            max_t_solve, max_u2, kp_list, kv_list, filter_collision=False, ylog=False, xlog=False, scenario_name=None):
+            max_t_solve, max_u2, kp_list, kv_list, filter_collision=False, ylog=False, xlog=False, scenario_name=None,
+            do_plot=True):
     """"
     Generates a scatter plot and 3 tables with the best results for the
     three methods. 
@@ -225,104 +255,207 @@ def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, 
     if scenario_name == "scenario_10":
         ipdb.set_trace()
 
+    best_parameters = {"aghf": [], "croco": [], "alig": []}
+
     for N in N_list:
         # apply filter, sorting and top
         top_aghf = filter_df_th_top_sort(df_aghf, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision, scenario_name)
         top_croco = filter_df_th_top_sort(df_croco, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision, scenario_name)
         top_alig = filter_df_th_top_sort(df_alig, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision, scenario_name)
-
-        data = {
-            "aghf": (top_aghf, "best_u_sq_real"),
-            "croco": (top_croco, "u_sq_real"),
-            "alig": (top_alig, "u_sq_real"),
-        }
         
-        method_to_color = {
-            "aghf": "#1C7709",
-            "croco": "#FFA719",
-            "alig": "#D3168A",
-        }
-        # fig, axs = plt.subplots( nrows=1, ncols=3, sharex=True, sharey=True)
-        # fig, axs = plt.subplots( nrows=1, ncols=3)
-        fig, ax = plt.subplots( nrows=1, ncols=1)
+        # Create dictionary with the best parameters
+        best_param_aghf = get_best_param(top_aghf, 'k_cons', ['k_p', 'k_v', 'p', 'N', 'best_s', 'k', 'scenario_name', 'k_cons', 'c_cons'],
+            ['k_p', 'k_v', 'p', 'N', 'best_s', 'k', 'scenario_name'])
+        best_param_croco = get_best_param(top_croco, 'weight_obs', 
+            ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_croco', 'ic_name', 'weight_obs', 'weight_obs_fin', 'alpha_log'],
+            ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_croco', 'ic_name'])
+        best_param_alig = get_best_param(top_alig, 'weight_x',
+            ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_alig', 'tol'],
+            ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_alig', 'tol'],
+        )
 
-        fig.set_size_inches(9.5, 5.5)
-        fig.supxlabel('u^2 fwd sim')
-        fig.supylabel('t_solve[s]')
-        fig.suptitle(f"{exp_title}, N={N}, th_val={th_val}, sort_col={sort_col}")
+        best_parameters['aghf'].append( (N, best_param_aghf ))
+        best_parameters['croco'].append( (N, best_param_croco ))
+        best_parameters['alig'].append( (N, best_param_alig ))
 
-        # for ii, (method_name, vals) in enumerate(data.items()):
-        #     curr_df = vals[0]
-        #     u2_name = vals[1]
-        #     if curr_df is not None:
-        #         axs[ii].scatter( curr_df[u2_name], curr_df["t_solve"], c=curr_df['inf_norm'], cmap='copper', label=method_name )
+        ipdb.set_trace()
+
+        if do_plot:
+        
+            data = {
+                "aghf": (top_aghf, "best_u_sq_real"),
+                "croco": (top_croco, "u_sq_real"),
+                "alig": (top_alig, "u_sq_real"),
+            }
             
-        #     axs[ii].legend()
-        #     axs[ii].set_xticks(axs[ii].get_xticks(), axs[ii].get_xticklabels(), rotation=45, ha='right')
-        #     axs[ii].grid()
-        
-        max_u = 0
-        min_u = np.inf
+            method_to_color = {
+                "aghf": "#1C7709",
+                "croco": "#FFA719",
+                "alig": "#D3168A",
+            }
+            # fig, axs = plt.subplots( nrows=1, ncols=3, sharex=True, sharey=True)
+            # fig, axs = plt.subplots( nrows=1, ncols=3)
+            fig, ax = plt.subplots( nrows=1, ncols=1)
 
-        max_t = 0
-        min_t = np.inf
+            fig.set_size_inches(9.5, 5.5)
+            fig.supxlabel('u^2 fwd sim')
+            fig.supylabel('t_solve[s]')
+            fig.suptitle(f"{exp_title}, N={N}, th_val={th_val}, sort_col={sort_col}")
 
-        for ii, (method_name, vals) in enumerate(data.items()):
-            curr_df = vals[0]
-            u2_name = vals[1]
-            # if method_name == "alig":
+            # for ii, (method_name, vals) in enumerate(data.items()):
+            #     curr_df = vals[0]
+            #     u2_name = vals[1]
+            #     if curr_df is not None:
+            #         axs[ii].scatter( curr_df[u2_name], curr_df["t_solve"], c=curr_df['inf_norm'], cmap='copper', label=method_name )
+                
+            #     axs[ii].legend()
+            #     axs[ii].set_xticks(axs[ii].get_xticks(), axs[ii].get_xticklabels(), rotation=45, ha='right')
+            #     axs[ii].grid()
+            
+            max_u = 0
+            min_u = np.inf
+
+            max_t = 0
+            min_t = np.inf
+
+            for ii, (method_name, vals) in enumerate(data.items()):
+                curr_df = vals[0]
+                u2_name = vals[1]
+                # if method_name == "alig":
+                    # ipdb.set_trace()
+                if curr_df is not None:
+                    print("N: ", N)
+                    print("#"*100)
+                    ax.scatter( curr_df[u2_name], curr_df["t_solve"], c=method_to_color[method_name], label=method_name )
+
+                        
+                    # ipdb.set_trace()
+                    if curr_df.shape[0] > 0:
+                        max_u = max( curr_df[u2_name].max(), max_u)
+                        min_u = min( curr_df[u2_name].min(), min_u)
+
+                        max_t = max( curr_df['t_solve'].max(), max_t)
+                        min_t = min( curr_df['t_solve'].min(), min_t)
+
+                    print("method name: ", method_name)
+                    if method_name == "aghf":
+                        if filter_collision:
+                            print(curr_df[["best_s", "k", "p", "t_solve", "best_u_sq", "N", "ic_name", "k_cons", "c_cons", "scenario_name"]])
+                        else:
+                            print(curr_df[["best_s", "k", "p", "t_solve", "best_u_sq", "N", "ic_name", "scenario_name"]])
+                            # ipdb.set_trace()
+                    elif method_name == "croco":
+                        print(curr_df[["dt_croco", "t_solve", "u_sq_real", "N", "ic_name", "scenario_name"]])
+                    elif method_name == "alig":
+                        print(curr_df[["dt_alig", "t_solve", "u_sq_real", "N", "ic_name", "scenario_name"]])
+                    print("#"*100)
+
+            ax.legend()
+            ax.grid()
+            # ax.set_xticks(ax.get_xticks(), ax.get_xticklabels(), rotation=45, ha='right')
+            if (N == 5) or xlog:
+                ax.set_xscale('log')
+                # ticks = np.logspace(np.floor(np.log10(min_u)), np.ceil(np.log10(max_u)), num=15)
+
+            # Force specific ticks on the x-axis (choose appropriate values for your data)
+            # 
+            ticks = np.linspace(np.floor(min_u), np.ceil(max_u), num=15)
+            ax.set_xticks(ticks)
+            ax.set_xticklabels([f'{tick:.2f}' for tick in ticks], rotation=45, ha='right')
+
+            ax.get_xaxis().set_major_formatter(plt.ScalarFormatter())  # Use scalar formatter for the ticks
+
+            if ylog:
+                ax.set_yscale('log')
+                y_ticks = np.logspace(np.floor(np.log10(min_t)), np.ceil(np.log10(max_t)), num=15)
+                ax.set_yticks(y_ticks)
+                ax.set_yticklabels([f'{tick:.2f}' for tick in y_ticks])
                 # ipdb.set_trace()
-            if curr_df is not None:
-                print("N: ", N)
-                print("#"*100)
-                ax.scatter( curr_df[u2_name], curr_df["t_solve"], c=method_to_color[method_name], label=method_name )
 
-                    
-                # ipdb.set_trace()
-                if curr_df.shape[0] > 0:
-                    max_u = max( curr_df[u2_name].max(), max_u)
-                    min_u = min( curr_df[u2_name].min(), min_u)
+            fn = f"{exp_title}-N={N}-th_val={th_val}.pdf"
+            fp = os.path.join(fp_folder_store, fn)
+            plt.tight_layout()
+            plt.savefig(fp, format="pdf")
 
-                    max_t = max( curr_df['t_solve'].max(), max_t)
-                    min_t = min( curr_df['t_solve'].min(), min_t)
+    return best_parameters
 
-                print("method name: ", method_name)
-                if method_name == "aghf":
-                    if filter_collision:
-                        print(curr_df[["best_s", "k", "p", "t_solve", "best_u_sq", "N", "ic_name", "k_cons", "c_cons", "scenario_name"]])
-                    else:
-                        print(curr_df[["best_s", "k", "p", "t_solve", "best_u_sq", "N", "ic_name", "scenario_name"]])
-                        # ipdb.set_trace()
-                elif method_name == "croco":
-                    print(curr_df[["dt_croco", "t_solve", "u_sq_real", "N", "ic_name", "scenario_name"]])
-                elif method_name == "alig":
-                    print(curr_df[["dt_alig", "t_solve", "u_sq_real", "N", "ic_name", "scenario_name"]])
-                print("#"*100)
+def generate_fp_folders_and_fns(fn_folder, fp_folder_base):
+    fp_folder_store = os.path.join(fp_folder_base, fn_folder)
 
-        ax.legend()
-        ax.grid()
-        # ax.set_xticks(ax.get_xticks(), ax.get_xticklabels(), rotation=45, ha='right')
-        if (N == 5) or xlog:
-            ax.set_xscale('log')
-            # ticks = np.logspace(np.floor(np.log10(min_u)), np.ceil(np.log10(max_u)), num=15)
+    fn_folder_output = fn_folder + "_csv"
+    fp_folder_output = os.path.join(fp_folder_base, fn_folder_output)
+    fn_table = "result_" + fn_folder + ".csv"
+    fn_all = "result_" + fn_folder + "_all.csv"
+    fn_fwd = "result_" + fn_folder + "_fwd_success.csv"
 
-        # Force specific ticks on the x-axis (choose appropriate values for your data)
-        # 
-        ticks = np.linspace(np.floor(min_u), np.ceil(max_u), num=15)
-        ax.set_xticks(ticks)
-        ax.set_xticklabels([f'{tick:.2f}' for tick in ticks], rotation=45, ha='right')
+    # for post processing
+    fp_folder_input = fp_folder_store
+    fp_table_csv = os.path.join(fp_folder_output, fn_table)
+    fp_table_output = os.path.join(fp_folder_output, fn_fwd)
+    fp_folder_fwd_store = fp_folder_store
+    fp_folder_pickles = fp_folder_input
 
-        ax.get_xaxis().set_major_formatter(plt.ScalarFormatter())  # Use scalar formatter for the ticks
+    return fp_folder_store, fp_folder_output, fn_table, fn_all, fp_table_csv, fp_table_output, fp_folder_input, fp_folder_pickles, fp_folder_fwd_store
 
-        if ylog:
-            ax.set_yscale('log')
-            y_ticks = np.logspace(np.floor(np.log10(min_t)), np.ceil(np.log10(max_t)), num=15)
-            ax.set_yticks(y_ticks)
-            ax.set_yticklabels([f'{tick:.2f}' for tick in y_ticks])
-            # ipdb.set_trace()
+def get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N):
+    fp_scenario = os.path.join(fp_folder_scenarios, scenario_name + ".mat")
+    data_scenario = loadmat(fp_scenario)    
+    q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+    q_start = q_traj[0, :].reshape(N, 1)
+    q_end = q_traj[-1, :].reshape(N, 1)
+    qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+    qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
 
-        fn = f"{exp_title}-N={N}-th_val={th_val}.pdf"
-        fp = os.path.join(fp_folder_store, fn)
-        plt.tight_layout()
-        plt.savefig(fp, format="pdf")
+    x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+    xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
+    return x0, xf, q_traj
+
+
+def custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_fwd, t_total, ns_points,
+    method_name, max_steps, timeout, method_int, fp_folder_base, fp_folder_scenarios, fn_folder, fp_urdf,
+    j_type, n_links, N_to_fp_urdf):
+
+    # Inside fp_folder_base there will be a folder per experiment.
+    
+
+    fp_folder_store, fp_folder_output, fn_table, fn_all, fp_table_csv,\
+        fp_table_output, fp_folder_input, fp_folder_pickles, fp_folder_fwd_store = \
+        generate_fp_folders_and_fns(fn_folder, fp_folder_base)
+    
+    cleanup_folder(fp_folder_store)
+
+    k_p = param_dict['k_p']
+    k_v = param_dict['k_v']
+    p_vec = [ param_dict['p'] ]
+    s_max_vec = [ param_dict['best_s'] ]
+    k_vec = [ param_dict['k'] ]
+    scenario_name = param_dict['scenario_name']
+    N = param_dict['N']
+    X0, Xf, q_traj = get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N)
+
+    parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], [rel_tol], "run_name", method_name, max_steps,
+        ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetBase)
+
+    print("number of cases: ", len(parameter_sets))
+    # ipdb.set_trace()
+    experiment = Experiment(parameter_sets, timeout, False, True, fp_folder_store)
+    experiment.run_parallel(max_workers=1)
+
+    # ipdb.set_trace()
+
+    print("finished solving in parallel.")
+
+    # TO POST PROCESS part 1
+    pp = PostProcessing(fp_folder_input, fp_folder_output, dt=dt_fwd)
+    _ = pp.run(fn_table, fn_all, 1)
+    print("finished postprocessing")
+
+    k_controller_list = [(k_p, k_v)]
+
+    # ipdb.set_trace()
+    pp_fwd = PostProcessingFwdSuccess(fp_table_csv, fp_table_output, dt_fwd, [th_fwd], fp_folder_pickles, 
+        t_total, k_controller_list, N_to_fp_urdf, update_scenario_idx=False,
+        fp_folder_fwd_store=fp_folder_fwd_store, fp_folder_scenarios=fp_folder_scenarios, method_int=method_int)
+    pp_fwd.run(1)
+    print("finished forward simulating")

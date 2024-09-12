@@ -102,7 +102,7 @@ def main():
     
     print("number of cases: ", len(all_psets))
     experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
-    experiment.run_parallel(max_workers=int(MAX_WORKERS))   
+    experiment.run_parallel(max_workers=int(MAX_WORKERS))
 
     print("finished solving in parallel.")
 
