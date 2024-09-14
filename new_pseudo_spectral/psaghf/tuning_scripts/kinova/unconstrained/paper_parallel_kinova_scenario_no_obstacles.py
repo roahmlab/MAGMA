@@ -4,6 +4,7 @@ import os
 import os
 from scipy.io import loadmat
 from itertools import product
+import ipdb
 
 from ps_aghf.parameter_set import generate_parameter_sets
 from ps_aghf.parameter_set import ParameterSetBase
@@ -17,7 +18,7 @@ FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 
 # SCENARIO_NAMES = ["scenario_13_no_obs"]
-SCENARIO_NAMES = ["scenario_12_no_obs", "scenario_13_no_obs", "scenario_22_no_obs", "scenario_48_no_obs", "scenario_65_no_obs"]
+SCENARIO_NAMES = ["scenario_13_no_obs", "scenario_12_no_obs", "scenario_22_no_obs", "scenario_48_no_obs", "scenario_65_no_obs"]
 # SCENARIO_NAMES = ["scenario_12_no_obs", "scenario_22_no_obs", "scenario_48_no_obs", "scenario_65_no_obs"]
 
 N = 7
@@ -81,7 +82,7 @@ def main():
         FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
         FP_FOLDER_PICKLES = FP_FOLDER_INPUT
 
-        cleanup_folder(FP_FOLDER_STORE)
+        
         fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
         data_scenario = loadmat(fp_scenario)
         q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
@@ -92,6 +93,7 @@ def main():
 
         x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
         xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+        ipdb.set_trace()
 
         all_psets = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC, abs_tol_v=ABS_TOL_VEC, rel_tol_v=REL_TOL_VEC, 
                                              run_name=RUN_NAME, method_name=METHOD_NAME, max_steps=MAX_STEPS, ns_points=NS_POINTS,
@@ -99,6 +101,7 @@ def main():
                                              q_traj=q_traj, class_cons=ParameterSetBase)
 
         print("number of cases: ", len(all_psets))
+        cleanup_folder(FP_FOLDER_STORE)
         experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
         experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE))   
 

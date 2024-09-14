@@ -23,7 +23,15 @@ N_list = [7]
 th_val = 0.05
 top_k = 10
 max_t_solve = 60.0
-max_u2 = 5000
+# max_u2 = 5000
+scenario_name_to_max_u2 = {
+    'scenario_13_no_obs': 5000,
+    'scenario_12_no_obs': 5000,
+    'scenario_22_no_obs': 5000,
+    'scenario_65_no_obs': 5000,
+    'scenario_48_no_obs'    : 5000,
+}
+
 kp_list = [10, 100]
 kv_list = [10, 100]
 fp_folder_store = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/figures/"
@@ -33,10 +41,10 @@ sort_col = "t_solve"
 # sort_col = "u2"
 
 scenario_name_title = [
+    ('scenario_13_no_obs', "Kinova Scenario 13 no obstacles: t solve sort: "),
     ('scenario_12_no_obs', "Kinova Scenario 12 no obstacles: t solve sort:  "),
     ('scenario_22_no_obs', "Kinova Scenario 22 no obstacles: t solve sort: "),
     ('scenario_65_no_obs', "Kinova Scenario 65 no obstacles: t solve sort: "),
-    ('scenario_13_no_obs', "Kinova Scenario 13 no obstacles: t solve sort: "),
     ('scenario_48_no_obs', "Kinova Scenario 48 no obstacles: t solve sort: "),
 ]
 
@@ -50,6 +58,7 @@ scenario_name_title = [
 
 
 for scenario_name, exp_title in scenario_name_title:
+    max_u2 = scenario_name_to_max_u2[scenario_name]
     res = run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store, max_t_solve, max_u2,
             kp_list, kv_list, scenario_name=scenario_name, do_plot=False)
     fp_params = os.path.join( fp_folder_params, f"scenario_name={scenario_name}_kinova_no_obs.pkl")

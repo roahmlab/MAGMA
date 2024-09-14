@@ -264,8 +264,8 @@ def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, 
         top_alig = filter_df_th_top_sort(df_alig, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, filter_collision, scenario_name)
         
         # Create dictionary with the best parameters
-        best_param_aghf = get_best_param(top_aghf, 'k_cons', ['k_p', 'k_v', 'p', 'N', 'best_s', 'k', 'scenario_name', 'k_cons', 'c_cons'],
-            ['k_p', 'k_v', 'p', 'N', 'best_s', 'k', 'scenario_name'])
+        best_param_aghf = get_best_param(top_aghf, 'k_cons', ['s_max', 'k_p', 'k_v', 'p', 'N', 'best_s', 'k', 'scenario_name', 'k_cons', 'c_cons'],
+            ['s_max', 'k_p', 'k_v', 'p', 'N', 'best_s', 'k', 'scenario_name'])
         best_param_croco = get_best_param(top_croco, 'weight_obs', 
             ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_croco', 'ic_name', 'weight_obs', 'weight_obs_fin', 'alpha_log'],
             ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_croco', 'ic_name'])
@@ -409,6 +409,8 @@ def get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N):
     x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
     xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
+    ipdb.set_trace()
+
     return x0, xf, q_traj
 
 
@@ -432,10 +434,12 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_
     k_vec = [ param_dict['k'] ]
     scenario_name = param_dict['scenario_name']
     N = param_dict['N']
+    
     X0, Xf, q_traj = get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N)
-
+    ipdb.set_trace()
     parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], [rel_tol], "run_name", method_name, max_steps,
         ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetBase)
+    ipdb.set_trace()
 
     print("number of cases: ", len(parameter_sets))
     # ipdb.set_trace()
