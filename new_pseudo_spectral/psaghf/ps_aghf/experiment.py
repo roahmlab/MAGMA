@@ -181,6 +181,13 @@ class Experiment:
                     future = pool.schedule(self.run_single, args=(pset,), kwargs={"use_jacobian": use_jacobian}, timeout=self.timeout)
                     callback = self.create_callback_mp(pset)
                     future.add_done_callback(callback)
+
+    def run_seq_and_store(self, use_jacobian=True, debug=False):
+        # def run_single(self, pset, mode="general", use_jacobian=True):
+        for pset in self.parameter_sets:
+            result = self.run_single(pset, use_jacobian=use_jacobian)
+            self.store_experiment(result)
+
     
     def create_callback_mp(self, pset):
         def task_done(future):

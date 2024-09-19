@@ -24,9 +24,13 @@ max_u2 = 100_000
 sort_col = "t_solve"
 exp_title = "Digit step scenario 1 with obstacle: "
 fp_folder_store = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/figures/"
-kp_list = [10, 100]
-kv_list = [10, 100]
+# kp_list = [10, 100]
+# kv_list = [10, 100]
+
+kp_list = [10]
+kv_list = [10]
+
 filter_collision = True
 ylog = False
 run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store, max_t_solve, max_u2,
-        kp_list, kv_list, filter_collision, ylog)
+        kp_list, kv_list, filter_collision, ylog, do_plot=True)

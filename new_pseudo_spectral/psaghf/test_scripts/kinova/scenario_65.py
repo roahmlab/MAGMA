@@ -21,8 +21,8 @@ import matplotlib.pyplot as plt
 import os
 from scipy.io import savemat, loadmat
 
-p = 14
-k = 1e10
+p = 9
+k = 1000000
 c_cons = 50
 k_cons = 1e6
 # k_controller = 100
@@ -48,7 +48,7 @@ max_steps = 1e8
 dt = 1e-2 # for integrating the u2
 
 N = 7
-j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
+j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 SCENARIO_IDX = 65
@@ -101,8 +101,8 @@ u_sq_aghf, _ = post_aghf.compute_u_sq(q, qd, qdd, dt)
 print("u^2 of the AGHF solution: ", u_sq_aghf)
 
 # Forward simulate the AGHF solution
-k_pos = 20
-k_vel = 100
+k_pos = 10
+k_vel = 10
 method_name_int = 'BDF' # RK45
 lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, post_aghf.model, 
                                            X_aghf_t, t_interp, k_pos,

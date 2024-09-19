@@ -27,8 +27,8 @@ k = 1000000.0
 # c_cons = 50
 # k_cons = 1e6
 # k_controller = 100
-do_plot = True
-s_max = 7.196856730011514e-06
+do_plot = False
+s_max = 2.559547922699533e-06
 
 print("Parameters: ")
 print("p: ", p)
@@ -51,7 +51,7 @@ j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 # SCENARIO_IDX = 65
-SCENARIO_NAME = f"scenario_65_no_obs"
+SCENARIO_NAME = f"scenario_13_no_obs"
 FP_SCENARIO = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 
 data_scenario = loadmat(FP_SCENARIO)
@@ -77,12 +77,12 @@ post_aghf = PostAghf(result) # This class has the functionality to compute thing
 
 # Uncommnet this block to plot the quantities along the s-span
 #### -------------- /#####
-action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
-               u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
+# action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+#                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
-plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-                                Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+# plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
+#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
+#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
 #### -------------- /#####
 
 # Obtain the final solution

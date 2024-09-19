@@ -36,18 +36,21 @@ max_u2 = 100_000
 fp_folder_store = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/figures/"
 fp_folder_params = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/best_parameters/"
 
-kp_list = [10, 100]
-kv_list = [10, 100]
+# kp_list = [10, 100]
+# kv_list = [10, 100]
+kp_list = [100]
+kv_list = [100]
+
 filter_collision = True
 ylog = False
 
 
 sort_col = "t_solve"
 scenario_name_title = [
-    ('scenario_2',  "Digit Scenario  2 with obstacles: "),
-    ('scenario_4',  "Digit Scenario  4 with obstacles: "),
-    ('scenario_6',  "Digit Scenario  6 with obstacles: "),
-    ('scenario_8',  "Digit Scenario  8 with obstacles: "),
+    ('scenario_2',  "large gains: Digit Scenario  2 with obstacles: "),
+    ('scenario_4',  "large gains: Digit Scenario  4 with obstacles: "),
+    ('scenario_6',  "large gains: Digit Scenario  6 with obstacles: "),
+    ('scenario_8',  "large gains: Digit Scenario  8 with obstacles: "),
 ]
 
 
@@ -63,6 +66,6 @@ scenario_name_title = [
 for scenario_name, exp_title in scenario_name_title:
     res = run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store, max_t_solve, max_u2,
             kp_list, kv_list, ylog=ylog, filter_collision=filter_collision, scenario_name=scenario_name, do_plot=False)
-    fp_params = os.path.join(fp_folder_params, f"scenario_name={scenario_name}-digit_obstacles.pkl")
+    fp_params = os.path.join(fp_folder_params, f"scenario_name={scenario_name}-digit_obstacles_large_gains.pkl")
     save_to_pickle(res, fp_params)
         

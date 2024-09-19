@@ -25,6 +25,7 @@ import example_robot_data
 
 from croco_wrapper.run_urdf import gen_init_guess_from_q_traj
 from croco_wrapper.kinova_obstacles import create_callback_store_opt_result
+from croco_wrapper.kinova_obstacles import store_opt_result
 from croco_wrapper.kinova_obstacles import run_single
 from croco_wrapper.kinova_obstacles import get_fn_base
 
@@ -166,6 +167,52 @@ class GridSearch:
             
         pool.join()
         pool.close()
+        
+    def run_gs_seq(self):
+        """
+        Runs the grid search solving only with croco.
+
+        """
+
+        # wipes without asking
+        cleanup_folder(self.fp_folder_store)
+
+        cases = list( product(self.weight_u_vec, self.weight_x_vec, self.weight_xf_vec, self.weight_obs_vec, 
+                              self.alpha_log_vec, self.dt_vec, self.scenario_names) )
+
+        print("Total number of cases: ", len(list(cases)) )
+              
+        file_names = []
+        idx = 0
+        for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt, scenario_name in cases:
+            # Create and store filenames in a txt so we can use it to resume later
+            fn_base = get_fn_base(idx, scenario_name, weight_x, weight_u, weight_xf, weight_obs, weight_obs, alpha_log, dt, self.robot_name)
+            file_names.append(fn_base)
+            idx += 1
+            
+        with open(self.fp_cases, 'w') as outfile:
+            outfile.write('\n'.join(str(i) for i in file_names))
+
+        scenario_name_dt_to_IT = self.generate_scenario_name_dt_to_IT(self.mode_init_guess, self.robot_model)
+
+        print("Finished creation of initial guesses")
+        
+        idx = 0
+        for weight_u, weight_x, weight_xf, weight_obs, alpha_log, dt_croco, scenario_name in cases:
+        
+            weight_obs_fin = weight_obs
+            init_xs, init_us = scenario_name_dt_to_IT[scenario_name][dt_croco]
+            X, U, t_solve = run_single(self.folder_scenarios, scenario_name, weight_x, weight_u, weight_xf, weight_obs, weight_obs_fin,
+                            alpha_log, dt_croco, self.robot_name, self.frame_names, self.t_total, init_xs, init_us)
+            
+            # store result
+            store_opt_result(X, U, t_solve, fp_folder_storage=self.fp_folder_store, idx=idx, 
+                             scenario_name=scenario_name, weight_x=weight_x, weight_u=weight_u,
+                             weight_xf=weight_xf, weight_obs=weight_obs, weight_obs_fin=weight_obs_fin,
+                             alpha_log=alpha_log, dt_croco=dt_croco, robot_name=self.robot_name,
+                             folder_scenarios=self.folder_scenarios)
+            
+            idx += 1             
 
     def run_fwd_sim_single(self, fp_pkl, k_p, k_v):
         data_pkl = pd.read_pickle(fp_pkl)

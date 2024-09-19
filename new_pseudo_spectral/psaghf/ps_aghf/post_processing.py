@@ -406,6 +406,13 @@ class PostProcessingFwdSuccess():
         res_dict["best_u_sq_aghf"] = [9999] * num_cases
         res_dict["fp_fwd_mat"] = [9999] * num_cases
 
+        # update percentage decrease in action functional
+        act_ini = res_dict['action_functional_ini'][0]
+        act_end = res_dict['action_functional_fin'][0]
+        # print("act_ini: ", act_ini)
+        pct_decrease_act_func = (act_ini - act_end) / act_ini
+        res_dict["pct_decrease_act_func"] = [pct_decrease_act_func] * num_cases
+
         # run fwd simulation for each k_controller
         fn_pickle = self._get_pkl_fn(row_dict["fp"])
         fp_pickle = os.path.join(self.fp_folder_pickles, fn_pickle)
@@ -415,7 +422,7 @@ class PostProcessingFwdSuccess():
 
             s_query = res_dict["best_s"][0]
             N = row_dict["N"]
-            fp_urdf =self.N_to_fp_urdf[N]
+            fp_urdf = self.N_to_fp_urdf[N]
             xf_des = result.Xf
             # update k_controller in this file
             for ii, (k_p, k_v) in enumerate(self.k_controller_list):

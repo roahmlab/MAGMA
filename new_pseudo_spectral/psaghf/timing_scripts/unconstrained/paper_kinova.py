@@ -8,11 +8,11 @@ from ps_aghf.comparison import custom_run_aghf
 
 fp_folder_params = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/best_parameters/"
 list_fn_params = [
-    "scenario_name=scenario_13_no_obs_kinova_no_obs.pkl",
-    "scenario_name=scenario_12_no_obs_kinova_no_obs.pkl",
-    "scenario_name=scenario_22_no_obs_kinova_no_obs.pkl",
-    "scenario_name=scenario_48_no_obs_kinova_no_obs.pkl",
-    "scenario_name=scenario_65_no_obs_kinova_no_obs.pkl",
+    "scenario_name=scenario_13_no_obs_kinova_no_obs_small_gains.pkl",
+    "scenario_name=scenario_12_no_obs_kinova_no_obs_small_gains.pkl",
+    "scenario_name=scenario_22_no_obs_kinova_no_obs_small_gains.pkl",
+    "scenario_name=scenario_48_no_obs_kinova_no_obs_small_gains.pkl",
+    "scenario_name=scenario_65_no_obs_kinova_no_obs_small_gains.pkl",
 ]
 fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
 
@@ -42,7 +42,7 @@ for fn_param in list_fn_params:
     fp_param = os.path.join(fp_folder_params, fn_param)
     param_dict = pd.read_pickle(fp_param)['aghf'][0][1]
     scenario_name = param_dict['scenario_name']
-        
+
     for n_repeat in range(num_repeats):
         fn_folder = f"paper_seq_kinova_no_obstacles_scenario_={scenario_name}_repeat={n_repeat}"
         custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_fwd, t_total, ns_points,

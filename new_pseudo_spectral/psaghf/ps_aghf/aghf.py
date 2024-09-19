@@ -587,7 +587,7 @@ class PostAghf(Aghf):
             # for post processing and it was taking too much computation
             # time
             
-            # action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
+            action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
 
             # NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:
             # ------------------------------------------------------------ #

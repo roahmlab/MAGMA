@@ -9,10 +9,14 @@ import ipdb
 import matplotlib.pyplot as plt
 import os
 from typing import Optional, Dict, Any
+import gc
+import os
+import multiprocessing as mp
 
 from ps_aghf.aghf import PostAghf
 from ps_aghf.parameter_set import generate_parameter_sets
 from ps_aghf.parameter_set import ParameterSetBase
+from ps_aghf.parameter_set import ParameterSetActivatedSimpleSphere
 from ps_aghf.experiment import Experiment
 from ps_aghf.utils import cleanup_folder
 from ps_aghf.post_processing import PostProcessing
@@ -155,12 +159,14 @@ def filter_df_th_top_sort(df, th_val, top_k, sort_col, N, max_t_solve, max_u2, k
             # else:
             #     curr_df = curr_df[curr_df['obs_check'] == 1]
 
-        if 'kp' in curr_df:
-            curr_df['kp'] = curr_df['kp'].astype(float)
-            curr_df['kv'] = curr_df['kv'].astype(float)
+        if 'k_p' in curr_df:
+            curr_df['k_p'] = curr_df['k_p'].astype(float)
+            curr_df['k_v'] = curr_df['k_v'].astype(float)
 
-            curr_df = curr_df[curr_df['kp'].isin(kp_list)]
-            curr_df = curr_df[curr_df['kv'].isin(kv_list)]
+            curr_df = curr_df[curr_df['k_p'].isin(kp_list)]
+            curr_df = curr_df[curr_df['k_v'].isin(kv_list)]
+
+            # ipdb.set_trace()
 
 
         # fix u2 for aligator and croco
@@ -270,15 +276,15 @@ def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, 
             ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_croco', 'ic_name', 'weight_obs', 'weight_obs_fin', 'alpha_log'],
             ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_croco', 'ic_name'])
         best_param_alig = get_best_param(top_alig, 'weight_x',
-            ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_alig', 'tol'],
-            ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_alig', 'tol'],
+            ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_alig', 'ic_name', 'tol', 'mu_init', 'max_iters'],
+            ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_alig', 'ic_name', 'tol', 'mu_init', 'max_iters'],
         )
 
         best_parameters['aghf'].append( (N, best_param_aghf ))
         best_parameters['croco'].append( (N, best_param_croco ))
         best_parameters['alig'].append( (N, best_param_alig ))
 
-        ipdb.set_trace()
+        # ipdb.set_trace()
 
         if do_plot:
         
@@ -340,14 +346,14 @@ def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, 
                     print("method name: ", method_name)
                     if method_name == "aghf":
                         if filter_collision:
-                            print(curr_df[["best_s", "k", "p", "t_solve", "best_u_sq", "N", "ic_name", "k_cons", "c_cons", "scenario_name"]])
+                            print(curr_df[["best_s", "k", "p", "t_solve", "best_u_sq", "N", "ic_name", "k_cons", "c_cons", "scenario_name", "k_p", "k_v"]])
                         else:
-                            print(curr_df[["best_s", "k", "p", "t_solve", "best_u_sq", "N", "ic_name", "scenario_name"]])
+                            print(curr_df[["best_s", "k", "p", "t_solve", "best_u_sq", "N", "ic_name", "scenario_name", "k_p", "k_v"]])
                             # ipdb.set_trace()
                     elif method_name == "croco":
-                        print(curr_df[["dt_croco", "t_solve", "u_sq_real", "N", "ic_name", "scenario_name"]])
+                        print(curr_df[["dt_croco", "t_solve", "u_sq_real", "N", "ic_name", "scenario_name", "k_p", "k_v"]])
                     elif method_name == "alig":
-                        print(curr_df[["dt_alig", "t_solve", "u_sq_real", "N", "ic_name", "scenario_name"]])
+                        print(curr_df[["dt_alig", "t_solve", "u_sq_real", "N", "ic_name", "scenario_name", "k_p", "k_v"]])
                     print("#"*100)
 
             ax.legend()
@@ -409,7 +415,7 @@ def get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N):
     x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
     xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-    ipdb.set_trace()
+    # ipdb.set_trace()
 
     return x0, xf, q_traj
 
@@ -434,19 +440,35 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_
     k_vec = [ param_dict['k'] ]
     scenario_name = param_dict['scenario_name']
     N = param_dict['N']
+
+    k_cons_v = [param_dict.get('k_cons') or None]
+    c_cons_v = [param_dict.get('c_cons') or None]
+
     
     X0, Xf, q_traj = get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N)
-    ipdb.set_trace()
-    parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], [rel_tol], "run_name", method_name, max_steps,
-        ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetBase)
-    ipdb.set_trace()
+
+    if k_cons_v[0] is not None:
+        # get obs_mat
+        fp_scenario = os.path.join(fp_folder_scenarios, scenario_name + ".mat")
+        data_scenario = loadmat(fp_scenario)
+        obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T
+
+        parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], [rel_tol], "run_name", method_name, max_steps,
+            ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetActivatedSimpleSphere,
+            k_cons_v=k_cons_v, c_cons_v=c_cons_v, obs_mat=obs_mat)
+    else:
+        parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], [rel_tol], "run_name", method_name, max_steps,
+            ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetBase)
+    
 
     print("number of cases: ", len(parameter_sets))
+    
+    experiment = Experiment(parameter_sets, timeout, print_debug=False, set_obstacles=True, folder_store=fp_folder_store)
+    
     # ipdb.set_trace()
-    experiment = Experiment(parameter_sets, timeout, False, True, fp_folder_store)
-    experiment.run_parallel(max_workers=1)
+    experiment.run_seq_and_store()
 
-    # ipdb.set_trace()
+    # experiment.run_parallel(max_workers=1)
 
     print("finished solving in parallel.")
 
@@ -457,9 +479,44 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_
 
     k_controller_list = [(k_p, k_v)]
 
-    # ipdb.set_trace()
+    
     pp_fwd = PostProcessingFwdSuccess(fp_table_csv, fp_table_output, dt_fwd, [th_fwd], fp_folder_pickles, 
         t_total, k_controller_list, N_to_fp_urdf, update_scenario_idx=False,
         fp_folder_fwd_store=fp_folder_fwd_store, fp_folder_scenarios=fp_folder_scenarios, method_int=method_int)
     pp_fwd.run(1)
     print("finished forward simulating")
+
+    del experiment
+    del pp
+    del pp_fwd
+    gc.collect()
+    
+
+def run_sequential_with_repeats(fp_folder_params, list_fn_params, N_to_j_type, 
+                                N_to_fp_urdf, fp_folder_store, N_to_fp_folder_scenarios,
+                                num_repeats, rel_tol, abs_tol, stopping_criteria, dt_fwd, 
+                                th_fwd, t_total, ns_points, method_name, max_steps, timeout,
+                                method_int, lam_fn):
+
+    for fn_params in list_fn_params:
+        fp_param = os.path.join(fp_folder_params, fn_params)
+        data_aghf = pd.read_pickle(fp_param)['aghf']
+
+        for N, param_dict in data_aghf:
+            scenario_name = param_dict['scenario_name']
+            fp_urdf = N_to_fp_urdf[N]
+            j_type = N_to_j_type[N]
+            fp_folder_scenarios = N_to_fp_folder_scenarios[N]
+
+            for n_repeat in range(num_repeats):
+                print(f"scenario_name: {scenario_name}, N={N}")
+
+                fn_folder = lam_fn(scenario_name, n_repeat, N)
+                args_tuple = (param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_fwd,
+                              t_total, ns_points, method_name, max_steps, timeout, method_int,
+                              fp_folder_store, fp_folder_scenarios, fn_folder, fp_urdf, j_type,
+                              N, N_to_fp_urdf)
+                # custom_run_aghf(*args_tuple)
+                p = mp.Process(target=custom_run_aghf, args=args_tuple)
+                p.start()
+                p.join()

@@ -7,7 +7,7 @@ import ipdb
 from ps_aghf.comparison import custom_run_aghf
 
 fp_folder_params = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/best_parameters/"
-fp_params = os.path.join(fp_folder_params, "pendulum_params.pkl")
+fp_params = os.path.join(fp_folder_params, "pendulum_params_small_gains.pkl")
 best_aghf = pd.read_pickle(fp_params)['aghf']
 
 N_to_fp_urdf = {ii: os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(ii)}.urdf") \
