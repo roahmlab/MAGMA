@@ -208,12 +208,12 @@ public:
     MatX D_ps; //small part of the differentiation matrix
     MatX D2_ps; // small part of the differentiation matrix squared
 
-    MatX temp_NMT_jac;
     Eigen::RowVectorXd kron_ones;
 
     MatX NMT_jac_x;
     MatX NMT_jac_xd;
     MatX NMT_jac_xdd;
+    MatX temp_mat;
 
     MatX jac_aps;
     MatX jac_daps;
