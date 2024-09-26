@@ -32,8 +32,6 @@ STOPPING_CRITERIA = "u_sq"
 DT = 1e-2
 THS = [0.05, 0.1, 0.15, 0.20]
 T_TOTAL = 2.0
-K_P_VEC = [10, 100]
-K_V_VEC = [10, 100]
 K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
 
 METHOD_INT = "BDF"
@@ -46,6 +44,8 @@ METHOD_NAME = "cvode"
 MAX_STEPS = int(1e8)
 
 # Real run
+K_P_VEC = [10, 100]
+K_V_VEC = [10, 100]
 S_MAX_VEC = [1e-4, 1e-3, 1e-2, 1e-1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 50, 100]
 K_VEC = [1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
 P_VEC = [5, 6, 7, 8, 9, 10, 15]
