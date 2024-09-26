@@ -25,8 +25,6 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
 
     num_ps_nodes = D_ps.rows();
 
-    // // std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
-
     data = pino::Data(model);
 
     // define gravity explicitly
@@ -59,8 +57,6 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     dXupdq.resize(model.nv);
     ddXupddq.resize(model.nv);
 
-    
-
     // Preallocate memory for the intermediate variables
     zero_vec = VecX::Zero(model.nv);
 
@@ -87,8 +83,6 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
     rnea_partial_dq = MatX::Zero(model.nv, model.nv);
     rnea_partial_dv = MatX::Zero(model.nv, model.nv);
     rnea_partial_da = MatX::Zero(model.nv, model.nv);
-
-    // N_p2p3p4 = VecX::Zero(2*model.nv);
 
     G = MatX::Zero(2*model.nv, 2*model.nv);
     G.topLeftCorner(model.nv, model.nv) = k_diag;
@@ -196,7 +190,6 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
 
     two_D_dC_dxp2 = VecX::Zero(model.nv);
 
-
     dNMT_dxp1 = MatX::Zero(2*model.nv, model.nv);
     dNMT_dxp2 = MatX::Zero(2*model.nv, model.nv);
     dNMT_dxdp1 = MatX::Zero(2*model.nv, model.nv);
@@ -220,10 +213,9 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
 
     kron_ones = Eigen::RowVectorXd::Constant(num_ps_nodes, 1);
 
-    // NMT_jac_x = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
-    // NMT_jac_xd = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
-    // NMT_jac_xdd = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
-    temp_mat = MatX::Zero(2*model.nv*num_ps_nodes, 1);
+    NMT_jac_x = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
+    NMT_jac_xd = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
+    NMT_jac_xdd = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
 
     jac_aps = eye_num_ps.replicate(2*model.nv, 2*model.nv);
     jac_daps =  D_ps.replicate(2*model.nv, 2*model.nv);
@@ -1078,10 +1070,7 @@ void AghfPybindWrapper::update_NMT_aug(const Eigen::Ref<MatX> x,
         throw std::invalid_argument("NMT has wrong dimensions!");
     }
 
-    Eigen::VectorXd durations(num_samples);  // Store durations in milliseconds
-
     for (size_t i = 0; i < num_samples; i++) {  
-    auto start = std::chrono::high_resolution_clock::now();
         // get x information at each sample
         q = x.row(i).head(model.nv);
         v = x.row(i).tail(model.nv);
@@ -1170,24 +1159,7 @@ void AghfPybindWrapper::update_NMT_aug(const Eigen::Ref<MatX> x,
         // G_inv_dLprime_dx = G_inv * d_barrier_dx * L + barrier_value * G_inv_dL_dx;
         // G_inv_d_dt_dLprime_dxd = d_barrier_dt * G_inv_dL_dxd + barrier_value * G_inv_d_dt_dL_dxd;
         NMT.row(i) = G_inv_d_dt_dL_dxd - G_inv_dL_dx - G_inv * d_barrier_dx;
-
-        auto stop = std::chrono::high_resolution_clock::now();
-        auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
-        durations(i) = static_cast<double>(duration.count());
     }
-
-    double total_time = durations.sum();
-    double mean = total_time / num_samples;
-
-    double variance_sum = (durations.array() - mean).array().square().sum();
-    double stddev = std::sqrt(variance_sum / num_samples);
-
-    std::cout << "################################" << std::endl;
-    std::cout << "AGHF RHS computation" << std::endl;
-    std::cout << "Number of Bodies: " << model.nv << std::endl;
-    std::cout << "Mean duration: " << mean << " us" << std::endl;
-    std::cout << "Standard deviation: " << stddev << " us" << std::endl;
-    std::cout << "Total Time: " << total_time << " us" << std::endl; 
 
 }
 
@@ -1336,11 +1308,8 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
     if (NMT_jac.rows() != 2*model.nv*num_ps_nodes || NMT_jac.cols() != 2*model.nv*num_ps_nodes) {
         throw std::invalid_argument("NMT jac has wrong dimensions!");
     }
-    
-    Eigen::VectorXd durations(num_samples);  // Store durations in milliseconds
 
     for (size_t i = 0; i < num_samples; i++) { 
-        auto start = std::chrono::high_resolution_clock::now(); 
         // get x information at each sample
         q = x.row(i).head(model.nv);
         v = x.row(i).tail(model.nv);
@@ -1595,43 +1564,18 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         for (int nmt_idx = 0; nmt_idx < 2*model.nv; nmt_idx++){
             int jac_idx = nmt_idx * num_ps_nodes + i;
 
-            temp_mat = Eigen::kroneckerProduct(dNMT_dx.row(nmt_idx), kron_ones);
-            temp_mat = Eigen::kroneckerProduct(dNMT_dxd.row(nmt_idx), kron_ones);
-            temp_mat = Eigen::kroneckerProduct(dNMT_dxdd.row(nmt_idx), kron_ones);
-
-            // NMT_jac_x.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dx.row(nmt_idx), kron_ones);
-            // NMT_jac_xd.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dxd.row(nmt_idx), kron_ones);
-            // NMT_jac_xdd.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dxdd.row(nmt_idx), kron_ones);
+            NMT_jac_x.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dx.row(nmt_idx), kron_ones);
+            NMT_jac_xd.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dxd.row(nmt_idx), kron_ones);
+            NMT_jac_xdd.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dxdd.row(nmt_idx), kron_ones);
         }
-
-        auto stop = std::chrono::high_resolution_clock::now();
-        auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
-        durations(i) = static_cast<double>(duration.count());
 
     }
 
-    double total_time = durations.sum();
-    double mean = total_time / num_samples;
+    // Compute the full jacobian using chain rule to account for mixing ps terms
+    NMT_jac = NMT_jac_x.array() * jac_aps.array() +
+               NMT_jac_xd.array() * jac_daps.array() +
+               NMT_jac_xdd.array() * jac_ddaps.array();
 
-    double variance_sum = (durations.array() - mean).array().square().sum();
-    double stddev = std::sqrt(variance_sum / num_samples);
-
-    std::cout << "################################" << std::endl;
-    std::cout << "Jacobian computation" << std::endl;
-    std::cout << "Number of Bodies: " << model.nv << std::endl;
-    std::cout << "Mean duration: " << mean << " us" << std::endl;
-    std::cout << "Standard deviation: " << stddev << " us" << std::endl;
-    std::cout << "Total Time: " << total_time << " us" << std::endl; 
-
-    // // Compute the full jacobian using chain rule to account for mixing ps terms
-    // NMT_jac = NMT_jac_x.array() * jac_aps.array() +
-            //    NMT_jac_xd.array() * jac_daps.array() +
-            //    NMT_jac_xdd.array() * jac_ddaps.array();
-
-
-    // auto stop = std::chrono::high_resolution_clock::now();
-    // auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
-    // std::cout << "Elapsed time: " << duration.count() << " us with " << num_samples << " samples\n";
 }
 
 void AghfPybindWrapper::update_NMT_doubleint(const Eigen::Ref<MatX> x, 
