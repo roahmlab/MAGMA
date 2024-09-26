@@ -15,18 +15,18 @@ zlim_val = [-0.5, inf];
 % Load the URDF file
 urdfFile = '../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-fixed-meshes.urdf';
 
-urdf_fb = "../../../AGHF_comparisons/urdfs/digit/digit-v3-armfixed-floatingbase.urdf";
+% urdf_fb = "../../../AGHF_comparisons/urdfs/digit/digit-v3-armfixed-floatingbase.urdf";
 robot = importrobot(urdfFile);
 robot.DataFormat = 'col';
 
-robot_fb = importrobot(urdf_fb);
-meshes_on = 1;
-
-if meshes_on 
-    mesh_flag = 'on';
-else
-    mesh_flag = 'off';
-end
+% robot_fb = importrobot(urdf_fb);
+% meshes_on = 1;
+% 
+% if meshes_on 
+%     mesh_flag = 'on';
+% else
+%     mesh_flag = 'off';
+% end
 
 %%
 joint_values_ini =[0.03358,

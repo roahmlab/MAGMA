@@ -20,7 +20,8 @@ robot.DataFormat = 'col'; % this will break the FK  code
 %% get joint configurations
 % fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/storage/digit_stretch_tune_fine/grid-search-digit-tune-p=6-s_max=20-k=100000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=5.581-fn_urdf=digit-v3-modified-pinned-v2.urdf-scenario_idx=None.-k_controller=10.mat";
 
-fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scripts/digit/temp_storage/digit_single_step_tall.mat";
+% fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat";
+fp_fwd_mat = "../../../psaghf/test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat";
 data_fwd = load(fp_fwd_mat);
 q_traj_fin = data_fwd.q_traj_fwd.';
 obstacles = data_fwd.obstacles;
