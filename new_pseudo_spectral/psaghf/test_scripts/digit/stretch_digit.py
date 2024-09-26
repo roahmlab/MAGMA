@@ -16,6 +16,7 @@ import math
 import ipdb
 import numpy as np
 import matplotlib.pyplot as plt
+from scipy.io import savemat, loadmat
 import os
 # import pinocchio as pin
 
@@ -182,6 +183,20 @@ dif_vel = Xf[N : , 0] - x_right_sol[N : , 0]
 inf_norm_all = np.linalg.norm(dif_bc, ord=np.inf)
 inf_norm_pos = np.linalg.norm(dif_pos, ord=np.inf)
 inf_norm_vel = np.linalg.norm(dif_vel, ord=np.inf)
+
+# Store in a mat file so we can check obstacle collision
+data_mat = {
+    "q_traj_fwd": solution.y[0:N, :],
+    "solution_y": solution.y,
+    "solution_t": solution.t,
+    "U_sol": U_sol,
+    "U_actual": U_actual,
+}
+
+fp_mat = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/digit_stretch.mat")
+savemat(fp_mat, data_mat)
+
+
 
 print("Inf norm all: ", inf_norm_all)
 print("Inf norm pos: ", inf_norm_pos)
