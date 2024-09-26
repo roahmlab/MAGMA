@@ -23,6 +23,18 @@ class Experiment:
         self.print_debug = print_debug
         self.set_obstacles = set_obstacles
         self.folder_store = folder_store
+    
+    def process_result(self, result, fp_file):
+        if len(result.sol) != 0:
+            post_aghf = PostAghf(result)
+            q_traj_ini, q_traj_fin = post_aghf.get_q_traj_ini_fin(result.sol)
+            if hasattr(result, "obs_mat"):
+                if len(result.sol > 0):
+                    # If cvode 
+                    data_matlab = {"q_traj_ini": q_traj_ini, "q_traj_fin": q_traj_fin, "obs_mat": result.obs_mat, "fp_urdf": result.fp_urdf}
+                    fp_mat = fp_file[:-4] + ".mat"
+                    savemat(fp_mat, data_matlab)        
+        
 
     def store_experiment(self, result):
         # result might be a dictionary or a list of dictionaries
@@ -42,15 +54,20 @@ class Experiment:
 
             # Store a mat file that stores q_traj, obs_mat, fp_urdf
             # This logic could be incorporated into post_processing.py
-            if len(result.sol) != 0:
-                post_aghf = PostAghf(result)
-                q_traj_ini, q_traj_fin = post_aghf.get_q_traj_ini_fin(result.sol)
-                if hasattr(result, "obs_mat"):
-                    if len(result.sol > 0):
-                        # If cvode 
-                        data_matlab = {"q_traj_ini": q_traj_ini, "q_traj_fin": q_traj_fin, "obs_mat": result.obs_mat, "fp_urdf": result.fp_urdf}
-                        fp_mat = fp_file[:-4] + ".mat"
-                        savemat(fp_mat, data_matlab)
+            if isinstance(result, list):
+                self.process_result(result[0], fp_file)
+            else:
+                self.process_result(result, fp_file)
+                
+            # if len(result.sol) != 0:
+            #     post_aghf = PostAghf(result)
+            #     q_traj_ini, q_traj_fin = post_aghf.get_q_traj_ini_fin(result.sol)
+            #     if hasattr(result, "obs_mat"):
+            #         if len(result.sol > 0):
+            #             # If cvode 
+            #             data_matlab = {"q_traj_ini": q_traj_ini, "q_traj_fin": q_traj_fin, "obs_mat": result.obs_mat, "fp_urdf": result.fp_urdf}
+            #             fp_mat = fp_file[:-4] + ".mat"
+            #             savemat(fp_mat, data_matlab)
 
     
     @staticmethod
@@ -158,7 +175,7 @@ class Experiment:
                 res = self.run_single(pset, mode=mode)
                 all_res.append(res)
             
-            # self.store_experiment(all_res)
+            self.store_experiment(all_res)
 
     def run_sequential_doubleint(self, num_trials):
         # We will run each parameter set `num_trials` times.
