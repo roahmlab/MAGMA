@@ -65,7 +65,7 @@ qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1
 x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
 xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-
+print("obs_mat: ", obs_mat)
 pset = ParameterSetActivatedSimpleSphere(p=p, N=N, X0=x0, Xf=xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
                                          max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=FP_URDF, c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat,
                                          scenario_name=SCENARIO_NAME, q_traj=q_traj)

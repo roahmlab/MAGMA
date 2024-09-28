@@ -67,29 +67,6 @@ class Cheb:
                 else:
                     D[i,j] = c[i]/c[j] * (-1)**(i+j)/(self.cheb_t[i] - self.cheb_t[j])
         return D
-    
-    # def _compute_q_func(self):
-    #     """
-    #     This function returns a vector of p+1 elements. Entry j-th represents the 
-    #     j-th degree polynomial value. The argument of the function is time(scalar).
-    #     Returns:
-    #         q_func: Callable
-    #     """
-    #     r = symbols('r')
-    #     q_func = lambdify(r, Matrix([chebyshevt(i, r) for i in range(self.p+1)]), 'numpy')
-    #     return q_func
-
-    # def _compute_q_func(self):
-    #     """
-    #     This function returns a vector of p+1 elements. Entry j-th represents the 
-    #     j-th degree polynomial value. The argument of the function is time(scalar).
-    #     Returns:
-    #         q_func: Callable
-    #     """
-    #     def q_func(r):
-    #         return chebyt(np.arange(self.p+1))(r)
-    #     ipdb.set_trace()
-    #     return q_func
 
     def get_q_mat(self, t):
         """
@@ -340,75 +317,73 @@ class Cheb:
         else:
             return init_ps_values
 
-    # def generate_ps_traj_min_accel(self):
-    #     """
-    #     Generate a initial trajectory that has the minimum acceleration.
-    #     This is achieved by solving a linear program where the decision variables 
-    #     are the pseudo-spectral values.
-    #     """
+    def generate_ps_traj_min_accel(self):
+        """
+        Generate a initial trajectory that has the minimum acceleration.
+        This is achieved by solving a linear program where the decision variables 
+        are the pseudo-spectral values.
+        """
 
-    #     Nt = self.p + 1
-    #     # the last decision variable is `t` from the epigraph trick
-    #     n_dvs = 1 + Nt * self.N * 2
-    #     # ipdb.set_trace()
+        Nt = self.p + 1
+        # the last decision variable is `t` from the epigraph trick
+        n_dvs = 1 + Nt * self.N * 2
+        # ipdb.set_trace()
 
-    #     # Cost function
-    #     c = np.zeros(n_dvs)
-    #     c[-1] = 1
-    #     # Equality constraints
-    #     # 6 because: 2 from q from Xi, 2 from qd from Xi, 2 qd from dXi
-    #     A_eq = np.zeros(shape = (6 * self.N, n_dvs) )
-    #     b_eq = np.zeros(6 * self.N)
-    #     # q0 and qf
-    #     b_eq[ 0 : self.N ] = self.Xf[0 : self.N, 0].reshape(-1)
-    #     b_eq[ self.N : 2 * self.N ] = self.X0[0 : self.N, 0].reshape(-1)
-    #     # qd_0 and qd_f, that reside in Xi
-    #     b_eq[ 2 * self.N : 3 * self.N ] = self.Xf[self.N : 2 * self.N, 0].reshape(-1)
-    #     b_eq[ 3 * self.N : 4 * self.N ] = self.X0[self.N : 2 * self.N, 0].reshape(-1)
-    #     # qd_0 and qd_f, that reside in dXi
-    #     b_eq[ 4 * self.N : 5 * self.N ] = self.Xf[self.N : 2 * self.N, 0].reshape(-1)
-    #     b_eq[ 5 * self.N : 6 * self.N ] = self.X0[self.N : 2 * self.N, 0].reshape(-1)
+        # Cost function
+        c = np.zeros(n_dvs)
+        c[-1] = 1
+        # Equality constraints
+        # 6 because: 2 from q from Xi, 2 from qd from Xi, 2 qd from dXi
+        A_eq = np.zeros(shape = (6 * self.N, n_dvs) )
+        b_eq = np.zeros(6 * self.N)
+        # q0 and qf
+        b_eq[ 0 : self.N ] = self.Xf[0 : self.N, 0].reshape(-1)
+        b_eq[ self.N : 2 * self.N ] = self.X0[0 : self.N, 0].reshape(-1)
+        # qd_0 and qd_f, that reside in Xi
+        b_eq[ 2 * self.N : 3 * self.N ] = self.Xf[self.N : 2 * self.N, 0].reshape(-1)
+        b_eq[ 3 * self.N : 4 * self.N ] = self.X0[self.N : 2 * self.N, 0].reshape(-1)
+        # qd_0 and qd_f, that reside in dXi
+        b_eq[ 4 * self.N : 5 * self.N ] = self.Xf[self.N : 2 * self.N, 0].reshape(-1)
+        b_eq[ 5 * self.N : 6 * self.N ] = self.X0[self.N : 2 * self.N, 0].reshape(-1)
 
-    #     # Filling A_eq matrix : positions and velocities
-    #     for ii in range(self.N):
-    #         # for qf
-    #         A_eq[ii, ii * Nt] = 1
-    #         # for q0
-    #         A_eq[ii + self.N, ii*Nt + self.p] = 1
-    #         # for qd_f
-    #         A_eq[ii + 2 * self.N, ii*Nt + Nt * self.N] = 1
-    #         # for qd_0
-    #         A_eq[ii + 3 * self.N, ii*Nt + Nt * self.N + self.p] = 1
+        # Filling A_eq matrix : positions and velocities
+        for ii in range(self.N):
+            # for qf
+            A_eq[ii, ii * Nt] = 1
+            # for q0
+            A_eq[ii + self.N, ii*Nt + self.p] = 1
+            # for qd_f
+            A_eq[ii + 2 * self.N, ii*Nt + Nt * self.N] = 1
+            # for qd_0
+            A_eq[ii + 3 * self.N, ii*Nt + Nt * self.N + self.p] = 1
 
 
-    #     # Filling velocities
-    #     for ii in range(self.N):
-    #         idx_row = 4 * self.N + ii
-    #         # for qd0
-    #         A_eq[idx_row, ii * Nt : (ii+1)*Nt] = self.D[0, :]
-    #         # for qdf
-    #         A_eq[idx_row + self.N, ii * Nt : (ii+1)*Nt] = self.D[-1, :]
+        # Filling velocities
+        for ii in range(self.N):
+            idx_row = 4 * self.N + ii
+            # for qd0
+            A_eq[idx_row, ii * Nt : (ii+1)*Nt] = self.D[0, :]
+            # for qdf
+            A_eq[idx_row + self.N, ii * Nt : (ii+1)*Nt] = self.D[-1, :]
 
-    #     # Inequality constraints
-    #     A_ub = np.zeros(shape = ( Nt * 2 * self.N, n_dvs ) )
-    #     b_ub = np.zeros(Nt * 2 * self.N)
-    #     A_ub[:, -1] = -1
-    #     B_block = block_diag( *( [self.D2]*self.N ) )
-    #     A_ub[ 0 : Nt * self.N, 0 : Nt * self.N ] = B_block
-    #     A_ub[ Nt * self.N : 2 * Nt * self.N, 0 : Nt * self.N ] = -B_block
-    #     # This is only bounding the accelerations in D^2 @ Xi
+        # Inequality constraints
+        A_ub = np.zeros(shape = ( Nt * 2 * self.N, n_dvs ) )
+        b_ub = np.zeros(Nt * 2 * self.N)
+        A_ub[:, -1] = -1
+        B_block = block_diag( *( [self.D2]*self.N ) )
+        A_ub[ 0 : Nt * self.N, 0 : Nt * self.N ] = B_block
+        A_ub[ Nt * self.N : 2 * Nt * self.N, 0 : Nt * self.N ] = -B_block
+        # This is only bounding the accelerations in D^2 @ Xi
 
-    #     # ipdb.set_trace()
-    #     Xi = self.encode(self.generate_ps_traj_line())
-    #     Z = np.concatenate( (Xi.T.flatten(), np.array([100]) ) )
-    #     np.set_printoptions(linewidth=200)
+        # ipdb.set_trace()
+        Xi = self.encode(self.generate_ps_traj_line())
+        Z = np.concatenate( (Xi.T.flatten(), np.array([100]) ) )
+        np.set_printoptions(linewidth=200)
 
-    #     # solve linear program
-    #     res = linprog(c=c, A_eq=A_eq, b_eq=b_eq, A_ub=A_ub, b_ub=b_ub, bounds=[None, None])
-    #     x_vec = res.x[:-1]
-    #     sol = x_vec.reshape( (2*self.N, self.p+1) ).T
-
-    #     ipdb.set_trace()
+        # solve linear program
+        res = linprog(c=c, A_eq=A_eq, b_eq=b_eq, A_ub=A_ub, b_ub=b_ub, bounds=[None, None])
+        x_vec = res.x[:-1]
+        sol = x_vec.reshape( (2*self.N, self.p+1) ).T
 
     def generate_random_ps_traj(self):
         """
@@ -449,39 +424,3 @@ class Cheb:
         init_Xi = np.hstack( ( interp_q, interp_dq))
         init_ps_values = self.decode(init_Xi)
         return init_ps_values
-
-    # def get_interpolated_trajectory(self, q_traj, query_times):
-    #     """
-    #     We interpolate a trajectory in Q-space and then obtain Qd(velocities) using
-    #     the diff matrix. We make sure that the BCs are correct
-    #     Input:
-    #     ------
-    #         q_traj: (num_times, N) : a trajectory in config space
-    #         query_times: (num_times,): times at which we want interpolated values
-    #     Output:
-    #     -------
-    #         Xi_bc_corrected: (p+1, 2 * N)
-    #     """
-    #     n_samples_traj = q_traj.shape[0]
-    #     t_traj = np.linspace(0, 2, n_samples_traj)
-
-    #     # we flipped query_times so that we can use self.D without problems
-    #     # Remember that `qd = self.D * q` only works if q's first row corresponds to the 
-    #     # final position
-    #     flipped_query_times = np.flip(query_times) # flipeed goes from t-final -> 0
-    #     interp_q = interpolate_matrix(q_traj, t_traj, flipped_query_times)
-    #     print("interp_q.shape: ", interp_q.shape)
-    #     print("self.D.shape: ", self.D.shape)
-    #     interp_dq = self.D @ interp_q
-
-    #     init_Xi = np.hstack( ( interp_q, interp_dq ) )
-    #     ps_values  = self.decode( init_Xi ) # we remove the BCs because the qd BCs are wrong
-
-    #     # we add the correct BCs
-    #     # aps_helper = np.reshape(ps_values, (n_samples_traj - 2, self.N * 2), 'F')
-    #     # Xi_bc_corrected = np.vstack([self.Xf.T, aps_helper, self.X0.T])        
-    #     Xi_bc_corrected = self.encode( ps_values )
-
-    #     Xi_bc_corrected = np.flip(Xi_bc_corrected, axis=0) # because time was flipped
-
-    #     return Xi_bc_corrected

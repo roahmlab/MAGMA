@@ -1,6 +1,5 @@
 from .cheb import Cheb
 from .parameter_set import ParameterSetBase
-from .parameter_set import ParameterSetWorld
 from .parameter_set import ParameterSetActivatedState
 from .parameter_set import ParameterSetActivatedSimpleSphere
 from .utils import load_from_pickle
@@ -14,8 +13,8 @@ import scipy.integrate as integrate
 
 
 class Aghf(Cheb):
-    def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, rel_tol_lagr=1e-10,
-                 mode="general", use_jacobian=True):
+    def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, 
+                 rel_tol_lagr=1e-10, mode="general", use_jacobian=True):
         """
         pset: instance of ParameterSetBase
         print_debug: bool : True means to print debugging information and compute the lagrangian
@@ -30,7 +29,7 @@ class Aghf(Cheb):
 
         # dXi_ds only considers the nodes that we are evolving, thus, p-1 rows
         self.dXi_e_ds = np.zeros(shape=(self.p-1, 2*self.N), dtype=np.double, order='F')
-        self.J_rhs = np.zeros(shape=( (self.p-1) * 2 * self.N, (self.p-1) * 2 * self.N ), order='F' )
+        self.J_rhs = np.zeros(shape=( (self.p-1) * 2 * self.N, (self.p-1) * 2 * self.N ), order='F')
 
         self.print_debug = print_debug
         self.k = pset.k
@@ -47,7 +46,8 @@ class Aghf(Cheb):
             if use_jacobian:
                 # print("Using the Jacobian")
                 # ipdb.set_trace()
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.D_ps, self.D2_ps)
+                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, 
+                                                                  self.D_ps, self.D2_ps)
             else:
                 # print("NOT using the Jacobian")
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
@@ -62,7 +62,8 @@ class Aghf(Cheb):
         # set up state constraints
         if isinstance(pset, ParameterSetActivatedState):
             # print("Setting activated state constraints")
-            self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, self.k_cons)
+            self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, 
+                                                         self.k_cons)
         elif isinstance(pset, ParameterSetActivatedSimpleSphere):
             # print("Setting activated obstacle constraints")
             self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)

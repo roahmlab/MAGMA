@@ -66,8 +66,8 @@ Xf = np.array([0, -0.20, 0.80, -0.40, 1.1, 0.30, -0.40, 0, 0, 0, 0, 0, 0, -0.60,
 
 
 pset = ParameterSetBase(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, 
-                          rel_tol=rel_tol, method_name=method_name, max_steps=max_steps, ns_points=ns_points,
-                          j_type=j_type, fp_urdf=fp_urdf)
+                          rel_tol=rel_tol, method_name=method_name, max_steps=max_steps, 
+                          ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf)
 
 # Solving the AGHF without jacobian
 # result = Experiment.run_single_static(pset=pset, timeout=timeout)
@@ -82,12 +82,12 @@ post_aghf = PostAghf(result) # This class has the functionality to compute thing
 
 # Uncomment this block to plot the quantities along the s-span
 #### -------------- /#####
-action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
-               u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
+# action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+#                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
-plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-                                Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+# plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
+#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
+#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
 #### -------------- /#####
 
 # Obtain the final solution
@@ -194,7 +194,7 @@ data_mat = {
 }
 
 fp_mat = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/digit_stretch.mat")
-savemat(fp_mat, data_mat)
+# savemat(fp_mat, data_mat)
 
 
 
@@ -203,4 +203,4 @@ print("Inf norm pos: ", inf_norm_pos)
 print("Inf norm vel: ", inf_norm_vel)
 
 
-plt.show()
+# plt.show()

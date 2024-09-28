@@ -24,9 +24,6 @@ def plot_single_state(data_mat, t, axs, label_str, data_type):
         axs[ii].set_ylabel(f"data_type={data_type}, index={ii+1}")
     # plt.legend()
 
-
-
-
 def print_results(df, fp_str, s_query):
     result = load_from_pickle(fp_str)
     post_aghf = PostAghf(fp_str)
