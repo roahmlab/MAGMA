@@ -43,7 +43,6 @@ public:
     pino::Model model;
     pino::Data data; 
     double k = 1;
-    // double k_cons = 1; // Penalty weight for the inequality constraints
     int N = 1;
     Eigen::VectorXd j_type;
 
@@ -218,10 +217,6 @@ public:
     MatX jac_aps;
     MatX jac_daps;
     MatX jac_ddaps; 
-
-
-
-
 
     AghfPybindWrapper(const std::string& urdf_filename, 
                       double k_val, 

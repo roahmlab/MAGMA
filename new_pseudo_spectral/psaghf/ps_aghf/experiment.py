@@ -143,7 +143,7 @@ class Experiment:
         try:
             t_ini = time.time()
             # ipdb.set_trace()
-            res = odeint(rhsfun=aghf.rhs_pde_scikits_doubleint, tout=pset.s_span, 
+            res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
                          y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
                             method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
                             rtol=pset.rel_tol, old_api=False)

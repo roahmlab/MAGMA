@@ -108,7 +108,21 @@ class ParameterSetActivatedState(ParameterSetBase):
     
     def __str__(self):
         return "ParameterSetActivatedState"
+    
+class ParameterSetState(ParameterSetBase):
+    def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
+                 ns_points, j_type, fp_urdf, x_lower, x_upper, obs_tau, IC_type=None, q_traj=None, 
+                 scenario_name=None):
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
+                 ns_points, j_type, fp_urdf, IC_type, q_traj, scenario_name)
+        self.x_lower = x_lower
+        self.x_upper = x_upper
+        self.obs_tau = obs_tau
+    
+    def __str__(self):
+        return "ParameterSetState"
 
+    
 class ParameterSetActivatedSimpleSphere(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, c_cons, k_cons, obs_mat, scenario_name, q_traj=None):

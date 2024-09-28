@@ -5,7 +5,6 @@
 
 AghfPybindWrapper::AghfPybindWrapper(double k_val, int N_val) 
 {
-    // std::cout << "start the constructor. " << std::endl;
     k = k_val;
     N = N_val;
 }

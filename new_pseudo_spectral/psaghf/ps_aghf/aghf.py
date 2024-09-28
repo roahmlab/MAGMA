@@ -2,6 +2,7 @@ from .cheb import Cheb
 from .parameter_set import ParameterSetBase
 from .parameter_set import ParameterSetActivatedState
 from .parameter_set import ParameterSetActivatedSimpleSphere
+from .parameter_set import ParameterSetState
 from .utils import load_from_pickle
 from pybinding_lib import aghf_pybind
 from .result import ResultBase
@@ -43,22 +44,24 @@ class Aghf(Cheb):
             self.k_cons = pset.k_cons
 
         if mode == "general":
+            # This mode is used when solving the OCP for a .urdf
             if use_jacobian:
-                # print("Using the Jacobian")
-                # ipdb.set_trace()
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, 
                                                                   self.D_ps, self.D2_ps)
             else:
-                # print("NOT using the Jacobian")
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+        elif mode in ["spiral", "doubleint", "doubleint_vel_cons"]:
+            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
         else:
-            raise ValueError("mode has to be general.")
+            raise ValueError('''mode has to be general or in ["spiral", "doubleint", 
+                             "doubleint_vel_cons"].''')
 
         self.log_fn = log_fn
         self.abs_tol_lagr = abs_tol_lagr
         self.rel_tol_lagr = rel_tol_lagr
 
-        # NOTE: this logic has to be modified for the case where we have both state and sphere obstacle constraints.
+        # TODO: this logic has to be modified for the case where we have both state and sphere 
+        # obstacle constraints.
         # set up state constraints
         if isinstance(pset, ParameterSetActivatedState):
             # print("Setting activated state constraints")
@@ -67,41 +70,15 @@ class Aghf(Cheb):
         elif isinstance(pset, ParameterSetActivatedSimpleSphere):
             # print("Setting activated obstacle constraints")
             self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
-
-        # NOTE: the commented section corresponds to the old implementation that we will no longer use.
-        # else:
-        #     # This is the interface for our old implementation that uses L_cons = L * barrier(x)
-        #     if mode == "general":
-        #         self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
-        #     elif mode == "doubleint":
-        #         self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
-        #     elif mode == "spiral":
-        #         self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
-        #     elif mode == "doubleint_vel_cons":
-        #         self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
-        #     else:
-        #         raise ValueError("mode has to be general, doubleint, spiral, or doubleint_vel_cons")
-
-        #     self.log_fn = log_fn
-        #     self.abs_tol_lagr = abs_tol_lagr
-        #     self.rel_tol_lagr = rel_tol_lagr
-
-        #     # Initialize obstacles if received a pset that is of type ParameterSetWorld
-        #     if isinstance(pset, ParameterSetWorld):
-        #         if pset.num_obstacles > 0:
-        #             self.aghf_wrapper.set_obstacles(pset.obstacles, pset.obs_tau)
-            
-        #     if state_constraints is not None:
-        #         tau_sc = state_constraints['tau']
-        #         state_limit_lower = state_constraints['lower']
-        #         state_limit_upper = state_constraints['upper']
-        #         # ipdb.set_trace()
-        #         self.aghf_wrapper.set_state_limits(state_limit_lower, state_limit_upper, tau_sc)
+        elif isinstance(pset, ParameterSetState):
+            self.aghf_wrapper.set_state_limits(pset.x_lower, pset.x_upper, pset.obs_tau)
 
         
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
-        # TODO: Remove this check from the release version, this is only here because for certain s_max cv_ode
-        # fails to integrate and instead of raising an error it returns nans as ps_values. Thus, we stop it before 
+        # TODO: Remove this check from the release version, this is only here because for certain 
+        # s_max cv_ode
+        # fails to integrate and instead of raising an error it returns nans as ps_values. 
+        # Thus, we stop it before 
         # sending that nan ps_values to c++ and producting a core dump.
         if np.isnan(ps_values[0]):
             # This will allow us to get the results so far.
@@ -117,33 +94,30 @@ class Aghf(Cheb):
             s: float: value of how far along we are in the deformation
             ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
         Retuns:
-            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary
+                conditions
         """
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
 
-        # This is the code that will be used with the new formulation of the barrier function
-        self.aghf_wrapper.update_NMT_aug(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
-
-        # NOTE: We are not supporting our old implementation anymore.
-        # else:
-        #     if self.mode == "general":
-        #         # ipdb.set_trace()
-        #         self.aghf_wrapper.update_NMT(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-        #     elif self.mode == "spiral":
-        #         self.aghf_wrapper.update_NMT_spiral(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-        #     elif self.mode == "doubleint":
-        #         self.aghf_wrapper.update_NMT_doubleint(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
-        #     elif self.mode == "doubleint_vel_cons":
-        #         self.aghf_wrapper.update_NMT_doubleint_vel_cons(Xi, dXi, ddXi, self.p + 1, self.dXi_ds)
+        if self.mode == "general":
+            # This is the code that will be used with the new formulation of the barrier function
+            self.aghf_wrapper.update_NMT_aug(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+        elif self.mode == "spiral":
+            self.aghf_wrapper.update_NMT_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
+        elif self.mode == "doubleint":
+            self.aghf_wrapper.update_NMT_doubleint(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
+        elif self.mode == "doubleint_vel_cons":
+            self.aghf_wrapper.update_NMT_doubleint_vel_cons(Xi_e, dXi_e, ddXi_e, self.p - 1, 
+                                                            self.dXi_e_ds)
 
         d_ps_values_ds = self.decode_evol(self.dXi_e_ds)
 
         if self.print_debug:
             # means we compute the lagrangian and print stuff for all attempted steps
-            Xi = self.encode(ps_values)
-            dXi = np.dot(self.D, Xi)
-            action_functional = self.get_action_functional(Xi, dXi)
-            log_string = "s_value value: %f norm(dxds): %f Actional: %f" % (s, np.linalg.norm(d_ps_values_ds), action_functional)
+            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            action_functional = self.get_action_functional(Xi_e, dXi_e)
+            log_string = "s_value value: %f norm(dxds): %f Actional: %f" % \
+                (s, np.linalg.norm(d_ps_values_ds), action_functional)
             print(log_string)
             with open(self.log_fn, 'a') as log_file:
                 print(log_string, file=log_file)
@@ -191,26 +165,9 @@ class Aghf(Cheb):
         """
 
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
-        # print(np.sum(np.isnan(Xi_e)))
-        # print(np.sum(np.isnan(dXi_e)))
-        # print(np.sum(np.isnan(ddXi_e)))
-        # print(self.p-1)
-        # print("b")
         self.aghf_wrapper.get_NMT_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
-        # Jnum = self.compute_jacobian(s, ps_values, h=1e-8)
-        # Jac_err = self.J_rhs - Jnum 
-        # np.set_printoptions(threshold=np.inf)
-        # np.set_printoptions(linewidth=400)
-        # print("###################### JAC ERR #######################")
-        # print(Jac_err)
-        # ipdb.set_trace()
-        
-        # self.J_rhs = self.compute_jacobian(s, ps_values, h=1e-8)
         J[:, :] = self.J_rhs[:, :]
-        # print("a")
-
         return 0
-
 
     def rhs_pde_scikits_doubleint(self, s, ps_values, d_ps_values_ds_sk):
         d_ps_values_ds = self.rhs_pde_doubleint(s, ps_values)
@@ -250,7 +207,6 @@ class Aghf(Cheb):
                                            epsrel=self.rel_tol_lagr)[0]
         return action_functional
 
-    
     def integrand_action_functional(self, t, Xi, dXi):
         # NOTE: In the future this will be computed in c++.
         """
@@ -614,25 +570,25 @@ class PostAghf(Aghf):
                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat
 
     # NOTE: not supported
-    # def compute_along_s_doubleint(self, dt, sol):
-    #     s_span = self.s_span
-    #     vel_dif_vec = np.zeros_like(s_span)
-    #     accel_dif_vec = np.zeros_like(s_span)
-    #     norm_ps_values_ds_vec = np.zeros_like(s_span)
-    #     u_sq_vec = np.zeros_like(s_span)
+    def compute_along_s_doubleint(self, dt, sol):
+        s_span = self.s_span
+        vel_dif_vec = np.zeros_like(s_span)
+        accel_dif_vec = np.zeros_like(s_span)
+        norm_ps_values_ds_vec = np.zeros_like(s_span)
+        u_sq_vec = np.zeros_like(s_span)
 
-    #     for ii, s in enumerate(s_span):
-    #         # print(f"{ii} /  {len(s_span)}")
-    #         ps_values = sol[ii, :]
-    #         Xi = self.encode(ps_values)
-    #         dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
-    #         ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')         
-    #         vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
-    #         accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
-    #         norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
-    #         u_sq_vec[ii] = self.compute_u_sq_doubleint(ps_values, dt)
+        for ii, s in enumerate(s_span):
+            # print(f"{ii} /  {len(s_span)}")
+            ps_values = sol[ii, :]
+            Xi = self.encode(ps_values)
+            dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
+            ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')         
+            vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi, dXi)
+            accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi, ddXi)
+            norm_ps_values_ds_vec[ii] = np.linalg.norm(self.compute_d_ps_values_ds(Xi, dXi, ddXi))
+            u_sq_vec[ii] = self.compute_u_sq_doubleint(ps_values, dt)
 
-    #     return vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
+        return vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec
     
     def compute_along_s_spiral(self, dt, sol, A, B):
         s_span = self.s_span

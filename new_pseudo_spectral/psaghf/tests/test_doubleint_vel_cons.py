@@ -6,6 +6,7 @@ import unittest
 
 from ps_aghf.aghf import PostAghf
 from ps_aghf.parameter_set import ParameterSetBase
+from ps_aghf.parameter_set import ParameterSetState
 from ps_aghf.experiment import Experiment
 from ps_aghf.utils import cleanup_folder
 
@@ -33,7 +34,8 @@ class TestDoubleIntegratorVelCons(unittest.TestCase):
         name = "test"
         N = 1
         j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-        fp_urdf = os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(N)}.urdf")
+        fp_urdf = os.path.join(os.getcwd(), 
+                               f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(N)}.urdf")
         X0 = np.array([5, 5]).reshape(-1, 1).astype(dtype=np.double, order='F')
         Xf = np.array([0, 5]).reshape(-1, 1).astype(dtype=np.double, order='F')
         timeout = 60
@@ -42,7 +44,7 @@ class TestDoubleIntegratorVelCons(unittest.TestCase):
         folder_store = "temp_store"
         self.fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
         cleanup_folder(self.fp_folder_store)
-        single_pset = ParameterSetBase(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, 
+        single_pset = ParameterSetState(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, 
                             method_name, max_steps, ns_points, j_type, fp_urdf)
         # overriding straight line initial condition
         # single_pset.init_ps_values = single_pset.generate_ps_traj_min_accel_v2()
