@@ -55,7 +55,6 @@ class TestExperimentPendulumSequentialSingle(unittest.TestCase):
         """
 
         self.experiment.run_sequential(1)
-
         fn = os.listdir(self.fp_folder_store)[0]
         fp_file = os.path.join(self.fp_folder_store, fn)
         post_aghf = PostAghf(fp_file)
