@@ -20,6 +20,7 @@ from ps_aghf.utils import load_from_pickle
 from ps_aghf.aghf import PostAghf
 from ps_aghf.fwd_simulation import ode_fwd_integrate
 from ps_aghf.fwd_simulation import get_u_curr
+from ps_aghf.control_extraction import compute_u_matrix_static
 from scipy.integrate import solve_ivp
 
 
@@ -81,7 +82,7 @@ ipdb.set_trace()
 t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
 q_ini, qd_ini, qdd_ini = pset.get_q_qd_qdd(pset.init_ps_values, t_interp)
 model = pin.buildModelFromUrdf(pset.fp_urdf)
-tau = PostAghf.compute_u_matrix_static(q_ini, qd_ini, qdd_ini, model)
+tau = compute_u_matrix_static(q_ini, qd_ini, qdd_ini, model)
 u_sq_aghf_ini = np.sum(tau * tau) * dt
 ipdb.set_trace()
 u_sq_croco_sol = np.sum(U_croco * U_croco) * dt_croco

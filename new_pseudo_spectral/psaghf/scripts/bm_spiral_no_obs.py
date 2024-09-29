@@ -16,7 +16,7 @@ from ps_aghf.utils import cleanup_folder
 
 
 def main():
-    p = 3
+    p = 8
     s_max = 1e-4
     k = 1e3
     abs_tol = 1e-10
@@ -54,11 +54,12 @@ def main():
                                 method_name, max_steps, ns_points, j_type, fp_urdf)
     psets_single = [ single_pset ]
     experiment = Experiment(psets_single, timeout, print_debug, set_obstacles, fp_folder_store)
-    experiment.run_sequential(1, mode="spiral")
+    # experiment.run_sequential(1, mode="spiral")
 
-    fn = os.listdir(fp_folder_store)[0]
-    fp_file = os.path.join(fp_folder_store, fn)
-    post_aghf = PostAghf(fp_file)
+    # fn = os.listdir(fp_folder_store)[0]
+    # fp_file = os.path.join(fp_folder_store, fn)
+    result = experiment.run_single(single_pset, mode="spiral", use_jacobian=False)
+    post_aghf = PostAghf(result, mode="spiral")
     ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
     ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
     dt = 1e-4

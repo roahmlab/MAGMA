@@ -16,6 +16,7 @@ from ps_aghf.utils import load_from_pickle
 from ps_aghf.aghf import PostAghf
 from ps_aghf.fwd_simulation import ode_fwd_integrate
 from ps_aghf.fwd_simulation import get_u_curr
+from ps_aghf.control_extraction import compute_u_matrix_static
 from scipy.integrate import solve_ivp
 
 
@@ -114,7 +115,7 @@ tau_rnea = np.zeros(n_items)
 # ipdb.set_trace()
 for ii in range(n_items):
     print(f"Computing control {ii} of {n_items}")
-    temp = PostAghf.compute_u_matrix_static(q_croco[ii].reshape(-1, 1), qd_croco[ii].reshape(-1, 1), qdd_croco[ii].reshape(-1, 1), model)
+    temp = compute_u_matrix_static(q_croco[ii].reshape(-1, 1), qd_croco[ii].reshape(-1, 1), qdd_croco[ii].reshape(-1, 1), model)
     tau_rnea[ii] = temp[0][0]
 
 

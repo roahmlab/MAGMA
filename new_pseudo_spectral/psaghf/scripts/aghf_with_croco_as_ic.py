@@ -16,6 +16,7 @@ from ps_aghf.utils import load_from_pickle
 from ps_aghf.aghf import PostAghf
 from ps_aghf.fwd_simulation import ode_fwd_integrate
 from ps_aghf.fwd_simulation import get_u_curr
+from ps_aghf.control_extraction import compute_u_matrix_static
 from scipy.integrate import solve_ivp
 
 
@@ -73,7 +74,7 @@ pset.init_ps_values = pset.decode(X_interp)
 t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
 q_ini, qd_ini, qdd_ini = pset.get_q_qd_qdd(pset.init_ps_values, t_interp)
 model = pin.buildModelFromUrdf(pset.fp_urdf)
-tau = PostAghf.compute_u_matrix_static(q_ini, qd_ini, qdd_ini, model)
+tau = compute_u_matrix_static(q_ini, qd_ini, qdd_ini, model)
 norm_u_real = np.sum(tau * tau, axis=1)
 u_sq = dt * np.sum(norm_u_real)
 print("u^2 of the initial condition: ", u_sq)

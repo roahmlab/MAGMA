@@ -3,6 +3,7 @@ from ps_aghf.plotting import print_results
 from ps_aghf.utils import load_from_pickle
 from ps_aghf.result import ResultBase
 from ps_aghf.aghf import PostAghf
+from ps_aghf.control_extraction import compute_u_matrix_static
 
 import os
 import ipdb
@@ -33,7 +34,7 @@ post_aghf = PostAghf(result)
 t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
 q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(sol[0, :], t_interp)
 model = pin.buildModelFromUrdf(post_aghf.fp_urdf)
-tau = PostAghf.compute_u_matrix_static(q_ini, qd_ini, qdd_ini, model)
+tau = compute_u_matrix_static(q_ini, qd_ini, qdd_ini, model)
 norm_u_real = np.sum(tau * tau, axis=1)
 u_sq = dt * np.sum(norm_u_real)
 print(u_sq)

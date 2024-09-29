@@ -74,12 +74,10 @@ class Experiment:
     def run_single_static(pset, timeout, mode="general", print_debug=False, use_jacobian=True):
         # TODO: This function and `run_single` should be merged.
         aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian)
-        # ipdb.set_trace()
-        # run the integration
+
         try:
             t_ini = time.time()
             if use_jacobian:
-                # ipdb.set_trace()
                 res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
                             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
                                 method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
@@ -92,77 +90,44 @@ class Experiment:
             t_solve = time.time() - t_ini
             sol = res.values.y
             type_result = ResultType.SUCCESS
-            # ipdb.set_trace()
         except Exception as err:
-            # Improve this to catch the specific cvode exception
             print("exception: ", err)
             sol = []
             t_solve = timeout
             type_result = ResultType.CVODE_ERROR
         
-        # Create a result
         result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, pset=pset)
-        # ipdb.set_trace()
         return result        
 
     def run_single(self, pset, mode="general", use_jacobian=True):
         aghf = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian)
 
-        # ipdb.set_trace()
-        # run the integration
         try:
             t_ini = time.time()
             if use_jacobian:
                 res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
                             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
-                                method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
+                                method=pset.method_name, max_steps=pset.max_steps, 
+                                atol=pset.abs_tol,
                                 rtol=pset.rel_tol, old_api=False, jacfn=aghf.jac_rhs_pde_scikits)
             else:
                 res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
                             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
-                                method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
+                                method=pset.method_name, max_steps=pset.max_steps, 
+                                atol=pset.abs_tol,
                                 rtol=pset.rel_tol, old_api=False)
             t_solve = time.time() - t_ini
             sol = res.values.y
             type_result = ResultType.SUCCESS  
         except Exception as err:
-            # Improve this to catch the specific cvode exception
             print("exception: ", err)
             sol = []
             t_solve = self.timeout
             type_result = ResultType.CVODE_ERROR
         
-        # Create a result
-        result = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, type_result=type_result, pset=pset)
-        return result
-    
-    def run_single_doubleint(self, pset):
-        aghf = Aghf(pset=pset)
-        # ipdb.set_trace()
-        # run the integration
-        try:
-            t_ini = time.time()
-            # ipdb.set_trace()
-            res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
-                         y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
-                            method=pset.method_name, max_steps=pset.max_steps, atol=pset.abs_tol,
-                            rtol=pset.rel_tol, old_api=False)
-            # ipdb.set_trace()
-            t_solve = time.time() - t_ini
-            # ipdb.set_trace()
-            sol = res.values.y
-            type_result = ResultType.SUCCESS
-        except Exception as err:
-            # Improve this to catch the specific cvode exception
-            print("exception: ", err)
-            sol = []
-            t_solve = self.timeout
-            type_result = ResultType.CVODE_ERROR
-        
-        # Create a result
-        result = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, type_result=type_result, pset=pset)
-        # ipdb.set_trace()
-        return result    
+        result = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, 
+                            type_result=type_result, pset=pset)
+        return result   
 
     def run_sequential(self, num_trials, mode="general"):
         """
@@ -177,16 +142,6 @@ class Experiment:
             
             self.store_experiment(all_res)
 
-    def run_sequential_doubleint(self, num_trials):
-        # We will run each parameter set `num_trials` times.
-        for pset in self.parameter_sets:
-            all_res = []
-            for _ in range(num_trials):
-                res = self.run_single_doubleint(pset)
-                all_res.append(res)
-            
-            self.store_experiment(all_res)
-
     def run_parallel(self, max_workers=1, max_tasks=1, use_jacobian=True, debug=False):
         if debug:
             for pset in self.parameter_sets:
@@ -195,7 +150,9 @@ class Experiment:
         else:
             with ProcessPool(max_workers=max_workers, max_tasks=max_tasks) as pool:
                 for pset in self.parameter_sets:
-                    future = pool.schedule(self.run_single, args=(pset,), kwargs={"use_jacobian": use_jacobian}, timeout=self.timeout)
+                    future = pool.schedule(self.run_single, args=(pset,), 
+                                           kwargs={"use_jacobian": use_jacobian}, 
+                                           timeout=self.timeout)
                     callback = self.create_callback_mp(pset)
                     future.add_done_callback(callback)
 
@@ -205,7 +162,6 @@ class Experiment:
             result = self.run_single(pset, use_jacobian=use_jacobian)
             self.store_experiment(result)
 
-    
     def create_callback_mp(self, pset):
         def task_done(future):
             try:

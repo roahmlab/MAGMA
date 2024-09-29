@@ -49,9 +49,8 @@ class TestDoubleIntegrator(unittest.TestCase):
         for ii in range(len(TEST_CASES)):
             p = 4
             s_max = 100
-            # k = 1e3
-            k = 1e5 # the original k(it fails in some cases)
-            # k = 1e3 # use this for TEST_CASES[2] to show improvement
+            # k = 1e5, doesn't succeed for all initial conditions.
+            k = 1e3
             abs_tol = 1e-4
             rel_tol = 1e-4
             method_name = "cvode"
@@ -61,7 +60,8 @@ class TestDoubleIntegrator(unittest.TestCase):
             # all the following lines are coupled
             N = 1
             j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-            fp_urdf = os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(N)}.urdf")
+            fp_urdf = os.path.join(os.getcwd(), 
+                                   f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(N)}.urdf")
             X0 = np.array([10, -0.3]).reshape(-1, 1).astype(dtype=np.double, order='F')
             Xf = np.array([5, 0]).reshape(-1, 1).astype(dtype=np.double, order='F')
             timeout = 60
@@ -80,13 +80,15 @@ class TestDoubleIntegrator(unittest.TestCase):
             self.experiment = Experiment(self.psets_single, timeout, print_debug,
                                             set_obstacles, self.fp_folder_store)
                     
-            self.experiment.run_sequential_doubleint(1)
-            fn = os.listdir(self.fp_folder_store)[0]
-            fp_file = os.path.join(self.fp_folder_store, fn)
-            post_aghf = PostAghf(fp_file)  
+            # self.experiment.run_sequential_doubleint(1)
+            # fn = os.listdir(self.fp_folder_store)[0]
+            # fp_file = os.path.join(self.fp_folder_store, fn)
+            result = self.experiment.run_single(single_pset, mode="doubleint", use_jacobian=False)
+            post_aghf = PostAghf(result, mode="doubleint")
             ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
             ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
             dt = 1e-4
+            
             # we need to compute the u sq by extracting the acceleration
             q_ini, qd_ini, tau_ini, t_ini = post_aghf.compute_qdd(ps_values_ini, dt)
             q_fin, qd_fin, tau_fin, t_fin = post_aghf.compute_qdd(ps_values_fin, dt)
@@ -97,8 +99,10 @@ class TestDoubleIntegrator(unittest.TestCase):
             # print("Final u squared: ", tau_sq_fin)
 
             sol = post_aghf.first_result.sol
-            vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec = \
+            vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec, _ = \
                 post_aghf.compute_along_s_doubleint(dt, sol)
+            # _, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec, _, _, _, _, _ = \
+            #     post_aghf.compute_along_s(dt, sol)
             
             print("#" * 80)
             print("Result number: ", ii)

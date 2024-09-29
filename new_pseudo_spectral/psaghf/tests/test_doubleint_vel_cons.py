@@ -44,7 +44,7 @@ class TestDoubleIntegratorVelCons(unittest.TestCase):
         folder_store = "temp_store"
         self.fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
         cleanup_folder(self.fp_folder_store)
-        single_pset = ParameterSetState(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, 
+        single_pset = ParameterSetBase(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, 
                             method_name, max_steps, ns_points, j_type, fp_urdf)
         # overriding straight line initial condition
         # single_pset.init_ps_values = single_pset.generate_ps_traj_min_accel_v2()
@@ -68,8 +68,10 @@ class TestDoubleIntegratorVelCons(unittest.TestCase):
         tau_sq_fin = get_tau_sq(tau_fin, dt)
 
         sol = post_aghf.first_result.sol
-        vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec = \
-            post_aghf.compute_along_s_doubleint(dt, sol)
+        # vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec = \
+        #     post_aghf.compute_along_s_doubleint(dt, sol)
+        _, vel_dif_vec, accel_dif_vec, norm_ps_values_ds_vec, u_sq_vec, _, _, _, _, _ = \
+            post_aghf.compute_along_s(dt, sol)
         
         print("#" * 80)
         print_ini_fin = lambda x, name: print(f"{name} <> Ini: {x[0]}, Fin: {x[-1]}")
