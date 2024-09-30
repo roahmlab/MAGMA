@@ -1,0 +1,38 @@
+package:
+  name: "psaghf"
+  version: "0.1"
+
+source:
+  path: ../
+
+build:
+  script: bash build.sh
+
+requirements:
+  build:
+    - python=3.11.7
+    - make
+    - pybind11
+  host:
+    - python=3.11.7
+    - pip
+  run:
+    - python=3.11.7
+    - matplotlib
+    - tqdm
+    - numpy
+    - pandas
+    - pebble
+    - scipy
+    - ipdb
+    - conda-forge::pinocchio=2.7.1
+    - conda-forge::sundials=6.7.0
+
+test:
+  imports:
+    - ps_aghf
+
+about:
+  home: "https://github.com/roahmlab/ps_aghf"
+  license: "GNU"
+  summary: "Pseudo Spectral Affine Geometric Heat Flow."

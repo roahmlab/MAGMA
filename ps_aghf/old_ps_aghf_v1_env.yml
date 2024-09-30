@@ -1,0 +1,21 @@
+name: ps_aghf_v1
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11.7 #needed for pinnochio pybindings
+  - jupyter # to edit and run Jupyter notebooks
+  - matplotlib # beautiful plots. See tutorial tools_matplotlib.ipynb
+  - tqdm # progress bars
+  - numpy # Powerful n-dimensional arrays and numerical computing tools
+  - pandas # data analysis and manipulation tool
+  - pebble # provides a neat API to manage threads and processes within an application
+  - pip # Python's package-management system
+  - scipy # scientific/technical computing library
+  - conda-forge::pinocchio #install pinnochio
+  - cmake # to be able to compile C++ files
+  - pybind11 #to be able to use pybinds
+  - ipdb #for python debugging
+  - pip:
+    - nose # To run the tests to see if scikits odes is working correctly
+    - sympy #to load in and work with symbolic expressions
