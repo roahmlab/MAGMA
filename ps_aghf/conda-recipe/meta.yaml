@@ -5,8 +5,8 @@ package:
 source:
   path: ../
 
-build:
-  script: bash build.sh
+# build:
+#   script: bash build.sh
 
 requirements:
   build:
