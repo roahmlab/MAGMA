@@ -37,7 +37,7 @@ LIBS = -lpinocchio -lboost_filesystem -lboost_serialization -lboost_system \
   
 aghf_pybind: aghf_pybind.cpp src/PybindWrapper.cpp src/ActivatedSphereAvoidanceBarrier.cpp src/SphereObstacleAvoidanceBarrier.cpp src/StateLimitsBarrier.cpp src/Spatial.cpp src/ActivatedStateLimitsBarrier.cpp src/LowerDifferenceInequalityConstraint.cpp src/TanhActivation.cpp src/UpperDifferenceInequalityConstraint.cpp src/SphereInequalityConstraint.cpp
 	$(CXX) $(CXXFLAGS) $(PYTHON_INCLUDE) $(INCLUDE_DIRS) $(LIB_DIRS) -shared -o $@$(PYTHON_SUFFIX) $^ $(LIBS)
-	mv aghf_pybind$(PYTHON_SUFFIX) ../src/ps_aghf/aghf_pybind$(PYTHON_SUFFIX)
+	mv aghf_pybind$(PYTHON_SUFFIX) ../src/ps_aghf/aghf_pybind.so
 
 # clean:
 # 	rm -f $(TARGET)

@@ -5,17 +5,18 @@ package:
 source:
   path: ../
 
-# build:
-#   script: bash build.sh
-
 requirements:
   build:
     - python=3.11.7
     - make
     - pybind11
-  host:
-    - python=3.11.7
-    - pip
+    - conda-forge::pinocchio=2.7.1
+    - conda-forge::sundials=6.7.0
+    - conda-forge::scikits.odes=2.7.0
+# eigen, boost? installed by pinocchiop?
+  # host:
+  #   - python=3.11.7
+  #   - pip
   run:
     - python=3.11.7
     - matplotlib
@@ -27,6 +28,8 @@ requirements:
     - ipdb
     - conda-forge::pinocchio=2.7.1
     - conda-forge::sundials=6.7.0
+    - conda-forge::scikits.odes=2.7.0
+    - sympy
 
 test:
   imports:
