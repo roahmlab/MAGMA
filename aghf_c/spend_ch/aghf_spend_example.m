@@ -2,7 +2,7 @@ clear; clc; close all;
 % profile on
 X0 = [-pi/2; 0.0; 0.0];
 Xf = [0.0; 0; 0];
-T = 1; %total time
+T = 2; %total time
 
 N = 200; % grids of x vs t (time)
 Ns = 200; % grids of x vs s (evolution of curve)
@@ -18,7 +18,7 @@ l = 1;
 pos_states = 1; %number of position states
 
 %ode params and solve AGHF
-opts = odeset('AbsTol',1e-2);
+opts = odeset('AbsTol',1e-4);
 % opts = odeset('AbsTol',1e-2,'RelTol',1e-3);
 m = 0;
 tic
@@ -145,7 +145,7 @@ if nargin < 5
 end
 
 xt_0 = X0 + t*(Xf-X0)/T; % straight line connecting initial point to end point
-xt_0(2) = X0(2) + sin(pi*(t/T));
+% xt_0(2) = X0(2) + sin(pi*(t/T));
 % xt_0(4) = X0(4) + sin(pi*(t/T));
 
 end
