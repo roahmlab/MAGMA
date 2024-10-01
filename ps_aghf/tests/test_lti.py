@@ -61,7 +61,7 @@ class TestDoubleIntegrator(unittest.TestCase):
             N = 1
             j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
             fp_urdf = os.path.join(os.getcwd(), 
-                                   f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(N)}.urdf")
+                                   f"../AGHF_comparisons/urdfs/pendulums/pen-{int(N)}.urdf")
             X0 = np.array([10, -0.3]).reshape(-1, 1).astype(dtype=np.double, order='F')
             Xf = np.array([5, 0]).reshape(-1, 1).astype(dtype=np.double, order='F')
             timeout = 60

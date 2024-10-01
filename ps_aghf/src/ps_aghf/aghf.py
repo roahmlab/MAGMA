@@ -4,7 +4,7 @@ from .parameter_set import ParameterSetActivatedState
 from .parameter_set import ParameterSetActivatedSimpleSphere
 from .parameter_set import ParameterSetState
 from .utils import load_from_pickle
-from pybinding_lib import aghf_pybind
+import aghf_pybind
 from .result import ResultBase
 from .control_extraction import compute_u_matrix_static
 from .control_extraction import compute_u_sq_doubleint
