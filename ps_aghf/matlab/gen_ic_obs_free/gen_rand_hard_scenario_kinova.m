@@ -19,7 +19,7 @@ clear all;
 %% paths
 
 % for spatial FK
-addpath(genpath("/Users/cesar/repos/AGHF/AGHF_pinnochio"));
+addpath(genpath("/../../../AGHF_pinnochio"));
 %% Parameters
 NB = 7;
 T = 2.0;
@@ -31,9 +31,9 @@ q_min_ini = zeros(NB, 1);
 q_max_ini = ones(NB, 1) .* pi / 2;
 
 q_min_fin = zeros(NB, 1);
-q_min_fin(1) = pi/2;
+q_min_fin(2) = pi/2;
 q_max_fin = ones(NB, 1) .* pi / 2;
-q_max_fin(1) = pi;
+q_max_fin(2) = pi/2 + 0.4;
 
 q0 = sample_with_lim(q_min_ini, q_max_ini, 1);
 qf = sample_with_lim(q_min_fin, q_max_fin, 1);
@@ -58,14 +58,14 @@ qf = sample_with_lim(q_min_fin, q_max_fin, 1);
 %% Visualize initial and final config
 
 % NOTE: hardcoded for my mac!!
-fp_urdf = "/Users/cesar/repos/AGHF/AGHF_comparisons/urdfs/kinova-gen3/kinova.urdf";
+fp_urdf = "../../../AGHF_comparisons/urdfs/kinova-gen3/kinova.urdf";
 kinova = importrobot(fp_urdf, "DataFormat", "col");
 model = create_model_from_urdf(fp_urdf);
 
-figure;
-show(kinova, q0);
-figure;
-show(kinova, qf);
+% figure;
+% show(kinova, q0);
+% figure;
+% show(kinova, qf);
 
 %% 2. Create a line in joint space between q0 and qf
 q_line = q0 + (qf - q0)/T .* t;
@@ -84,7 +84,7 @@ q_matrix = get_fk_matrix( q_line.', model);
 % 5. Sample n_obstacles sets until they are not inside of any of the
 %   spheres, where the spheres represent 
 max_obstacle_radius = 0.1; % 5 cm
-n_obstacles = 100;
+n_obstacles = 300;
 r_lim = [0.07, 0.09];
 x_lim = [-1, 1];
 y_lim = [-1, 1];
@@ -136,13 +136,13 @@ for ii = 1 : n_obstacles
     show(collision_spheres{1, ii})
 end
 
-%%
-figure;
-show(kinova, q_line(:, 50));
-hold on;
-for ii = 1 : n_obstacles
-    show(collision_spheres{1, ii})
-end
+%
+% figure;
+% show(kinova, q_line(:, 50));
+% hold on;
+% for ii = 1 : n_obstacles
+%     show(collision_spheres{1, ii})
+% end
 
 %% Save a test hard scenario
 fp_data = "../../../AGHF_comparisons/kinova_hard_obstacles/test_hard.mat";
@@ -150,7 +150,7 @@ obs_mat_values = obstacles.';
 q_traj = q_line.';
 qd_start = zeros(NB, 1);
 qd_end = zeros(NB, 1);
-save(fp_data, "obs_mat_values", "q_traj", "qd_start", "qd_end");
+% save(fp_data, "obs_mat_values", "q_traj", "qd_start", "qd_end");
 
     % obs_mat_values: [4×6 double]
     %         q_traj: [200×7 double]

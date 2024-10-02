@@ -27,7 +27,8 @@ c_cons = 50
 k_cons = 1e6
 # k_controller = 100
 do_plot = False
-s_max = 1
+# s_max = 1
+s_max = 0.07
 
 print("Parameters: ")
 print("p: ", p)
@@ -48,11 +49,16 @@ dt = 1e-2 # for integrating the u2
 
 N = 7
 j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
-FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
-SCENARIO_IDX = 65
-SCENARIO_NAME = f"scenario_{SCENARIO_IDX}"
-FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"scenario_{SCENARIO_IDX}.mat")
+FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
+
+# FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
+# SCENARIO_IDX = 65
+# SCENARIO_NAME = f"scenario_{SCENARIO_IDX}"
+# FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"scenario_{SCENARIO_IDX}.mat")
+
+FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/kinova_hard_obstacles" ) )
+SCENARIO_NAME = f"test_hard"
+FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 
 data_scenario = loadmat(FP_SCENARIO_IDX)
 obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T 
@@ -194,7 +200,7 @@ data_mat = {
     "obstacles": obs_mat,
 }
 
-# fp_mat = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat")
-# savemat(fp_mat, data_mat)
+fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_hard.mat")
+savemat(fp_mat, data_mat)
 
 plt.show()
