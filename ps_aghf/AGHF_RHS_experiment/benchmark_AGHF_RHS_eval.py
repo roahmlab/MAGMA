@@ -2,7 +2,7 @@ import numpy as np
 import time
 import pinocchio as pin
 from scipy.io import loadmat
-from pybinding_lib import aghf_pybind
+import aghf_pybind
 from pathlib import Path
 import sys
 

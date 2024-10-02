@@ -5,7 +5,7 @@ from scipy.io import loadmat
 import unittest
 import ipdb
 
-from pybinding_lib import aghf_pybind
+import aghf_pybind
 from ps_aghf.cheb import Cheb
 from ps_aghf.aghf import Aghf
 
