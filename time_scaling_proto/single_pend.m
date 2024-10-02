@@ -11,7 +11,6 @@ clc;
 %% Add paths
 addpath("folder_sym/");
 
-%% helper functions
 folder_sym = "folder_sym"; % where we will store the symbolic RHS
 
 %% Generate the symbolic RHS

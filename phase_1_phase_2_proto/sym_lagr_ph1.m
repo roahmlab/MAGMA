@@ -1,4 +1,5 @@
-function sym_lagr_ph1(NB, folder_sym, mass_fn, cor_fn, gravity_fn, fk_fn, n_obstacles, ...
+function [fn_p1, fn_p2, fn_L] = sym_lagr_ph1(NB, folder_sym, mass_fn, cor_fn, ...
+    gravity_fn, fk_fn, n_obstacles, ...
     act_fn)
 
 % phase 1: just focus on collision avoidance
@@ -12,6 +13,7 @@ gravity_func = str2func(string(gravity_fn));
 x_s = sym('x', [2*NB, 1], 'real');
 xd_s = sym('x_d', [2*NB, 1], 'real');
 syms k real 
+syms k_cons real
 syms scaling real
 
 obstacle_matrix = sym('o', [n_obstacles, 4]);
@@ -38,22 +40,31 @@ for ii = 1 : n_obstacles
     obs_pos = obstacle_matrix(ii, 1 : 3).';
     obs_rad = obstacle_matrix(ii, 4);
     dist = norm(obs_pos - fk_val);
-    barr_val = barr_val + act_fn( dist );
+    barr_val = barr_val + act_fn( dist, obs_rad );
 end
 
 % Sum up the two lagrangians to get the total lagrangian
-L_prime = L + barr_val;
+L_prime = L + k_cons * barr_val;
 
 % Compute the partials for phase 1 ()
 pLprime_px = jacobian(L_prime, x_s).';
 % Ginv_pL_px = G_inv * pL_px;
 pLprime_pxd = jacobian(L_prime, xd_s).';
 
-% store the phase one derivatives.
-fp = string(folder_sym) + "/" + "dL_dx_ph1_" + string(NB) + "link_arm_cm";
-matlabFunction(pL_px, 'File', fp, 'Vars', {x_s, xd_s, k, scaling});
+% store the phase one derivatives. 
+fn_p1 = "dL_dx_ph1_" + string(NB) + "link_arm_cm";
+fp_1 = string(folder_sym) + "/" + fn_p1;
+matlabFunction(pLprime_pxd, 'File', fp_1, 'Vars', ...
+    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
 
-fp = string(folder_sym) + "/" + "dL_dxd_ph1_" + string(NB) + "link_arm_cm";
-matlabFunction(pL_pxd, 'File', fp, 'Vars', {x_s, xd_s, k, scaling});
+fn_p2 = "dL_dxd_ph1_" + string(NB) + "link_arm_cm";
+fp_2 = string(folder_sym) + "/" + fn_p2;
+matlabFunction(pLprime_px, 'File', fp_2, 'Vars', ...
+    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
+
+fn_L = "L_prime_ph1_" + string(NB) + "link_arm_cm";
+fp_L = string(folder_sym) + "/" + fn_L;
+matlabFunction(L_prime, 'File', fp_L, 'Vars', ...
+    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
 
 end
