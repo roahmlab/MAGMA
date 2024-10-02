@@ -26,7 +26,7 @@ k = 1000000
 c_cons = 50
 k_cons = 1e6
 # k_controller = 100
-do_plot = False
+do_plot = True
 # s_max = 1
 s_max = 0.07
 

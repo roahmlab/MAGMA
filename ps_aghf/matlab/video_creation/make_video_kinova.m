@@ -111,7 +111,7 @@ function make_video_kinova(fp_mat, fp_urdf, fp_video, t_total, width_video, heig
         % end
 
         % Show the robot at the current configuration
-        robot_show = show(robot, q_traj(:, i), 'Visuals', 'on', 'Frames', 'off', 'Parent', ax);
+        robot_show = show(robot, q_traj(:, i), 'Visuals', 'off', 'Frames', 'on', 'Parent', ax);
 
         % Capture the frame at high resolution
         frame = getframe(gcf);
