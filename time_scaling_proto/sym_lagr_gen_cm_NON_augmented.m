@@ -30,7 +30,7 @@ function sym_lagr_gen_cm_NON_augmented(NB, folder_sym, mass_fn, cor_fn, gravity_
     G = F_bar_inv' * G_diag * F_bar_inv;
     
     % G_inv = inv(G);
-    L = (xd_s-Fd).' * G * (xd_s-Fd);
+    L = (xd_s - Fd) .' * G * ( xd_s - Fd);
 
     pL_px = jacobian(L, x_s).';
     % Ginv_pL_px = G_inv * pL_px;

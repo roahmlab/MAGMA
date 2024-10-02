@@ -9,7 +9,6 @@ clear all;
 clc;
 
 %% Add paths
-% addpath("../aghf_c/urdf_aghf/n_link/sym_generated");
 addpath("folder_sym/");
 
 %% helper functions
