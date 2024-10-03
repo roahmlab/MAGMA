@@ -19,7 +19,7 @@ clear all;
 %% paths
 
 % for spatial FK
-addpath(genpath("/../../../AGHF_pinnochio"));
+addpath(genpath("../../../AGHF_pinnochio"));
 %% Parameters
 NB = 7;
 T = 2.0;
@@ -37,6 +37,7 @@ q_max_fin(2) = pi/2 + 0.4;
 
 q0 = sample_with_lim(q_min_ini, q_max_ini, 1);
 qf = sample_with_lim(q_min_fin, q_max_fin, 1);
+qf(1) = q0(1) + pi;
 
 %% 
 % q0 =    [ 0.2778;
@@ -67,6 +68,9 @@ model = create_model_from_urdf(fp_urdf);
 % figure;
 % show(kinova, qf);
 
+
+%%
+
 %% 2. Create a line in joint space between q0 and qf
 q_line = q0 + (qf - q0)/T .* t;
 
@@ -83,12 +87,12 @@ q_matrix = get_fk_matrix( q_line.', model);
 
 % 5. Sample n_obstacles sets until they are not inside of any of the
 %   spheres, where the spheres represent 
-max_obstacle_radius = 0.1; % 5 cm
-n_obstacles = 300;
-r_lim = [0.07, 0.09];
-x_lim = [-1, 1];
-y_lim = [-1, 1];
-z_lim = [-1, 1];
+max_obstacle_radius = 0.12;
+n_obstacles = 30;
+r_lim = [0.09, 0.09];
+x_lim = [-0.5, 0.5];
+y_lim = [-0.5, 0.5];
+z_lim = [-0.1, 0.5];
 % obstacles = generate_random_obstacles(r_lim, n_obstacles, x_lim, y_lim, ...
 %     z_lim);
 % 
