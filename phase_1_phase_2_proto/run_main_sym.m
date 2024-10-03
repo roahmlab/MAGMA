@@ -1,6 +1,7 @@
 function [res, t_solve, t_stack] = run_main_sym(k, x0, xf, T, s_max, ...
     t_grids, s_grids, abs_tol, rel_tol, NB, scaling, dL_dx_name,...
-    dL_dxd_name, obstacles, lam_icfun, k_cons, L_prime_name, use_out_fcn)
+    dL_dxd_name, obstacles, lam_icfun, k_cons, L_prime_name, use_out_fcn, ...
+    barr_name)
 
     % t_grids: int: the number of discretization in time
 
@@ -18,11 +19,13 @@ function [res, t_solve, t_stack] = run_main_sym(k, x0, xf, T, s_max, ...
     dL_dx_lam = str2func(string(dL_dx_name));
     dL_dxd_lam = str2func(string(dL_dxd_name));
     L_prime_lam = str2func(string(L_prime_name));
+    barr_lam = str2func(string(barr_name));
 
     % affects ode15s inside pdepe
     if use_out_fcn
+        dt = T / ( t_grids - 1);
         out_lam = @(t, y, flag) output_func(t, y, flag, k, scaling, ...
-            k_cons, obstacles, L_prime_lam, NB, t_grids);
+            k_cons, obstacles, L_prime_lam, NB, t_grids, T, dt, barr_lam);
         
         opts_pdepe = odeset('RelTol', rel_tol, 'AbsTol', abs_tol, ...
             'OutputFcn', out_lam);
@@ -48,10 +51,26 @@ function [res, t_solve, t_stack] = run_main_sym(k, x0, xf, T, s_max, ...
 end
 
 function status =  output_func(t, y, flag, k, scaling, k_cons, ...
-    obstacle_matrix, L_prime_lam, NB, n_times)
+    obstacle_matrix, L_prime_lam, NB, n_times, T, dt, barr_val_lam)
     if isempty(flag)
-        Xi = reshape(y, [ 2 * NB, n_times ] );
-        a = 1;
+        Xi = reshape(y(:, end), [ 2 * NB, n_times ] );
+        dt_Xi = zeros( size( Xi ) );
+        dt_Xi(:, 1 : end - 1) = ...
+            ( Xi(:, 2 : end) - Xi(:, 1 : end - 1) ) ./ dt;
+        dt_Xi( :, end ) = ...
+            ( Xi(:, end) - Xi(:, end - 1) ) ./ dt;
+
+        % Riemmanian sum to compute action functional
+        actional = sum( L_prime_lam( Xi, dt_Xi, k, scaling, k_cons, ...
+            obstacle_matrix) .* dt );
+        barr_val = sum( barr_val_lam( Xi, dt_Xi, k, scaling, k_cons, ...
+            obstacle_matrix) .* dt );
+
+
+        fprintf("s: %f, actional: %f, barr_val: %f \n", t(end), ...
+            actional, barr_val);
+
+        
     end
 
     status = 0;

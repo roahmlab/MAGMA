@@ -1,4 +1,4 @@
-function [fn_p1, fn_p2, fn_L] = sym_lagr_ph1(NB, folder_sym, mass_fn, cor_fn, ...
+function [fn_p1, fn_p2, fn_L, fn_B] = sym_lagr_ph1(NB, folder_sym, mass_fn, cor_fn, ...
     gravity_fn, fk_fn, n_obstacles, ...
     act_fn)
 
@@ -19,7 +19,9 @@ syms scaling real
 obstacle_matrix = sym('o', [n_obstacles, 4]);
 
 % First change, we set the component of G that corresponds to u^2 to 0
-G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( zeros( NB, 1 ) ) );
+% G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( zeros( NB, 1 ) ) );
+G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( ones( NB, 1 ) ) );
+
 D_s = mass_func(1, 1, x_s(1 : NB));
 Ce_s = cor_func(1, 1, x_s(1 : NB), x_s(NB + 1 : 2 * NB));
 g_s = gravity_func(1, 1, x_s(1 : NB));
@@ -45,6 +47,7 @@ end
 
 % Sum up the two lagrangians to get the total lagrangian
 L_prime = L + k_cons * barr_val;
+% L_prime = L;
 
 % Compute the partials for phase 1 ()
 pLprime_px = jacobian(L_prime, x_s).';
@@ -54,17 +57,22 @@ pLprime_pxd = jacobian(L_prime, xd_s).';
 % store the phase one derivatives. 
 fn_p1 = "dL_dx_ph1_" + string(NB) + "link_arm_cm";
 fp_1 = string(folder_sym) + "/" + fn_p1;
-matlabFunction(pLprime_pxd, 'File', fp_1, 'Vars', ...
+matlabFunction(pLprime_px, 'File', fp_1, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
 
 fn_p2 = "dL_dxd_ph1_" + string(NB) + "link_arm_cm";
 fp_2 = string(folder_sym) + "/" + fn_p2;
-matlabFunction(pLprime_px, 'File', fp_2, 'Vars', ...
+matlabFunction(pLprime_pxd, 'File', fp_2, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
 
 fn_L = "L_prime_ph1_" + string(NB) + "link_arm_cm";
 fp_L = string(folder_sym) + "/" + fn_L;
 matlabFunction(L_prime, 'File', fp_L, 'Vars', ...
+    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
+
+fn_B = "b_val_ph1_" + string(NB) + "link_arm_cm";
+fp_B = string(folder_sym) + "/" + fn_B;
+matlabFunction(barr_val, 'File', fp_B, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
 
 end

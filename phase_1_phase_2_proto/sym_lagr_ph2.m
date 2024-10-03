@@ -1,4 +1,4 @@
-function [fn_p1, fn_p2, fn_L] = sym_lagr_ph2(NB, folder_sym, mass_fn, cor_fn, ...
+function [fn_p1, fn_p2, fn_L, fn_B] = sym_lagr_ph2(NB, folder_sym, mass_fn, cor_fn, ...
     gravity_fn, fk_fn, n_obstacles, act_fn)
 
 mass_func = str2func(string(mass_fn));
@@ -58,17 +58,22 @@ pLprime_pxd = jacobian(L_prime, xd_s).';
 % store the phase one derivatives. 
 fn_p1 = "dL_dx_ph2_" + string(NB) + "link_arm_cm";
 fp_1 = string(folder_sym) + "/" + fn_p1;
-matlabFunction(pLprime_pxd, 'File', fp_1, 'Vars', ...
+matlabFunction(pLprime_px, 'File', fp_1, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
 
 fn_p2 = "dL_dxd_ph2_" + string(NB) + "link_arm_cm";
 fp_2 = string(folder_sym) + "/" + fn_p2;
-matlabFunction(pLprime_px, 'File', fp_2, 'Vars', ...
+matlabFunction(pLprime_pxd, 'File', fp_2, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
 
 fn_L = "L_prime_ph2_" + string(NB) + "link_arm_cm";
 fp_L = string(folder_sym) + "/" + fn_L;
 matlabFunction(L_prime, 'File', fp_L, 'Vars', ...
+    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
+
+fn_B = "b_val_ph2_" + string(NB) + "link_arm_cm";
+fp_B = string(folder_sym) + "/" + fn_B;
+matlabFunction(barr_val, 'File', fp_B, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
 
 end

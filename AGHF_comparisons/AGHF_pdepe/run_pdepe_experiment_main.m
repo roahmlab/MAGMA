@@ -4,11 +4,11 @@ clc;
 
 addpath('../urdfs/pendulums')
 % addpath('/home/cesarramos/repos/AGHF/AGHF_comparisons/urdfs')
-addpath('/home/cesarch/repos/AGHF/AGHF_comparisons/urdfs')
-addpath('/home/cesarch/repos/AGHF/aghf_c/urdf_aghf/n_link/sym_generated')
+addpath('../../AGHF_comparisons/urdfs')
+addpath('../../aghf_c/urdf_aghf/n_link/sym_generated')
 
 %% general parameters
-NUM_TRIALS = 100;
+NUM_TRIALS = 1;
 
 %% data for trials
 fp_data = "../configs/random_config_pendulumns.mat";
@@ -27,7 +27,7 @@ rel_tol = 1e-10;
 max_links = 5;
 
 % first the symbolic version
-for NB = 1 : max_links
+for NB = 2 : max_links
     for ii = 1 : NUM_TRIALS
         fprintf("#links: %f, idx_trial: %f \n", NB, ii);
         x0 = zeros(2*NB, 1);

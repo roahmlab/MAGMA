@@ -1,4 +1,4 @@
-function make_fk_plot(fk_traj, obstacles)
+function make_fk_plot(fk_traj, obstacles, title_str)
 % This function plots in R^2 the trajectory of a line define by fk_traj
 % and the obstacles defined by `obstacles`.
 % Args:
@@ -30,7 +30,7 @@ function make_fk_plot(fk_traj, obstacles)
     ylabel('Y');
 
     % Set title
-    title('Trajectory and Obstacles');
+    title(title_str);
 
     % Add legend
     legend('Trajectory', 'Obstacles');
