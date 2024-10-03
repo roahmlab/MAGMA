@@ -1,7 +1,7 @@
 function [res, t_solve, t_stack] = run_main_sym(k, x0, xf, T, s_max, ...
     t_grids, s_grids, abs_tol, rel_tol, NB, scaling, dL_dx_name,...
     dL_dxd_name, obstacles, lam_icfun, k_cons, L_prime_name, use_out_fcn, ...
-    barr_name)
+    barr_name, c_cons, g_max_name)
 
     % t_grids: int: the number of discretization in time
 
@@ -20,12 +20,14 @@ function [res, t_solve, t_stack] = run_main_sym(k, x0, xf, T, s_max, ...
     dL_dxd_lam = str2func(string(dL_dxd_name));
     L_prime_lam = str2func(string(L_prime_name));
     barr_lam = str2func(string(barr_name));
+    g_max_lam = str2func(string(g_max_name));
 
     % affects ode15s inside pdepe
     if use_out_fcn
         dt = T / ( t_grids - 1);
         out_lam = @(t, y, flag) output_func(t, y, flag, k, scaling, ...
-            k_cons, obstacles, L_prime_lam, NB, t_grids, T, dt, barr_lam);
+            k_cons, obstacles, L_prime_lam, NB, t_grids, dt, ...
+            barr_lam, g_max_lam, c_cons);
         
         opts_pdepe = odeset('RelTol', rel_tol, 'AbsTol', abs_tol, ...
             'OutputFcn', out_lam);
@@ -35,7 +37,7 @@ function [res, t_solve, t_stack] = run_main_sym(k, x0, xf, T, s_max, ...
 
     lam_pdefun = @(t, s, x, dxds) get_NMT_sym( t, s, x, dxds, ...
         dL_dx_lam, dL_dxd_lam, k, NB, ...
-        scaling, obstacles, k_cons);
+        scaling, obstacles, k_cons, c_cons);
 
     % lam_icfun = @(t) base_icfun(t, x0, xf, T);
     lam_bcfun = @(tl, xl, tr, xr, s) base_bcfun(tl, xl, tr, xr, s, x0, xf);
@@ -51,9 +53,10 @@ function [res, t_solve, t_stack] = run_main_sym(k, x0, xf, T, s_max, ...
 end
 
 function status =  output_func(t, y, flag, k, scaling, k_cons, ...
-    obstacle_matrix, L_prime_lam, NB, n_times, T, dt, barr_val_lam)
+    obstacle_matrix, L_prime_lam, NB, n_times, dt, barr_val_lam, ...
+    g_max_lam, c_cons)
     if isempty(flag)
-        Xi = reshape(y(:, end), [ 2 * NB, n_times ] );
+        Xi = reshape(y(:, 1), [ 2 * NB, n_times ] );
         dt_Xi = zeros( size( Xi ) );
         dt_Xi(:, 1 : end - 1) = ...
             ( Xi(:, 2 : end) - Xi(:, 1 : end - 1) ) ./ dt;
@@ -62,15 +65,56 @@ function status =  output_func(t, y, flag, k, scaling, k_cons, ...
 
         % Riemmanian sum to compute action functional
         actional = sum( L_prime_lam( Xi, dt_Xi, k, scaling, k_cons, ...
-            obstacle_matrix) .* dt );
+            obstacle_matrix, c_cons) .* dt );
+
+        % compute max g value
+        g_max_vec = zeros(n_times, 1);
+        for ii = 1 : n_times
+            g_max_vec(ii) = g_max_lam(Xi(:, ii), dt_Xi(:, ii), k, scaling, ...
+                k_cons, obstacle_matrix, c_cons);
+
+        end
+
+        %%% DEBUGGING LOOP
+        % fk_fn = @(x) [-(cos(x(1, :)) + cos(x(1, :) + x(2, :)));
+        %                 sin(x(1, :)) + sin(x(1, :) + x(2, :)); 
+        %                 0 * x(1, :)];
+        % fk_matrix = fk_fn( Xi( 1 : 2, : ) );
+
+        % for 
+        % fk_fn = @(x) [-(cos(x(1, :)) + cos(x(1, :) + x(2, :)));
+        %                 sin(x(1, :)) + sin(x(1, :) + x(2, :)); 
+        %                 0 * x(1, :)];
+        % for ii = 1 : size( obstacle_matrix, 1)
+        %     obs_center = obstacle_matrix(ii, 1 : 3).';
+        %     obs_radius = obstacle_matrix(ii, 4);
+        % 
+        %     fk_matrix = fk_fn( Xi( 1 : 2, : ) );
+        % 
+        % 
+        %     % for jj = 1 : size(Xi, 2)
+        %     %     fk_val = fk_fn(Xi())
+        %     % end
+        % 
+        % 
+        % end
+
+        %%%
+
+        % g_max_vec = g_max_lam(Xi, dt_Xi, k, scaling, k_cons, ...
+        %     obstacle_matrix, c_cons);
+
         barr_val = sum( barr_val_lam( Xi, dt_Xi, k, scaling, k_cons, ...
-            obstacle_matrix) .* dt );
+            obstacle_matrix, c_cons) .* dt );
 
 
-        fprintf("s: %f, actional: %f, barr_val: %f \n", t(end), ...
-            actional, barr_val);
+        fprintf("s: %f, actional: %f, max(g): %f, barr_val: %f \n", ...
+            t(1), actional, max(g_max_vec), barr_val);
 
-        
+        if t(1) == 1.0
+            a = 1;
+        end
+
     end
 
     status = 0;

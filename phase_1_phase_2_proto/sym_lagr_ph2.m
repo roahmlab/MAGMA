@@ -1,5 +1,6 @@
-function [fn_p1, fn_p2, fn_L, fn_B] = sym_lagr_ph2(NB, folder_sym, mass_fn, cor_fn, ...
-    gravity_fn, fk_fn, n_obstacles, act_fn)
+function [fn_p1, fn_p2, fn_L, fn_B, fn_g_max] = sym_lagr_ph2(NB, folder_sym, mass_fn, cor_fn, ...
+    gravity_fn, fk_fn, n_obstacles, g_fn, act_fn, ...
+    barr_fn)
 
 mass_func = str2func(string(mass_fn));
 cor_func = str2func(string(cor_fn));
@@ -8,8 +9,10 @@ gravity_func = str2func(string(gravity_fn));
 x_s = sym('x', [2*NB, 1], 'real');
 xd_s = sym('x_d', [2*NB, 1], 'real');
 syms k real 
+syms k_cons real
 syms scaling real
-syms k_cons
+syms c_cons real
+
 obstacle_matrix = sym('o', [n_obstacles, 4]);
 
 G_diag = blkdiag(diag( k * ones(NB, 1)), diag(ones(NB, 1)));
@@ -40,12 +43,20 @@ L = (xd_s - Fd) .' * G * ( xd_s - Fd);
 q_s = x_s(1 : NB, 1);
 fk_val = fk_fn( q_s ); % Note: we will extend this to handle multiple fks, i.e, different frames
 barr_val = 0;
+g_vec = sym( zeros( n_obstacles, 1 ) );
+
 for ii = 1 : n_obstacles
     obs_pos = obstacle_matrix(ii, 1 : 3).';
     obs_rad = obstacle_matrix(ii, 4);
-    dist = norm(obs_pos - fk_val);
-    barr_val = barr_val + act_fn( dist, obs_rad );
+    g_val = g_fn(obs_pos, fk_val, obs_rad);
+    S_val = act_fn(g_val, c_cons);
+    curr_barr_val = barr_fn(g_val, S_val, k_cons);
+    barr_val = barr_val + curr_barr_val;
+    g_vec(ii) = g_val;
 end
+
+% Obtain the maximum violation
+g_max = max( g_vec );
 
 % Sum up the two lagrangians to get the total lagrangian
 L_prime = L + k_cons * barr_val;
@@ -59,21 +70,27 @@ pLprime_pxd = jacobian(L_prime, xd_s).';
 fn_p1 = "dL_dx_ph2_" + string(NB) + "link_arm_cm";
 fp_1 = string(folder_sym) + "/" + fn_p1;
 matlabFunction(pLprime_px, 'File', fp_1, 'Vars', ...
-    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
+    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix, c_cons});
 
 fn_p2 = "dL_dxd_ph2_" + string(NB) + "link_arm_cm";
 fp_2 = string(folder_sym) + "/" + fn_p2;
 matlabFunction(pLprime_pxd, 'File', fp_2, 'Vars', ...
-    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
+    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix, c_cons});
 
 fn_L = "L_prime_ph2_" + string(NB) + "link_arm_cm";
 fp_L = string(folder_sym) + "/" + fn_L;
 matlabFunction(L_prime, 'File', fp_L, 'Vars', ...
-    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
+    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix, c_cons});
 
 fn_B = "b_val_ph2_" + string(NB) + "link_arm_cm";
 fp_B = string(folder_sym) + "/" + fn_B;
 matlabFunction(barr_val, 'File', fp_B, 'Vars', ...
-    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix});
+    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix, c_cons});
+
+fn_g_max = "g_max_ph1_" + string(NB) + "link_arm_cm";
+fp_g_max = string(folder_sym) + "/" + fn_g_max;
+matlabFunction( g_max, 'File', fp_g_max, 'Vars', ...
+    {x_s, xd_s, k, scaling, k_cons, obstacle_matrix, c_cons});
+
 
 end
