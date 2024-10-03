@@ -5,10 +5,10 @@
 2. Checkout to cleaned_new_ps: `git checkout cleaned_new_ps` ( if this doesn't work do `git fetch --all`).
 3. Create a conda environment using the provided yaml file by running `conda env create --name ps_aghf -f new_ps_aghf_v1_env.yml`
 4. Activate the conda environment `conda activate ps_aghf`.
-5. Compile the pybinding: `cd cpp/` and `make`. Note, This step will fail in Mac unfortunately.
+5. Compile the pybinding: `cd AGHF/ps_aghf/cpp/` and `make`. Note, This step will fail in Mac unfortunately.
 
 ## Running tests
-1. `cd ps_aghf`
+1. `cd AGHF/ps_aghf`
 2. `conda activate ps_aghf`
 3. 
 ```
