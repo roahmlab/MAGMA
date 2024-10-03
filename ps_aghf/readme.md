@@ -11,7 +11,8 @@
 1. `cd ps_aghf`
 2. `conda activate ps_aghf`
 3. 
-```export PYTHONPATH="<your_aghf_directory>/ps_aghf/src/ps_aghf":"${PYTHONPATH}"
+```
+export PYTHONPATH="<your_aghf_directory>/ps_aghf/src/ps_aghf":"${PYTHONPATH}"
 export PYTHONPATH="<your_aghf_directory>/ps_aghf/src/":"${PYTHONPATH}"
 ```
 4. Run tests
