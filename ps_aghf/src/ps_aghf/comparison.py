@@ -279,6 +279,8 @@ def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, 
             ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_alig', 'ic_name', 'tol', 'mu_init', 'max_iters'],
             ['k_p', 'k_v', 'scenario_name', 'weight_x', 'weight_u', 'weight_xf', 'dt_alig', 'ic_name', 'tol', 'mu_init', 'max_iters'],
         )
+        
+        ipdb.set_trace()
 
         best_parameters['aghf'].append( (N, best_param_aghf ))
         best_parameters['croco'].append( (N, best_param_croco ))
