@@ -26,7 +26,7 @@ k = 1000000
 c_cons = 50
 k_cons = 1e6
 # k_controller = 100
-do_plot = True
+do_plot = False
 # s_max = 1
 s_max = 0.07
 
@@ -192,12 +192,12 @@ print("Inf norm vel: ", inf_norm_vel)
 
 # Store in a mat file so we can check obstacle collision
 data_mat = {
-    "q_traj_fwd": solution.y[0:N, :],
+    "q_traj": solution.y[0:N, :],
     "solution_y": solution.y,
     "solution_t": solution.t,
     "U_sol": U_sol,
     "U_actual": U_actual,
-    "obstacles": obs_mat,
+    "obs_mat_values": obs_mat.T,
 }
 
 fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_hard.mat")

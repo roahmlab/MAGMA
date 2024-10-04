@@ -4,6 +4,8 @@ import pybullet_data
 import scipy.io
 import numpy as np
 import cv2
+import ipdb
+
 
 def load_robot(fp_urdf):
     """Load the robot URDF and return its ID."""
@@ -51,10 +53,11 @@ def make_video_robot(fp_urdf, fp_mat, fp_video, t_total, video_params):
     """
 
     data = scipy.io.loadmat(fp_mat)
-    q_traj = data['q_traj']
+    q_traj = data['q_traj'].T
     obs_mat_values = data['obs_mat_values']
 
     n_t, NB = q_traj.shape
+    # ipdb.set_trace()
     fps = n_t / t_total
 
     client = p.connect(p.DIRECT)
@@ -99,8 +102,11 @@ def make_video_robot(fp_urdf, fp_mat, fp_video, t_total, video_params):
     p.disconnect()
 
 # Example Usage
-fp_urdf = "/Users/cesar/repos/AGHF/AGHF_comparisons/urdfs/kinova-gen3/kinova_mod.urdf"
-fp_mat = "/Users/cesar/repos/AGHF/AGHF_comparisons/kinova_hard_obstacles/test_hard_2.mat"
+fp_urdf = "../../AGHF_comparisons/urdfs/kinova-gen3/kinova_mod.urdf"
+fp_mat = "../test_scripts/kinova/temp_storage/kinova_test_hard.mat"
+# fp_mat = "../../AGHF_comparisons/kinova_hard_obstacles/test_hard.mat"
+
+
 fp_video = "test.mp4"
 t_total = 2.0  # 2 seconds total simulation
 
