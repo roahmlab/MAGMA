@@ -3,9 +3,9 @@ channels:
   - conda-forge
   - defaults
 dependencies:
-  - python=3.9  # Specify Python version
+  - python  # Specify Python version
   - pybullet=3.25  # Physics engine for simulation
-  - opencv=4.5.5  # OpenCV for video creation
-  - scipy=1.10.1  # SciPy for loading .mat files
-  - numpy=1.23.5  # NumPy for array operations
-  - ffmpeg=4.4  # FFmpeg for video encoding (optional, OpenCV may use this internally)
+  - opencv  # OpenCV for video creation
+  - scipy  # SciPy for loading .mat files
+  - numpy  # NumPy for array operations
+  - ffmpeg  # FFmpeg for video encoding (optional, OpenCV may use this internally)

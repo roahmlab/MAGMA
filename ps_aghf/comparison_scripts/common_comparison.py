@@ -317,7 +317,7 @@ def dataframe_to_custom_latex(df: pd.DataFrame, filepath: str, value_key: str):
             df_latex.drop(columns=[std_col], inplace=True)
     
     columns_to_include = ['method_name', f'average: {value_key}', 'Number of successes', f'average intersection: {value_key}']
-    save_df_to_latex(filepath, df_latex, cols_include)
+    save_df_to_latex(filepath, df_latex, columns_to_include)
 
 def save_df_to_latex(fp, df, cols_include):
     

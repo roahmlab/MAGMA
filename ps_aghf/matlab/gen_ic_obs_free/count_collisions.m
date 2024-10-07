@@ -14,7 +14,6 @@ q_traj_fwd = data.q_traj_fwd;
 
 q_matrix = get_fk_matrix( q_traj_fwd, model );
 
-
 n_collisions = 0;
 for ii = 1 : n_obstacles
     obs_center = obstacles(ii,  1 : 3).';

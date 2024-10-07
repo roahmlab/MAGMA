@@ -3,13 +3,23 @@ import os
 from ps_aghf.comparison import run_all
 from ps_aghf.utils import save_to_pickle
 
+# fps_aghf = [
+#     ( "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_scenario_12_no_obs_csv/result_paper_parallel_kinova_scenario_12_no_obs_fwd_success.csv", "line", 7),
+#     ( "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_scenario_22_no_obs_csv/result_paper_parallel_kinova_scenario_22_no_obs_fwd_success.csv", "line", 7),
+#     ( "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_scenario_48_no_obs_csv/result_paper_parallel_kinova_scenario_48_no_obs_fwd_success.csv", "line", 7),
+#     ( "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_scenario_65_no_obs_csv/result_paper_parallel_kinova_scenario_65_no_obs_fwd_success.csv", "line", 7),
+#     ("/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_no_obs_scenario_13_csv/result_paper_parallel_kinova_no_obs_scenario_13_fwd_success.csv", "line", 7)
+# ]
+
 fps_aghf = [
-    ( "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_scenario_12_no_obs_csv/result_paper_parallel_kinova_scenario_12_no_obs_fwd_success.csv", "line", 7),
-    ( "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_scenario_22_no_obs_csv/result_paper_parallel_kinova_scenario_22_no_obs_fwd_success.csv", "line", 7),
-    ( "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_scenario_48_no_obs_csv/result_paper_parallel_kinova_scenario_48_no_obs_fwd_success.csv", "line", 7),
-    ( "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_scenario_65_no_obs_csv/result_paper_parallel_kinova_scenario_65_no_obs_fwd_success.csv", "line", 7),
-    ("/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/storage/paper_parallel_kinova_no_obs_scenario_13_csv/result_paper_parallel_kinova_no_obs_scenario_13_fwd_success.csv", "line", 7)
+    ( "/mnt/ws-frb/users/cesarch/storage/paper_parallel_kinova_scenario_12_no_obs_csv/result_paper_parallel_kinova_scenario_12_no_obs_fwd_success.csv", "line", 7),
+    ( "/mnt/ws-frb/users/cesarch/storage/paper_parallel_kinova_scenario_22_no_obs_csv/result_paper_parallel_kinova_scenario_22_no_obs_fwd_success.csv", "line", 7),
+    ( "/mnt/ws-frb/users/cesarch/storage/paper_parallel_kinova_scenario_48_no_obs_csv/result_paper_parallel_kinova_scenario_48_no_obs_fwd_success.csv", "line", 7),
+    ( "/mnt/ws-frb/users/cesarch/storage/paper_parallel_kinova_scenario_65_no_obs_csv/result_paper_parallel_kinova_scenario_65_no_obs_fwd_success.csv", "line", 7),
+    ("//mnt/ws-frb/users/cesarch/storage/paper_parallel_kinova_no_obs_scenario_13_csv/result_paper_parallel_kinova_no_obs_scenario_13_fwd_success.csv", "line", 7)
 ]
+# /mnt/ws-frb/users/cesarch/storage
+
 
 fps_aligator = None
 
@@ -61,7 +71,9 @@ scenario_name_title = [
 
 for scenario_name, exp_title in scenario_name_title:
     max_u2 = scenario_name_to_max_u2[scenario_name]
-    res = run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store, max_t_solve, max_u2,
-            kp_list, kv_list, scenario_name=scenario_name, do_plot=True)
-    fp_params = os.path.join( fp_folder_params, f"scenario_name={scenario_name}_kinova_no_obs_small_gains.pkl")
+    res = run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title,
+                  fp_folder_store, max_t_solve, max_u2, kp_list, kv_list,
+                  scenario_name=scenario_name, do_plot=True)
+    fp_params = os.path.join( fp_folder_params, 
+                             f"scenario_name={scenario_name}_kinova_no_obs_small_gains.pkl")
     save_to_pickle(res, fp_params)
