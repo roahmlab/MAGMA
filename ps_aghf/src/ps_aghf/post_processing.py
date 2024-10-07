@@ -238,8 +238,10 @@ class PostProcessingFwdSuccess():
     """
     was designed with the 1 to 5 link pendulum case
     """
-    def __init__(self, fp_table_csv, fp_table_output, dt, ths, fp_folder_pickles, t_total, k_controller_list, N_to_fp_urdf, fp_ics=None, update_scenario_idx=True,
-                 fp_folder_fwd_store=None, fp_folder_scenarios=None, method_int='RK45'):
+    def __init__(self, fp_table_csv, fp_table_output, dt, ths, fp_folder_pickles, t_total, 
+                 k_controller_list, N_to_fp_urdf, fp_ics=None, update_scenario_idx=True,
+                 fp_folder_fwd_store=None, fp_folder_scenarios=None, method_int='RK45', 
+                 force_s_max=False):
         """
         Inputs:
         ------
@@ -260,6 +262,7 @@ class PostProcessingFwdSuccess():
         self.fp_folder_fwd_store = fp_folder_fwd_store
         self.fp_folder_scenarios = fp_folder_scenarios
         self.method_int = method_int
+        self.force_s_max = force_s_max
 
         # NOTE: This is making a big assumption: that there will be ONLY one robot with N=1, N=2, ... links
         self.N_to_fp_urdf = N_to_fp_urdf
@@ -312,10 +315,11 @@ class PostProcessingFwdSuccess():
             X_spec_t, _ = post_aghf.get_X_Xd_spec_t(ps_values, self.t_sim)
             u_sq_aghf, _ = post_aghf.compute_u_sq(q, qd, qdd, self.dt)
             
-            lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, self.t_sim, post_aghf.model, X_spec_t, self.t_sim, k_p,
-                                                    k_v)
+            lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, self.t_sim, post_aghf.model,
+                                                       X_spec_t, self.t_sim, k_p, k_v)
             x0 = post_aghf.X0
-            solution = solve_ivp(lam_ode, [self.t_sim[0], self.t_sim[-1]], x0.squeeze(), method=self.method_int, t_eval=self.t_sim)
+            solution = solve_ivp(lam_ode, [self.t_sim[0], self.t_sim[-1]], x0.squeeze(), 
+                                 method=self.method_int, t_eval=self.t_sim)
 
             # get actual u
             U_actual = np.zeros(shape=(self.t_sim.shape[0], post_aghf.N))
@@ -410,7 +414,10 @@ class PostProcessingFwdSuccess():
         act_ini = res_dict['action_functional_ini'][0]
         act_end = res_dict['action_functional_fin'][0]
         # print("act_ini: ", act_ini)
-        pct_decrease_act_func = (act_ini - act_end) / act_ini
+        if act_ini != 0:
+            pct_decrease_act_func = (act_ini - act_end) / act_ini
+        else:
+            pct_decrease_act_func = 9999
         res_dict["pct_decrease_act_func"] = [pct_decrease_act_func] * num_cases
 
         # run fwd simulation for each k_controller
@@ -419,14 +426,17 @@ class PostProcessingFwdSuccess():
         result = load_from_pickle(fp_pickle)
 
         if result.type_result == ResultType.SUCCESS:
-
-            s_query = res_dict["best_s"][0]
+            if self.force_s_max:
+                s_query = row_dict['s_max']
+            else:
+                s_query = res_dict["best_s"][0]
             N = row_dict["N"]
             fp_urdf = self.N_to_fp_urdf[N]
             xf_des = result.Xf
             # update k_controller in this file
             for ii, (k_p, k_v) in enumerate(self.k_controller_list):
-                solution, u_sq_aghf, u_sq_real, U_sol, U_actual, X_spec_t = self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_p, k_v)
+                solution, u_sq_aghf, u_sq_real, U_sol, U_actual, X_spec_t = \
+                    self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_p, k_v)
 
                 if solution is not None:
                     if self.fp_folder_fwd_store is not None:
