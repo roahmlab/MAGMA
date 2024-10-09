@@ -27,7 +27,6 @@ fps_croco = [
 
 N = 7
 th_val = 0.05
-top_k = 10
 max_t_solve = 60.0
 max_u2 = 5_000
 
@@ -40,7 +39,7 @@ scenario_names = ['scenario_12_no_obs', 'scenario_22_no_obs', 'scenario_48_no_ob
        'scenario_65_no_obs', 'scenario_13_no_obs']
 
 best_param_aghf, best_param_croco, best_param_alig = get_avg_best_param(fps_aghf, fps_aligator, 
-                                                                        fps_croco, th_val, top_k, 
+                                                                        fps_croco, th_val, 
                                                                         sort_col, N, max_t_solve, 
                                                                         max_u2, kp_list, kv_list, 
                                                                         scenario_names)

@@ -546,7 +546,7 @@ def get_param_across_scenarios(df, param_names, col_sort, u2_col):
     
     return res
 
-def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N,
+def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, sort_col, N,
                        max_t_solve, max_u2, kp_list, kv_list, scenario_names, 
                        filter_collision=False):
     """ 
@@ -575,7 +575,6 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_co
     top_alig = filter_df_th_top_sort(df_alig, th_val, None, sort_col, N, max_t_solve, max_u2,
                                      kp_list, kv_list, filter_collision)
     
-
     # MAYBE MOVE THIS ELSEWHERE
     param_aghf_unc = ['p', 'N', 's_max', 'k'] + ['k_p', 'k_v']
     param_aghf_con = param_aghf_unc[:] + ['k_cons', 'c_cons']
@@ -593,8 +592,6 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_co
     
     filt_croco = get_param_across_scenarios(top_croco, param_croco_unc, sort_col, "u_sq_real")
     filt_alig = get_param_across_scenarios(top_alig, param_alig_con, sort_col, "u_sq_real")
-    
-    # ipdb.set_trace()
     
     if filt_croco is not None:
         if filt_croco.shape[0] > 0:
@@ -615,7 +612,7 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_co
     return best_param_aghf, best_param_croco, best_param_alig
 
 def run_batch_custom_aghf(fp_param, fp_urdf, N, j_type, fp_folder_scenarios, num_repeats,
-                          scenario_names, fp_folder_base, force_s_max, abs_tol=1e-4, rel_tol=1e-4, dt_fwd=1e-2, 
+                          scenario_names, fp_folder_base, force_s_max, lam_fn, abs_tol=1e-4, rel_tol=1e-4, dt_fwd=1e-2, 
                           th_fwd=0.05, t_total=2.0, ns_points=int(50), method_name="cvode", 
                           max_steps=int(1e8), timeout=60*7, method_int="BDF"):
     """
@@ -630,8 +627,10 @@ def run_batch_custom_aghf(fp_param, fp_urdf, N, j_type, fp_folder_scenarios, num
         best_param['best_s'] = best_param['s_max']
         
         for n_repeat in range(num_repeats):
-            fn_folder = \
-                f"paper_seq_kinova_single_param_no_obstacles_scenario_={scenario_name}_repeat={n_repeat}"
-            custom_run_aghf(best_param, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
+            fn_folder = lam_fn(scenario_name, n_repeat)
+            args_tuple = (best_param, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
                         ns_points, method_name, max_steps, timeout, method_int, fp_folder_base, 
                         fp_folder_scenarios, fn_folder, fp_urdf, j_type, N_to_fp_urdf, force_s_max)
+            p = mp.Process(target=custom_run_aghf, args=args_tuple)
+            p.start()
+            p.join()
