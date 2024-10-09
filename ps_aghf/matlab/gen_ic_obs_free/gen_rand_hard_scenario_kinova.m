@@ -34,7 +34,7 @@ n_scenarios = 10;
 
 % Sampling parameters
 max_obstacle_radius = 0.12;
-n_obstacles = 30;
+n_obstacles = 5;
 % n_obstacles_arr = [5; 5; 10; 10; 15; 15; 20; 20; 30; 30];
 
 r_lim = [0.09, 0.09];
@@ -95,7 +95,9 @@ for ii = 1 : n_scenarios
     pause;
 
     % Store the result
-    fp_data = "../../../AGHF_comparisons/kinova_hard_obstacles/test_hard_" ...
+    % fp_data = "../../../AGHF_comparisons/kinova_hard_obstacles/test_hard_" ...
+    %     + num2str(ii) + ".mat";
+    fp_data = "../../../AGHF_comparisons/kinova_hard_obstacles/test_easy_" ...
         + num2str(ii) + ".mat";
     obs_mat_values = obstacles.';
     q_traj = q_line.';
