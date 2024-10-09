@@ -25,7 +25,6 @@ T = 2.0;
 dt = 1e-2;
 t = 0 : dt : T;
 
-% NOTE: hardcoded for my mac!!
 fp_urdf = "../../../AGHF_comparisons/urdfs/kinova-gen3/kinova.urdf";
 kinova = importrobot(fp_urdf, "DataFormat", "col");
 model = create_model_from_urdf(fp_urdf);
@@ -35,7 +34,7 @@ n_scenarios = 10;
 
 % Sampling parameters
 max_obstacle_radius = 0.12;
-n_obstacles = 30;
+n_obstacles = 5;
 % n_obstacles_arr = [5; 5; 10; 10; 15; 15; 20; 20; 30; 30];
 
 r_lim = [0.09, 0.09];
@@ -96,7 +95,9 @@ for ii = 1 : n_scenarios
     pause;
 
     % Store the result
-    fp_data = "../../../AGHF_comparisons/kinova_hard_obstacles/test_hard_" ...
+    % fp_data = "../../../AGHF_comparisons/kinova_hard_obstacles/test_hard_" ...
+    %     + num2str(ii) + ".mat";
+    fp_data = "../../../AGHF_comparisons/kinova_hard_obstacles/test_easy_" ...
         + num2str(ii) + ".mat";
     obs_mat_values = obstacles.';
     q_traj = q_line.';
