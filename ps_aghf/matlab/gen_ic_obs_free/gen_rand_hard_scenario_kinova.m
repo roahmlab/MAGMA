@@ -25,7 +25,6 @@ T = 2.0;
 dt = 1e-2;
 t = 0 : dt : T;
 
-% NOTE: hardcoded for my mac!!
 fp_urdf = "../../../AGHF_comparisons/urdfs/kinova-gen3/kinova.urdf";
 kinova = importrobot(fp_urdf, "DataFormat", "col");
 model = create_model_from_urdf(fp_urdf);
