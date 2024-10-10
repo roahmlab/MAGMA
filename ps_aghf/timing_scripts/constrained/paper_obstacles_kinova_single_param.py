@@ -19,7 +19,9 @@ fp_folder_base = \
 fp_folder_scenarios = os.path.abspath( os.path.join( os.getcwd(), "..", 
                                                     "AGHF_comparisons/kinova_hard_obstacles" ) )
 num_repeats = 10
-scenario_names = [f"test_hard_{num}" for num in range(1, 11)]
+scenario_names = [f"test_hard_{num}" for num in range(1, 11)] + \
+    [f"test_easy_{num}" for num in range(1, 11)]
+    
 force_s_max = True
 lam_fn = lambda scenario_name, n_repeat: \
     f"paper_seq_kinova_single_param_WITH_obstacles_scenario_={scenario_name}_n_repeat={n_repeat}"

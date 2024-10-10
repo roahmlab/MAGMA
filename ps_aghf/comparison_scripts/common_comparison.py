@@ -32,21 +32,28 @@ def group_results(scenario_name, fp_storage, folders_list):
     t_solve_vec = np.zeros(10)
     u2_vec = np.zeros(10)
     solver_name = None
+    
+    # print(scenario_name)
+    # print(fp_storage)
         
-    # ipdb.set_trace()
     
     if len(folders_exp) > 0:
         for ii, folder in enumerate(folders_exp):
             fp_folder = os.path.join( fp_storage, folder )
             if "csv" in folder:
                 # aghf folder
-                # ipdb.set_trace()
                 fn_csv = [ f for f in os.listdir(fp_folder) if "fwd_success" in f][0]
                 fp_csv = os.path.join(fp_folder, fn_csv)
                 df = pd.read_csv(fp_csv)
+                # ADD CHECK IF PASSED COLLISION CHECK
+                if 'n_collisions' in df:
+                    if df['n_collisions'].iloc[0] > 0:
+                        return None
                 t_solve_vec[ii] = float(df['t_solve'].iloc[0])
                 u2_vec[ii] = float(df['best_u_sq_real'].iloc[0])
                 solver_name = "aghf"
+                
+
             else:
                 # aligator or croco
                 fn_csv = [f for f in os.listdir(fp_folder) if "csv" in f][0]
@@ -59,8 +66,18 @@ def group_results(scenario_name, fp_storage, folders_list):
                 
                 fp_csv = os.path.join(fp_folder, fn_csv)
                 df = pd.read_csv(fp_csv)
+                # ADD CHECK IF PASSED COLLISION CHECK
+                if 'n_collisions' in df:
+                    if df['n_collisions'].iloc[0] == 'solver_failed':
+                        return None
+                    if df['n_collisions'].iloc[0] > 0:
+                        return None
+                if df['t_solve'].iloc[0] == 99999:
+                    return None
+                # ipdb.set_trace()
                 t_solve_vec[ii] = float(df['t_solve'].iloc[0])
                 u2_vec[ii] = float( df['u_sq_real'].iloc[0][2:-2] )
+
 
         res_dict = {"avg_t_solve": np.mean(t_solve_vec),
                     "avg_u2": np.mean(u2_vec),
@@ -364,6 +381,7 @@ def get_comparison_table_by_key(all_dict_data, value_key, method_display_names,
     col_data = value_key[4:] + "_vec"
     list_data = []
     for m in methods:
+        # ipdb.set_trace()
         avg_val, std_val, n_succ, avg_int, std_int = \
             compute_avg_std(df, col_data, m, scenarios_intersection)
         curr_dict = {
