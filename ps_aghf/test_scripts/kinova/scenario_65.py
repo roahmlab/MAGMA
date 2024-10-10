@@ -57,7 +57,7 @@ FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/ur
 # FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"scenario_{SCENARIO_IDX}.mat")
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/kinova_hard_obstacles" ) )
-SCENARIO_NAME = f"test_hard"
+SCENARIO_NAME = f"test_hard_1"
 FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 
 data_scenario = loadmat(FP_SCENARIO_IDX)
