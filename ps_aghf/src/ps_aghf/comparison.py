@@ -575,6 +575,8 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, sort_col, N,
     top_alig = filter_df_th_top_sort(df_alig, th_val, None, sort_col, N, max_t_solve, max_u2,
                                      kp_list, kv_list, filter_collision)
     
+    ipdb.set_trace()
+    
     # MAYBE MOVE THIS ELSEWHERE
     param_aghf_unc = ['p', 'N', 's_max', 'k'] + ['k_p', 'k_v']
     param_aghf_con = param_aghf_unc[:] + ['k_cons', 'c_cons']
