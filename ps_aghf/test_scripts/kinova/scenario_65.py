@@ -22,13 +22,13 @@ import os
 from scipy.io import savemat, loadmat
 
 p = 9
-k = 1000000
+k = 1e6
 c_cons = 50
 k_cons = 1e6
 # k_controller = 100
 do_plot = False
 # s_max = 1
-s_max = 0.07
+s_max = 10
 
 print("Parameters: ")
 print("p: ", p)
@@ -61,7 +61,12 @@ SCENARIO_NAME = f"test_hard_1"
 FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 
 data_scenario = loadmat(FP_SCENARIO_IDX)
-obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T 
+obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T
+
+#############
+# obs_mat[:, 0] = 10.0
+############
+
 q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
 q_start = q_traj[0, :].reshape(N, 1)
 q_end = q_traj[-1, :].reshape(N, 1)
@@ -89,8 +94,7 @@ post_aghf = PostAghf(result) # This class has the functionality to compute thing
 #                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
 # plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span)
 #### -------------- /#####
 
 # Obtain the final solution

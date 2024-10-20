@@ -87,8 +87,7 @@ print("u_sq ini: ", u_sq_vec[0])
 print("u_sq fin: ", u_sq_vec[-1])
 
 plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec,
-                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat,
-                                Qd_mat, Qdd_mat, U_mat, result_2, post_aghf)
+                                norm_dps_values_ds_vec, u_sq_vec, real_s_span)
 
 # NOTE: 3rd run
 pset_3 = ParameterSetBase(p=p, N=N, X0=X0, Xf=Xf, name=name_3, s_max=s_max_3, k=k_3, abs_tol=abs_tol, 
