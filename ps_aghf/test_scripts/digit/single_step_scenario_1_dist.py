@@ -82,8 +82,7 @@ action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
 plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-                                Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+                                norm_dps_values_ds_vec, u_sq_vec, real_s_span)
 #### -------------- /#####
 
 # Obtain the final solution

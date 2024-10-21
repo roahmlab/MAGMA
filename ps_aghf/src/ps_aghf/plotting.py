@@ -4,6 +4,8 @@ import matplotlib.pyplot as plt
 from ps_aghf.aghf import PostAghf
 from ps_aghf.utils import load_from_pickle
 import ipdb
+from matplotlib.colors import LinearSegmentedColormap
+
 
 # Function to handle click events
 def plot_single_state(data_mat, t, axs, label_str, data_type):
@@ -68,30 +70,10 @@ def print_results(df, fp_str, s_query):
     print("d_ps_values_ds(called cout before)")
     print(d_ps_values_ds)
     
-def plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-                                Qd_mat, Qdd_mat, U_mat, result, post_aghf):
-    # load actual result
-    # ipdb.set_trace() 
+def plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, 
+                                accel_dif_vec, norm_dps_values_ds_vec, 
+                                u_sq_vec, real_s_span):
 
-
-    # if s_max is not None:
-    #     idx = np.argmin( np.abs( real_s_span - s_max ) )
-    #     print("actual s_max to be used: ", real_s_span[idx] )
-    #     real_s_span = real_s_span[ : idx]
-    #     action_functional_vec = action_functional_vec[ : idx]
-    #     vel_dif_vec = vel_dif_vec[ : idx]
-    #     accel_dif_vec = accel_dif_vec[ : idx]
-    #     norm_dps_values_ds_vec = norm_dps_values_ds_vec[ : idx]
-    #     u_sq_vec = u_sq_vec[ : idx]
-    #     Q_fin = curr_df['Q_mat'].iloc[0][idx, :, :]
-    #     U_fin = curr_df['U_mat'].iloc[0][idx, :, :]
-    # else:
-    #     Q_fin = curr_df['Q_mat'].iloc[0][-1, :, :]
-    #     U_fin = curr_df['U_mat'].iloc[0][-1, :, :]
-
-    # ipdb.set_trace()
-    
     fig, axs = plt.subplots(5, 1, sharex=True)  # 5 subplots in a vertical layout sharing the x-axis
     # ipdb.set_trace()
     axs[0].plot(real_s_span, action_functional_vec)
@@ -117,41 +99,80 @@ def plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_ve
     axs[4].set_ylabel("U squared")
     axs[4].grid(True)
     plt.xlabel("s-value")  # Common x-axis label
-    # Connect the click event handler
+        
+def plot_data(x, y, xlabel=None, ylabel=None, title=None, 
+              font_size=12, ylog=False, xlog=False, 
+              grid=False, color_ini='blue', color_end='red', 
+              fp=None):
+    """
+    Plots the given x and y data with optional customization
+    and saves it as a PDF if a filepath is provided.
+    
+    Parameters:
+    - x: Data for x-axis
+    - y: Data for y-axis
+    - xlabel: Label for the x-axis (LaTeX code allowed)
+    - ylabel: Label for the y-axis (LaTeX code allowed)
+    - title: Title for the plot
+    - font_size: Font size for labels and title
+    - ylog: Use logarithmic scale for y-axis (True/False)
+    - xlog: Use logarithmic scale for x-axis (True/False)
+    - grid: Enable grid lines (True/False)
+    - color_ini: Starting color of the line
+    - color_end: Ending color of the line
+    - fp: File path to save the plot as a PDF
+    
+    Returns:
+    - Displays the plot and optionally saves it as a PDF.
+    """
+    
+    plt.figure(figsize=(8, 6))
+    
+    # Create a color gradient between color_ini and color_end
+    cmap = LinearSegmentedColormap.from_list('grad', [color_ini, 
+                                                      color_end])
+    num_points = len(x)
+    colors = [cmap(i / num_points) for i in range(num_points)]
 
-    # def on_click(event):
-    #     for i, ax in enumerate(axs):
-    #         if ax == event.inaxes:
-    #             x = event.xdata
-    #             y = event.ydata
-    #             print(f"Clicked on subplot {i+1}: x = {x}, y = {y}")
+    # Plot the data with the color gradient
+    for i in range(1, num_points):
+        plt.plot(x[i-1:i+1], y[i-1:i+1], color=colors[i])
 
-    # fig.canvas.mpl_connect('button_press_event', on_click)
+    # Set title, x-label, and y-label with the specified font size
+    if title:
+        plt.title(title, fontsize=font_size)
+    if xlabel:
+        plt.xlabel(f"${xlabel}$", fontsize=font_size)  # LaTeX support
+    if ylabel:
+        plt.ylabel(f"${ylabel}$", fontsize=font_size)  # LaTeX support
+    
+    # Set logarithmic scales if requested
+    if ylog:
+        plt.yscale('log')
+    if xlog:
+        plt.xscale('log')
 
-    # plot initial u and final u. u is a matrix
-    # Q_tensor = curr_df['Q_mat'].iloc[0]
-    # Q_fin = Q_tensor[]
+    # Enable grid lines if requested
+    if grid:
+        plt.grid(True)
+        plt.minorticks_on()  # Enable minor ticks for finer grid control
+        plt.tick_params(axis='both', which='both', direction='in', 
+                        top=True, right=True)  # Grid ticks all sides
+    
+    # Display tick values at each major tick
+    plt.xticks(fontsize=font_size - 2)
+    plt.yticks(fontsize=font_size - 2)
 
-    # make a plot of Q_fin, as N subplots where N is the the dimension 2 of Q_fin
-    # the x -axis is time between -1 and 1
-    # fig, axs = plt.subplots(Q_fin.shape[1], 1, sharex=True)  # 5 subplots in a vertical layout sharing the x-axis
-    # for i in range(Q_fin.shape[1]):
-    #     axs[i].plot(Q_fin[:, i])
-    #     axs[i].set_ylabel(f"q_{i}")
-    #     axs[i].grid(True)
-    # plt.xlabel("time")  # Common x-axis label
+    # Show the plot
+    plt.tight_layout()
 
-    # # ipdb.set_trace()
-
-    # fig, axs = plt.subplots(U_fin.shape[1], 1, sharex=True)  # 5 subplots in a vertical layout sharing the x-axis
-    # for i in range(U_fin.shape[1]):
-    #     axs[i].plot(U_fin[:, i])
-    #     axs[i].set_ylabel(f"u_{i}")
-    #     axs[i].grid(True)
-    # plt.xlabel("time")  # Common x-axis label
-
-    # plt.show(block=False)        
-    # plt.show()
+    # Save plot to a PDF if a file path is provided
+    if fp:
+        plt.savefig(fp, format='pdf')
+        print(f"Plot saved to {fp}")
+    
+    # Display the plot
+    plt.show()
 
 def plot_along_s_span(df, fp_str, s_max=None, fp_urdf=None, fp_str_filter=None):
     if fp_str_filter is None:

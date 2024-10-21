@@ -3,12 +3,20 @@ function parallel_add_obstacles(fp_csv_input, fp_csv_output, fp_urdf, robot_name
 % Adds columns 'n_collisions', 'obs_check' to a table stored as a csv.
 % Only for digit we use matlab's FK code
 
-opts = detectImportOptions(fp_csv_input);
-opts = setvartype(opts, name_fwd_mat, 'string');
-opts = setvartype(opts, 't_solve', 'double');
+% opts = detectImportOptions(fp_csv_input);
+% opts = setvartype(opts, name_fwd_mat, 'string');
+% opts = setvartype(opts, 't_solve', 'double');
+
+% data_table = readtable(fp_csv_input, opts);
+
+% Read the table with comma delimiter
+data_table = readtable(fp_csv_input, 'Delimiter', ',');
+
+% Force the specific columns to desired types
+data_table.(name_fwd_mat) = string(data_table.(name_fwd_mat));  % Convert the specified column to string
+data_table.t_solve = double(data_table.t_solve);                % Convert 't_solve' to double
 
 
-data_table = readtable(fp_csv_input, opts);
 data_table.n_collisions = cell(height(data_table), 1);
 data_table.obs_check = cell( height( data_table ), 1 );
 

@@ -14,8 +14,8 @@ import example_robot_data
 
 # There is a better way to do this
 import sys
-sys.path.append("/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/")
-sys.path.append("/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/")
+sys.path.append("/home/cesarramos/repos/AGHF/ps_aghf/src/")
+sys.path.append("/home/cesarch/repos/AGHF/ps_aghf/src/")
 from ps_aghf.utils import cleanup_folder
 
 from aligator_wrapper.kinova_obstacles import get_fn_base

@@ -425,9 +425,10 @@ def get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N):
     return x0, xf, q_traj
 
 
-def custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_fwd, t_total, ns_points,
-    method_name, max_steps, timeout, method_int, fp_folder_base, fp_folder_scenarios, fn_folder, fp_urdf,
-    j_type, n_links, N_to_fp_urdf):
+def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total, 
+                    ns_points, method_name, max_steps, timeout, method_int, fp_folder_base, 
+                    fp_folder_scenarios, fn_folder, fp_urdf, j_type, N_to_fp_urdf, 
+                    force_s_max):
 
     # Inside fp_folder_base there will be a folder per experiment.
     
@@ -440,11 +441,11 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_
 
     k_p = param_dict['k_p']
     k_v = param_dict['k_v']
-    p_vec = [ param_dict['p'] ]
-    s_max_vec = [ param_dict['best_s'] ]
+    p_vec = [ int(param_dict['p']) ]
+    s_max_vec = [ param_dict['s_max'] ]
     k_vec = [ param_dict['k'] ]
     scenario_name = param_dict['scenario_name']
-    N = param_dict['N']
+    N = int(param_dict['N'])
 
     k_cons_v = [param_dict.get('k_cons') or None]
     c_cons_v = [param_dict.get('c_cons') or None]
@@ -485,9 +486,12 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_
     k_controller_list = [(k_p, k_v)]
 
     
-    pp_fwd = PostProcessingFwdSuccess(fp_table_csv, fp_table_output, dt_fwd, [th_fwd], fp_folder_pickles, 
-        t_total, k_controller_list, N_to_fp_urdf, update_scenario_idx=False,
-        fp_folder_fwd_store=fp_folder_fwd_store, fp_folder_scenarios=fp_folder_scenarios, method_int=method_int)
+    pp_fwd = PostProcessingFwdSuccess(fp_table_csv, fp_table_output, dt_fwd, [th_fwd], 
+                                      fp_folder_pickles, t_total, k_controller_list, N_to_fp_urdf, 
+                                      update_scenario_idx=False, 
+                                      fp_folder_fwd_store=fp_folder_fwd_store,
+                                      fp_folder_scenarios=fp_folder_scenarios,
+                                      method_int=method_int, force_s_max=force_s_max)
     pp_fwd.run(1)
     print("finished forward simulating")
 
@@ -542,7 +546,7 @@ def get_param_across_scenarios(df, param_names, col_sort, u2_col):
     
     return res
 
-def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N,
+def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, sort_col, N,
                        max_t_solve, max_u2, kp_list, kv_list, scenario_names, 
                        filter_collision=False):
     """ 
@@ -571,7 +575,8 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_co
     top_alig = filter_df_th_top_sort(df_alig, th_val, None, sort_col, N, max_t_solve, max_u2,
                                      kp_list, kv_list, filter_collision)
     
-
+    ipdb.set_trace()
+    
     # MAYBE MOVE THIS ELSEWHERE
     param_aghf_unc = ['p', 'N', 's_max', 'k'] + ['k_p', 'k_v']
     param_aghf_con = param_aghf_unc[:] + ['k_cons', 'c_cons']
@@ -590,8 +595,6 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_co
     filt_croco = get_param_across_scenarios(top_croco, param_croco_unc, sort_col, "u_sq_real")
     filt_alig = get_param_across_scenarios(top_alig, param_alig_con, sort_col, "u_sq_real")
     
-    # ipdb.set_trace()
-    
     if filt_croco is not None:
         if filt_croco.shape[0] > 0:
             best_param_croco = filt_croco.iloc[0][param_croco_unc].to_dict()
@@ -607,6 +610,29 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_co
             best_param_alig = None
     else:
         best_param_alig = None
-        
-    
+
     return best_param_aghf, best_param_croco, best_param_alig
+
+def run_batch_custom_aghf(fp_param, fp_urdf, N, j_type, fp_folder_scenarios, num_repeats,
+                          scenario_names, fp_folder_base, force_s_max, lam_fn, abs_tol=1e-4, rel_tol=1e-4, dt_fwd=1e-2, 
+                          th_fwd=0.05, t_total=2.0, ns_points=int(50), method_name="cvode", 
+                          max_steps=int(1e8), timeout=60*7, method_int="BDF"):
+    """
+    Given a best parameter, a robot and scenarios, it runs each scenario `n_repeats`
+    and stores the results for further processing.
+    """
+    best_param = pd.read_pickle(fp_param)['aghf']
+    N_to_fp_urdf = {N: fp_urdf}
+    for scenario_name in scenario_names:
+        best_param['scenario_name'] = scenario_name
+        best_param['N'] = N
+        best_param['best_s'] = best_param['s_max']
+        
+        for n_repeat in range(num_repeats):
+            fn_folder = lam_fn(scenario_name, n_repeat)
+            args_tuple = (best_param, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
+                        ns_points, method_name, max_steps, timeout, method_int, fp_folder_base, 
+                        fp_folder_scenarios, fn_folder, fp_urdf, j_type, N_to_fp_urdf, force_s_max)
+            p = mp.Process(target=custom_run_aghf, args=args_tuple)
+            p.start()
+            p.join()

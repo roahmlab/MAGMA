@@ -22,7 +22,6 @@ def custom_run_croco(param_dict, N, N_to_fp_urdf, N_to_j_type, N_to_frame_names,
     weight_xf = param_dict.get('weight_xf')
     dt_croco = param_dict.get('dt_croco')
     ic_name = param_dict.get('ic_name')
-    ic_name = param_dict.get('ic_name')
     
     weight_obs = None if np.isnan(param_dict.get('weight_obs')) else param_dict.get('weight_obs')
     weight_obs_fin = None if np.isnan( param_dict.get('weight_obs_fin') ) else param_dict.get('weight_obs_fin')
@@ -35,11 +34,14 @@ def custom_run_croco(param_dict, N, N_to_fp_urdf, N_to_j_type, N_to_frame_names,
     
     fp_folder_store = os.path.join(base_fp_folder, fn_folder)
     
-    gs = GridSearch(folder_scenarios=fp_folder_scenarios, fp_urdf=fp_urdf, timeout=timeout, max_workers_solve=max_workers_solve,
-                    scenario_names=[scenario_name], k_p_vec=[k_p], k_v_vec=[k_v], weight_u_vec=[weight_u], weight_x_vec=[weight_x],
-                    weight_xf_vec=[weight_xf], weight_obs_vec=[weight_obs], alpha_log_vec=[alpha_log], dt_vec=[dt_croco],
-                    t_total=t_total, frame_names=frame_names, fp_folder_store=fp_folder_store, robot_name=robot_name,
-                    dt_integration=dt_int, ths=[th_fwd], max_workers_fwd=max_workers_fwd, method_ivp=method_ivp, N=N,
+    gs = GridSearch(folder_scenarios=fp_folder_scenarios, fp_urdf=fp_urdf, timeout=timeout, 
+                    max_workers_solve=max_workers_solve, scenario_names=[scenario_name], 
+                    k_p_vec=[k_p], k_v_vec=[k_v], weight_u_vec=[weight_u], weight_x_vec=[weight_x],
+                    weight_xf_vec=[weight_xf], weight_obs_vec=[weight_obs], 
+                    alpha_log_vec=[alpha_log], dt_vec=[dt_croco],
+                    t_total=t_total, frame_names=frame_names, fp_folder_store=fp_folder_store, 
+                    robot_name=robot_name, dt_integration=dt_int, ths=[th_fwd], 
+                    max_workers_fwd=max_workers_fwd, method_ivp=method_ivp, N=N, 
                     mode_init_guess=ic_name)
 
     gs.run_gs_seq()
@@ -118,8 +120,6 @@ base_fp_folder = os.path.abspath( os.path.join( os.getcwd(), "timing_scripts", "
     
 for fn_params in fns:
     fp_param = os.path.join(fp_folder_params, fn_params)
-    
-    
     data_croco = pd.read_pickle(fp_param)['croco']
     
     for N, param_dict in data_croco:
@@ -133,6 +133,7 @@ for fn_params in fns:
                 print(f"scenario_name: {scenario_name}, N={N}")
                 fn_folder = lam_fn(scenario_name, n_repeat, N)
                 
-                custom_run_croco(param_dict, N, N_to_fp_urdf, N_to_j_type, N_to_frame_names, N_to_robot_name, 
-                                        base_fp_folder, fn_folder, fp_folder_scenarios, TIMEOUT, MAX_WORKERS_SOLVE,
-                                        T_TOTAL, DT_INT, TH, MAX_WORKERS_FWD, METHOD_IVP)
+                custom_run_croco(param_dict, N, N_to_fp_urdf, N_to_j_type, N_to_frame_names, 
+                                 N_to_robot_name, base_fp_folder, fn_folder, fp_folder_scenarios, 
+                                 TIMEOUT, MAX_WORKERS_SOLVE, T_TOTAL, DT_INT, TH, MAX_WORKERS_FWD,
+                                 METHOD_IVP)

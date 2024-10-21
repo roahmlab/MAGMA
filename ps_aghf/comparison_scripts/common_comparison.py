@@ -24,24 +24,36 @@ def group_results(scenario_name, fp_storage, folders_list):
     # get avg t_solve, u2 fwd
     # return dict with keys avg_t_solve, avg_u2, scenario_name, method_name
     
-    folders_exp = list( filter( lambda folder_name: f"{scenario_name}_n_repeat" in folder_name, folders_list))
+    folders_exp = list( 
+                       filter( 
+                              lambda folder_name: f"{scenario_name}_n_repeat" in folder_name, folders_list)
+                       )
     
     t_solve_vec = np.zeros(10)
     u2_vec = np.zeros(10)
     solver_name = None
+    
+    # print(scenario_name)
+    # print(fp_storage)
         
+    
     if len(folders_exp) > 0:
         for ii, folder in enumerate(folders_exp):
             fp_folder = os.path.join( fp_storage, folder )
             if "csv" in folder:
                 # aghf folder
-                # ipdb.set_trace()
                 fn_csv = [ f for f in os.listdir(fp_folder) if "fwd_success" in f][0]
                 fp_csv = os.path.join(fp_folder, fn_csv)
                 df = pd.read_csv(fp_csv)
+                # ADD CHECK IF PASSED COLLISION CHECK
+                if 'n_collisions' in df:
+                    if df['n_collisions'].iloc[0] > 0:
+                        return None
                 t_solve_vec[ii] = float(df['t_solve'].iloc[0])
                 u2_vec[ii] = float(df['best_u_sq_real'].iloc[0])
                 solver_name = "aghf"
+                
+
             else:
                 # aligator or croco
                 fn_csv = [f for f in os.listdir(fp_folder) if "csv" in f][0]
@@ -54,8 +66,18 @@ def group_results(scenario_name, fp_storage, folders_list):
                 
                 fp_csv = os.path.join(fp_folder, fn_csv)
                 df = pd.read_csv(fp_csv)
+                # ADD CHECK IF PASSED COLLISION CHECK
+                if 'n_collisions' in df:
+                    if df['n_collisions'].iloc[0] == 'solver_failed':
+                        return None
+                    if df['n_collisions'].iloc[0] > 0:
+                        return None
+                if df['t_solve'].iloc[0] == 99999:
+                    return None
+                # ipdb.set_trace()
                 t_solve_vec[ii] = float(df['t_solve'].iloc[0])
                 u2_vec[ii] = float( df['u_sq_real'].iloc[0][2:-2] )
+
 
         res_dict = {"avg_t_solve": np.mean(t_solve_vec),
                     "avg_u2": np.mean(u2_vec),
@@ -276,7 +298,7 @@ def compute_avg_std(df, col_data, method_name, scenarios_intersection):
     avg_val = np.mean(all_values)
     std_val = np.std(all_values)
     n = data_col.shape[0]
-    ipdb.set_trace()
+    # ipdb.set_trace()
     
     # get the values in the intersection
     data_intersection = df[ (df.method_name == method_name) & (df.scenario_name.isin(scenarios_intersection))][col_data]
@@ -359,6 +381,7 @@ def get_comparison_table_by_key(all_dict_data, value_key, method_display_names,
     col_data = value_key[4:] + "_vec"
     list_data = []
     for m in methods:
+        # ipdb.set_trace()
         avg_val, std_val, n_succ, avg_int, std_int = \
             compute_avg_std(df, col_data, m, scenarios_intersection)
         curr_dict = {
@@ -389,8 +412,10 @@ def get_comparison_table_by_key(all_dict_data, value_key, method_display_names,
     return df
 
 
-def gen_comparison_table(fp_folder_aghf, fp_folder_croco, fp_folder_alig, fp_folder_store, fn_store,
-                         fp_folder_params, list_fn_params, method_display_names, force_methods):
+def gen_comparison_table(fp_folder_aghf, fp_folder_croco, fp_folder_alig, 
+                         fp_folder_store, fn_store, fp_folder_params, 
+                         list_fn_params, method_display_names, 
+                         force_methods):
     
     folders_aghf = [] if fp_folder_aghf is None else [ f for f in os.listdir(fp_folder_aghf) if f.endswith("csv") ]
     folders_croco = [] if fp_folder_croco is None else os.listdir(fp_folder_croco)
@@ -420,15 +445,24 @@ def gen_comparison_table(fp_folder_aghf, fp_folder_croco, fp_folder_alig, fp_fol
     dataframe_to_custom_latex(df_u2, fp_u2, "avg_u2")
     dataframe_to_custom_latex(df_t_solve, fp_t_solve, "avg_t_solve")
 
-def gen_unified_comparison_table(fp_folder_aghf, fp_folder_croco, fp_folder_alig, fp_folder_store, fn_store,
-                         fp_folder_params, list_fn_params, method_display_names, force_methods):
+def gen_unified_comparison_table(fp_folder_aghf, fp_folder_croco, 
+                                 fp_folder_alig, fp_folder_store, fn_store,
+                                 fp_folder_params, list_fn_params, 
+                                 method_display_names, force_methods,
+                                 scenario_names=None):
+    
     folders_aghf = [] if fp_folder_aghf is None else [ f for f in os.listdir(fp_folder_aghf) if f.endswith("csv") ]
     folders_croco = [] if fp_folder_croco is None else os.listdir(fp_folder_croco)
     folders_alig = [] if fp_folder_alig is None else os.listdir(fp_folder_alig)
     
-    all_scenario_names = get_all_scenario_names(fp_folder_params, list_fn_params)
+    if scenario_names is not None:
+        all_scenario_names = scenario_names
+    else:
+        all_scenario_names = get_all_scenario_names(fp_folder_params, 
+                                                    list_fn_params)
+
     all_dict_data = [ ]
-    
+
     for scenario_name in all_scenario_names:
         res_aghf = group_results(scenario_name, fp_folder_aghf, folders_aghf)
         res_croco = group_results(scenario_name, fp_folder_croco, folders_croco)
