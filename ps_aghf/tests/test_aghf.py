@@ -46,7 +46,7 @@ class TestAghfDoublePendulum(unittest.TestCase):
             Xdd = self.test_Xdd[:, ii].reshape(1, -1)
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
             # ipdb.set_trace()
-            aghf_wrapper.update_NMT(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper.update_NMT_aug(X, Xd, Xdd, 1, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
     
