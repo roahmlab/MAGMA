@@ -142,6 +142,8 @@ def gen_comparison_by_scenario_name(all_dict_data, fp_figure, value_key, scenari
                 methods += [force_method]
                 df[force_method] = 0
         
+    # ipdb.set_trace()
+    
     # Plotting
     fig, ax = plt.subplots(figsize=(12, 8))
 
@@ -171,8 +173,9 @@ def gen_comparison_by_scenario_name(all_dict_data, fp_figure, value_key, scenari
     
     # Set tick positions and labels for the x-axis
     ax.set_xticks(x + width * (len(methods) - 1) / 2)
-    ax.set_xticklabels(display_names, rotation=45, ha="right", fontsize=fontsize)
+    ax.set_xticklabels(display_names, rotation=0, ha="right", fontsize=fontsize)
     ax.legend(title="Methods", fontsize=fontsize, title_fontsize=fontsize)
+    ax.set_xlabel("N", fontsize=fontsize)
     
     # Set x-axis label font size
     plt.setp(ax.get_xticklabels(), fontsize=fontsize)

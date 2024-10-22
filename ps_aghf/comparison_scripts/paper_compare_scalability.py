@@ -33,28 +33,37 @@ FP_FOLDER_PARAMS = "/home/cesarch/repos/AGHF/ps_aghf/comparison_scripts/best_par
 FP_FOLDER_STORE = "/home/cesarch/repos/AGHF/ps_aghf/comparison_scripts/scalability_plots"
 
 # hardcoded for scenario 22
-scenario_order = [
-    ("scenario_pendulum_swingup_n_links=1", "1 Link Pendulum(1 DOF)"),
-    ("scenario_pendulum_swingup_n_links=2", "2 Link Pendulum(2 DOF)"),
-    ("scenario_pendulum_swingup_n_links=3", "3 Link Pendulum(3 DOF)"),
-    ("scenario_pendulum_swingup_n_links=4", "4 Link Pendulum(4 DOF)"),
-    ("scenario_pendulum_swingup_n_links=5", "5 Link Pendulum(5 DOF)"),
-    ("scenario_22_no_obs", "Kinova(7 DOF)"),
-    ("scenario_step", "Pinned Digit(22 DOF)"),
+# scenario_order = [
+#     ("scenario_pendulum_swingup_n_links=1", "1 Link Pendulum(1 DOF)"),
+#     ("scenario_pendulum_swingup_n_links=2", "2 Link Pendulum(2 DOF)"),
+#     ("scenario_pendulum_swingup_n_links=3", "3 Link Pendulum(3 DOF)"),
+#     ("scenario_pendulum_swingup_n_links=4", "4 Link Pendulum(4 DOF)"),
+#     ("scenario_pendulum_swingup_n_links=5", "5 Link Pendulum(5 DOF)"),
+#     ("scenario_22_no_obs", "Kinova(7 DOF)"),
+#     ("scenario_step", "Pinned Digit(22 DOF)"),
+# ]
 
+scenario_order = [
+    ("scenario_pendulum_swingup_n_links=1", "1"),
+    ("scenario_pendulum_swingup_n_links=2", "2"),
+    ("scenario_pendulum_swingup_n_links=3", "3"),
+    ("scenario_pendulum_swingup_n_links=4", "4"),
+    ("scenario_pendulum_swingup_n_links=5", "5"),
+    ("scenario_22_no_obs", "7"),
+    ("scenario_step", "22"),
 ]
 
 
 method_colors = {
     "croco": "#FFA719",
     "aghf": "#1C7709",
-    "bel_aghf": "#00FFFF",
+    "or_aghf": "#00FFFF",
 }
 
 method_display_names = {
     "aghf": "PS-AGHF",
     "croco": "Crocoddyl",
-    "bel_aghf": "Original AGHF",
+    "or_aghf": "Original AGHF",
 }
 
 folders_aghf = [ f for f in os.listdir(FP_FOLDER_AGHF) \
@@ -78,9 +87,9 @@ fp_t_solve = os.path.join(FP_FOLDER_STORE, "scalability_t_solve.pdf")
     
 # ipdb.set_trace()
 
-gen_comparison_by_scenario_name(all_dict_data, fp_u2, "avg_u2", 
-                                scenario_order, method_colors, 
-                                method_display_names, y_log=True)
+# gen_comparison_by_scenario_name(all_dict_data, fp_u2, "avg_u2", 
+#                                 scenario_order, method_colors, 
+#                                 method_display_names, y_log=True)
 
 # Add original AGHF implementation data manually
 data_or_aghf = [
@@ -88,25 +97,25 @@ data_or_aghf = [
      'avg_t_solve': 0.0865, 
      'std_t_solve': 0, 
      'scenario_name': 'scenario_pendulum_swingup_n_links=1', 
-     'method_name': 'bel_aghf',
+     'method_name': 'or_aghf',
      },
     {
-     'avg_t_solve': 1.89, 
+     'avg_t_solve': 0.189, 
      'std_t_solve': 0, 
      'scenario_name': 'scenario_pendulum_swingup_n_links=2', 
-     'method_name': 'bel_aghf',
+     'method_name': 'or_aghf',
      },
     {
      'avg_t_solve': 1.272, 
      'std_t_solve': 0, 
      'scenario_name': 'scenario_pendulum_swingup_n_links=3', 
-     'method_name': 'bel_aghf',
+     'method_name': 'or_aghf',
      },
     {
      'avg_t_solve': 13382.14, 
      'std_t_solve': 0, 
-     'scenario_name': 'scenario_pendulum_swingup_n_links=3', 
-     'method_name': 'bel_aghf',
+     'scenario_name': 'scenario_pendulum_swingup_n_links=4', 
+     'method_name': 'or_aghf',
      },
 ]
 
