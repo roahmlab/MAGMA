@@ -4,7 +4,7 @@ import os
 from scipy.io import loadmat
 import unittest
 
-from pybinding_lib import aghf_pybind
+import aghf_pybind
 from ps_aghf.cheb import Cheb
 from ps_aghf.aghf import Aghf
 
@@ -17,7 +17,7 @@ class TestAghfDoublePendulum(unittest.TestCase):
     def setUp(self):
         fp_data_aghf_dp = os.path.join(os.getcwd(), "tests/matlab_files/data_aghf_double_pendulum.mat")
         self.data = loadmat(fp_data_aghf_dp)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = 2
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')
         self.num_tests = int(self.data['num_tests'][0][0])
