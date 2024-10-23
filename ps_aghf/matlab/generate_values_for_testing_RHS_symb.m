@@ -230,7 +230,7 @@ end
 % FK_base_func
 % FK_second_func
 %% Store results
-fp_store = "../psaghf/tests/matlab_files/data_aghf_double_pendulum.mat";
+fp_store = "../tests/matlab_files/data_aghf_double_pendulum.mat";
 save(fp_store, "num_tests", "test_X", "test_Xd", "test_Xdd", "test_k", "rhs_res", "num_tests_barr", ...
     "test_X_barr", "test_Xd_barr", "test_Xdd_barr", "test_k_barr", "tau", "rhs_res_barr", "single_obs_mat");
 

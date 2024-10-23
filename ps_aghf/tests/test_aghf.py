@@ -4,7 +4,7 @@ import os
 from scipy.io import loadmat
 import unittest
 
-from pybinding_lib import aghf_pybind
+import aghf_pybind
 from ps_aghf.cheb import Cheb
 from ps_aghf.aghf import Aghf
 
@@ -17,7 +17,7 @@ class TestAghfDoublePendulum(unittest.TestCase):
     def setUp(self):
         fp_data_aghf_dp = os.path.join(os.getcwd(), "tests/matlab_files/data_aghf_double_pendulum.mat")
         self.data = loadmat(fp_data_aghf_dp)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = 2
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')
         self.num_tests = int(self.data['num_tests'][0][0])
@@ -46,7 +46,7 @@ class TestAghfDoublePendulum(unittest.TestCase):
             Xdd = self.test_Xdd[:, ii].reshape(1, -1)
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
             # ipdb.set_trace()
-            aghf_wrapper.update_NMT(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper.update_NMT_aug(X, Xd, Xdd, 1, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
     
