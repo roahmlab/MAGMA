@@ -68,7 +68,7 @@ class TestDoubleIntegrator(unittest.TestCase):
             print_debug = False
             folder_store = "temp_store"
             self.fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
-            cleanup_folder(self.fp_folder_store)        
+            cleanup_folder(self.fp_folder_store)
 
             single_pset = ParameterSetBase(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, 
                                         method_name, max_steps, ns_points, j_type, fp_urdf)

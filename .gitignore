@@ -56,3 +56,6 @@
 
 # Ignore
 *.pdf
+
+# Ignore mac stuff
+**/.DS_Store
