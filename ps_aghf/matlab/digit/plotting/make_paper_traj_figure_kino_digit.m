@@ -10,11 +10,7 @@ addpath(genpath('../../../../AGHF_pinnochio/'))
 addpath(genpath('../../gen_ic_obs_free/'))
 
 %% common
-colors = [
-0.25, 0.88, 0.82, 1.0;
-0.85, 0.65, 0.13, 1.0;
-0.1137, 0.6902, 0.1961, 0.2;
-    ];
+
 figure_offset = 0.0;
 screen_position = [ 20.7292, 0, 12.0104, 12.0104];
 
@@ -30,8 +26,13 @@ add_floor_kino = false;
 n_samples_kino = 6;
 view_point = [115, 57];
 fp_img_kino = "data_paper_figures/paper_kinova_obstacles.pdf";
+colors_kino = [
+0.25, 0.88, 0.82, 1.0;
+0.85, 0.65, 0.13, 1.0;
+0.1137, 0.6902, 0.1961, 0.2;
+    ];
 
-gen_img_exposure(fp_data_kino, fp_kino, fp_scenario_kino, colors, ...
+gen_img_exposure(fp_data_kino, fp_kino, fp_scenario_kino, colors_kino, ...
     axis_values_kino, add_floor_kino, n_samples_kino, screen_position, ...
     view_point, fp_img_kino, figure_offset);
 
@@ -40,14 +41,19 @@ gen_img_exposure(fp_data_kino, fp_kino, fp_scenario_kino, colors, ...
 fp_data_digit = "data_paper_figures/run_name-p=6-s_max=1.0-k=10000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=22-t_solve=1.877-fn_urdf=digit-v3-modified-pinned-fixed-meshes.urdf-scenario_name=scenario_stretch.-k_p=100.0-k_v=100.0.mat";
 fp_digit = "../../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-fixed-meshes.urdf";
 fp_scenario_digit = "../../../../AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios/scenario_stretch.mat";
-axis_values_digit = [-0.9 0.9 -0.8 0.6 -0.15 inf];
+axis_values_digit = [-1.3 0.9 -0.8 0.6 -0.15 inf];
 add_floor_digit = true;
 n_samples_digit = 6;
 view_point = [147, 28];
+colors_digit = [
+0.25, 0.88, 0.82, 0.5;
+0.85, 0.65, 0.13, 1.0;
+0.1137, 0.6902, 0.1961, 0.2;
+    ];
 fp_img_digit = "data_paper_figures/paper_digit_stretch.pdf";
-gen_img_exposure(fp_data_digit, fp_digit, fp_scenario_digit, colors, ...
-    axis_values_digit, add_floor_digit, n_samples_digit, screen_position, ...
-    view_point, fp_img_digit, figure_offset);
+gen_img_exposure(fp_data_digit, fp_digit, fp_scenario_digit, ...
+    colors_digit, axis_values_digit, add_floor_digit, n_samples_digit, ...
+    screen_position, view_point, fp_img_digit, figure_offset);
 
 %% Helper
 function gen_img_exposure(fp_data, fp_urdf, fp_scenario, colors, ...

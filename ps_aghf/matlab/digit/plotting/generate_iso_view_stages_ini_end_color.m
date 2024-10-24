@@ -85,7 +85,8 @@ z_lims = zlim(ax);
 if add_floor
     patch([x_lims(1) x_lims(2) x_lims(2) x_lims(1)], ...
       [y_lims(1)-0.6 y_lims(1)-0.6 y_lims(2) y_lims(2)], ...
-      [z_lims(1) z_lims(1) z_lims(1) z_lims(1)], [0.7255 0.7059 0.6706], ...
+      [z_lims(1) z_lims(1) z_lims(1) z_lims(1)], ...
+      [0.7255 0.7059 0.6706], ...
       'FaceAlpha', 0.8);
 end
 
@@ -119,10 +120,10 @@ grid off;
 axis off;
 box off;
 % Delete the corner axes added by the robotics toolbox
-% deleteFcnHandle = get(h, 'DeleteFcn');
-% if ~isempty(deleteFcnHandle)
-%     feval(deleteFcnHandle, h);
-% end
+deleteFcnHandle = get(h, 'DeleteFcn');
+if ~isempty(deleteFcnHandle)
+    feval(deleteFcnHandle, h);
+end
 
 figure_plot = gcf;
 export_aghf_figure(figure_plot, screenposition, fp_img, 1);
