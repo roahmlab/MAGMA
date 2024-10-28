@@ -75,7 +75,7 @@ qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1
 x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
 xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-print("obs_mat: ", obs_mat)
+# print("obs_mat: ", obs_mat)
 pset = ParameterSetActivatedSimpleSphere(p=p, N=N, X0=x0, Xf=xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
                                          max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=FP_URDF, c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat,
                                          scenario_name=SCENARIO_NAME, q_traj=q_traj)
@@ -194,17 +194,17 @@ print("Inf norm all: ", inf_norm_all)
 print("Inf norm pos: ", inf_norm_pos)
 print("Inf norm vel: ", inf_norm_vel)
 
-# Store in a mat file so we can check obstacle collision
-data_mat = {
-    "q_traj": solution.y[0:N, :],
-    "solution_y": solution.y,
-    "solution_t": solution.t,
-    "U_sol": U_sol,
-    "U_actual": U_actual,
-    "obs_mat_values": obs_mat.T,
-}
+# # Store in a mat file so we can check obstacle collision
+# data_mat = {
+#     "q_traj": solution.y[0:N, :],
+#     "solution_y": solution.y,
+#     "solution_t": solution.t,
+#     "U_sol": U_sol,
+#     "U_actual": U_actual,
+#     "obs_mat_values": obs_mat.T,
+# }
 
-fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_hard.mat")
-savemat(fp_mat, data_mat)
+# fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_hard.mat")
+# savemat(fp_mat, data_mat)
 
 plt.show()

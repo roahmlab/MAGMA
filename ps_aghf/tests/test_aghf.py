@@ -36,7 +36,7 @@ class TestAghfDoublePendulum(unittest.TestCase):
         self.rhs_res_barr = self.data['rhs_res_barr']
 
     
-    def test_update_NMT_no_obstacles(self):
+    def test_update_AGHF_no_obstacles(self):
         curr_dXi_ds = np.zeros(shape=(1, 4))
         mat_dXi_ds = np.zeros(shape=(4, self.num_tests))
         for ii in range(self.num_tests):
@@ -46,11 +46,11 @@ class TestAghfDoublePendulum(unittest.TestCase):
             Xdd = self.test_Xdd[:, ii].reshape(1, -1)
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
             # ipdb.set_trace()
-            aghf_wrapper.update_NMT_aug(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
     
-    def test_update_NMT_with_obstacle(self):
+    def test_update_AGHF_with_obstacle(self):
         pass
         """
         TODO: Update the test to work with the new formulation of the Lagrangian.
@@ -65,7 +65,7 @@ class TestAghfDoublePendulum(unittest.TestCase):
         #     aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
         #     obstacles = self.single_obs_mat[:, ii].reshape(1, -1)
         #     aghf_wrapper.set_obstacles(obstacles, self.tau)
-        #     aghf_wrapper.update_NMT(X, Xd, Xdd, 1, curr_dXi_ds)
+        #     aghf_wrapper.update_AGHF(X, Xd, Xdd, 1, curr_dXi_ds)
         #     mat_dXi_ds[:, ii] = curr_dXi_ds
 
         # np.testing.assert_allclose(mat_dXi_ds, self.rhs_res_barr, rtol=1e-10)
