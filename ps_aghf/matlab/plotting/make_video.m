@@ -1,5 +1,6 @@
 % 
-function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor, width_video, height_video, t_total, x_lim, y_lim, z_lim, az_el)
+function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor, 
+    width_video, height_video, t_total, x_lim, y_lim, z_lim, az_el)
     robot = importrobot(fp_urdf, "DataFormat", "col");
     robot_ini = importrobot(fp_urdf, "DataFormat", "col");
     robot_end = importrobot(fp_urdf, "DataFormat", "col");
@@ -41,7 +42,8 @@ function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor, width_
 
 
         % show the initial pose
-        ini_handle = show(robot_ini, q_initial, "Visuals", "on", "Frames", "off");
+        ini_handle = show(robot_ini, q_initial, "Visuals", "on", "Frames",
+         "off");
         
 
         for i = 1:length(ini_handle.Children)
@@ -55,7 +57,8 @@ function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor, width_
         hold on;
 
         % show the final pose
-        end_handle = show(robot_end, q_final, "Visuals", "on", "Frames", "off");
+        end_handle = show(robot_end, q_final, "Visuals", "on", "Frames", 
+            "off");
 
         for i = 1:length(end_handle.Children)
             try
@@ -69,7 +72,8 @@ function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor, width_
             end
         end    
 
-        show_scene(robot, q_traj(:, ii), obstacles, show_floor, false, width_video, height_video, "off", x_lim, y_lim, z_lim, az_el);
+        show_scene(robot, q_traj(:, ii), obstacles, show_floor, false,
+         width_video, height_video, "off", x_lim, y_lim, z_lim, az_el);
 
          
         % change_color(rob_ini, [0, 0.5, 0.5])
