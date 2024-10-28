@@ -15,7 +15,7 @@ from ps_aghf.plotting import plot_data
 
 FP_PARAM = \
     "/home/cesarch/repos/AGHF/ps_aghf/comparison_scripts/single_param"
-fn_param_digit = "best_avg_unc_digit_t_solve.pkl"
+fn_param_digit = "best_avg_unc_digit_u2.pkl"
 fp_folder_scenarios = os.path.abspath( os.path.join( os.getcwd(), "..", 
                                                     "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
 N = 22
@@ -66,7 +66,7 @@ action_functional_vec, vel_dif_vec, accel_dif_vec, \
         Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
 fp_store = os.path.abspath( os.path.join( os.getcwd(), 
-                                         "paper_figures_scripts/temp_storage"))
+                                         "paper_figures_scripts/storage_digit_u2"))
 fp_u2 = os.path.join(fp_store, f"u2_digit_{scenario_name}.pdf")
 fp_act = os.path.join(fp_store, f"act_digit_{scenario_name}.pdf")
 color_ini = "#5577FE"

@@ -534,6 +534,8 @@ def get_param_across_scenarios(df, param_names, col_sort, u2_col):
     if df is None:
         return None
 
+    # u2_col_name = get_u2_col(df)
+    
     res = df.groupby(param_names).agg({
         "t_solve": 'mean',
         u2_col: 'mean',
@@ -542,7 +544,14 @@ def get_param_across_scenarios(df, param_names, col_sort, u2_col):
     res = res.reset_index(drop=False)
     n_max = res['th_1'].max()
     res = res[ res['th_1'] == n_max ]
-    res = res.sort_values(by=col_sort)
+    # ipdb.set_trace()
+    
+    if col_sort == "t_solve":
+        res = res.sort_values(by=col_sort)
+    elif col_sort == "u2":
+        res = res.sort_values(by=u2_col)
+    else:
+        raise("Unhandled `col_sort`.")
     
     return res
 
@@ -575,7 +584,7 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, sort_col, N,
     top_alig = filter_df_th_top_sort(df_alig, th_val, None, sort_col, N, max_t_solve, max_u2,
                                      kp_list, kv_list, filter_collision)
     
-    ipdb.set_trace()
+    # ipdb.set_trace()
     
     # MAYBE MOVE THIS ELSEWHERE
     param_aghf_unc = ['p', 'N', 's_max', 'k'] + ['k_p', 'k_v']
@@ -594,6 +603,8 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, sort_col, N,
     
     filt_croco = get_param_across_scenarios(top_croco, param_croco_unc, sort_col, "u_sq_real")
     filt_alig = get_param_across_scenarios(top_alig, param_alig_con, sort_col, "u_sq_real")
+    
+    ipdb.set_trace()
     
     if filt_croco is not None:
         if filt_croco.shape[0] > 0:
