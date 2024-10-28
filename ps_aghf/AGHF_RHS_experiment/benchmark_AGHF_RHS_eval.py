@@ -6,7 +6,7 @@ import aghf_pybind
 from pathlib import Path
 import sys
 
-# uncomment the timing code in update_NMT of cpp/src/PybindWrapper.cpp to see the timing information
+# uncomment the timing code in update_AGHF of cpp/src/PybindWrapper.cpp to see the timing information
 # auto start = std::chrono::high_resolution_clock::now();
 # ...
 # auto stop = std::chrono::high_resolution_clock::now();
@@ -53,8 +53,8 @@ for n_link_i in n_links:
     dx = input_data['xds'][:, :2*model.nv].copy(order='F')
     ddx = input_data['xdds'][:, :2*model.nv].copy(order='F')
     dx_ds = np.zeros(shape=(num_samples, 2*model.nv), order='F')
-    NMT_jac = np.zeros(shape=(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes), order='F')
+    AGHF_jac = np.zeros(shape=(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes), order='F')
     
-    aghf_wrapper.update_NMT_aug(x, dx, ddx, num_samples, dx_ds)
-    aghf_wrapper.get_NMT_jac(x, dx, ddx, num_samples, NMT_jac)
+    aghf_wrapper.compute_AGHF_RHS(x, dx, ddx, num_samples, dx_ds)
+    aghf_wrapper.compute_PSAGHF_jac(x, dx, ddx, num_samples, AGHF_jac)
     

@@ -11,7 +11,7 @@ from ps_aghf.aghf import Aghf
 
 """
 Note: The matlab scripts that generates the mat file is located at 
-    /new_pseudo_spectral/matlab/verify_NMT_jacobian_with_obscons.m
+    /new_pseudo_spectral/matlab/verify_AGHF_jacobian_with_obscons.m
     and generated the file
     "../psaghf/tests/matlab_files/data_aghf_activated_obs_constraint_jacobian.mat"
 """
@@ -35,7 +35,7 @@ class TestAghfActivatedObstacleContraintsDoublePendulum(unittest.TestCase):
         self.single_obs_mat = self.data['obs_mat'].astype(dtype=np.double, order='F')
         # ipdb.set_trace()
     
-    def test_get_NMT_jac_with_obstacle_constraints(self):
+    def test_compute_PSAGHF_jac_with_obstacle_constraints(self):
         curr_ddXi_dds = np.zeros(shape=( (self.p-1) * 2 * self.N, (self.p-1) * 2 * self.N ), order='F' )
         mat_dXi_ds = np.zeros(shape=(4, self.num_tests))
         
@@ -54,9 +54,9 @@ class TestAghfActivatedObstacleContraintsDoublePendulum(unittest.TestCase):
             # ipdb.set_trace()
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, cheb_ins.D_ps, cheb_ins.D2_ps)
             aghf_wrapper.set_activated_obstacles(obstacles, c_cons, k_cons)
-            aghf_wrapper.get_NMT_jac(X, Xd, Xdd, 1, curr_ddXi_dds)
+            aghf_wrapper.compute_PSAGHF_jac(X, Xd, Xdd, 1, curr_ddXi_dds)
             
-            #### HAD TO VERIFY WITH PRINTING SINCE NMT_JAC RETURNS FULL JAC WITH ALL PS NODES
+            #### HAD TO VERIFY WITH PRINTING SINCE AGHF_JAC RETURNS FULL JAC WITH ALL PS NODES
             # np.testing.assert_allclose(curr_dXi_ds, self.jac_res)
             # ipdb.set_trace()
             # ipdb.set_trace()

@@ -33,7 +33,7 @@ class TestAghfActivatedObstacleContraintsDoublePendulum(unittest.TestCase):
         self.c_cons = self.data['c_cons']
         self.single_obs_mat = self.data['single_obs_mat'].astype(dtype=np.double, order='F')
     
-    def test_update_NMT_with_obstacle_constraints(self):
+    def test_update_AGHF_with_obstacle_constraints(self):
         curr_dXi_ds = np.zeros(shape=(1, 4))
         mat_dXi_ds = np.zeros(shape=(4, self.num_tests))
         # ipdb.set_trace()
@@ -49,7 +49,7 @@ class TestAghfActivatedObstacleContraintsDoublePendulum(unittest.TestCase):
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
             # ipdb.set_trace()
             aghf_wrapper.set_activated_obstacles(obstacles, c_cons, k_cons)
-            aghf_wrapper.update_NMT_aug(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
             # ipdb.set_trace()
         # ipdb.set_trace()

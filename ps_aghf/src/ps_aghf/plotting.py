@@ -58,7 +58,7 @@ def print_results(df, fp_str, s_query):
 
 
     # ipdb.set_trace()
-    post_aghf.aghf_wrapper.update_NMT(Xi, dXi, ddXi, post_aghf.p + 1, post_aghf.dXi_ds)
+    post_aghf.aghf_wrapper.update_AGHF(Xi, dXi, ddXi, post_aghf.p + 1, post_aghf.dXi_ds)
     d_ps_values_ds = post_aghf.decode(post_aghf.dXi_ds)
 
     print("Velocities")

@@ -125,8 +125,8 @@ print("u_sq fin: ", u_sq_vec_3[-1])
 # store_1 = np.zeros_like(Xi_1).astype(dtype=np.double, order='F')
 # store_2 = np.zeros_like(Xi_1).astype(dtype=np.double, order='F')
 
-# post_aghf.aghf_wrapper.update_NMT(Xi_1, dXi_1, ddXi_1, post_aghf.p + 1, store_1)
-# post_aghf_2.aghf_wrapper.update_NMT(Xi_2, dXi_2, ddXi_2, post_aghf.p + 1, store_2)
+# post_aghf.aghf_wrapper.update_AGHF(Xi_1, dXi_1, ddXi_1, post_aghf.p + 1, store_1)
+# post_aghf_2.aghf_wrapper.update_AGHF(Xi_2, dXi_2, ddXi_2, post_aghf.p + 1, store_2)
 # d_ps_values_ds = self.decode(self.dXi_ds)
 
 # ipdb.set_trace()

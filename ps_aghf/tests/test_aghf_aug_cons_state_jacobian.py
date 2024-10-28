@@ -12,7 +12,7 @@ from ps_aghf.aghf import Aghf
 """
 NOTE: To my future self about where are the matlab scripts that generated the mat files.
     They are in the matlab folder.
-    : tests/matlab/verify_NMT_jacobian_with_statecons.m
+    : tests/matlab/verify_AGHF_jacobian_with_statecons.m
 """
 
 class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
@@ -34,7 +34,7 @@ class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
         self.k_cons = self.data['k_cons']        
         self.test_x_max = self.data["xmax"].astype(dtype=np.double, order='F')
 
-    def test_update_NMT_with_state_constraints(self):
+    def test_update_AGHF_with_state_constraints(self):
         curr_ddXi_dds = np.zeros(shape=( (self.p-1) * 2 * self.N, (self.p-1) * 2 * self.N ), order='F' )
         mat_dXi_ds = np.zeros(shape=(4, self.num_tests))
         
@@ -53,7 +53,7 @@ class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, cheb_ins.D_ps, cheb_ins.D2_ps)
             aghf_wrapper.set_activated_state_limits(-x_max, x_max, c_cons, k_cons)
             ipdb.set_trace()
-            aghf_wrapper.get_NMT_jac(X, Xd, Xdd, 1, curr_ddXi_dds)
+            aghf_wrapper.compute_PSAGHF_jac(X, Xd, Xdd, 1, curr_ddXi_dds)
             ipdb.set_trace()
             # mat_dXi_ds[:, ii] = curr_ddXi_dds
         

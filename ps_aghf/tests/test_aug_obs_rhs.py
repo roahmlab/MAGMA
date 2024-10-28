@@ -12,7 +12,7 @@ import os
 from scipy.io import loadmat
 import unittest
 
-from pybinding_lib import aghf_pybind
+import aghf_pybind
 from ps_aghf.cheb import Cheb
 from ps_aghf.aghf import Aghf
 
@@ -34,7 +34,7 @@ class TestAghfDoublePendulumSphereConstraintSingleObstacle(unittest.TestCase):
         self.rhs_res = self.data['rhs_res']
         self.single_obs_mat = self.data['single_obs_mat'].T
     
-    def test_update_NMT_with_obstacles(self):
+    def test_update_AGHF_with_obstacles(self):
         curr_dXi_ds = np.zeros(shape=(1, 4))
         mat_dXi_ds = np.zeros(shape=(4, self.num_tests))
         for ii in range(self.num_tests):
@@ -47,7 +47,7 @@ class TestAghfDoublePendulumSphereConstraintSingleObstacle(unittest.TestCase):
 
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
             aghf_wrapper.set_activated_obstacles(self.single_obs_mat, c_cons, k_cons)
-            aghf_wrapper.update_NMT_aug(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
             # ipdb.set_trace()
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)

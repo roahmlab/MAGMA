@@ -104,13 +104,13 @@ class Aghf(Cheb):
 
         if self.mode == "general":
             # This is the code that will be used with the new formulation of the barrier function
-            self.aghf_wrapper.update_NMT_aug(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         elif self.mode == "spiral":
-            self.aghf_wrapper.update_NMT_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
         elif self.mode == "doubleint":
-            self.aghf_wrapper.update_NMT_doubleint(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_doubleint(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
         elif self.mode == "doubleint_vel_cons":
-            self.aghf_wrapper.update_NMT_doubleint_vel_cons(Xi_e, dXi_e, ddXi_e, self.p - 1, 
+            self.aghf_wrapper.compute_AGHF_RHS_doubleint_vel_cons(Xi_e, dXi_e, ddXi_e, self.p - 1, 
                                                             self.dXi_e_ds)
 
         d_ps_values_ds = self.decode_evol(self.dXi_e_ds)
@@ -168,7 +168,7 @@ class Aghf(Cheb):
         """
 
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
-        self.aghf_wrapper.get_NMT_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+        self.aghf_wrapper.compute_PSAGHF_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
         J[:, :] = self.J_rhs[:, :]
         return 0
 
@@ -282,13 +282,13 @@ class PostAghf(Aghf):
     
     def compute_d_ps_values_ds(self, Xi_e, dXi_e, ddXi_e):
         if self.mode == "general":
-            self.aghf_wrapper.update_NMT_aug(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         elif self.mode == "doubleint":
-            self.aghf_wrapper.update_NMT_doubleint(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_doubleint(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         elif self.mode == "spiral":
-            self.aghf_wrapper.update_NMT_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         elif self.mode == "doubleint_vel_cons":
-            self.aghf_wrapper.update_NMT_doubleint_vel_cons(Xi_e, dXi_e, ddXi_e, self.p - 1 , 
+            self.aghf_wrapper.compute_AGHF_RHS_doubleint_vel_cons(Xi_e, dXi_e, ddXi_e, self.p - 1 , 
                                                             self.dXi_e_ds)
         else:
             raise ValueError('''mode has to be "general" or in ["spiral", "doubleint", 
