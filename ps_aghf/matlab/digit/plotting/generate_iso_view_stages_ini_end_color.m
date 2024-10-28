@@ -63,7 +63,6 @@ for ii = 2 : n_pts
             here = 1;
         end
     end
-
 end
 
 % setup the axis

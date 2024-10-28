@@ -20,8 +20,8 @@ syms c_cons real
 obstacle_matrix = sym('o', [n_obstacles, 4]);
 
 % First change, we set the component of G that corresponds to u^2 to 0
-% G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( zeros( NB, 1 ) ) );
-G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( ones( NB, 1 ) ) );
+G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( zeros( NB, 1 ) ) );
+% G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( ones( NB, 1 ) ) );
 
 D_s = mass_func(1, 1, x_s(1 : NB));
 Ce_s = cor_func(1, 1, x_s(1 : NB), x_s(NB + 1 : 2 * NB));
