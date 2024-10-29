@@ -21,14 +21,27 @@ import matplotlib.pyplot as plt
 import os
 from scipy.io import savemat, loadmat
 
+
+# Parameters
 p = 9
 k = 1e6
 c_cons = 50
 k_cons = 1e6
-# k_controller = 100
 do_plot = False
-# s_max = 1
 s_max = 10
+abs_tol = 1e-4
+rel_tol = 1e-4
+timeout = 200
+print_debug = False
+ns_points = int(1e2)
+run_name = "experiment"
+method_name = "cvode"
+max_steps = 1e8
+dt = 1e-2 # for integrating the u2
+N = 7
+j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
+FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "urdfs/kinova-gen3/kinova.urdf" ) )
+
 
 print("Parameters: ")
 print("p: ", p)
@@ -37,26 +50,8 @@ print("k: ", k)
 print("c_cons: ", c_cons)
 print("k_cons: ", k_cons)
 
-abs_tol = 1e-4
-rel_tol = 1e-4
-timeout = 200
-print_debug = False
-ns_points = int(1e2)
-run_name = "simple-run-Digit"
-method_name = "cvode"
-max_steps = 1e8
-dt = 1e-2 # for integrating the u2
 
-N = 7
-j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
-
-# FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
-# SCENARIO_IDX = 65
-# SCENARIO_NAME = f"scenario_{SCENARIO_IDX}"
-# FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"scenario_{SCENARIO_IDX}.mat")
-
-FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/kinova_hard_obstacles" ) )
+FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "scenarios/kinova_hard_obstacles" ) )
 SCENARIO_NAME = f"test_hard_1"
 FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 

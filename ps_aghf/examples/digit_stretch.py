@@ -51,7 +51,7 @@ j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 # N = 7
 # j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 
-fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
+fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 
 # Wave ini
 # #Standing configuration

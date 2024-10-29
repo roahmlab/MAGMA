@@ -44,8 +44,8 @@ dt = 1e-2 # for integrating the u2
 
 N = 7
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
-FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
+FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "urdfs/kinova.urdf" ) )
+FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "scenarios/kinova_saved_random_worlds" ) )
 # SCENARIO_IDX = 65
 SCENARIO_NAME = f"scenario_13_no_obs"
 FP_SCENARIO = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")

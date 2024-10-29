@@ -26,7 +26,7 @@ class TestExperimentPendulumSequentialSingle(unittest.TestCase):
         # All the following lines are coupled
         N = 2 # Number of links
         j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-        fp_urdf = os.path.join(os.getcwd(), f"../AGHF_comparisons/urdfs/pendulums/pen-{int(N)}.urdf")
+        fp_urdf = os.path.join(os.getcwd(), f"urdfs/pendulums/pen-{int(N)}.urdf")
         X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
         X0[0] = -np.pi/2
         Xf = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
