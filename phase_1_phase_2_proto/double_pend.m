@@ -14,7 +14,8 @@ NB = 2;
 % obstacles = [-1.9, 0.6, 0, 0.4;
 %              0.29, -0.55, 0, 0.3;
 %              ];
-% 
+
+
 % obstacles = [-1.9, 0.6, 0, 0.4;
 %              0.29, -0.55, 0, 0.3;
 %              -0.77, 0.04, 0, 0.2;
@@ -26,12 +27,12 @@ obstacles = [-1.9, 0.6, 0, 0.4];
 n_obstacles = size(obstacles, 1);
 
 k_ph1 = 0;
-k_cons_ph1 = 1;
-c_cons_ph1 = 1;
-s_max_ph1 = 1;
+k_cons_ph1 = 1e2;
+c_cons_ph1 = 100;
+s_max_ph1 = 100;
 
 k_ph2 = 1e3;
-k_cons_ph2 = 1;
+k_cons_ph2 = 2e3;
 c_cons_ph2 = 1;
 s_max_ph2 = 0.1;
 
@@ -61,21 +62,29 @@ gravity_fn = "G_" + string(NB) + "link_Ac_cm";
 g_ph1 = @(obs_pos, fk_val, obs_rad) obs_rad^2 - (norm(obs_pos-fk_val))^2;
 g_ph2 = @(obs_pos, fk_val, obs_rad) obs_rad^2 - (norm(obs_pos-fk_val))^2;
 
-
 act_fn_ph1 = @(g_val, c_cons) 0.5 + 0.5 .* tanh( c_cons * g_val );
-% act_fn_ph2 = @(g_val, c_cons) 1;
-
 % act_fn_ph1 = @(g_val, c_cons) 1;
+
+
+
+% act_fn_ph2 = @(g_val, c_cons) 1;
 act_fn_ph2 = @(g_val, c_cons) 0.5 + 0.5 .* tanh( c_cons * g_val );
 
-% barr_fn_ph1 = @(g_val, S_val, k_cons) k_cons .* g_val ^2 * S_val;
-barr_fn_ph1 = @(g_val, S_val, k_cons) k_cons .* ...
-              (1 / (1e-4 + g_val^2)) * S_val ;
+barr_fn_ph1 = @(g_val, S_val, k_cons) k_cons .* g_val ^2 * S_val;
+% barr_fn_ph1 = @(g_val, S_val, k_cons) k_cons .* exp(g_val) * S_val;
 
-% barr_fn_ph2 = @(g_val, S_val, k_cons) k_cons .* g_val ^2 * S_val;
+% barr_fn_ph1 = @(g_val, S_val, k_cons) k_cons .* ...
+%               (1 / (1e-4 + g_val^2)) * S_val ;
 
-barr_fn_ph2 = @(g_val, S_val, k_cons) k_cons .* ...
-              (1 / (1e-6 + g_val.^2)) * S_val ;
+% sigma_func = @(x) 1 ./ (1 + exp(-1 * x));
+% b_func = @(x) exp(x) .* sigma_func(x);
+
+% barr_fn_ph1 = @(g_val, S_val, k_cons) k_cons .* b_func(g_val);
+
+barr_fn_ph2 = @(g_val, S_val, k_cons) k_cons .* g_val ^2 * S_val;
+
+% barr_fn_ph2 = @(g_val, S_val, k_cons) k_cons .* ...
+%               (1 / (1e-6 + g_val.^2)) * S_val ;
 
 lam_icfun_ph1 = @(t) base_icfun(t, x0, xf, T);
 % lam_icfun_ph2 is defined after phase 1 is solved.
@@ -98,7 +107,7 @@ fk_fn = @(x) [-(cos(x(1, :)) + cos(x(1, :) + x(2, :)));
 
 %% Plot the FK of the initial trajectory to ph1
 
-t_fk = 0 : 1e-1 : T;
+t_fk = linspace(0, T, t_grids);
 q_mat = zeros(  NB, length( t_fk ) );
 for ii = 1 : length(t_fk)
     curr_x = lam_icfun_ph1( t_fk( ii ) );
@@ -108,12 +117,15 @@ fk_ini = get_fk_traj(t_fk, q_mat, fk_fn);
 make_fk_plot(fk_ini, obstacles, "Initial guess");
 
 %% Solve phase 1
+% act_fn_ph1
+% g_ph1
+% barr_fn_ph1
 
 [res_ph1, t_solve_ph1, t_stack_ph1] = run_main_sym(k_ph1, x0, xf, T, ...
     s_max_ph1, t_grids, s_grids, abs_tol, rel_tol, NB, scaling, ...
     dL_dx_name_ph1, dL_dxd_name_ph1, ...
     obstacles, lam_icfun_ph1, k_cons_ph1, L_ph1, use_out_fcn, b_ph1, ...
-    c_cons_ph1, g_max_ph1_fn);
+    c_cons_ph1, g_max_ph1_fn, act_fn_ph1, g_ph1, barr_fn_ph1, fk_fn);
 
 q_mat_sol = squeeze(res_ph1(end, :, 1 : 2)) .';
 fk_sol = get_fk_traj(t_stack_ph1, q_mat_sol, fk_fn);

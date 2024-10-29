@@ -34,10 +34,13 @@ G = F_bar_inv' * G_diag * F_bar_inv;
 
 L = (xd_s - Fd) .' * G * ( xd_s - Fd);
 
-% Now we compute the lagrangian portion that corresponds to the barrier/penalty on being
+% Now we compute the lagrangian portion that corresponds to the 
+% barrier/penalty on being
 % inside an obstacles.
 q_s = x_s(1 : NB, 1);
-fk_val = fk_fn( q_s ); % Note: we will extend this to handle multiple fks, i.e, different frames
+
+% Note: we will extend this to handle multiple fks, i.e, different frames
+fk_val = fk_fn( q_s );
 barr_val = 0;
 g_vec = sym( zeros( n_obstacles, 1 ) );
 
@@ -88,7 +91,5 @@ fn_g_max = "g_max_ph1_" + string(NB) + "link_arm_cm";
 fp_g_max = string(folder_sym) + "/" + fn_g_max;
 matlabFunction( g_max, 'File', fp_g_max, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix, c_cons});
-
-% fn_g = 
 
 end
