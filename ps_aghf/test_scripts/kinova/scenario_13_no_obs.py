@@ -23,12 +23,12 @@ import os
 from scipy.io import savemat, loadmat
 
 p = 7
-k = 1000000.0
+k = 10000.0
 # c_cons = 50
 # k_cons = 1e6
 # k_controller = 100
 do_plot = False
-s_max = 1e-2
+s_max = 1
 
 print("Parameters: ")
 print("p: ", p)

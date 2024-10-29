@@ -57,7 +57,8 @@ FP_FOLDER_AGHF = "/home/cesarch/repos/AGHF/ps_aghf/timing_scripts/storage_single
 FP_FOLDER_CROCO = "/home/cesarch/repos/AGHF/AGHF_comparisons/Crocoddyl/timing_scripts/storage_single_param"
 FP_FOLDER_ALIG = "/home/cesarch/repos/AGHF/AGHF_comparisons/aligator/timing_scripts/storage_single_param"
 
-FP_FOLDER_STORE = "/home/cesarch/repos/AGHF/ps_aghf/comparison_scripts/paper_comparison_tables_single_param"
+FP_FOLDER_STORE = \
+    "/home/cesarch/repos/AGHF/ps_aghf/comparison_scripts/paper_comparison_tables_single_param"
 # FP_FOLDER_PARAMS = "/home/cesarch/repos/AGHF/new_pseudo_spectral/psaghf/comparison_scripts/best_parameters/"
 
 fn_kino_no_obs = "kinova_no_obs"

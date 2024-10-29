@@ -1,4 +1,4 @@
-# for kinova scenario with obstacles
+# for kinova scenario without obstacles
 
 import pandas as pd
 import os
@@ -16,8 +16,9 @@ FP_PARAM = \
     "/home/cesarch/repos/AGHF/ps_aghf/comparison_scripts/single_param"
     
 fn_param_kinova = "best_avg_kinova_unc_sort_t_solve.pkl"
+# fn_param_kinova = 'best_avg_kinova_cons_sort_u2.pkl'
 fp_folder_scenarios = os.path.abspath( os.path.join( os.getcwd(), "..", 
-                                                    "AGHF_comparisons/kinova_hard_obstacles" ) )
+                                                    "AGHF_comparisons/kinova_saved_random_worlds" ) )
 N = 7
 
 fp_param = os.path.join(FP_PARAM, fn_param_kinova)
@@ -25,8 +26,18 @@ data = pd.read_pickle(fp_param)['aghf']
 
 fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/urdfs/kinova-gen3/kinova.urdf" ) )
 
-scenario_name = 'test_easy_2'
-scenario_names = [f"test_easy_{ii}" for ii in range(1, 11)]
+scenario_names = [
+    'scenario_12_no_obs', 
+    'scenario_22_no_obs', 
+    'scenario_48_no_obs',
+    'scenario_65_no_obs', 
+    'scenario_13_no_obs',
+    'scenario_19_no_obs', 
+    'scenario_29_no_obs', 
+    'scenario_56_no_obs',
+    'scenario_75_no_obs', 
+    'scenario_26_no_obs',
+]
 
 for scenario_name in scenario_names:
     abs_tol = 1e-4
@@ -41,7 +52,8 @@ for scenario_name in scenario_names:
     j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 
     # s_max = data['s_max']
-    s_max = 1.0
+    # ipdb.set_trace()
+    s_max = 0.1
 
     p = int( data['p'] )
     k = data['k']
@@ -68,8 +80,12 @@ for scenario_name in scenario_names:
         norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, Qd_mat,\
             Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
-    fp_store = os.path.abspath( os.path.join( os.getcwd(), 
-                                            "paper_figures_scripts/storage_kinova"))
+    # fp_store = os.path.abspath( 
+    #     os.path.join( os.getcwd(),
+    #         "paper_figures_scripts/storage_kinova_u2"))
+    fp_store = os.path.abspath( 
+    os.path.join( os.getcwd(),
+        "paper_figures_scripts/storage_kinova_t_solve"))
     fp_u2 = os.path.join(fp_store, f"u2_kinova_{scenario_name}s_max={s_max}.pdf")
     fp_act = os.path.join(fp_store, f"act_kinova_{scenario_name}_s_max={s_max}.pdf")
     color_ini = "#5577FE"
