@@ -1,6 +1,6 @@
-function [fn_p1, fn_p2, fn_L, fn_B, fn_g_max] = sym_lagr_ph1(NB, folder_sym, ...
+function [fn_p1, fn_p2, fn_L, fn_B, fn_g_max, fn_db_dx] = sym_lagr_ph1(NB, folder_sym, ...
     mass_fn, cor_fn, gravity_fn, fk_fn, n_obstacles, g_fn, act_fn, ...
-    barr_fn)
+    barr_fn, fn_pre)
 
 % phase 1: just focus on collision avoidance
 % fk_fn: lambda, R^N -> R^3
@@ -57,6 +57,8 @@ end
 % Obtain the maximum violation
 g_max = max( g_vec );
 
+db_dx = jacobian(barr_val, x_s);
+
 % Sum up the two lagrangians to get the total lagrangian
 L_prime = L + k_cons * barr_val;
 % L_prime = L;
@@ -67,29 +69,34 @@ pLprime_px = jacobian(L_prime, x_s).';
 pLprime_pxd = jacobian(L_prime, xd_s).';
 
 % store the phase one derivatives. 
-fn_p1 = "dL_dx_ph1_" + string(NB) + "link_arm_cm";
+fn_p1 = fn_pre + "_" + "dL_dx_ph1_" + string(NB) + "link_arm_cm";
 fp_1 = string(folder_sym) + "/" + fn_p1;
 matlabFunction(pLprime_px, 'File', fp_1, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix, c_cons});
 
-fn_p2 = "dL_dxd_ph1_" + string(NB) + "link_arm_cm";
+fn_p2 = fn_pre + "_" + "dL_dxd_ph1_" + string(NB) + "link_arm_cm";
 fp_2 = string(folder_sym) + "/" + fn_p2;
 matlabFunction(pLprime_pxd, 'File', fp_2, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix, c_cons});
 
-fn_L = "L_prime_ph1_" + string(NB) + "link_arm_cm";
+fn_L = fn_pre + "_" + "L_prime_ph1_" + string(NB) + "link_arm_cm";
 fp_L = string(folder_sym) + "/" + fn_L;
 matlabFunction(L_prime, 'File', fp_L, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix, c_cons});
 
-fn_B = "b_val_ph1_" + string(NB) + "link_arm_cm";
+fn_B = fn_pre + "_" + "b_val_ph1_" + string(NB) + "link_arm_cm";
 fp_B = string(folder_sym) + "/" + fn_B;
 matlabFunction(barr_val, 'File', fp_B, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix, c_cons});
 
-fn_g_max = "g_max_ph1_" + string(NB) + "link_arm_cm";
+fn_g_max = fn_pre + "_" + "g_max_ph1_" + string(NB) + "link_arm_cm";
 fp_g_max = string(folder_sym) + "/" + fn_g_max;
 matlabFunction( g_max, 'File', fp_g_max, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, obstacle_matrix, c_cons});
+
+fn_db_dx = fn_pre + "_" + "db_dx_ph1_" + string(NB) + "link_arm_cm";
+fp_db_dx = string(folder_sym) + "/" + fn_db_dx;
+matlabFunction(db_dx, 'File', fp_db_dx, 'Vars', ...
+    {x_s(1:2), c_cons, k_cons, obstacle_matrix});
 
 end
