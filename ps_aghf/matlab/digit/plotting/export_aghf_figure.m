@@ -37,8 +37,9 @@ function export_aghf_figure(figure_plot, screenposition, image_name, no_backgrou
     % run this command to export to file
     % frame = getframe(figure_plot);
     % imwrite(frame.cdata, image_name)
-    
-    print(image_name,'-dpdf','-r300')
+    set(figure_plot, 'Renderer', 'Painters');
+    print(image_name,'-dpdf','-r500')
+    % print(image_name,'-depsc','-r800')
     
     % if no_background
     %     print(image_name,'-dpng','-r300')
