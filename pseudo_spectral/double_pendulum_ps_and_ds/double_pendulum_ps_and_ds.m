@@ -39,7 +39,9 @@ init_ps = [init_x1, init_x2];
 init_dps = D * init_ps; % derivative of the initial condition
 init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ]; 
 init_aps = init_aps(:);
-%% helper functions for plotting and evaluating actional functional in chebyshev basis
+
+%% helper functions for plotting and evaluating actional functional in
+%  chebyshev basis
 syms r % time
 syms c [N, 1] %
 dt = 1e-2;
@@ -51,7 +53,9 @@ q_mat = apply_func_to_vector(q, t);
 
 %% setup output and integration properties
 if(output)
-    options = odeset('AbsTol', 1e-10, 'RelTol', 1e-10, 'OutputFcn', @(s,aps,flag) outputaghf(s, aps, flag, q, D, D2, K, x0, xf, N, NB, chebnodes) );
+    options = odeset('AbsTol', 1e-10, 'RelTol', 1e-10, 'OutputFcn', ...
+        @(s,aps,flag) outputaghf(s, aps, flag, q, D, D2, K, x0, xf, N, NB, ...
+                                 chebnodes) );
 else
     options = odeset('AbsTol', 1e-10, 'RelTol', 1e-10 );
 end
@@ -61,7 +65,8 @@ end
 cout = aghf(1, init_aps(:), D, D2, K, x0, xf, N,NB);
 %% do the actual integration
 tic;
-[ tau, sol ] = ode15s(@(s, aps) aghf(s, aps, D, D2, K, x0, xf, N, NB), s_span, init_aps(:), options );
+[ tau, sol ] = ode15s(@(s, aps) aghf(s, aps, D, D2, K, x0, xf, N, NB), ...
+    s_span, init_aps(:), options );
 t_solve = toc
 
 %% plot the trajectory and dtrajectory
@@ -98,7 +103,8 @@ v = rand(2*NB*3, 1);
 % v = linspace(4, 14, 2*NB*3) + round(rand(12, 1), 2);
 K = 10;
 % NM_expr = NM_2p(x1,x2,x3,x4,xd1,xd2,xd3,xd4,xdd1,xdd2,xdd3,xdd4,k_sym1);
-NM_val = NM_2p(v(1), v(2), v(3), v(4), v(5), v(6), v(7), v(8), v(9),  v(10), v(11), v(12), K);
+NM_val = NM_2p(v(1), v(2), v(3), v(4), v(5), v(6), v(7), v(8), v(9),  v(10), ...
+ v(11), v(12), K);
 
 
 
