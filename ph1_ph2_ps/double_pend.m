@@ -15,13 +15,15 @@ folder_sym = "folder_sym";
 
 %% Parameters
 
-use_out_fcn = true;
+use_out_fcn = false;
 NB = 2;
 % obstacles = [-1.6, 0.574, 0, 0.4];
 % obstacles = [-1.9, 0.6, 0, 0.4];
 obstacles = [-1.51, 1.309, 0, 0.3; ...
            -1.819, -0.83, 0, 0.3;
            -1.98, 0.28, 0, 0.3];
+
+
 n_obstacles = size(obstacles, 1);
 
 k_ph1 = 0;
