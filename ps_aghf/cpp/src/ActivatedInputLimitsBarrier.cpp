@@ -2,13 +2,12 @@
 #define ACTIVATED_INPUT_LIMITS_BARRIER_CPP
 
 #include "ActivatedInputLimitsBarrier.h"
-#include "TanhActivation.h"
-#include "LowerDifferenceInequalityConstraint.h"
-#include "UpperDifferenceInequalityConstraint.h"
 
-ActivatedInputLimitsBarrier::ActivatedInputLimitsBarrier(const VecX& inputLimits_inp,
+ActivatedInputLimitsBarrier::ActivatedInputLimitsBarrier(const Model& model_inp,
+                                                         const Data& data_inp,
+                                                         const VecX& inputLimits_inp,
                                                          const double c_cons_inp,
-                                                         const double k_cons_inp) {
+                                                         const double k_cons_inp) : model(model_inp), data(data_inp) {
     inputLimits = inputLimits_inp;
     c_cons = c_cons_inp;
     k_cons = k_cons_inp;
@@ -22,16 +21,23 @@ ActivatedInputLimitsBarrier::ActivatedInputLimitsBarrier(const VecX& inputLimits
     }
 }
 
-// ud is not used here...still include?
-double ActivatedInputLimitsBarrier::compute_value(const VecX& u, const MatX& ud) {
+double ActivatedInputLimitsBarrier::compute_value(const VecX& x, const VecX& xd) {
 
-    if (inputLimits.size() != u.size()) {
-        throw std::invalid_argument("u has wrong dimensions or input limits not initialized!");
+    if (inputLimits.size() != x.size()) {
+        throw std::invalid_argument("x has wrong dimensions or input limits not initialized!");
     }
 
-    if (u.size() != ud.cols()) {
-        throw std::invalid_argument("ud must have the same number of columns as u.");
+    if (x.size() != xd.cols()) {
+        throw std::invalid_argument("xd must have the same number of columns as x.");
     }
+
+    VecX u = VecX::Zero(x.size());
+
+    VecX q = x.head(model.nv);
+    VecX v = x.tail(model.nv);
+    VecX a = x.tail(model.nv);
+
+    u = pino::rnea(model, data, q, v, a);
 
     double total_barrier_value = 0;
     double curr_g = 0;
@@ -46,40 +52,59 @@ double ActivatedInputLimitsBarrier::compute_value(const VecX& u, const MatX& ud)
     return total_barrier_value;
 }
 
-MatX ActivatedInputLimitsBarrier::compute_derivative(const VecX& u, const MatX& ud) {
+ActivatedBarrier::VecX ActivatedInputLimitsBarrier::compute_derivative(const VecX& x, const VecX& xd) {
 
-    if (inputLimits.size() != u.size()) {
-        throw std::invalid_argument("u has wrong dimensions or input limits not initialized!");
+    if (inputLimits.size() != x.size()) {
+        throw std::invalid_argument("x has wrong dimensions or input limits not initialized!");
     }
 
-    if (u.size() != ud.cols()) {
-        throw std::invalid_argument("ud must have the same number of columns as u.");
+    if (x.size() != xd.cols()) {
+        throw std::invalid_argument("xd must have the same number of columns as x.");
     }
 
-    MatX barrier_derivative = MatX::Zero(ud.size());
-    VecX dg_dx = VecX::Zeros(u.size());
+    VecX u = VecX::Zero(x.size());
+    MatX ud = MatX::Zero(x.size() * 2, x.size());
+    
+    VecX q = x.head(model.nv);
+    VecX v = x.tail(model.nv);
+    VecX a = x.tail(model.nv);
+
+    MatX du_dq = MatX::Zero(x.size(), x.size());
+    MatX du_dv = MatX::Zero(x.size(), x.size());
+    MatX du_da = MatX::Zero(x.size(), x.size());
+
+    pino::computeRNEADerivatives(model, data, q, v, a, du_dq, du_dv, du_da);
+
+    u = data.tau;
+    
+    for (int ii = 0; ii < x.size(); ii++) {
+        ud << du_dq.row(ii), du_dv.row(ii);
+    }
+
+    VecX barrier_derivative = VecX::Zero(ud.rows());
+    VecX dg_dx = VecX::Zero(u.size());
 
     double curr_g = 0.0;
     double curr_S = 0.0;
     double dS_dg = 0.0;
 
-    // since q, qd is stacked for each x, won't ud be 2n by n?
     for (int ii = 0; ii < u.size(); ii++) {
         curr_g = ineq_cons_ins->compute_value(u(ii), inputLimits(ii));
         curr_S = activation_ins->compute_value(curr_g);
         dg_dx = ud.col(ii) * ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii));
         dS_dg = activation_ins->compute_derivative(curr_g);
 
-        barrier_derivative.col(ii) = k_cons * (2 * dg_dx * curr_g * curr_S + dg_dx * dS_dg * pow(curr_g, 2));
-
+        barrier_derivative += k_cons * (2 * dg_dx * curr_g * curr_S + dg_dx * dS_dg * pow(curr_g, 2));
     }
 
     return barrier_derivative;
 
 }
 
-
-
+std::pair<ActivatedBarrier::VecX, ActivatedBarrier::MatX> ActivatedInputLimitsBarrier::compute_hessian(const VecX& x, const VecX& xd) {
+    // TODO: temp, so compiler doesn't yell
+    return std::make_pair(VecX::Zero(x.size()), MatX::Zero(x.size(), x.size()));
+}
 
 
 

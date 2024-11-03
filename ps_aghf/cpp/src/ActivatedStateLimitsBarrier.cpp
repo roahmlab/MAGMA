@@ -1,12 +1,7 @@
 #ifndef ACTIVATED_STATE_LIMITS_BARRIER_CPP
 #define ACTIVATED_STATE_LIMITS_BARRIER_CPP
 
-
-
 #include "ActivatedStateLimitsBarrier.h"
-#include "TanhActivation.h"
-#include "LowerDifferenceInequalityConstraint.h"
-#include "UpperDifferenceInequalityConstraint.h"
 
 ActivatedStateLimitsBarrier::ActivatedStateLimitsBarrier(const VecX& stateLimits_inp,
                                                          const double c_cons_inp,
@@ -24,7 +19,7 @@ ActivatedStateLimitsBarrier::ActivatedStateLimitsBarrier(const VecX& stateLimits
     }
 }
 
-double ActivatedStateLimitsBarrier::compute_value(const VecX& x) {
+double ActivatedStateLimitsBarrier::compute_value(const VecX& x, const VecX& xd) {
     if ( x.size() != stateLimits.size() ) {
         throw std::invalid_argument("x has wrong row dimensions or state limits not initialized!");
     }
@@ -40,7 +35,7 @@ double ActivatedStateLimitsBarrier::compute_value(const VecX& x) {
 }
 
 // VecX
-Eigen::VectorXd ActivatedStateLimitsBarrier::compute_derivative(const VecX& x) {
+ActivatedBarrier::VecX ActivatedStateLimitsBarrier::compute_derivative(const VecX& x, const VecX& xd) {
     if ( x.size() != stateLimits.size() ) {
         throw std::invalid_argument("x has wrong row dimensions or state limits not initialized!");
     }
@@ -68,7 +63,7 @@ Eigen::VectorXd ActivatedStateLimitsBarrier::compute_derivative(const VecX& x) {
     return barrier_derivative;
 }
 
-std::pair<ActivatedBarrier::VecX, ActivatedBarrier::MatX> ActivatedStateLimitsBarrier::compute_hessian(const VecX& x) {
+std::pair<ActivatedBarrier::VecX, ActivatedBarrier::MatX> ActivatedStateLimitsBarrier::compute_hessian(const VecX& x, const VecX& xd) {
     if ( x.size() != stateLimits.size() ) {
         throw std::invalid_argument("x has wrong row dimensions or state limits not initialized!");
     }

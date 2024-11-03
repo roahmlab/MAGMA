@@ -4,17 +4,15 @@
 #include "ActivatedBarrier.h"
 #include "Activation.h"
 #include "StateInequalityConstraint.h"
+#include "TanhActivation.h"
+#include "LowerDifferenceInequalityConstraint.h"
+#include "UpperDifferenceInequalityConstraint.h"
 #include <memory>
 #include <cmath>
 #include <Eigen/Dense>
 
-
-
 class ActivatedStateLimitsBarrier : public ActivatedBarrier {
 public:
-    using Vec3 = Eigen::Vector3d;
-    using VecX = Eigen::VectorXd;
-    using MatX = Eigen::MatrixXd;
 
     ActivatedStateLimitsBarrier() = default;
 
@@ -24,9 +22,9 @@ public:
 
     ~ActivatedStateLimitsBarrier() = default;
 
-    double compute_value(const VecX& x) override;
-    VecX compute_derivative(const VecX& x) override;
-    std::pair<VecX, MatX> compute_hessian(const VecX& x) override;
+    double compute_value(const VecX& x, const VecX& xd) override;
+    VecX compute_derivative(const VecX& x, const VecX& xd) override;
+    std::pair<VecX, MatX> compute_hessian(const VecX& x, const VecX& xd) override;
 
     VecX stateLimits;
     double c_cons;

@@ -49,7 +49,7 @@ ActivatedSphereAvoidanceBarrier::ActivatedSphereAvoidanceBarrier(const Model& mo
     
 }
 
-double ActivatedSphereAvoidanceBarrier::compute_value(const VecX& x) {
+double ActivatedSphereAvoidanceBarrier::compute_value(const VecX& x, const VecX& xd) {
     const VecX& q = x.head(model.nv);
 
     pino::forwardKinematics(model, data, q);
@@ -67,7 +67,7 @@ double ActivatedSphereAvoidanceBarrier::compute_value(const VecX& x) {
 
         //Introduce dirty logic to handle repeated frames.
         if ( i > 1) {
-            Eigen::Vector3d diff = frame_position - data.oMf[frameId-1].translation();
+            Vec3 diff = frame_position - data.oMf[frameId-1].translation();
             double distance = diff.norm();
             if ( distance < 1e-6) {
                 continue;
@@ -84,7 +84,7 @@ double ActivatedSphereAvoidanceBarrier::compute_value(const VecX& x) {
 }
 
 // VecX
-Eigen::VectorXd ActivatedSphereAvoidanceBarrier::compute_derivative(const VecX& x) {
+ActivatedBarrier::VecX ActivatedSphereAvoidanceBarrier::compute_derivative(const VecX& x, const VecX& xd) {
     const VecX& q = x.head(model.nv);
     pino::computeJointJacobians(model, data, q);
     pino::updateFramePlacements(model, data);
@@ -147,7 +147,7 @@ Eigen::VectorXd ActivatedSphereAvoidanceBarrier::compute_derivative(const VecX& 
 }
 
 
-std::pair<ActivatedBarrier::VecX, ActivatedBarrier::MatX> ActivatedSphereAvoidanceBarrier::compute_hessian(const VecX& x) {
+std::pair<ActivatedBarrier::VecX, ActivatedBarrier::MatX> ActivatedSphereAvoidanceBarrier::compute_hessian(const VecX& x, const VecX& xd) {
     // std::cout << "Start of the sphere barrier function" << std::endl;
     const VecX& q = x.head(model.nv);
     // std::cout << "q: " << q << std::endl;

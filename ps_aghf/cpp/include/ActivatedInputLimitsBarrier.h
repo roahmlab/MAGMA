@@ -4,28 +4,41 @@
 #include "ActivatedBarrier.h"
 #include "Activation.h"
 #include "StateInequalityConstraint.h"
+#include "TanhActivation.h"
+#include "LowerDifferenceInequalityConstraint.h"
+#include "UpperDifferenceInequalityConstraint.h"
+
+#include <pinocchio/algorithm/rnea.hpp>
+#include <pinocchio/algorithm/rnea-derivatives.hpp>
 
 #include <cmath>
+#include <memory>
+
+namespace pino = pinocchio;
 
 class ActivatedInputLimitsBarrier : public ActivatedBarrier {
 
 public:
 
-    using VecX = Eigen::VectorXd;
-    using MatX = Eigen::MatrixXd;
+    using Model = pino::Model;
+    using Data = pino::Data;
 
     ActivatedInputLimitsBarrier() = default;
     
-    ActivatedInputLimitsBarrier(const VecX& inputLimits_inp,
+    ActivatedInputLimitsBarrier(const Model& model_inp,
+                                const Data& data_inp,
+                                const VecX& inputLimits_inp,
                                 const double c_cons_inp,
                                 const double k_cons_inp);
 
     ~ActivatedInputLimitsBarrier() = default;
 
-    double compute_value(const VecX& u, const MatX& ud) override;
-    MatX compute_derivative(const NecX& u, const MatX& ud) override;
-    // compute hessian?
+    double compute_value(const VecX& x, const VecX& xd) override;
+    VecX compute_derivative(const VecX& x, const VecX& xd) override;
+    std::pair<VecX, MatX> compute_hessian(const VecX& x, const VecX& xd) override;
 
+    Model model;
+    Data data;
 
     VecX inputLimits;
     double c_cons;

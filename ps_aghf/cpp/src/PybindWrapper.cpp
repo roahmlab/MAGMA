@@ -1148,7 +1148,7 @@ void AghfPybindWrapper::update_NMT_aug(const Eigen::Ref<MatX> x,
         // double barrier_value = 1;
         VecX d_barrier_dx = VecX::Zero(2 * model.nv);
         for (size_t bid = 0; bid < activated_barriers_vec.size(); bid++) {
-            d_barrier_dx += activated_barriers_vec[bid]->compute_derivative(x.row(i));
+            d_barrier_dx += activated_barriers_vec[bid]->compute_derivative(x.row(i), xd.row(i));
             // // std::cout << "bid: " << bid << " value: " << d_barrier_dx.transpose() << std::endl;
             // // std::cout << std::fixed << std::setprecision(20) <<  d_barrier_dx.transpose() << std::endl;
         }
@@ -1541,8 +1541,8 @@ void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x,
         // compute barriers
         for (size_t bid = 0; bid < activated_barriers_vec.size(); bid++) {
             // std::cout << "x: " << x.row(i) << std::endl;
-            double barrier_val_i = activated_barriers_vec[bid]->compute_value(x.row(i));
-            barrier_deriv_and_hessian = activated_barriers_vec[bid]->compute_hessian(x.row(i));
+            double barrier_val_i = activated_barriers_vec[bid]->compute_value(x.row(i), xd.row(i));
+            barrier_deriv_and_hessian = activated_barriers_vec[bid]->compute_hessian(x.row(i), xd.row(i));
             barrier_val += barrier_val_i;
             d_barrier_dx += barrier_deriv_and_hessian.first;
             dd_barrier_ddx += barrier_deriv_and_hessian.second;

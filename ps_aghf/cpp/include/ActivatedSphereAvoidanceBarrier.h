@@ -21,8 +21,6 @@ public:
     using Model = pino::Model;
     using Data = pino::Data;
     using Vec3 = Eigen::Vector3d;
-    using VecX = Eigen::VectorXd;
-    using MatX = Eigen::MatrixXd;
 
     ActivatedSphereAvoidanceBarrier() = default;
     ActivatedSphereAvoidanceBarrier(const Model& model_inp, 
@@ -33,9 +31,9 @@ public:
     
     ~ActivatedSphereAvoidanceBarrier() = default;
 
-    double compute_value(const VecX& x) override;
-    VecX compute_derivative(const VecX& x) override;
-    std::pair<VecX, MatX> compute_hessian(const VecX& x) override; //return both jacobian and hessian
+    double compute_value(const VecX& x, const VecX& xd) override;
+    VecX compute_derivative(const VecX& x, const VecX& xd) override;
+    std::pair<VecX, MatX> compute_hessian(const VecX& x, const VecX& xd) override; //return both jacobian and hessian
 
     Model model;
     Data data;

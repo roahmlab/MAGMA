@@ -12,7 +12,7 @@
 class ActivatedBarrier {
 
 public:
-    using Vec3 = Eigen::Vector3d;
+
     using VecX = Eigen::VectorXd;
     using MatX = Eigen::MatrixXd;
 
@@ -20,10 +20,9 @@ public:
 
     ~ActivatedBarrier() = default;
 
-    virtual double compute_value(const VecX& x) = 0;
-
-    virtual VecX compute_derivative(const VecX& x) = 0;
-    virtual std::pair<VecX, MatX> compute_hessian(const VecX& x) = 0;
+    virtual double compute_value(const VecX& x, const VecX& xd) = 0;
+    virtual VecX compute_derivative(const VecX& x, const VecX& xd) = 0;
+    virtual std::pair<VecX, MatX> compute_hessian(const VecX& x, const VecX& xd) = 0;
 
 // private:
 //     Activation activation_ins;
