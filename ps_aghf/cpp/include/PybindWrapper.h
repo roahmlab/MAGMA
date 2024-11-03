@@ -525,6 +525,21 @@ class AghfPybindWrapper
                         const int num_samples,
                         Eigen::Ref<MatX> AGHF_RHS);
 
+/**
+   * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
+   * trajectory points during phase 1
+   * @param[in] x 2N vector of states.
+   * @param[in] xd First derivatives of the states.
+   * @param[in] xdd Second derivatives of the states.
+   * @param[in] num_samples Number of trajectory points to evaluate the  at.
+   * @param[out] AGHF_RHS Matrix storing the RHS of the AGHF, with dimensions
+   * (num_samples, 2 * N).
+   */
+  void compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
+                                const Eigen::Ref<MatX> xd,
+                                const Eigen::Ref<MatX> xdd,
+                                const int num_samples,
+                                Eigen::Ref<MatX> AGHF_RHS);
   /**
    * @brief Computes the Jacobian of the right-hand side (RHS) of the AGHF at
    * all the pseudospectral nodes to pass to the ODE solver

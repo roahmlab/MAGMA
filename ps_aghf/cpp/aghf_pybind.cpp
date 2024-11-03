@@ -28,6 +28,7 @@ PYBIND11_MODULE(aghf_pybind, m)
       .def("compute_AGHF_RHS_doubleint_vel_cons",
            &AghfPybindWrapper::compute_AGHF_RHS_doubleint_vel_cons)
       .def("compute_AGHF_RHS", &AghfPybindWrapper::compute_AGHF_RHS)
+      .def("compute_AGHF_RHS_PHASE1", &AghfPybindWrapper::compute_AGHF_RHS_PHASE1)
       .def("set_activated_state_limits",
            &AghfPybindWrapper::set_activated_state_limits)
       .def("set_activated_obstacles",
