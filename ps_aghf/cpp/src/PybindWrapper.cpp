@@ -1230,7 +1230,7 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
     Omega_2 = VecX::Zero(2 * model.nv);
 
     Omega_3.head(model.nv) = VecX::Zero(model.nv);
-    Omega_3.tail(model.nv) = 2 * k * (xp2 - xdp1);
+    Omega_3.tail(model.nv) = 2 * k * (xdp1 - xp2);
 
     Omega_4 = VecX::Zero(2 * model.nv);
 
