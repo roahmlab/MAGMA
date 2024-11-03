@@ -23,15 +23,15 @@ ActivatedInputLimitsBarrier::ActivatedInputLimitsBarrier(const Model& model_inp,
 
 double ActivatedInputLimitsBarrier::compute_value(const VecX& x, const VecX& xd) {
 
-    if (inputLimits.size() != x.size()) {
+    if (inputLimits.size() != x.size() / 2) {
         throw std::invalid_argument("x has wrong dimensions or input limits not initialized!");
     }
 
-    if (x.size() != xd.cols()) {
+    if (x.size() != xd.size()) {
         throw std::invalid_argument("xd must have the same number of columns as x.");
     }
 
-    VecX u = VecX::Zero(x.size());
+    VecX u = VecX::Zero(x.size() / 2);
 
     VecX q = x.head(model.nv);
     VecX v = x.tail(model.nv);
@@ -52,37 +52,35 @@ double ActivatedInputLimitsBarrier::compute_value(const VecX& x, const VecX& xd)
     return total_barrier_value;
 }
 
+// TODO: confirm if the size of u is correct
 ActivatedBarrier::VecX ActivatedInputLimitsBarrier::compute_derivative(const VecX& x, const VecX& xd) {
 
-    if (inputLimits.size() != x.size()) {
+    if (inputLimits.size() != x.size() / 2) {
         throw std::invalid_argument("x has wrong dimensions or input limits not initialized!");
     }
 
-    if (x.size() != xd.cols()) {
+    if (x.size() != xd.size()) {
         throw std::invalid_argument("xd must have the same number of columns as x.");
     }
 
-    VecX u = VecX::Zero(x.size());
-    MatX ud = MatX::Zero(x.size() * 2, x.size());
+    VecX u = VecX::Zero(x.size() / 2);
+    MatX ud = MatX::Zero(x.size(), x.size() / 2);
     
     VecX q = x.head(model.nv);
     VecX v = x.tail(model.nv);
     VecX a = x.tail(model.nv);
 
-    MatX du_dq = MatX::Zero(x.size(), x.size());
-    MatX du_dv = MatX::Zero(x.size(), x.size());
-    MatX du_da = MatX::Zero(x.size(), x.size());
+    MatX du_dq = MatX::Zero(x.size() / 2, x.size() / 2);
+    MatX du_dv = MatX::Zero(x.size() / 2, x.size() / 2);
+    MatX du_da = MatX::Zero(x.size() / 2, x.size() / 2);
 
     pino::computeRNEADerivatives(model, data, q, v, a, du_dq, du_dv, du_da);
 
     u = data.tau;
-    
-    for (int ii = 0; ii < x.size(); ii++) {
-        ud << du_dq.row(ii), du_dv.row(ii);
-    }
+    ud << du_dq, du_dv;
 
     VecX barrier_derivative = VecX::Zero(ud.rows());
-    VecX dg_dx = VecX::Zero(u.size());
+    VecX dg_dx = VecX::Zero(ud.rows());
 
     double curr_g = 0.0;
     double curr_S = 0.0;

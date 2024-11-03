@@ -10,6 +10,7 @@
 #include "StateLimitsBarrier.h"
 #include "ActivatedSphereAvoidanceBarrier.h"
 #include "ActivatedStateLimitsBarrier.h"
+#include "ActivatedInputLimitsBarrier.h"
 #include "tensor_utils.hpp"
 
 // #include "ID_FO_AZA.hpp"
@@ -260,6 +261,11 @@ public:
 
     void set_activated_state_limits(const Eigen::Ref<VecX> stateLimitsLower_inp,
                                     const Eigen::Ref<VecX> stateLimitsUpper_inp,
+                                    const double c_cons_inp,
+                                    const double k_cons_inp);
+
+    void set_activated_input_limits(const Eigen::Ref<VecX> inputLimitsLower_inp,
+                                    const Eigen::Ref<VecX> inputLimitsUpper_inp,
                                     const double c_cons_inp,
                                     const double k_cons_inp);
     
