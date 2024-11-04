@@ -223,7 +223,7 @@ for ii = 1 : num_tests
     rhs_res(:, ii) = res;
 end
 
-fp_data = "../psaghf/tests/matlab_files/data_aghf_activated_obs_constraint.mat";
+fp_data = "../tests/matlab_files/data_aghf_activated_obs_constraint.mat";
 save(fp_data, "num_tests", "test_X", "test_Xd", "test_Xdd", "test_k", "rhs_res", "num_tests", ...
     "c_cons", "single_obs_mat");
 
