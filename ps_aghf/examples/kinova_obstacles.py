@@ -53,7 +53,7 @@ print("k_cons: ", k_cons)
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "scenarios/kinova_hard_obstacles" ) )
 SCENARIO_NAME = f"test_hard_1"
-FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
+FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")plt.tight_layout()
 
 data_scenario = loadmat(FP_SCENARIO_IDX)
 obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T
