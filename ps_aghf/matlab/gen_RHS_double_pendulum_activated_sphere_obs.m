@@ -142,9 +142,12 @@ for ii = 1 : n_obstacles
     b_sec_sym = k_cons * (ineq_val^2) * step_fun(ineq_val);
     b = b + b_sec_sym;
     % end effector
-    ineq_val = ineq_func(FK_func(x_s), curr_c, curr_R);
-    b_3rd_sym = k_cons * (ineq_val^2) * step_fun(ineq_val);
-    b = b + b_3rd_sym;
+    % Removing the end effector from the computation because in c++
+    % we only consider joint frames, thus, for the double pendulum there 
+    % is no joint frame at the end effector.
+    % ineq_val = ineq_func(FK_func(x_s), curr_c, curr_R);
+    % b_3rd_sym = k_cons * (ineq_val^2) * step_fun(ineq_val);
+    % b = b + b_3rd_sym;
 
 
 end
