@@ -16,7 +16,7 @@ from scipy.io import loadmat
 import unittest
 import ipdb
 
-from pybinding_lib import aghf_pybind
+import aghf_pybind
 from ps_aghf.cheb import Cheb
 from ps_aghf.aghf import Aghf
 
@@ -38,7 +38,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
     def setUp(self):
         fp_data = os.path.join(os.getcwd(), "tests/matlab_files/data_double_pendulum_aghf_soln_sphere_constraints.mat")
         self.data = loadmat(fp_data)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = int(self.data['NB'][0][0])
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')        
         self.p = int( self.data["N"][0][0] )
@@ -81,7 +81,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         pset = ParameterSetActivatedSimpleSphere(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
                                     self.k, self.abs_tol, self.rel_tol, self.method_name, 
                                     self.max_steps, self.ns_points, self.j_type, self.fp_urdf,
-                                    self.c_cons, self.k_cons, self.obs_mat, scenario_idx=None)
+                                    self.c_cons, self.k_cons, self.obs_mat, scenario_name=None)
 
         pset.init_ps_values = self.init_ps_values
         
