@@ -92,8 +92,12 @@ def group_results(scenario_name, fp_storage, folders_list):
     else:
         return None
     
-def gen_comparison_by_scenario_name(all_dict_data, fp_figure, value_key, scenario_order, 
-                                    method_colors, method_display_names, y_log, force_methods=None, fontsize=14):
+
+    
+def gen_comparison_by_scenario_name(all_dict_data, fp_figure, value_key, 
+                                    scenario_order, method_colors, 
+                                    method_display_names, y_log, 
+                                    force_methods=None, fontsize=14):
     """
     Generates a pdf corresponding to a barplot with a y-axis and specified colors for each method.
     On the x-axis, we have scenario_name in a specified order.
@@ -123,27 +127,37 @@ def gen_comparison_by_scenario_name(all_dict_data, fp_figure, value_key, scenari
     
     # Create a nested dictionary to hold values for each (scenario, method)
     data = {scenario: {method: None for method in methods} for scenario in scenarios}
+    data_std = {scenario: {method: None for method in methods} for scenario in scenarios}
+    
+    if value_key == "avg_t_solve":
+        std_key = "std_t_solve"
+    elif value_key == "avg_u2":
+        std_key = "std_u2"
+    else:
+        raise(f"value_key: {value_key} is not supported.")
     
     # Populate the data dictionary
     for entry in all_dict_data:
         scenario = entry['scenario_name']
         method = entry['method_name']
         value = entry[value_key]
+        value_std = entry[std_key]
         if scenario in data:
             data[scenario][method] = value
-
+            data_std[scenario][method] = value_std
+    
     # Convert data dictionary into a DataFrame
     df = pd.DataFrame(data).T  # Transpose to have scenarios as rows and methods as columns
+    df_std = pd.DataFrame(data_std).T
     
-
+    # ipdb.set_trace()
+        
     if force_methods is not None:
         for force_method in force_methods:
             if force_method not in df:
                 methods += [force_method]
                 df[force_method] = 0
-        
-    # ipdb.set_trace()
-    
+
     # Plotting
     fig, ax = plt.subplots(figsize=(12, 8))
 
@@ -154,10 +168,32 @@ def gen_comparison_by_scenario_name(all_dict_data, fp_figure, value_key, scenari
     # Plot each method as a separate bar set with specified colors and display names
     for i, method in enumerate(methods):
         y_values = df[method].values
+        y_std = df_std[method].values
         color = method_colors.get(method, 'gray')  # Default to 'gray' if color not specified
         display_name = method_display_names.get(method, method)  # Default to the original name if not specified
-        ax.bar(x + i * width, y_values, width, label=display_name, color=color)
+        # y_values_lower = np.log10(y_values) - np.log10(y_std + y_values)
+        # y_values_upper = np.log10(y_values + y_std) - np.log10(y_values)
+        ax.bar(x + i * width, y_values, width, label=display_name, color=color, yerr=y_std, capsize=8)
+        # ax.bar(x + i * width, y_values, width, label=display_name, color=color)
+        
+        # Add standard deviation as text above each bar
+        # ipdb.set_trace()
+        # for j, (y_val, y_std_val) in enumerate(zip(y_values, y_std)):
+        #     if not np.isnan(y_std_val):
+        #         ax.text(
+        #             x[j] + i * width,       # X position of the text (aligned with each bar)
+        #             y_val + 0.05 * y_val,   # Y position (just above the bar, 5% higher than the bar height)
+        #             f"±{y_std_val:.4f} s",     # Text showing the std value formatted to 2 decimal places
+        #             ha='center',            # Center horizontally
+        #             va='bottom',            # Align text to the bottom
+        #             fontsize=fontsize * 0.8, # Slightly smaller than the default fontsize
+        #             rotation=90,
+        #         )
+        
+        # ax.errorbar(x, y_values, yerr=y_std, ecolor=color, 
+        #             color=color, label=display_name)
 
+    # ax.set_ylim(10**5)
     # Set logarithmic scale for y-axis
     if y_log:
         ax.set_yscale('log')
@@ -177,9 +213,13 @@ def gen_comparison_by_scenario_name(all_dict_data, fp_figure, value_key, scenari
     ax.legend(title="Methods", fontsize=fontsize, title_fontsize=fontsize)
     ax.set_xlabel("N", fontsize=fontsize)
     
+    
+    
     # Set x-axis label font size
     plt.setp(ax.get_xticklabels(), fontsize=fontsize)
     plt.setp(ax.get_yticklabels(), fontsize=fontsize)
+    
+    # ax.margins(y=0.2)
 
     plt.tight_layout()
 

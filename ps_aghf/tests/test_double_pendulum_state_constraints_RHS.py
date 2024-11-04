@@ -19,7 +19,7 @@ class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
     def setUp(self):
         fp_data_aghf_dp = os.path.join(os.getcwd(), "tests/matlab_files/data_aghf_state_constraint_activated.mat")
         self.data = loadmat(fp_data_aghf_dp)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = 2
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')
 
@@ -50,7 +50,7 @@ class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
             aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         
-        # ipdb.set_trace()
+        ipdb.set_trace()
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
 
 if __name__ == "__main__":

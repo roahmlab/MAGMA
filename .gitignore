@@ -50,6 +50,7 @@
 
 # Compressed stuff
 **/*.tar.gz*
+**/*.zip*
 
 # Txt files
 *.txt

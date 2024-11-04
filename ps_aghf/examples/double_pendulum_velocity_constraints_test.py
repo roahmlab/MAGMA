@@ -72,6 +72,8 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         folder_store = "temp_store"
         self.fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
         cleanup_folder(self.fp_folder_store)
+        
+        # ipdb.set_trace()
 
         # self.psets_single = [ 
         #     ParameterSetActivatedState(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
@@ -88,8 +90,9 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
                                     self.c_cons, self.k_cons, -self.x_max, self.x_max)
         # Override init_ps_values with the values used in matlab. This functionality should be moved
         # to ParameterSetBase soon.
-        pset.init_ps_values = self.init_ps_values
         
+        # pset.init_ps_values = self.init_ps_values
+        # ipdb.set_trace()
         res = Experiment.run_single_static(pset, self.timeout, mode="general")
         print("Time solve: ", res.t_solve)
         post_aghf = PostAghf(res)

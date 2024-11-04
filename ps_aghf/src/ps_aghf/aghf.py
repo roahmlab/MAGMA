@@ -67,11 +67,11 @@ class Aghf(Cheb):
         # obstacle constraints.
         # set up state constraints
         if isinstance(pset, ParameterSetActivatedState):
-            # print("Setting activated state constraints")
+            print("Setting activated state constraints")
             self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, 
                                                          self.k_cons)
         elif isinstance(pset, ParameterSetActivatedSimpleSphere):
-            # print("Setting activated obstacle constraints")
+            print("Setting activated obstacle constraints")
             self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
         elif isinstance(pset, ParameterSetState):
             self.aghf_wrapper.set_state_limits(pset.x_lower, pset.x_upper, pset.obs_tau)
