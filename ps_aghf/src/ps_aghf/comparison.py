@@ -469,6 +469,7 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
 
     print("number of cases: ", len(parameter_sets))
     
+    # ipdb.set_trace() 
     experiment = Experiment(parameter_sets, timeout, print_debug=False, folder_store=fp_folder_store)
     
     # ipdb.set_trace()
@@ -505,7 +506,7 @@ def run_sequential_with_repeats(fp_folder_params, list_fn_params, N_to_j_type,
                                 N_to_fp_urdf, fp_folder_store, N_to_fp_folder_scenarios,
                                 num_repeats, rel_tol, abs_tol, stopping_criteria, dt_fwd, 
                                 th_fwd, t_total, ns_points, method_name, max_steps, timeout,
-                                method_int, lam_fn):
+                                method_int, lam_fn, force_s_max=False):
 
     for fn_params in list_fn_params:
         fp_param = os.path.join(fp_folder_params, fn_params)
@@ -521,10 +522,10 @@ def run_sequential_with_repeats(fp_folder_params, list_fn_params, N_to_j_type,
                 print(f"scenario_name: {scenario_name}, N={N}")
 
                 fn_folder = lam_fn(scenario_name, n_repeat, N)
-                args_tuple = (param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_fwd,
+                args_tuple = (param_dict, abs_tol, rel_tol, dt_fwd, th_fwd,
                               t_total, ns_points, method_name, max_steps, timeout, method_int,
                               fp_folder_store, fp_folder_scenarios, fn_folder, fp_urdf, j_type,
-                              N, N_to_fp_urdf)
+                              N_to_fp_urdf, force_s_max)
                 # custom_run_aghf(*args_tuple)
                 p = mp.Process(target=custom_run_aghf, args=args_tuple)
                 p.start()

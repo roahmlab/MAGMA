@@ -75,6 +75,8 @@ all_scenario_names = get_all_scenario_names(FP_FOLDER_PARAMS, list_fn_params)
 # ipdb.set_trace()
 all_dict_data = []
 for scenario_name in all_scenario_names:
+    if scenario_name == "scenario_22_no_obs":
+        ipdb.set_trace()
     res_aghf = group_results(scenario_name, FP_FOLDER_AGHF, folders_aghf)
     res_croco = group_results(scenario_name, FP_FOLDER_CROCO, folders_croco)
     all_dict_data.append(res_aghf)
@@ -119,6 +121,7 @@ data_or_aghf = [
      },
 ]
 
+ipdb.set_trace()
 gen_comparison_by_scenario_name(all_dict_data + data_or_aghf, fp_t_solve, "avg_t_solve",
                                 scenario_order, method_colors, 
                                 method_display_names, y_log=True)
