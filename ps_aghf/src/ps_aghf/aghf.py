@@ -83,9 +83,9 @@ class Aghf(Cheb):
         # fails to integrate and instead of raising an error it returns nans as ps_values. 
         # Thus, we stop it before 
         # sending that nan ps_values to c++ and producting a core dump.
-        if np.isnan(ps_values[0]):
+        # if np.isnan(ps_values[0]):
             # This will allow us to get the results so far.
-            return -1
+            # return -1
 
         d_ps_values_ds = self.rhs_pde(s, ps_values)
         d_ps_values_ds_sk[:] = d_ps_values_ds.flatten()

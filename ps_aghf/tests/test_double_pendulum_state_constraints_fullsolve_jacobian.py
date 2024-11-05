@@ -34,7 +34,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
     def setUp(self):
         fp_data = os.path.join(os.getcwd(), "tests/matlab_files/data_double_pendulum_aghf_soln_state_constraints.mat")
         self.data = loadmat(fp_data)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = int(self.data['NB'][0][0])
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')        
         self.p = int( self.data["N"][0][0] )
@@ -94,7 +94,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         print("Time solve without jacobian: ", res.t_solve)
         res = Experiment.run_single_static(pset, self.timeout, mode="general", use_jacobian=True)
         print("Time solve jacobian: ", res.t_solve)
-        ipdb.set_trace()
+        
         post_aghf = PostAghf(res)
 
         ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
@@ -144,6 +144,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
 
 
         plt.legend()
-        # plt.show()
+        plt.show()
+        
 if __name__ == "__main__":
     unittest.main()

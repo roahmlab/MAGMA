@@ -13,7 +13,7 @@ from scipy.io import loadmat
 import unittest
 import ipdb
 
-from pybinding_lib import aghf_pybind
+import aghf_pybind
 from ps_aghf.cheb import Cheb
 from ps_aghf.aghf import Aghf
 
@@ -34,7 +34,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
     def setUp(self):
         fp_data = os.path.join(os.getcwd(), "tests/matlab_files/data_double_pendulum_aghf_soln_state_constraints.mat")
         self.data = loadmat(fp_data)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = int(self.data['NB'][0][0])
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')        
         self.p = int( self.data["N"][0][0] )

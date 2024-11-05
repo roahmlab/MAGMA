@@ -99,10 +99,6 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
         q_fin_cheb, _, _ = post_aghf.get_q_qd_qdd(ps_values_fin, self.chebnodes)
 
-        # np.testing.assert_allclose(q_fin[:, 0], self.q1_t, atol=1e-6)
-        # np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-6)
-        # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
-        # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
 
         ## Plot q_fin, qd_fin in a 2x2 plot
         fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
@@ -156,8 +152,6 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         plt.grid()
         plt.title("End-effector trajectory in C++ / Python")
 
-         
-    
         plt.show()
 
 if __name__ == "__main__":
