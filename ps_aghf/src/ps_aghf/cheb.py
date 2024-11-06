@@ -15,10 +15,11 @@ from .utils import interpolate_matrix
 class Cheb:
     def __init__(self, p, N, X0, Xf):
         """"
-        p: int: degree of the polynomial
-        N: int: number of bodies
-        X0: np.ndarray: (2*N, 1): [q; qd] boundary condition left
-        Xf: np.ndarray: (2*N, 1): [q; qd] boundary condition right
+        Args:
+            p: int: degree of the polynomial
+            N: int: number of bodies
+            X0: np.ndarray: (2*N, 1): [q; qd] boundary condition left
+            Xf: np.ndarray: (2*N, 1): [q; qd] boundary condition right
         """
         self.p = p
         self.N = N
@@ -29,7 +30,6 @@ class Cheb:
         self.D2 = np.linalg.matrix_power(self.D, 2)
         self.D_ps = self.D[1 : -1, 1 : -1].astype(dtype=np.double, order='F')
         self.D2_ps = self.D2[1 : -1, 1 : -1].astype(dtype=np.double, order='F')
-        # self.q_func = self._compute_q_func()
 
     def _compute_cheb_t(self):
         """
@@ -44,7 +44,6 @@ class Cheb:
     def _compute_D(self):
         """
         Computes the differentiation matrix
-        Args:
             cheb_t (np.ndarray): Times at which we will evaluate the value of the function.
             p (int): Degree of the chebyshev polynomial
         Returns:
@@ -71,6 +70,8 @@ class Cheb:
     def get_q_mat(self, t):
         """
         Each row represent time. Each column represent a different degree of the polynomial
+        Args:
+            t: np.ndarray: (l,)
         Returns:
             q_mat: np.ndarray: (len(t), p+1)
         """
@@ -124,7 +125,7 @@ class Cheb:
     
     def decode_evol(self, Xi_e):
         """
-        Goes from Xi_e to ps_values, Xi_e corresponds to the values that we evolves
+        Goes from Xi_e to ps_values, Xi_e corresponds to the values that we evolve
         Args:
             Xi_e: np.ndarray: ( (p-1), 2*N): states
         Returns:
@@ -227,6 +228,8 @@ class Cheb:
     def generate_ps_traj_line(self):
         """
         Generates a initial trajectory that is a line connecting Xf and X0.
+        Returns:
+            init_ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
         """
         Nt = self.p + 1
         # only for positions, Xi original has N more columns corresponding to velocity
@@ -301,8 +304,6 @@ class Cheb:
         B_block = block_diag( *( [self.D2]*self.N ) )
         A_ub[ 0 : Nt * self.N, 0 : Nt * self.N ] = B_block
         A_ub[ Nt * self.N : 2 * Nt * self.N, 0 : Nt * self.N ] = -B_block
-
-        # np.set_printoptions(linewidth=200)
 
         # solve linear program
         res = linprog(c=c, A_eq=A_eq, b_eq=b_eq, A_ub=A_ub, b_ub=b_ub, bounds=[None, None])
@@ -404,8 +405,12 @@ class Cheb:
     
     def generate_ps_traj_from_q_traj(self, q_traj):
         """
+        Given a trajectory between t0=0 and tf=2, we interpolate to obtain
+        the ps values. Then, use the D matrix to obtain its derivative.
         Args:
             q_traj: (num_times, N)
+        Returns:
+            init_ps_values: ( (p-1) * 2*N , 1 )
         """
         n_samples_traj = q_traj.shape[0]
         t_traj = np.linspace(0, 2, n_samples_traj)

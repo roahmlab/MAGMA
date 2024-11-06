@@ -62,6 +62,15 @@ def get_u_curr(t, x, U_sol, time_u, model, X, time_x, k_pos, k_vel):
     return u_curr
 
 def run_fwd_simulation(fp_pickle, s_query, dt, t):
+    """
+    Runs a forward simulation using the provided pickle file and query parameters.
+
+    Args:
+        fp_pickle (str): File path to the pickle file containing the simulation results.
+        s_query (float): The specific query value for 's' to find the closest match in the simulation results.
+        dt (float): Time step for the simulation.
+        t (float): Current time for which the simulation is being run.
+    """
     result = load_from_pickle(fp_pickle)
     post_aghf = PostAghf(fp_pickle)
     sol = result.sol

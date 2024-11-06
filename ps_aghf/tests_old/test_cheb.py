@@ -151,11 +151,3 @@ class TestChebFunctions(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-"""
-    # there get_cheb_coeffs: Xi -> coeffs, maybe implement coeffs -> Xi
-
-_compute_q_func: computes q_func(a function). This function returns a vector of p+1 elements. Entry j-th
-    represents the j-th degree polynomial value. The argument of the function is time(scalar).
-    TEST: Call the equivalent function in matlab and compare the result with python.
-"""

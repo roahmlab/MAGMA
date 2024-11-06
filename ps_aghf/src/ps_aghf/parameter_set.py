@@ -10,11 +10,11 @@ class ParameterSetBase(Cheb):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, IC_type = None, q_traj=None, scenario_name=None):
         
-        """
-        Input:
-        -----
-        q_traj: (n_times_interp, N): initial trajectory in the joint space
-        """
+        # """
+        # Input:
+        # -----
+        # q_traj: (n_times_interp, N): initial trajectory in the joint space
+        # """
 
         super().__init__(p, N, X0, Xf)
         self.name = name
