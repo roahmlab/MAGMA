@@ -217,5 +217,5 @@ for ii = 1 : num_tests
     AGHF_RHS_res(:, ii) = RHS_eval;
 end
 
-fp_data = '../tests/matlab_files/data_aghf_activated_constraints_phase1.mat';
+fp_data = '../tests/matlab_files/data_aghf_activated_state_constraints_phase1.mat';
 save(fp_data, "num_tests", "test_X", "test_Xd", "test_Xdd", "test_k", "test_k_cons", "test_xmax", "c_cons", "AGHF_RHS_res");
