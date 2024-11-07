@@ -31,6 +31,7 @@ class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
         self.rhs_res = self.data['rhs_res'].astype(dtype=np.double, order='F')
         self.c_cons = self.data['c_cons']        
         self.test_x_max = self.data["test_x_max"].astype(dtype=np.double, order='F')
+        breakpoint()
 
     def test_update_AGHF_with_state_constraints(self):
         curr_dXi_ds = np.zeros(shape=(1, 4))

@@ -114,7 +114,7 @@ Fd = simplify([x_s((NB+1):end); H_s\(-C_s)]);
 
 F_bar_inv = blkdiag(eye(NB), H_s);
 
-% compute G
+% compute G, need to modify the code here ##TODO
 G = F_bar_inv' * G_diag * F_bar_inv;
 
 % compute L
@@ -154,10 +154,8 @@ for ii = 1 : num_tests
     AGHF_RHS_res(:, ii) = RHS_eval;
 end
 
-fp_data = "../psaghf/tests/matlab_files/data_aghf_phase1.mat";
+fp_data = '../tests/matlab_files/data_aghf_phase1.mat';
 save(fp_data, "num_tests", "test_X", "test_Xd", "test_Xdd", "test_k", "AGHF_RHS_res");
-
-
 
 
 

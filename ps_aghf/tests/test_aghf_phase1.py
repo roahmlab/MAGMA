@@ -11,7 +11,7 @@ from ps_aghf.aghf import Aghf
 """
 NOTE: To my future self about where are the matlab scripts that generated the mat files.
     They are in the matlab folder.
-    : generate_values_for_testing_RHS_symb.m
+    : gen_RHS_double_pendulum_phase1.m
 """
 class TestAghfDoublePendulum_Phase1(unittest.TestCase):
     def setUp(self):
