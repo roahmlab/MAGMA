@@ -17,15 +17,27 @@ screen_position = [ 20.7292, 0, 12.0104, 12.0104];
 
 %% Kinova
 
-fp_data_kino = "data_paper_figures/run_name-p=8-s_max=0.01-k=1000000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=0.154-fn_urdf=kinova.urdf-c_cons=1.0-k_cons=1000000000.0-scenario_name=test_easy_1.-k_p=10.0-k_v=10.0.mat";
 fp_kino = "../../../../AGHF_comparisons/urdfs/kinova-gen3/kinova.urdf";
-fp_scenario_kino = "../../../../AGHF_comparisons/kinova_hard_obstacles/test_easy_1.mat";
 
-axis_values_kino = [-0.9 0.9 -0.8 0.6 -0.15 inf];
+% test_easy_scenario_3
+fp_data_kino = "data_paper_figures/run_name-p=8-s_max=0.1-k=1000000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=0.325-fn_urdf=kinova.urdf-c_cons=1.0-k_cons=1000000000.0-scenario_name=test_easy_3.-k_p=10.0-k_v=10.0.mat";
+fp_scenario_kino = fp_data_kino;
+
+% test_easy_scenario_9
+% fp_data_kino = "data_paper_figures/run_name-p=8-s_max=0.1-k=1000000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=0.232-fn_urdf=kinova.urdf-c_cons=1.0-k_cons=1000000000.0-scenario_name=test_easy_9.-k_p=10.0-k_v=10.0.mat";
+% fp_scenario_kino = fp_data_kino;
+
+% original scenario 
+% fp_data_kino = "data_paper_figures/run_name-p=8-s_max=0.01-k=1000000000.0-abs_tol=0.0001-rel_tol=0.0001-method_name=cvode-N=7-t_solve=0.154-fn_urdf=kinova.urdf-c_cons=1.0-k_cons=1000000000.0-scenario_name=test_easy_1.-k_p=10.0-k_v=10.0.mat";
+% fp_scenario_kino = "../../../../AGHF_comparisons/kinova_hard_obstacles/test_easy_1.mat";
+
+axis_values_kino = [-0.9 0.9 -0.8 0.8 -0.15 inf];
 add_floor_kino = false;
 n_samples_kino = 6;
-view_point = [115, 57];
-fp_img_kino = "data_paper_figures/paper_kinova_obstacles.pdf";
+% view_point = [115, 57];
+view_point = [-7.8234, 49.4227];
+camera_angle = 4.3749;
+fp_img_kino = "data_paper_figures/paper_kinova_obstacles_sce3.pdf";
 colors_kino = [
 0.25, 0.88, 0.82, 1.0;
 0.85, 0.65, 0.13, 1.0;
@@ -34,7 +46,7 @@ colors_kino = [
 
 gen_img_exposure(fp_data_kino, fp_kino, fp_scenario_kino, colors_kino, ...
     axis_values_kino, add_floor_kino, n_samples_kino, screen_position, ...
-    view_point, fp_img_kino, figure_offset);
+    view_point, fp_img_kino, figure_offset, camera_angle);
 
 
 %% Digit
@@ -58,8 +70,12 @@ gen_img_exposure(fp_data_digit, fp_digit, fp_scenario_digit, ...
 %% Helper
 function gen_img_exposure(fp_data, fp_urdf, fp_scenario, colors, ...
     axis_values, add_floor, n_samples, screen_position, view_point, ...
-    fp_img, figure_offset)
-    
+    fp_img, figure_offset, camera_angle)
+
+if nargin < 12
+    camera_angle = 0;
+end
+
 data = load(fp_data);
 robot = importrobot(fp_urdf, 'DataFormat', 'col');
 
@@ -73,7 +89,13 @@ end
 
 
 data_scenario = load(fp_scenario);
-q_sc = data_scenario.q_traj;
+
+if isfield(data_scenario, 'q_traj')
+    q_sc = data_scenario.q_traj;
+elseif isfield(data_scenario, 'q_traj_fwd')
+    q_sc = data_scenario.q_traj_fwd.';
+end
+
 q0_sc = q_sc(1, :);
 qf_sc = q_sc(end, :);
 
@@ -87,6 +109,6 @@ q_traj_sampled = q_traj_fin(indices, :);
 
 generate_iso_view_stages_ini_end_color(robot, colors, ...
     q_traj_sampled, obstacles.', figure_offset, view_point, ...
-    axis_values, q0_sc, qf_sc, add_floor, screen_position, fp_img);
+    axis_values, q0_sc, qf_sc, add_floor, screen_position, fp_img, camera_angle);
 
 end
