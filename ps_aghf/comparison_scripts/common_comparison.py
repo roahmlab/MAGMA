@@ -32,11 +32,10 @@ def group_results(scenario_name, fp_storage, folders_list):
     t_solve_vec = np.zeros(10)
     u2_vec = np.zeros(10)
     solver_name = None
-    
+    # ipdb.set_trace()
     # print(scenario_name)
     # print(fp_storage)
         
-    
     if len(folders_exp) > 0:
         for ii, folder in enumerate(folders_exp):
             fp_folder = os.path.join( fp_storage, folder )
@@ -173,8 +172,8 @@ def gen_comparison_by_scenario_name(all_dict_data, fp_figure, value_key,
         display_name = method_display_names.get(method, method)  # Default to the original name if not specified
         # y_values_lower = np.log10(y_values) - np.log10(y_std + y_values)
         # y_values_upper = np.log10(y_values + y_std) - np.log10(y_values)
-        ax.bar(x + i * width, y_values, width, label=display_name, color=color, yerr=y_std, capsize=8)
-        # ax.bar(x + i * width, y_values, width, label=display_name, color=color)
+        # ax.bar(x + i * width, y_values, width, label=display_name, color=color, yerr=y_std, capsize=8)
+        ax.bar(x + i * width, y_values, width, label=display_name, color=color)
         
         # Add standard deviation as text above each bar
         # ipdb.set_trace()
@@ -507,9 +506,9 @@ def gen_unified_comparison_table(fp_folder_aghf, fp_folder_croco,
     all_dict_data = [ ]
 
     for scenario_name in all_scenario_names:
+        res_alig = group_results(scenario_name, fp_folder_alig, folders_alig)
         res_aghf = group_results(scenario_name, fp_folder_aghf, folders_aghf)
         res_croco = group_results(scenario_name, fp_folder_croco, folders_croco)
-        res_alig = group_results(scenario_name, fp_folder_alig, folders_alig)
         if res_aghf is not None:
             all_dict_data.append(res_aghf)
         if res_croco is not None:
@@ -522,7 +521,9 @@ def gen_unified_comparison_table(fp_folder_aghf, fp_folder_croco,
                                 method_display_names=method_display_names, force_methods=force_methods)
     df_t_solve = get_comparison_table_by_key(all_dict_data=all_dict_data, value_key="avg_t_solve", 
                                 method_display_names=method_display_names, force_methods=force_methods)
-
+    
+    # ipdb.set_trace()
+    
     fp_unified = os.path.join(fp_folder_store, f"{fn_store}_unified.tex")
     df_merged = merge_and_prepare_dfs(df_u2, df_t_solve)
     save_df_to_latex(fp_unified, df_merged, df_merged.columns.tolist())

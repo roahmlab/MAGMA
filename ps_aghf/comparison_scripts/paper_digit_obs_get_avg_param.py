@@ -36,8 +36,8 @@ fp_folder_params = "/home/cesarch/repos/AGHF/ps_aghf/comparison_scripts/single_p
 kp_list = [100]
 kv_list = [100]
 
-# sort_col = "t_solve"
-sort_col = "u2"
+sort_col = "t_solve"
+# sort_col = "u2"
 
 scenario_names = ["scenario_2", "scenario_4", "scenario_6", "scenario_8"]
 filter_collision = True

@@ -2,7 +2,7 @@ import numpy as np
 import os
 
 from ps_aghf.comparison import run_sequential_with_repeats
-
+# this is used for the scalability plot
 fp_folder_params = "/home/cesarch/repos/AGHF/ps_aghf/comparison_scripts/best_parameters/"
 list_fn_params = [
     # "pendulum_params_small_gains.pkl",
