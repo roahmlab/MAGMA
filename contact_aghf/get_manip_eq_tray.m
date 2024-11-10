@@ -7,7 +7,7 @@ clc;
 close all;
 
 %% syms
-syms m1 m2 mc l1 l2 g t d Ic 'real'
+syms m1 m2 mc l1 l2 g t d Ic mu_s radius 'real'
 % syms q1_v q2_v q1d_v q2d_v q1dd_v q2dd_v 'real'
 
 q_s = sym('q', [2, 1], 'real');
@@ -29,9 +29,9 @@ for ii = 1 : 2
 end
 
 diff_vars = [];
-for ii = 1 : 2
-    diff_vars = [diff_vars; diff(q_t(ii), t, t)];
-end
+% for ii = 1 : 2
+%     diff_vars = [diff_vars; diff(q_t(ii), t, t)];
+% end
 for ii = 1 : 2
     diff_vars = [diff_vars; diff(q_t(ii), t)];
 end
@@ -39,8 +39,9 @@ for ii = 1 : 2
     diff_vars = [diff_vars; diff(qd_t(ii), t)];
 end
 
-diff_vars = [diff_vars; q_t; qd_t; qdd_t];
-new_vars = [qdd_s; qd_s; qdd_s; q_s; qd_s; qdd_s];
+q_t_vars = [q_t; qd_t; qdd_t];
+q_vars = [q_s; qd_s; qdd_s];
+diff_vars = [q_t; diff_vars];
 
 %% Positions in terms of the "O" coordinate frames
 
@@ -61,14 +62,14 @@ r_c = r2 + d * [cos(q1_v + q2_v); sin(q1_v + q2_v)];
 
 %% Derivatives of position
 
-dt_r1_m = get_dt_expr(r1_m, diff_vars, new_vars, t);
-dt_r2_m = get_dt_expr(r2_m, diff_vars, new_vars, t);
-dt_rc = get_dt_expr(r_c, diff_vars, new_vars, t);
+dt_r1_m = get_dt_expr(r1_m, q_t_vars, q_vars, diff_vars, t);
+dt_r2_m = get_dt_expr(r2_m, q_t_vars, q_vars, diff_vars, t);
+dt_rc = get_dt_expr(r_c, q_t_vars, q_vars, diff_vars, t);
 
+dtt_r1_m = get_dt_expr(dt_r1_m, q_t_vars, q_vars, diff_vars, t);
+dtt_r2_m = get_dt_expr(dt_r2_m, q_t_vars, q_vars, diff_vars, t);
+dtt_rc = get_dt_expr(dt_rc, q_t_vars, q_vars, diff_vars, t);
 
-dtt_rc = get_dt_expr(dt_rc, diff_vars, new_vars, t);
-%%
-dtt_r1_m = get_dt_expr(dt_r1_m, diff_vars, new_vars, t);
 
 
 %% Energy
@@ -120,10 +121,46 @@ R_o_c(3, 3) = 1.0;
 
 %% Computing the vertical constraint
 
+% dtt_rc R^2 vector of acceleration of the center of mass of the cube
+% express in the inertial frame
 
+ineq_vertical = mc .* (R_o_c(1:2, 1:2) * dtt_rc);
+ineq_vertical = -ineq_vertical(2);
+
+%% Computing the slipping constraint
+
+% Net force acting on the Cube's center of mass expressed in "O"
+% coordinates
+F_net = mc * dtt_rc;
+% Net force expressed in cube coordinates
+F_net_c = R_o_c(1:2, 1:2) * F_net;
+
+
+ineq_slip = F_net_c(1)^2 - mu_s^2 * F_net_c(2)^2;
+
+%% Computing the tipping constraint
+
+d_o = ( R_o_c.' ) * [0; d; 0];
+
+% moment acting on the surface of the block express in "C" coordinates
+n_c = R_o_c * ([0; 0; Ic *(q1_v + q2_v)] + cross(d_o, [F_net; 0]) );
+% idem but for force
+f_c = R_o_c * (mc * [dtt_rc; 0]);
+
+tip_num = cross([0; 1; 0], n_c);
+tip_den = dot([0; 1; 0], f_c);
+
+% NOTE: here we are assuming that the surface of the cube in contact is 
+% a circle
+
+ineq_tip = norm(tip_num/tip_den) - radius;
 %% Helper functions
-function dt_expr = get_dt_expr(expr, diff_vars, new_vars, t)
-    expr_f = subs(expr, new_vars, diff_vars);
+function dt_expr = get_dt_expr(expr, q_t_vars, q_vars, diff_vars, t)
+    expr_f = subs(expr, q_vars, q_t_vars);
     dt_expr_f = diff(expr_f, t);
-    dt_expr = subs(dt_expr_f, diff_vars, new_vars);
+    dt_expr = subs(dt_expr_f, flip(diff_vars), flip(q_vars));
+    dt_expr = subs(dt_expr, q_t_vars, q_vars);
+    % expr_f = subs(expr, new_vars, diff_vars);
+    % dt_expr_f = diff(expr_f, t);
+    % dt_expr = subs(dt_expr_f, diff_vars, new_vars);
 end
