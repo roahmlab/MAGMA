@@ -105,6 +105,9 @@ class Aghf(Cheb):
         if self.mode == "general":
             # This is the code that will be used with the new formulation of the barrier function
             self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+        # modified here, added a phase1 mode
+        elif self.mode == "phase1":
+            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         elif self.mode == "spiral":
             self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
         elif self.mode == "doubleint":

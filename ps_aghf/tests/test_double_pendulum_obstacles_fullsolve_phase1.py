@@ -85,7 +85,8 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
 
         pset.init_ps_values = self.init_ps_values
         
-        res = Experiment.run_single_static(pset, self.timeout, mode="general")
+        # changed mode from general to phase1
+        res = Experiment.run_single_static(pset, self.timeout, mode="phase1")
         print("Time solve: ", res.t_solve)
         post_aghf = PostAghf(res)
 
