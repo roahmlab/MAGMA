@@ -44,7 +44,7 @@ k_cons = 1e5
 c_cons = 50
 
 # Setup state limits
-x_max = np.array([50,50,2,1], dtype=np.double, order='F')
+x_max = np.array([50,50,3,1], dtype=np.double, order='F')
 
 # Parameters for Experiment
 timeout = 60
