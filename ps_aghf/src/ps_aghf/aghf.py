@@ -46,7 +46,7 @@ class Aghf(Cheb):
             # b_i(x) = k_cons * g_i(x)^2 * S( g_i( x ) )
             self.k_cons = pset.k_cons
 
-        if mode == "general":
+        if mode in ["general", "phase1"]:
             # This mode is used when solving the OCP for a .urdf
             if use_jacobian:
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, 
@@ -293,6 +293,8 @@ class PostAghf(Aghf):
         elif self.mode == "doubleint_vel_cons":
             self.aghf_wrapper.compute_AGHF_RHS_doubleint_vel_cons(Xi_e, dXi_e, ddXi_e, self.p - 1 , 
                                                             self.dXi_e_ds)
+        elif self.mode == "phase1":
+            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         else:
             raise ValueError('''mode has to be "general" or in ["spiral", "doubleint", 
                              "doubleint_vel_cons"].''')
