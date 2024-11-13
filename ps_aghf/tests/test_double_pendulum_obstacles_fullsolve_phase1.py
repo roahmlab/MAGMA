@@ -16,7 +16,7 @@ from scipy.io import loadmat
 import unittest
 import ipdb
 
-from pybinding_lib import aghf_pybind
+import aghf_pybind
 from ps_aghf.cheb import Cheb
 from ps_aghf.aghf import Aghf
 
@@ -36,7 +36,7 @@ from ps_aghf.utils import cleanup_folder
 
 class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
     def setUp(self):
-        fp_data = os.path.join(os.getcwd(), "tests/matlab_files/data_double_pendulum_aghf_soln_sphere_constraints.mat")
+        fp_data = os.path.join(os.getcwd(), "matlab_files/data_double_pendulum_obs_fullsolve_phase1.mat")
         self.data = loadmat(fp_data)
         self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = int(self.data['NB'][0][0])
@@ -52,7 +52,8 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         self.D = self.data["D"].astype(dtype=np.double, order='F')
         self.D2 = self.data["D2"].astype(dtype=np.double, order='F')
         self.k_cons = self.data["k_cons_ph1"][0][0]
-        self.obs_mat = self.data["obstacles"].astype(dtype=np.double, order='F').T # transpose required
+        self.obs_mat = self.data["obstacles"].astype(dtype=np.double, order='F') # transpose required !!! this is not required anymore
+        breakpoint()
         self.aps = self.data["aps"].reshape(-1).astype(dtype=np.double, order='F')
         self.q1_t = self.data["q1_t"].reshape(-1).astype(dtype=np.double, order='F')
         self.q2_t = self.data["q2_t"].reshape(-1).astype(dtype=np.double, order='F')
@@ -78,15 +79,17 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         cleanup_folder(self.fp_folder_store)
 
     def test_run(self):
+        # rm the scenario_idx, set scenario_name = None
         pset = ParameterSetActivatedSimpleSphere(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
                                     self.k, self.abs_tol, self.rel_tol, self.method_name, 
                                     self.max_steps, self.ns_points, self.j_type, self.fp_urdf,
-                                    self.c_cons, self.k_cons, self.obs_mat, scenario_idx=None)
+                                    self.c_cons, self.k_cons, self.obs_mat, scenario_name=None)
 
         pset.init_ps_values = self.init_ps_values
-        
+        # breakpoint()
         # changed mode from general to phase1
-        res = Experiment.run_single_static(pset, self.timeout, mode="phase1")
+        
+        res = Experiment.run_single_static(pset, self.timeout, mode="phase1", use_jacobian=False)
         print("Time solve: ", res.t_solve)
         post_aghf = PostAghf(res)
 
@@ -136,27 +139,29 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         axs[1, 1].set_ylabel("q2 dot")
 
         plt.legend()
+        fig.savefig("test_dp_obs_fullsolve_phase1.png")
 
         # plot end-effector trajectory for all time
-        x_val_ee = np.cos(q_fin[:, 0]) + np.cos(q_fin[:, 0] + q_fin[:, 1])
-        y_val_ee = np.sin(q_fin[:, 0]) + np.sin(q_fin[:, 0] + q_fin[:, 1])
+        x_val = np.cos(q_fin[:, 0])
+        y_val = np.sin(q_fin[:, 0])
         # end-effector trajectory at the chebyshev nodes
-        x_val_ee_cheb = np.cos(q_fin_cheb[:, 0]) + np.cos(q_fin_cheb[:, 0] + q_fin_cheb[:, 1])
-        y_val_ee_cheb = np.sin(q_fin_cheb[:, 0]) + np.sin(q_fin_cheb[:, 0] + q_fin_cheb[:, 1])        
+        x_val_cheb = np.cos(q_fin_cheb[:, 0])
+        y_val_cheb = np.sin(q_fin_cheb[:, 0])
 
         # create circle that represents the sphere obstacles using self.obs_mat [x, y, z, R]
         temp_obs_mat = self.obs_mat.T
         circle = plt.Circle((temp_obs_mat[0], temp_obs_mat[2]), temp_obs_mat[3], color='r')
+        breakpoint()
         plt.figure()
-        plt.plot(x_val_ee, y_val_ee, label="python/c++")
-        plt.scatter(x_val_ee_cheb, y_val_ee_cheb, label="python/c++ cheb")
+        plt.plot(x_val, y_val, label="python/c++")
+        plt.scatter(x_val_cheb, y_val_cheb, label="python/c++ cheb")
         # add circle to the plot
         plt.gca().add_artist(circle)
         plt.xlabel("x")
         plt.ylabel("y")
         plt.grid()
         plt.title("End-effector trajectory in C++ / Python")
-
+        plt.savefig("test_dp_obs_fullsolve_phase1_end_effector.png")
          
     
         plt.show()
