@@ -167,7 +167,6 @@ grid on;
 % compare the solutions
 
 fp_data = "../ps_aghf/tests/matlab_files/data_double_pendulum_obs_fullsolve_phase1.mat";
-obstacles = [0.98, 0, 0.14, 0.3];
 % 
 % 
 init_ps_values = init_aps(:);
