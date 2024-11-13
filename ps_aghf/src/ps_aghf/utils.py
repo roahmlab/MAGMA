@@ -105,6 +105,19 @@ def cleanup_folder(fp_folder_store):
     else:
         # If folder does not exist, create it
         os.makedirs(fp_folder_store)
+        
+def check_and_create_folder(fp_folder_store):
+    """
+   Create a folder if it doesn't exist.
+
+    Args:
+        fp_folder_store (str): The absolute path of the folder to be created.
+
+    Returns:
+        None
+    """
+    if not os.path.exists(fp_folder_store):
+        os.makedirs(fp_folder_store)
 
 def generate_random_float(min_val: float, max_val: float) -> float:
     """
