@@ -53,7 +53,8 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         self.D2 = self.data["D2"].astype(dtype=np.double, order='F')
         self.k_cons = self.data["k_cons_ph1"][0][0]
         self.obs_mat = self.data["obstacles"].astype(dtype=np.double, order='F') # transpose required !!! this is not required anymore
-        breakpoint()
+        # need to modify the obstacle
+        self.obs_mat = np.array([-0.98, 0, 0.14, 0.3]).reshape(1, -1)
         self.aps = self.data["aps"].reshape(-1).astype(dtype=np.double, order='F')
         self.q1_t = self.data["q1_t"].reshape(-1).astype(dtype=np.double, order='F')
         self.q2_t = self.data["q2_t"].reshape(-1).astype(dtype=np.double, order='F')
@@ -150,7 +151,8 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
 
         # create circle that represents the sphere obstacles using self.obs_mat [x, y, z, R]
         temp_obs_mat = self.obs_mat.T
-        circle = plt.Circle((temp_obs_mat[0], temp_obs_mat[2]), temp_obs_mat[3], color='r')
+        # coordinate is problematic
+        circle = plt.Circle((-temp_obs_mat[0], temp_obs_mat[2]), temp_obs_mat[3], color='r', fill=False)
         breakpoint()
         plt.figure()
         plt.plot(x_val, y_val, label="python/c++")
