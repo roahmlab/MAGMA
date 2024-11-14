@@ -19,7 +19,7 @@ name_to_scenarios = {
     ],
 }
 
-FP_FOLDER_AGHF = "/home/cesarch/repos/AGHF/ps_aghf/timing_scripts/storage_digit_025"
+FP_FOLDER_AGHF = "/home/cesarch/repos/AGHF/ps_aghf/timing_scripts/storage_single_param"
 FP_FOLDER_CROCO = "/home/cesarch/repos/AGHF/AGHF_comparisons/Crocoddyl/timing_scripts/storage_single_param"
 FP_FOLDER_ALIG = "/home/cesarch/repos/AGHF/AGHF_comparisons/aligator/timing_scripts/storage_025_digit"
 
