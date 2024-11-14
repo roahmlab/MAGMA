@@ -19,7 +19,7 @@ use_out_fcn = false;
 NB = 2;
 % obstacles = [-1.6, 0.574, 0, 0.4];
 % obstacles = [-1.9, 0.6, 0, 0.4];
-obstacles = [-0.98, 0.14, 0, 0.3];
+obstacles = [-0.98, 0, 0.14, 0.3];
 
 
 n_obstacles = size(obstacles, 1);
@@ -47,9 +47,9 @@ g_ph1 = @(obs_pos, fk_val, obs_rad) obs_rad^2 - (norm(obs_pos-fk_val))^2;
 act_fn_ph1 = @(g_val, c_cons) 0.5 + 0.5 .* tanh( c_cons * g_val );
 barr_fn_ph1 = @(g_val, S_val, k_cons) k_cons .* exp(g_val) * S_val;
 
-fk_fn = @(x) [-(cos(x(1, :)));
-                sin(x(1, :)); 
-                0 * x(1, :)];
+fk_fn = @(x) [ -cos(x(1, :));
+                0; 
+                sin(x(1, :))];
 
 % Generate the symbolic ph1 lagrangian terms
 [rhs_aghf_ph1, dL_dx_name_ph1, dL_dxd_name_ph1, L_ph1, b_ph1, g_max_ph1_fn, ...
