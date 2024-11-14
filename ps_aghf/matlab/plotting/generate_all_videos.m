@@ -164,7 +164,7 @@ function process_list_of_folders(fp_folder, list_folders, fp_kinova, az_el_kino,
         end
         
         fp_video = fullfile( "final_storage_w_alpha/", solver_method + "_" + curr_folder);
-        make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor, width_video, height_video, t_total, x_lim, y_lim, z_lim, az_el);
+        make_video_website(fp_urdf, fp_mat, fp_video, solver_method, show_floor, width_video, height_video, t_total, x_lim, y_lim, z_lim, az_el);
     end
 
 end
