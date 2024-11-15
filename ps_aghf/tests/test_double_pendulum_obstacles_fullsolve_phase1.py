@@ -7,6 +7,8 @@ We use the parameters produced by the matlab script:
     new_pseudo_spectral/matlab/double_pendulum_ps_and_ds/dp_sphere_constraints_gen_param.m
 and stored in the .mat file:
     fp_data = "../../psaghf/tests/matlab_files/data_double_pendulum_aghf_soln_sphere_constraints.mat";
+
+    the event is happening in x-z plane
 """
 
 import ipdb
@@ -15,6 +17,7 @@ import os
 from scipy.io import loadmat
 import unittest
 import ipdb
+import pinocchio as pin
 
 import aghf_pybind
 from ps_aghf.cheb import Cheb
@@ -39,6 +42,8 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         fp_data = os.path.join(os.getcwd(), "matlab_files/data_double_pendulum_obs_fullsolve_phase1.mat")
         self.data = loadmat(fp_data)
         self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.model = pin.buildModelFromUrdf(self.fp_urdf)
+        self.data_m = self.model.createData()
         self.N = int(self.data['NB'][0][0])
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')        
         self.p = int( self.data["p"][0][0] )
@@ -54,7 +59,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         self.k_cons = self.data["k_cons_ph1"][0][0]
         self.obs_mat = self.data["obstacles"].astype(dtype=np.double, order='F') # transpose required !!! this is not required anymore
         # need to modify the obstacle
-        self.obs_mat = np.array([-0.98, 0, 0.14, 0.3]).reshape(1, -1)
+        # self.obs_mat = np.array([-0.98, 0, 0.14, 0.3]).reshape(1, -1)
         self.aps = self.data["aps"].reshape(-1).astype(dtype=np.double, order='F')
         self.q1_t = self.data["q1_t"].reshape(-1).astype(dtype=np.double, order='F')
         self.q2_t = self.data["q2_t"].reshape(-1).astype(dtype=np.double, order='F')
@@ -142,28 +147,47 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         plt.legend()
         fig.savefig("test_dp_obs_fullsolve_phase1.png")
 
+        # initialize x_val and y_val
+        x_val = np.zeros(q_fin.shape[0])
+        z_val = np.zeros(q_fin.shape[0])
+        for i, q in enumerate(q_fin):
+            pin.forwardKinematics(self.model, self.data_m, q)
+            # oMi[2] correpsond to the elbow joint
+            position = self.data_m.oMi[2].translation
+            x_val[i] = position[0]
+            z_val[i] = position[2]  
+        # pin.forwardKinematics(self.model, self.data_m, q_fin[0, :])
         # plot end-effector trajectory for all time
-        x_val = np.cos(q_fin[:, 0])
-        y_val = np.sin(q_fin[:, 0])
+        # x_val_real = -np.cos(q_fin[:, 0])
+        # y_val_real = np.sin(q_fin[:, 0])
+
+        x_val_cheb = np.zeros(q_fin_cheb.shape[0])
+        z_val_cheb = np.zeros(q_fin_cheb.shape[0])
+        for i, q_cheb in enumerate(q_fin_cheb):
+            pin.forwardKinematics(self.model, self.data_m, q_cheb)
+            # oMi[2] correpsond to the elbow joint
+            position_cheb = self.data_m.oMi[2].translation
+            x_val_cheb[i] = position_cheb[0]
+            z_val_cheb[i] = position_cheb[2]  
         # end-effector trajectory at the chebyshev nodes
-        x_val_cheb = np.cos(q_fin_cheb[:, 0])
-        y_val_cheb = np.sin(q_fin_cheb[:, 0])
+        # x_val_cheb_real = -np.cos(q_fin_cheb[:, 0])
+        # y_val_cheb_real = np.sin(q_fin_cheb[:, 0])
+        
 
         # create circle that represents the sphere obstacles using self.obs_mat [x, y, z, R]
         temp_obs_mat = self.obs_mat.T
         # coordinate is problematic
-        circle = plt.Circle((-temp_obs_mat[0], temp_obs_mat[2]), temp_obs_mat[3], color='r', fill=False)
-        breakpoint()
+        circle = plt.Circle((temp_obs_mat[0], temp_obs_mat[2]), temp_obs_mat[3], color='r', fill=False)
         plt.figure()
-        plt.plot(x_val, y_val, label="python/c++")
-        plt.scatter(x_val_cheb, y_val_cheb, label="python/c++ cheb")
+        plt.plot(x_val, z_val, label="python/c++")
+        plt.scatter(x_val_cheb, z_val_cheb, label="python/c++ cheb")
         # add circle to the plot
         plt.gca().add_artist(circle)
         plt.xlabel("x")
-        plt.ylabel("y")
+        plt.ylabel("z")
         plt.grid()
-        plt.title("End-effector trajectory in C++ / Python")
-        plt.savefig("test_dp_obs_fullsolve_phase1_end_effector.png")
+        plt.title("First joint trajectory in C++ / Python")
+        plt.savefig("test_dp_obs_fullsolve_phase1_first_joint.png")
          
     
         plt.show()
