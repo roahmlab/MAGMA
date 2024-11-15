@@ -11,16 +11,16 @@ import ipdb
 def ode_fwd_integrate(t, x, U_sol, time_u, model, X, time_x, k_pos, k_vel):
     """
     Args:
-        t: float: time
-        x: np.array: (2*N,) : state vector
-        U_sol: np.array: ( len(t), N) : control signal matrix
-        time_u: np.array: ( len(t),) : time vector for U_sol
-        model: pinocchio.Model: model of the system
-        X: np.array: ( len(t), 2*N) : desired trajectory first n columns correspond to q, 
+        - t: float: time
+        - x: np.array: (2*N,) : state vector
+        - U_sol: np.array: ( len(t), N) : control signal matrix
+        - time_u: np.array: ( len(t),) : time vector for U_sol
+        - model: pinocchio.Model: model of the system
+        - X: np.array: ( len(t), 2*N) : desired trajectory first n columns correspond to q, 
             next n cols to qd
-        time_x: np.array: ( len(t),) : time vector for X
-        k_pos: float: proportional gain for position error
-        k_vel: float: proportional gain for velocity error
+        - time_x: np.array: ( len(t),) : time vector for X
+        - k_pos: float: proportional gain for position error
+        - k_vel: float: proportional gain for velocity error
 
     """
     N = model.nv
@@ -36,18 +36,20 @@ def ode_fwd_integrate(t, x, U_sol, time_u, model, X, time_x, k_pos, k_vel):
 def get_u_curr(t, x, U_sol, time_u, model, X, time_x, k_pos, k_vel):
     """
     Args:
-        t: float: time
-        x: np.array: (2*N,) : state vector
-        U_sol: np.array: ( len(t), N) : control signal matrix
-        time_u: np.array: ( len(t),) : time vector for U_sol
-        model: pinocchio.Model: model of the system
-        X: np.array: ( len(t), 2*N) : desired trajectory first n columns correspond to q, 
+        - t (float): time
+        - x (np.ndarray): (2*N,) : state vector
+        - U_sol (np.ndarray): (len(t), N) : control signal matrix
+        - time_u (np.ndarray): (len(t),) : time vector for U_sol
+        - model (pinocchio.Model): model of the system
+        - X (np.ndarray): (len(t), 2*N) : desired trajectory first n columns correspond to q, 
             next n cols to qd
-        time_x: np.array: ( len(t),) : time vector for X
-        k_pos: float: proportional gain for position error
-        k_vel: float: proportional gain for velocity error
+        - time_x (np.ndarray): (len(t),) : time vector for X
+        - k_pos (float): proportional gain for position error
+        - k_vel (float): proportional gain for velocity error
 
-    """    
+    Returns:
+        - None
+    """  
     N = model.nv
     q = x[ : N]
     qd = x[N : ]
@@ -66,10 +68,10 @@ def run_fwd_simulation(fp_pickle, s_query, dt, t):
     Runs a forward simulation using the provided pickle file and query parameters.
 
     Args:
-        fp_pickle (str): File path to the pickle file containing the simulation results.
-        s_query (float): The specific query value for 's' to find the closest match in the simulation results.
-        dt (float): Time step for the simulation.
-        t (float): Current time for which the simulation is being run.
+        - fp_pickle (str): File path to the pickle file containing the simulation results.
+        - s_query (float): The specific query value for 's' to find the closest match in the simulation results.
+        - dt (float): Time step for the simulation.
+        - t (float): Current time for which the simulation is being run.
     """
     result = load_from_pickle(fp_pickle)
     post_aghf = PostAghf(fp_pickle)
@@ -82,6 +84,6 @@ def run_fwd_simulation(fp_pickle, s_query, dt, t):
 
     ps_values = sol[idx, :]
     q, qd, qdd = post_aghf.get_q_qd_qdd(ps_values, t)
-    tau = post_aghf.compute_u_matrix(q, qd, qdd)
+    u = post_aghf.compute_u_matrix(q, qd, qdd)
 
     return

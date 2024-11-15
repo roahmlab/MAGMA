@@ -28,14 +28,14 @@ def get_best_pset(gr_df, cols_sort, ascending, top_k, pset_keys):
     Selects the top k rows from a dataframe after sorting it based on specified columns.
 
     Args:
-        gr_df (pd.DataFrame): The dataframe to be sorted and filtered.
-        cols_sort (list of str): The columns to sort the dataframe by.
-        ascending (bool or list of bool): Sort order for each column. True for ascending, False for descending.
-        top_k (int): The number of top rows to select after sorting.
-        pset_keys (list of str): The keys to include in the resulting dictionaries.
+        - gr_df (pd.DataFrame): The dataframe to be sorted and filtered.
+        - cols_sort (list of str): The columns to sort the dataframe by.
+        - ascending (bool or list of bool): Sort order for each column. True for ascending, False for descending.
+        - top_k (int): The number of top rows to select after sorting.
+        - pset_keys (list of str): The keys to include in the resulting dictionaries.
 
     Returns:
-        list of dict: A list of dictionaries containing the top k rows with specified keys.
+        - list of dict: A list of dictionaries containing the top k rows with specified keys.
     """
     res = []
     gr_sorted = gr_df.sort_values(by=cols_sort, ascending=ascending)
@@ -48,13 +48,13 @@ def make_boxplot(base_df, best_pset_list, cols_plot, pset_keys, sup_title_str, u
     Creates boxplots for specified columns of a filtered dataframe, with custom y-axis limits.
 
     Args:
-        base_df (pd.DataFrame): The base dataframe to filter and plot.
-        best_pset_list (list of dict): The list of best parameter sets to filter the dataframe.
-        cols_plot (list of str): The columns to create boxplots for.
-        pset_keys (str): The keys to group the boxplots by.
-        sup_title_str (str): The overall title for the figure.
-        u_max (float): The maximum value for the first y-axis.
-        t_max (float): The maximum value for the second y-axis.
+        - base_df (pd.DataFrame): The base dataframe to filter and plot.
+        - best_pset_list (list of dict): The list of best parameter sets to filter the dataframe.
+        - cols_plot (list of str): The columns to create boxplots for.
+        - pset_keys (str): The keys to group the boxplots by.
+        - sup_title_str (str): The overall title for the figure.
+        - u_max (float): The maximum value for the first y-axis.
+        - t_max (float): The maximum value for the second y-axis.
 
     Returns:
         None
@@ -77,11 +77,11 @@ def filter_df(in_df, list_dict):
     Filters in_df based on the conditions in list_dict. Any of the conditions has to be satisfied.
 
     Parameters:
-    - in_df (pd.DataFrame): The input DataFrame to be filtered.
-    - list_dict (list of dict): A list of dictionaries, where each dictionary contains conditions.
+        - in_df (pd.DataFrame): The input DataFrame to be filtered.
+        - list_dict (list of dict): A list of dictionaries, where each dictionary contains conditions.
 
     Returns:
-    - pd.DataFrame: The filtered DataFrame.
+        - pd.DataFrame: The filtered DataFrame.
     """
     # Start with a False condition to combine others with OR logic
     combined_condition = pd.Series([False] * len(in_df))
@@ -105,9 +105,6 @@ def filter_df(in_df, list_dict):
 # For the new code for scatter plots
 
 def pre_process_dicts(fps):
-    """
-    This assumes that the dfs have the exact same column
-    """
     df_list = []
     for ic_name, fp_csv in fps.items():
         curr_df = pd.read_csv(fp_csv)
@@ -230,18 +227,17 @@ def get_best_param(df: Optional['pd.DataFrame'], check_col_obs: str,
 def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store,
             max_t_solve, max_u2, kp_list, kv_list, filter_collision=False, ylog=False, xlog=False, scenario_name=None,
             do_plot=True):
-    """"
+    """
     Generates a scatter plot and 3 tables with the best results for the
     three methods. 
 
-    Inputs:
-    ------
-    fps_aghf: List[str]: points to a csv
-    fps_aligator: List[str]
-    fps_croco: List[str]
-    th_val: float : inf norm threshold of the BC
-    top_k: number of successes to consider
-    sort_col: value that will be used to rank results from best to worst
+    Args:
+        - fps_aghf (List[str]): points to a csv
+        - fps_aligator (List[str])
+        - fps_croco (List[str])
+        - th_val (float): inf norm threshold of the BC
+        - top_k (int): number of successes to consider
+        - sort_col (str): value that will be used to rank results from best to worst
     """
 
     df_aghf = pre_process_fps(fps_aghf)

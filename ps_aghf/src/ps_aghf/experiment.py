@@ -21,10 +21,10 @@ class Experiment:
         Initializes the Experiment class.
 
         Args:
-            parameter_sets (List[ParameterSetBase]): A list of parameter sets.
-            timeout (int): The timeout value for the experiment.
-            print_debug (bool): Flag to enable or disable debug printing.
-            folder_store (str): The folder path to store experiment results.
+            - parameter_sets (List[ParameterSetBase]): A list of parameter sets.
+            - timeout (int): The timeout value for the experiment.
+            - print_debug (bool): Flag to enable or disable debug printing.
+            - folder_store (str): The folder path to store experiment results.
         """
         self.parameter_sets = parameter_sets
         self.timeout = timeout
@@ -36,9 +36,11 @@ class Experiment:
         Processes the result of an experiment and saves relevant data to a .mat file.
 
         Args:
-        result (object): The result object containing the solution and other relevant data.
-        fp_file (str): The file path where the .mat file will be saved.
+            - result (object): The result object containing the solution and other relevant data.
+            - fp_file (str): The file path where the .mat file will be saved.
 
+        Returns:
+            - None
         """
         if len(result.sol) != 0:
             post_aghf = PostAghf(result)
@@ -57,8 +59,11 @@ class Experiment:
         Stores the experiment result to a pickle file and processes the result.
 
         Args:
-        result (dict or list of dict): The result of the experiment. It can be a single dictionary 
+            - result (dict or list of dict): The result of the experiment. It can be a single dictionary 
                            or a list of dictionaries if multiple trials were run per parameter set.
+
+        Returns:
+            - None
         """
         # result might be a dictionary or a list of dictionaries
         #   it is a list of dictionaries when we are running multiple trials per parameter set
@@ -86,14 +91,16 @@ class Experiment:
     def run_single_static(pset, timeout, mode="general", print_debug=False, use_jacobian=True):
         """
         Solves the AGHF.
+
         Args:
-            pset (object): Parameter set containing initial values, method name, tolerances, and other configurations.
-            timeout (float): Maximum allowed time for the solver to run.
-            mode (str, optional): Mode of operation for the AGHF solver. Default is "general".
-            print_debug (bool, optional): Flag to enable or disable debug printing. Default is False.
-            use_jacobian (bool, optional): Flag to indicate whether to use the Jacobian matrix in the solver. Default is True.
+            - pset (object): Parameter set containing initial values, method name, tolerances, and other configurations.
+            - timeout (float): Maximum allowed time for the solver to run.
+            - mode (str, optional): Mode of operation for the AGHF solver. Default is "general".
+            - print_debug (bool, optional): Flag to enable or disable debug printing. Default is False.
+            - use_jacobian (bool, optional): Flag to indicate whether to use the Jacobian matrix in the solver. Default is True.
+
         Returns:
-            result (ResultBase): An object containing the solution, time taken to solve, timeout value, result type, and parameter set.
+            - result (ResultBase): An object containing the solution, time taken to solve, timeout value, result type, and parameter set.
         """
         # TODO: This function and `run_single` should be merged.
         aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian)
@@ -127,11 +134,14 @@ class Experiment:
     def run_single(self, pset, mode="general", use_jacobian=True):
         """
         Solves the AGHF.
+
         Args:
-            pset (object): Parameter set containing initial values, method name, tolerances, and other configurations.
-            mode (str, optional): Mode of operation for the AGHF solver. Default is "general".
-            use_jacobian (bool, optional): Flag to indicate whether to use the Jacobian matrix in the solver. Default is True.
+            - pset (object): Parameter set containing initial values, method name, tolerances, and other configurations.
+            - mode (str, optional): Mode of operation for the AGHF solver. Default is "general".
+            - use_jacobian (bool, optional): Flag to indicate whether to use the Jacobian matrix in the solver. Default is True.
+
         Returns:
+            - result (ResultBase): An object containing the solution, time taken to solve, timeout value, result type, and parameter set.
         """
         aghf = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian)
 
@@ -167,10 +177,10 @@ class Experiment:
         Solves multiple AGHFs in parallel.
 
         Args:
-            max_workers (int, optional): The maximum number of worker processes to use. Defaults to 1.
-            max_tasks (int, optional): The maximum number of tasks per worker. Defaults to 1.
-            use_jacobian (bool, optional): Whether to use the Jacobian in the computations. Defaults to True.
-            debug (bool, optional): If True, runs in single-threaded mode for debugging purposes. Defaults to False.
+            - max_workers (int, optional): The maximum number of worker processes to use. Defaults to 1.
+            - max_tasks (int, optional): The maximum number of tasks per worker. Defaults to 1.
+            - use_jacobian (bool, optional): Whether to use the Jacobian in the computations. Defaults to True.
+            - debug (bool, optional): If True, runs in single-threaded mode for debugging purposes. Defaults to False.
         """
         if debug:
             for pset in self.parameter_sets:
@@ -189,8 +199,8 @@ class Experiment:
         Runs a sequence of experiments using the provided parameter sets and stores the results.
 
         Args:
-            use_jacobian (bool, optional): Flag to indicate whether to use the Jacobian in the experiment. Defaults to True.
-            debug (bool, optional): Flag to indicate whether to run in debug mode. Defaults to False.
+            - use_jacobian (bool, optional): Flag to indicate whether to use the Jacobian in the experiment. Defaults to True.
+            - debug (bool, optional): Flag to indicate whether to run in debug mode. Defaults to False.
         """
         for pset in self.parameter_sets:
             result = self.run_single(pset, use_jacobian=use_jacobian)
@@ -200,12 +210,12 @@ class Experiment:
         """
         Creates a callback function to handle the completion of a multiprocessing task.
         Args:
-            pset: A parameter set object containing various parameters for the task.
+            - pset: A parameter set object containing various parameters for the task.
         Returns:
-            A callback function that processes the result of the task when it is done.
-            The callback function handles different types of exceptions, including
-            TimeoutError and general exceptions, and stores the result of the task
-            using the `store_experiment` method.
+            - A callback function that processes the result of the task when it is done.
+              The callback function handles different types of exceptions, including
+              TimeoutError and general exceptions, and stores the result of the task
+              using the `store_experiment` method.
         """
         def task_done(future):
             try:

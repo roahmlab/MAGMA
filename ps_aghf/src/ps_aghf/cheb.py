@@ -14,12 +14,12 @@ from .utils import interpolate_matrix
 
 class Cheb:
     def __init__(self, p, N, X0, Xf):
-        """"
+        """
         Args:
-            p: int: degree of the polynomial
-            N: int: number of bodies
-            X0: np.ndarray: (2*N, 1): [q; qd] boundary condition left
-            Xf: np.ndarray: (2*N, 1): [q; qd] boundary condition right
+            - p (int): degree of the polynomial
+            - N (int): number of bodies
+            - X0 (np.ndarray): (2*N, 1): [q; qd] boundary condition left
+            - Xf (np.ndarray): (2*N, 1): [q; qd] boundary condition right
         """
         self.p = p
         self.N = N
@@ -36,7 +36,7 @@ class Cheb:
         NOTE: The time vector is [1, ... , -1]
         Computes chebnodes
         Returns:
-            (l,)
+            - chebnodes (np.ndarray): (l,)
         """
         # return np.cos(np.pi * np.arange(self.p + 1) / self.p).reshape(-1, 1)
         return np.cos(np.pi * np.arange(self.p + 1) / self.p).reshape(-1)
@@ -44,10 +44,11 @@ class Cheb:
     def _compute_D(self):
         """
         Computes the differentiation matrix
-            cheb_t (np.ndarray): Times at which we will evaluate the value of the function.
-            p (int): Degree of the chebyshev polynomial
+        Args:
+            - cheb_t (np.ndarray): Times at which we will evaluate the value of the function.
+            - p (int): Degree of the chebyshev polynomial
         Returns:
-            D: np.ndarray: (p+1, p+1)
+            - D (np.ndarray): (p+1, p+1)
         """
 
         D = np.zeros((self.p+1, self.p+1))
@@ -71,9 +72,9 @@ class Cheb:
         """
         Each row represent time. Each column represent a different degree of the polynomial
         Args:
-            t: np.ndarray: (l,)
+            - t (np.ndarray): (l,)
         Returns:
-            q_mat: np.ndarray: (len(t), p+1)
+            - q_mat (np.ndarray): (len(t), p+1)
         """
         q_mat = np.zeros(shape=(t.shape[0], self.p+1))
         for ii in range(self.p+1):
@@ -84,9 +85,9 @@ class Cheb:
         """
         Given pseudo-spectral values computes the corresponding chebyshev coefficients.
         Args:
-            Xi_col: np.ndarray: (p+1,)
+            - Xi_col (np.ndarray): (p+1,)
         Returns:
-            coeffs: np.ndarray: (p+1,)
+            - coeffs (np.ndarray): (p+1,)
         """
         p = len(Xi_col) - 1
 
@@ -103,9 +104,9 @@ class Cheb:
         """
         Goes from ps_values(the only ones we are evolving) to Xi, a matrix (p+1, 2*N)
         Args:
-            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
         Returns:
-            Xi: np.ndarray: ( (p+1) , 2 * N)
+            - Xi (np.ndarray): ( (p+1) , 2 * N)
         """
         aps_helper = np.reshape(ps_values, (self.p - 1, self.N * 2), 'F')
         Xi = np.vstack([self.Xf.T, aps_helper, self.X0.T])
@@ -115,9 +116,9 @@ class Cheb:
         """
         Goes from Xi to ps_values
         Args:
-            Xi: np.ndarray: ( (p+1) , 2 * N)
+            - Xi (np.ndarray): ( (p+1) , 2 * N)
         Returns:
-            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
         """
         removed_bcs = Xi[ 1 : -1, :]
         ps_values = removed_bcs.T.flatten().reshape(-1, 1)
@@ -127,9 +128,9 @@ class Cheb:
         """
         Goes from Xi_e to ps_values, Xi_e corresponds to the values that we evolve
         Args:
-            Xi_e: np.ndarray: ( (p-1), 2*N): states
+            - Xi_e (np.ndarray): ( (p-1), 2*N): states
         Returns:
-            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
         """
         return Xi_e.T.flatten().reshape(-1, 1)
     
@@ -138,11 +139,11 @@ class Cheb:
         Given ps_values compute Xi_e, dXi_e, ddXi_e that correspond to 
         Xi, dXi, ddXi but without the boundaries
         Args:
-            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
         Returns:
-            Xi_e: np.ndarray: ( (p-1), 2*N): states
-            dXi_e: ( (p-1), 2*N) : first derivative of the states
-            ddXi_e: ( (p-1), 2*N) : second derivative of the states
+            - Xi_e (np.ndarray): ( (p-1), 2*N): states
+            - dXi_e (np.ndarray): ( (p-1), 2*N): first derivative of the states
+            - ddXi_e (np.ndarray): ( (p-1), 2*N): second derivative of the states
         """
         Xi = self.encode(ps_values)
         dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
@@ -158,14 +159,14 @@ class Cheb:
         """
         Generates the trajectory of q(t), qd(t) given the ps_values.
         Args:
-            ps_values: pseudo spectral values that we are evolving: np.ndarray: ( (p-1) * 2*N , 1 )
-            t: time at which we want values of the trajectory, has to be [-1, 1] : np.ndarray (l,)
+            - ps_values (np.ndarray): pseudo spectral values that we are evolving: ( (p-1) * 2*N , 1 )
+            - t (np.ndarray): time at which we want values of the trajectory, has to be [-1, 1] : (l,)
         Returns:
-            result_traj: np.ndarray: (t.shape[0], 2*N) : result_traj[i, j] represents the position or velocity
+            - result_traj (np.ndarray): (t.shape[0], 2*N): result_traj[i, j] represents the position or velocity
                 of joint `j` at time t[i]. Position if i < N, else speed.
-            q_states: np.ndarray : (t.shape[0], N): q_states[i, j] represents the position of joint `j` at time
+            - q_states (np.ndarray): (t.shape[0], N): q_states[i, j] represents the position of joint `j` at time
                 t[i]
-            qd_states:  np.ndarray : (t.shape[0], N): qd_states[i, j] represents the speed of joint `j` at time
+            - qd_states (np.ndarray): (t.shape[0], N): qd_states[i, j] represents the speed of joint `j` at time
                 t[i]
         """
 
@@ -189,11 +190,11 @@ class Cheb:
         """
         NOTE: This follows the control extraction the way it is done in Matlab.
         Args:
-            ps_values: pseudo spectral values that we are evolving: np.ndarray: ( (p-1) * 2*N , 1 )
-            t: time at which we want values of the trajectory, has to be [-1, 1] : np.ndarray (l,)
+            - ps_values (np.ndarray): pseudo spectral values that we are evolving: ( (p-1) * 2*N , 1 )
+            - t (np.ndarray): time at which we want values of the trajectory, has to be [-1, 1] : (l,)
         Returns:
-            X_spec_t: np.ndarray: (len(t), 2*N)
-            Xd_spec_t: np.ndarray: (len(t), 2*N)
+            - X_spec_t (np.ndarray): (len(t), 2*N)
+            - Xd_spec_t (np.ndarray): (len(t), 2*N)
         """
 
         # Containers where data will be stored
@@ -212,12 +213,12 @@ class Cheb:
     def get_q_qd_qdd(self, ps_values, t):
         """
         Args:
-            ps_values: pseudo spectral values that we are evolving: np.ndarray: ( (p-1) * 2*N , 1 )
-            t: time at which we want values of the trajectory, has to be [-1, 1] : np.ndarray (l,)
+            - ps_values (np.ndarray): pseudo spectral values that we are evolving: ( (p-1) * 2*N , 1 )
+            - t (np.ndarray): time at which we want values of the trajectory, has to be [-1, 1] : (l,)
         Returns:
-            q: np.ndarray: (len(t), N)
-            qd: np.ndarray: (len(t), N)
-            qdd: np.ndarray: (len(t), N)
+            - q (np.ndarray): (len(t), N)
+            - qd (np.ndarray): (len(t), N)
+            - qdd (np.ndarray): (len(t), N)
         """
         X_spec_t, Xd_spec_t = self.get_X_Xd_spec_t(ps_values, t)
         q = X_spec_t[:, : self.N]
@@ -227,9 +228,9 @@ class Cheb:
 
     def generate_ps_traj_line(self):
         """
-        Generates a initial trajectory that is a line connecting Xf and X0.
+        Generates an initial trajectory that is a line connecting Xf and X0.
         Returns:
-            init_ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            - init_ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
         """
         Nt = self.p + 1
         # only for positions, Xi original has N more columns corresponding to velocity
@@ -247,6 +248,8 @@ class Cheb:
     def generate_Xi_traj_line_bc_unsatisfied(self):
         """
         Generates a initial trajectory that is a line connecting Xf and X0.
+        Returns:
+            - init_ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
         """
         Nt = self.p + 1
         # only for positions, Xi original has N more columns corresponding to velocity
@@ -266,6 +269,9 @@ class Cheb:
         This is achieved by solving a linear program where the decision variables 
         are the the Pseudo-Spectral values for position only. `_old_generate_ps_traj_min_accel`
         has as decision variables the whole Xi.
+        
+        Returns:
+            - init_ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
         """
         Nt = self.p + 1
         n_dvs = 1 + Nt * self.N
@@ -385,10 +391,12 @@ class Cheb:
         res = linprog(c=c, A_eq=A_eq, b_eq=b_eq, A_ub=A_ub, b_ub=b_ub, bounds=[None, None])
         x_vec = res.x[:-1]
         sol = x_vec.reshape( (2*self.N, self.p+1) ).T
-
+        
     def generate_random_ps_traj(self):
         """
         Generate a random initial trajectory that satisfies the boundary conditions.
+        Returns:
+            - init_ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
         """
         Nt = self.p + 1
         # Form Xi but only for positions
@@ -408,9 +416,9 @@ class Cheb:
         Given a trajectory between t0=0 and tf=2, we interpolate to obtain
         the ps values. Then, use the D matrix to obtain its derivative.
         Args:
-            q_traj: (num_times, N)
+            - q_traj: (num_times, N)
         Returns:
-            init_ps_values: ( (p-1) * 2*N , 1 )
+            - init_ps_values: ( (p-1) * 2*N , 1 )
         """
         n_samples_traj = q_traj.shape[0]
         t_traj = np.linspace(0, 2, n_samples_traj)
