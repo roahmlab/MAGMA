@@ -36,9 +36,10 @@ from ps_aghf.utils import cleanup_folder
 
 class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
     def setUp(self):
-        fp_data = os.path.join(os.getcwd(), "tests/matlab_files/data_double_pendulum_aghf_soln_sphere_constraints.mat")
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        fp_data = os.path.join(base_dir, "tests/matlab_files/data_double_pendulum_aghf_soln_sphere_constraints.mat")
         self.data = loadmat(fp_data)
-        self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.abspath( os.path.join(base_dir,"urdfs/pendulums/pen-2.urdf"))
         self.N = int(self.data['NB'][0][0])
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')        
         self.p = int( self.data["N"][0][0] )
@@ -114,15 +115,18 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         axs[0, 1].legend()
         axs[0, 1].grid()
         axs[0, 1].set_ylabel("q2")
-        # np.testing.assert_allclose(q_fin[:, 1], self.q2_t)
 
         axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
         axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
         axs[1, 0].legend()
         axs[1, 0].grid()
         axs[1, 0].set_ylabel("q1 dot")
-        # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t)
-
+        
+        # check that errors are within tolerance. 
+        # Note the tolerance is set 0.1 to account for small numerical differences caused 
+        # by different solver used in matlab for generating unit test data
+        np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-1,rtol=1e-1)
+        np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-1,rtol=1e-1)
 
         axs[1, 1].plot(t, qd_fin[:, 1])
         axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
@@ -152,7 +156,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         plt.grid()
         plt.title("End-effector trajectory in C++ / Python")
 
-        plt.show()
+        # plt.show()
 
 if __name__ == "__main__":
     unittest.main()

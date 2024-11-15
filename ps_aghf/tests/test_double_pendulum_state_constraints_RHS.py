@@ -10,16 +10,17 @@ from ps_aghf.cheb import Cheb
 from ps_aghf.aghf import Aghf
 
 """
-NOTE: To my future self about where are the matlab scripts that generated the mat files.
+NOTE: On the location of the matlab scripts that generated the mat files.
     They are in the matlab folder.
     : tests/matlab_files/data_aghf_state_constraint_activated.mat
 """
 
 class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
     def setUp(self):
-        fp_data_aghf_dp = os.path.join(os.getcwd(), "tests/matlab_files/data_aghf_state_constraint_activated.mat")
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        fp_data_aghf_dp = os.path.join(base_dir, "tests/matlab_files/data_aghf_state_constraint_activated.mat")
         self.data = loadmat(fp_data_aghf_dp)
-        self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.abspath( os.path.join(base_dir,"urdfs/pendulums/pen-2.urdf"))
         self.N = 2
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')
 

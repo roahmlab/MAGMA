@@ -41,10 +41,13 @@ run_name = "Stretch-Digit" # Name of the run
 
 dt = 1e-2 # # time step size for integrating the u^2
 
+# Get base directory path
+base_dir = os.path.join(os.path.dirname(__file__), "..")
+
 # Set up number of bodies and initial and final states
 N = 22 # Number of links (joint angles dimension)
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "urdfs/digit/digit-v3-modified-pinned.urdf" ) )
+fp_urdf = os.path.abspath( os.path.join( base_dir, "urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 
 # Standing configuration
 X0 = np.array([0.10, 0, 0, 0, -0.20, 0, -0.30, 0, 0, 0, 0, -0.20, 0, -0.10, 0.080, 0.020, -0.10, -0.10, 0, 0, 0, 0, #position states

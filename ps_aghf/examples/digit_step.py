@@ -22,11 +22,6 @@ import matplotlib.pyplot as plt
 import os
 from scipy.io import savemat, loadmat
 
-# Parameters
-# s_max = 1.0
-# k = 10000000
-# p  = 8
-
 # Parameter for ParameterSetBase
 p = 8  # Number of Chebyshev nodes
 k = 1e7  # Penalty parameter
@@ -42,13 +37,16 @@ run_name = "Step-Digit"  # Name of the run
 
 dt = 1e-2  # Time step size for integrating the u^2
 
+# Get base directory path
+base_dir = os.path.join(os.path.dirname(__file__), "..")
+
 # Set up number of bodies and initial and final states
 N = 22  # Number of links (joint angles dimension)
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-fp_urdf = os.path.abspath(os.path.join(os.getcwd(), "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf"))
+fp_urdf = os.path.abspath(os.path.join(base_dir, "urdfs/digit/digit-v3-modified-pinned.urdf"))
 
 # Load the scenario data
-FOLDER_SCENARIOS = os.path.abspath(os.path.join(os.getcwd(), "scenarios/digit_scenarios/"))
+FOLDER_SCENARIOS = os.path.abspath(os.path.join(base_dir, "scenarios/digit_scenarios/"))
 SCENARIO_NAME = "scenario_example_step.mat"
 FP_SCENARIO = os.path.join(FOLDER_SCENARIOS, SCENARIO_NAME)
 

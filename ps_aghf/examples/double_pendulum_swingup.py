@@ -27,10 +27,13 @@ run_name = "double-pendulum-swingup" # Name of the run
 
 dt = 1e-4 # time step size for integrating the u^2
 
+# Get base directory path
+base_dir = os.path.join(os.path.dirname(__file__), "..")
+
 # Set up number of bodies and initial and final states
 N = 2 # Number of links (joint angles dimension)
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-fp_urdf = os.path.join(os.getcwd(), f"urdfs/pendulums/pen-{int(N)}.urdf")
+fp_urdf = os.path.join(base_dir, f"urdfs/pendulums/pen-{int(N)}.urdf")
 X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
 X0[0] = -np.pi/2
 Xf = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
@@ -40,18 +43,15 @@ Xf[0] = np.pi/2
 timeout = 60
 print_debug = False
 folder_store = "temp_store"
-fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
+fp_folder_store = os.path.join(base_dir, "examples/", folder_store)
 
-# create folder if it does not exist
+# create folder if it does not exist, clear contents if it does
 cleanup_folder(fp_folder_store)
 
 pset = ParameterSetBase(p, N, X0, Xf, run_name, s_max, k, abs_tol, rel_tol, 
                                         method_name, max_steps, ns_points, j_type, fp_urdf)
-experiment = Experiment(pset, timeout, print_debug, 
-                                fp_folder_store)
-
 # solve the AGHF
-result = experiment.run_single(pset)
+result = Experiment.run_single_static(pset, timeout, mode="general", use_jacobian=False, print_debug=False)
 print(f"Finished solving in: {result.t_solve} seconds.")
 
 # Do post processing of AGHF solution to see evolution of things along s

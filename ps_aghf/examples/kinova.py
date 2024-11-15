@@ -36,10 +36,13 @@ run_name = "kinova"  # Name of the run
 
 dt = 1e-2  # Time step size for integrating the u^2
 
+# Get base directory path
+base_dir = os.path.join(os.path.dirname(__file__), "..")
+
 # Set up number of bodies and urdf file
 N = 7  # Number of links (joint angles dimension)
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-fp_urdf = os.path.abspath(os.path.join(os.getcwd(), "urdfs/kinova.urdf"))
+fp_urdf = os.path.abspath(os.path.join(base_dir, "urdfs/kinova.urdf"))
 
 # Set up constraint hyper-parameters
 k_cons = 1e6
@@ -56,8 +59,8 @@ print("s_max: ", s_max)
 print("k: ", k)
 
 # Setup scenarios to load obstacle data and initial and final positions from
-FOLDER_SCENARIOS = os.path.abspath(os.path.join(os.getcwd(), "scenarios/kinova_no_obstacles"))
-SCENARIO_NAME = f"scenario_13_no_obs"
+FOLDER_SCENARIOS = os.path.abspath(os.path.join(base_dir, "scenarios/kinova_no_obstacles"))
+SCENARIO_NAME = f"kinova_example"
 FP_SCENARIO = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 
 # Load the scenario data
