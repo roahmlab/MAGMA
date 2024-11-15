@@ -526,6 +526,8 @@ def gen_unified_comparison_table(fp_folder_aghf, fp_folder_croco,
     
     fp_unified = os.path.join(fp_folder_store, f"{fn_store}_unified.tex")
     df_merged = merge_and_prepare_dfs(df_u2, df_t_solve)
+    
+    ipdb.set_trace()
     save_df_to_latex(fp_unified, df_merged, df_merged.columns.tolist())
 
    
