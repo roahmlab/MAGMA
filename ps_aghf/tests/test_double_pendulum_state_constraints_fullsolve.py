@@ -80,6 +80,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         # self.experiment = Experiment(self.psets_single, timeout, print_debug, False, self.fp_folder_store)
 
     def test_run(self):
+        print("####### Running test_double_pendulum_state_constraints_fullsolve")
         pset = ParameterSetActivatedState(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
                                     self.k, self.abs_tol, self.rel_tol, self.method_name, 
                                     self.max_steps, self.ns_points, self.j_type, self.fp_urdf,

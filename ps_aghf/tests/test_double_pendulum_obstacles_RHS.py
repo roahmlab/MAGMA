@@ -35,6 +35,7 @@ class TestAghfActivatedObstacleContraintsDoublePendulum(unittest.TestCase):
         self.single_obs_mat = self.data['single_obs_mat'].astype(dtype=np.double, order='F')
     
     def test_update_AGHF_with_obstacle_constraints(self):
+        print("####### Running test_double_pendulum_obstacles_RHS")
         curr_dXi_ds = np.zeros(shape=(1, 4))
         mat_dXi_ds = np.zeros(shape=(4, self.num_tests))
 

@@ -51,6 +51,7 @@ def print_results(df, fp_str, s_query):
     post_aghf = PostAghf(fp_str)
     curr_df = df[df.fp == fp_str]
     real_s_span = curr_df['real_s_span'].iloc[0]
+    
     # obtain velocity difference as a vector
     idx = np.argmin( np.abs( real_s_span - s_query ) )
     print("Actual s: ", real_s_span[idx])
@@ -58,11 +59,13 @@ def print_results(df, fp_str, s_query):
     Xi = post_aghf.encode(ps_values)
     dXi = np.dot(post_aghf.D, Xi)
     ddXi = np.dot(post_aghf.D2, Xi)
+    
     # the notation is bad and does not match the paper
     xp2 = Xi[:, post_aghf.N : ]
     xdp1 = dXi[:,  : post_aghf.N ]
     xdp2 = dXi[:, post_aghf.N : ]
     xddp1 = ddXi[:,  : post_aghf.N ]
+    
     # to obtain cout
     plt.figure()
     plt.plot(xp2.T.flatten())

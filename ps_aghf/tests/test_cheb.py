@@ -30,7 +30,7 @@ class TestChebFunctions(unittest.TestCase):
             TEST: Compute cheb_t in matlab using cheb_helper_function and store it. Then compare with the 
                 result in python.
         """
-        # ipdb.set_trace()
+        print("####### Running test_cheb tests")
         cheb_t_py = self.cheb_ins._compute_cheb_t()
         cheb_t_ma = self.data['cheb_t'].reshape(-1)
         # ipdb.set_trace()

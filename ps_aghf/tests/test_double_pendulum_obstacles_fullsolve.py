@@ -74,11 +74,9 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         # Parameters for Experiment
         self.timeout = 60
         print_debug = False
-        folder_store = "temp_store"
-        self.fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
-        cleanup_folder(self.fp_folder_store)
 
     def test_run(self):
+        print("####### Running test_double_pendulum_obstacles_fullsolve")
         pset = ParameterSetActivatedSimpleSphere(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
                                     self.k, self.abs_tol, self.rel_tol, self.method_name, 
                                     self.max_steps, self.ns_points, self.j_type, self.fp_urdf,

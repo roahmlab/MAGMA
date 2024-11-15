@@ -15,6 +15,7 @@ class TestUtilsFunctions(unittest.TestCase):
         self.flipped_query_times = np.array([1.5, 0.5])
 
     def test_apply_func_to_vector_row_result(self):
+        print("####### Running test_utils tests")
         # Test if the function correctly applies the given function to the input vector
         def test_func(x):
             return x ** 2
