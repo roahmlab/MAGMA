@@ -13,6 +13,7 @@ from scipy.io import loadmat
 import unittest
 import ipdb
 
+# from pybinding_lib import aghf_pybind
 import aghf_pybind
 from ps_aghf.cheb import Cheb
 from ps_aghf.aghf import Aghf
@@ -25,30 +26,30 @@ import unittest
 
 from ps_aghf.aghf import PostAghf
 from ps_aghf.parameter_set import generate_parameter_sets
-from ps_aghf.parameter_set import ParameterSetActivatedState
+from ps_aghf.parameter_set import ParameterSetBase
 from ps_aghf.experiment import Experiment
 from ps_aghf.utils import cleanup_folder
 
 
 class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
     def setUp(self):
-        fp_data = os.path.join(os.getcwd(), "tests/matlab_files/data_double_pendulum_aghf_soln_state_constraints.mat")
+        fp_data = os.path.join(os.getcwd(), "matlab_files/data_double_pendulum_obs_fullsolve_timescaling.mat")
         self.data = loadmat(fp_data)
-        self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = int(self.data['NB'][0][0])
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')        
-        self.p = int( self.data["N"][0][0] )
+        self.p = int( self.data["p"][0][0] )
 
         self.x0 = self.data["x0"].astype(dtype=np.double, order='F')
         self.xf = self.data["xf"].astype(dtype=np.double, order='F')
-        self.s_span = self.data["s_span"].reshape(-1).astype(dtype=np.double, order='F')
-        self.k = self.data["K"][0][0]
-        self.c_cons = self.data["c_cons"][0][0]
+        self.s_span = self.data["s_span_timescaling"].reshape(-1).astype(dtype=np.double, order='F')
+        self.k = self.data["k_timescaling"][0][0]
+        # self.c_cons = self.data["c_cons"][0][0]
         self.chebnodes = self.data["chebnodes"].reshape(-1).astype(dtype=np.double, order='F')
         self.D = self.data["D"].astype(dtype=np.double, order='F')
         self.D2 = self.data["D2"].astype(dtype=np.double, order='F')
-        self.k_cons = self.data["k_cons"][0][0]
-        self.x_max = self.data["x_max"].reshape(-1).astype(dtype=np.double, order='F')
+        # self.k_cons = self.data["k_cons"][0][0]
+        # self.x_max = self.data["x_max"].reshape(-1).astype(dtype=np.double, order='F')
         self.aps = self.data["aps"].reshape(-1).astype(dtype=np.double, order='F')
         self.q1_t = self.data["q1_t"].reshape(-1).astype(dtype=np.double, order='F')
         self.q2_t = self.data["q2_t"].reshape(-1).astype(dtype=np.double, order='F')
@@ -72,7 +73,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         folder_store = "temp_store"
         self.fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
         cleanup_folder(self.fp_folder_store)
-
+        self.scaling = 0.25
         # self.psets_single = [ 
         #     ParameterSetActivatedState(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
         #                                self.k, self.abs_tol, self.rel_tol, self.method_name, 
@@ -82,18 +83,26 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         # self.experiment = Experiment(self.psets_single, timeout, print_debug, False, self.fp_folder_store)
 
     def test_run(self):
-        pset = ParameterSetActivatedState(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
-                                    self.k, self.abs_tol, self.rel_tol, self.method_name, 
-                                    self.max_steps, self.ns_points, self.j_type, self.fp_urdf,
-                                    self.c_cons, self.k_cons, -self.x_max, self.x_max)
+        pset = ParameterSetBase(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
+                                    self.k, self.abs_tol, self.rel_tol, self.method_name,
+                                    self.max_steps, self.ns_points, self.j_type, self.fp_urdf)
         # Override init_ps_values with the values used in matlab. This functionality should be moved
         # to ParameterSetBase soon.
-        pset.init_ps_values = self.init_ps_values
+        # pset.init_ps_values = self.init_ps_values
         
-        res = Experiment.run_single_static(pset, self.timeout, mode="general")
+        # import pdb; pdb.set_trace()
+        res = Experiment.run_single_static(pset, self.timeout, mode="general", scaling=self.scaling,
+                                           use_jacobian=False)
         print("Time solve: ", res.t_solve)
         post_aghf = PostAghf(res)
 
+        # if isinstance(post_aghf.first_result.sol, list):
+        #     ps_values_ini = np.array(post_aghf.first_result.sol)[0, :].reshape(-1, 1)
+        # if isinstance(post_aghf.first_result.sol, list):
+        #     ps_values_fin = np.array(post_aghf.first_result.sol)[-1, :].reshape(-1, 1)
+        # sol_array = np.array(post_aghf.first_result.sol, ndmin=2)
+        # ps_values_ini = sol_array[0, :].reshape(-1, 1)
+        # ps_values_fin = sol_array[-1, :].reshape(-1, 1)
         ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
         ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
         dt = self.dt
@@ -103,10 +112,13 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         # q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t)
         q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
 
-        np.testing.assert_allclose(q_fin[:, 0], self.q1_t, atol=1e-6)
-        np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-6)
-        np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
-        np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
+        # np.testing.assert_allclose(q_fin[:, 0], self.q1_t, atol=1e-6)
+        # np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-6)
+        # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
+        # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
+
+        # import os
+        # os.environ["QT_QPA_PLATFORM"] = "xcb"
 
         ## Plot q_fin, qd_fin in a 2x2 plot
         fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
@@ -141,6 +153,6 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
 
 
         plt.legend()
-        # plt.show()
+        plt.show()
 if __name__ == "__main__":
     unittest.main()

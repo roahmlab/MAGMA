@@ -18,15 +18,15 @@ import scipy.integrate as integrate
 
 class Aghf(Cheb):
     def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, 
-                 rel_tol_lagr=1e-10, mode="general", use_jacobian=True):
+                 rel_tol_lagr=1e-10, mode="general", use_jacobian=True, scaling=1.0):
         """
         pset: instance of ParameterSetBase
         print_debug: bool : True means to print debugging information and compute the lagrangian
         log_fn: string: which log file to print the output of the print statement
         abs_tol_lagr: float: absolute tolerance in the integration of the lagrangian
         rel_tol_lagr: float: relative tolerance in the integration of the lagrangian
-        mode: str: "general" or in ["doubleint", "doubleint_vel_cons"]
-        use_jacobian: bool: whether to use the jacobian in the computation of the rhs_pde
+        k_cons : float : penalty parameter for the constraints
+        scaling: double: scaling factor for time
         """
 
         super().__init__(p=pset.p, N=pset.N, X0=pset.X0, Xf=pset.Xf)
@@ -40,6 +40,7 @@ class Aghf(Cheb):
         self.fp_urdf = pset.fp_urdf
         self.j_type = pset.j_type
         self.mode = mode
+        self.scaling= scaling
 
         if hasattr(pset, 'k_cons'):
             # This is the code that will be used with the new formulation of the barrier function
@@ -50,9 +51,9 @@ class Aghf(Cheb):
             # This mode is used when solving the OCP for a .urdf
             if use_jacobian:
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, 
-                                                                  self.D_ps, self.D2_ps)
+                                                                  self.D_ps, self.D2_ps, self.scaling)
             else:
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.scaling)
         elif mode in ["spiral", "doubleint", "doubleint_vel_cons"]:
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
         else:
@@ -99,11 +100,11 @@ class Aghf(Cheb):
             # This will allow us to get the results so far.
             # return -1
 
-        d_ps_values_ds = self.rhs_pde(s, ps_values)
+        d_ps_values_ds = self.rhs_pde(s, ps_values, self.scaling)
         d_ps_values_ds_sk[:] = d_ps_values_ds.flatten()
         return 0
 
-    def rhs_pde(self, s, ps_values):
+    def rhs_pde(self, s, ps_values, scaling=1.0):
         """
         Args:
             s: float: value of how far along we are in the deformation
@@ -115,7 +116,10 @@ class Aghf(Cheb):
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
 
         if self.mode == "general":
-            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            # This is the code that will be used with the new formulation of the barrier function
+            # Update with the new compute_AGHF_RHS, with scaling factor invovled
+            # import pdb; pdb.set_trace()
+            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , scaling, self.dXi_e_ds)
         elif self.mode == "spiral":
             self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
         elif self.mode == "doubleint":

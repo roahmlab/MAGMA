@@ -11,7 +11,8 @@ AghfPybindWrapper::AghfPybindWrapper(double k_val, int N_val)
 
 AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
                                      double k_val,
-                                     const Eigen::Ref<VecX> j_type_val)
+                                     const Eigen::Ref<VecX> j_type_val,
+                                     double scaling)
 {
   // Initialization
   k = k_val;
@@ -119,8 +120,15 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
                                      double k_val,
                                      const Eigen::Ref<VecX> j_type_val,
                                      Eigen::Ref<MatX> D_ps,
-                                     Eigen::Ref<MatX> D2_ps)
+                                     Eigen::Ref<MatX> D2_ps,
+                                     double scaling)
     : AghfPybindWrapper(urdf_filename, k_val, j_type_val)
+    // AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
+    //                                  double k_val,
+    //                                  const Eigen::Ref<VecX> j_type_val,
+    //                                  Eigen::Ref<MatX> D_ps,
+    //                                  Eigen::Ref<MatX> D2_ps,)
+    // : AghfPybindWrapper(urdf_filename, k_val, j_type_val)
 {
   num_ps_nodes = D_ps.rows();
 
@@ -1090,12 +1098,120 @@ void AghfPybindWrapper::get_Cdot_D(Eigen::Ref<VecX> xdp1,
                TensorVectorMult_3Dwith1D(xdp2, ddC_ddv, 1);
 }
 
+// void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
+//                                          const Eigen::Ref<MatX> xd,
+//                                          const Eigen::Ref<MatX> xdd,
+//                                          const int num_samples,
+//                                          Eigen::Ref<MatX> AGHF_RHS)
+// {
+//   if (x.rows() != num_samples || x.cols() != 2 * model.nv)
+//   {
+//     throw std::invalid_argument("x has wrong dimensions!");
+//   }
+//   if (xd.rows() != num_samples || xd.cols() != 2 * model.nv)
+//   {
+//     throw std::invalid_argument("xd has wrong dimensions!");
+//   }
+//   if (xdd.rows() != num_samples || xdd.cols() != 2 * model.nv)
+//   {
+//     throw std::invalid_argument("xdd has wrong dimensions!");
+//   }
+//   if (AGHF_RHS.rows() != num_samples || AGHF_RHS.cols() != 2 * model.nv)
+//   {
+//     throw std::invalid_argument("AGHF_RHS has wrong dimensions!");
+//   }
+
+//   for (size_t i = 0; i < num_samples; i++)
+//   {
+//     // get x information at each sample
+//     xp1 = x.row(i).head(model.nv);
+//     xp2 = x.row(i).tail(model.nv);
+//     xdp1 = xd.row(i).head(model.nv);
+//     xdp2 = xd.row(i).tail(model.nv);
+//     xddp1 = xdd.row(i).head(model.nv);
+//     xddp2 = xdd.row(i).tail(model.nv);
+
+//     // compute inertia matrix related terms (H and H_dot)
+//     CRBA_D(xp1, xdp1);
+
+//     // compute the grouped Coriolis and gravity term C.
+//     // nonLinearEffects(xp1, xp2) is the same as RNEA(xp1, xp2, 0) = C
+//     nonLinearEffects(model, data, xp1, xp2);
+//     C = data.nle;
+
+//     // compute derivatives of the grouped Coriolis and gravity term
+//     pino::computeRNEADerivatives(
+//         model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
+//     C_dot = dC_dq * xdp1 + dC_dv * xdp2;
+
+//     // Compute the first derivatives of the forward dynamics with u=0
+//     pino::computeABADerivatives(
+//         model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
+
+//     // Also get the forward dynamics with u = 0 computed during
+//     // computeABADerivatives
+//     FD_0 = data.ddq;
+
+//     VecX Fd(2 * model.nv);
+//     Fd << xp2, FD_0;
+
+//     // compute Omega_1
+//     HTH = H.transpose() * H;
+//     HinvTHinv = H_inv.transpose() * H_inv;
+
+//     Omega_1.head(model.nv) = 2 * (xddp1 - xdp2);
+//     Omega_1.tail(model.nv) =
+//         2 * HinvTHinv *
+//         (H_dot * H * xdp2 + H_dot * C + H.transpose() * H_dot * xdp2 +
+//          HTH * xddp2 + H.transpose() * C_dot);
+
+//     // compute Omega_2
+//     Omega_2.head(model.nv) =
+//         -2 * k_inv_diag * dFD_dq.transpose() * (H * C + HTH * xdp2);
+//     Omega_2.tail(model.nv) =
+//         -2 * HinvTHinv * dFD_dv.transpose() * (H * C + HTH * xdp2);
+
+//     // compute Omega_3
+//     Omega_3.tail(model.nv) = 2 * k * HinvTHinv * (xdp1 - xp2);
+
+//     // compute Omega_4
+//     model.gravity.setZero();  // temporarily set gravity to zero
+
+//     // Use computeRNEADerivatives to compute dID_dq which now stores d H*(xdp2 -
+//     // FD_0) dq
+//     pino::computeRNEADerivatives(
+//         model, data, xp1, zero_vec, xdp2 - FD_0, dID_dq, dID_dv, dID_da);
+
+//     Omega_4.head(model.nv) =
+//         k_inv_diag * (2 * dID_dq.transpose() * (H * (xdp2 - FD_0)));
+
+//     model.gravity.linear()(2) = -9.81;  // set the gravity back to normal
+
+//     // compute penalties
+//     d_penalty_dx = VecX::Zero(2 * model.nv);
+//     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
+//     {
+//       d_penalty_dx += activated_penalty_vec[bid]->compute_derivative(x.row(i));
+//     }
+
+//     // compute AGHF_RHS
+//     AGHF_RHS.row(i) =
+//         Omega_1 - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
+//   }
+// }
+
+
+// MODIFIED BY RUIKAI ####################################
+// START FROM HERE    ####################################
+// TODO: Check whether adding "const double scaling" into argument is correct
 void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
                                          const int num_samples,
+                                         const double scaling,
                                          Eigen::Ref<MatX> AGHF_RHS)
 {
+  // scaling = 1/scaling; // To align with the scaling in the MATLAB code
   if (x.rows() != num_samples || x.cols() != 2 * model.nv)
   {
     throw std::invalid_argument("x has wrong dimensions!");
@@ -1152,31 +1268,51 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
     HinvTHinv = H_inv.transpose() * H_inv;
     G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
 
-    Omega_1.head(model.nv) = 2 * (xddp1 - xdp2);
+    // TODO: Check whether calculation of Omega_1 is correct
+    // Omega_1.head(model.nv) = 2 * (xddp1 - xdp2);
+    // Omega_1.tail(model.nv) =
+    //     2 * HinvTHinv *
+    //     (H_dot * H * xdp2 + H_dot * C + H.transpose() * H_dot * xdp2 +
+    //      HTH * xddp2 + H.transpose() * C_dot);
+    Omega_1.head(model.nv) = 2 * (xddp1 - xdp2 * scaling);
     Omega_1.tail(model.nv) =
         2 * HinvTHinv *
-        (H_dot * H * xdp2 + H_dot * C + H.transpose() * H_dot * xdp2 +
-         HTH * xddp2 + H.transpose() * C_dot);
+        (H_dot * H * xdp2 + H.transpose() * H_dot * xdp2 +
+         HTH * xddp2 +
+         (scaling) * (H_dot * C + H.transpose() * C_dot));
 
+    // TODO: Check whether calculation of Omega_2 is correct
     // compute Omega_2
+    // Omega_2.head(model.nv) =
+    //     -2 * k_inv_diag * dFD_dq.transpose() * (H * C + HTH * xdp2);
+    // Omega_2.tail(model.nv) =
+    //     -2 * HinvTHinv * dFD_dv.transpose() * (H * C + HTH * xdp2);
     Omega_2.head(model.nv) =
-        -2 * k_inv_diag * dFD_dq.transpose() * (H * C + HTH * xdp2);
+        -2 * k_inv_diag * dFD_dq.transpose() * (H * C + (1/scaling) * HTH * xdp2);
     Omega_2.tail(model.nv) =
-        -2 * HinvTHinv * dFD_dv.transpose() * (H * C + HTH * xdp2);
+        -2 * (pow(scaling, 2)) * HinvTHinv * dFD_dv.transpose() * (H * C + (1/scaling) * HTH * xdp2);
 
     // compute Omega_3
-    Omega_3.tail(model.nv) = 2 * k * HinvTHinv * (xdp1 - xp2);
+    // TODO: Check whether calculation of Omega_3 is correct
+    // Omega_3.tail(model.nv) = 2 * k * HinvTHinv * (xdp1 - xp2);
+    Omega_3.tail(model.nv) = 2 * k * (pow(scaling, 4)) * HinvTHinv * ((1/scaling) * xdp1 - xp2);
 
     // compute Omega_4
     model.gravity.setZero();  // temporarily set gravity to zero
 
     // Use computeRNEADerivatives to compute dID_dq which now stores d H*(xdp2 -
     // FD_0) dq
+    //TODO: Check whether multiplying a is right here
+    // pino::computeRNEADerivatives(
+    //     model, data, xp1, zero_vec, xdp2 - FD_0, dID_dq, dID_dv, dID_da);
     pino::computeRNEADerivatives(
-        model, data, xp1, zero_vec, xdp2 - FD_0, dID_dq, dID_dv, dID_da);
+        model, data, xp1, zero_vec, (1/scaling) * xdp2 - FD_0, dID_dq, dID_dv, dID_da);
 
+    // TODO: Check whether calculation of Omega_4 is correct
+    // Omega_4.head(model.nv) =
+    //     k_inv_diag * (2 * dID_dq.transpose() * (H * (xdp2 - FD_0)));
     Omega_4.head(model.nv) =
-        k_inv_diag * (2 * dID_dq.transpose() * (H * (xdp2 - FD_0)));
+        k_inv_diag * (2 * dID_dq.transpose() * (H * ((1/scaling) * xdp2 - FD_0)));
 
     model.gravity.linear()(2) = -9.81;  // set the gravity back to normal
 
@@ -1201,6 +1337,8 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
         Omega_1 - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
   }
 }
+// MODIFIED BY RUIKAI  ####################################
+// ENDS HERE           ####################################
 
 void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
                                            const Eigen::Ref<MatX> xd,

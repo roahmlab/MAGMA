@@ -83,23 +83,13 @@ class Experiment:
                 self.process_result(result, fp_file)
 
     @staticmethod
-    def run_single_static(pset, timeout, mode="general", print_debug=False, use_jacobian=True):
-        """
-        Solves the AGHF.
-        Args:
-            pset (object): Parameter set containing initial values, method name, tolerances, and other configurations.
-            timeout (float): Maximum allowed time for the solver to run.
-            mode (str, optional): Mode of operation for the AGHF solver. Default is "general".
-            print_debug (bool, optional): Flag to enable or disable debug printing. Default is False.
-            use_jacobian (bool, optional): Flag to indicate whether to use the Jacobian matrix in the solver. Default is True.
-        Returns:
-            result (ResultBase): An object containing the solution, time taken to solve, timeout value, result type, and parameter set.
-        """
+    def run_single_static(pset, timeout, mode="general", print_debug=False, use_jacobian=True, scaling=1.0):
         # TODO: This function and `run_single` should be merged.
-        aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian)
+        aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian, scaling=scaling)
 
         try:
             t_ini = time.time()
+            # import pdb; pdb.set_trace()
             if use_jacobian:
                 res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
                             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes

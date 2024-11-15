@@ -12,10 +12,10 @@ PYBIND11_MODULE(aghf_pybind, m)
   m.doc() = "pybind11 aghf_pybind plugin";
 
   py::class_<AghfPybindWrapper>(m, "AghfPybindWrapper")
-      .def(py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>>())
+      .def(py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>, double>())
       .def(py::init<double, int>())
       .def(py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>,
-                    Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>>())
+                    Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>, double>())
       .def("set_obstacles", &AghfPybindWrapper::set_obstacles)
       .def("set_state_limits", &AghfPybindWrapper::set_state_limits)
       .def("CRBA_D", &AghfPybindWrapper::CRBA_D)
@@ -28,6 +28,7 @@ PYBIND11_MODULE(aghf_pybind, m)
       .def("compute_AGHF_RHS_doubleint_vel_cons",
            &AghfPybindWrapper::compute_AGHF_RHS_doubleint_vel_cons)
       .def("compute_AGHF_RHS", &AghfPybindWrapper::compute_AGHF_RHS)
+     //  .def("compute_AGHF_RHS_TimeScaled", &AghfPybindWrapper::compute_AGHF_RHS_TimeScaled)
       .def("set_activated_state_limits",
            &AghfPybindWrapper::set_activated_state_limits)
       .def("set_activated_obstacles",

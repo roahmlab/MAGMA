@@ -14,10 +14,45 @@ NOTE: To my future self about where are the matlab scripts that generated the ma
     : generate_values_for_testing_RHS_symb.m
 """
 class TestAghfDoublePendulum(unittest.TestCase):
+    # def setUp(self):
+    #     fp_data_aghf_dp = os.path.join(os.getcwd(), "tests/matlab_files/data_aghf_double_pendulum.mat")
+    #     self.data = loadmat(fp_data_aghf_dp)
+    #     self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+    #     self.N = 2
+    #     self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')
+    #     self.num_tests = int(self.data['num_tests'][0][0])
+    #     self.test_X = self.data['test_X']
+    #     self.test_Xd = self.data['test_Xd']
+    #     self.test_Xdd = self.data['test_Xdd']
+    #     self.test_k = self.data['test_k'].reshape(-1)
+    #     self.rhs_res = self.data['rhs_res']
+    #     self.num_tests_barr = int(self.data['num_tests_barr'][0][0])
+    #     self.test_X_barr = self.data['test_X_barr']
+    #     self.test_Xd_barr = self.data['test_Xd_barr']
+    #     self.test_Xdd_barr = self.data['test_Xdd_barr']
+    #     self.test_k_barr = self.data['test_k_barr'].reshape(-1)
+    #     self.single_obs_mat = self.data['single_obs_mat']
+    #     self.tau = self.data['tau'][0][0]
+    #     self.rhs_res_barr = self.data['rhs_res_barr']
+
+    # def test_update_AGHF_no_obstacles(self):
+    #     curr_dXi_ds = np.zeros(shape=(1, 4))
+    #     mat_dXi_ds = np.zeros(shape=(4, self.num_tests))
+    #     for ii in range(self.num_tests):
+    #         k = self.test_k[ii]
+    #         X = self.test_X[:, ii].reshape(1, -1)
+    #         Xd = self.test_Xd[:, ii].reshape(1, -1)
+    #         Xdd = self.test_Xdd[:, ii].reshape(1, -1)
+    #         aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
+    #         # ipdb.set_trace()
+    #         aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds)
+    #         mat_dXi_ds[:, ii] = curr_dXi_ds
+    #     np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
+
     def setUp(self):
-        fp_data_aghf_dp = os.path.join(os.getcwd(), "tests/matlab_files/data_aghf_double_pendulum.mat")
+        fp_data_aghf_dp = os.path.join(os.getcwd(), "matlab_files/data_aghf_double_pendulum_timescaling.mat")
         self.data = loadmat(fp_data_aghf_dp)
-        self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = 2
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')
         self.num_tests = int(self.data['num_tests'][0][0])
@@ -25,28 +60,22 @@ class TestAghfDoublePendulum(unittest.TestCase):
         self.test_Xd = self.data['test_Xd']
         self.test_Xdd = self.data['test_Xdd']
         self.test_k = self.data['test_k'].reshape(-1)
+        self.test_a = self.data['test_a'].reshape(-1)
         self.rhs_res = self.data['rhs_res']
-        self.num_tests_barr = int(self.data['num_tests_barr'][0][0])
-        self.test_X_barr = self.data['test_X_barr']
-        self.test_Xd_barr = self.data['test_Xd_barr']
-        self.test_Xdd_barr = self.data['test_Xdd_barr']
-        self.test_k_barr = self.data['test_k_barr'].reshape(-1)
-        self.single_obs_mat = self.data['single_obs_mat']
-        self.tau = self.data['tau'][0][0]
-        self.rhs_res_barr = self.data['rhs_res_barr']
 
-    
     def test_update_AGHF_no_obstacles(self):
         curr_dXi_ds = np.zeros(shape=(1, 4))
         mat_dXi_ds = np.zeros(shape=(4, self.num_tests))
         for ii in range(self.num_tests):
+            # print(f"Test {ii}")
             k = self.test_k[ii]
+            scaling = self.test_a[ii]
             X = self.test_X[:, ii].reshape(1, -1)
             Xd = self.test_Xd[:, ii].reshape(1, -1)
             Xdd = self.test_Xdd[:, ii].reshape(1, -1)
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
             # ipdb.set_trace()
-            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, scaling, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
     

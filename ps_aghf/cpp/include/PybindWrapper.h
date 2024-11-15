@@ -21,6 +21,7 @@
 #include <unsupported/Eigen/CXX11/Tensor>
 #include <unsupported/Eigen/KroneckerProduct>
 #include <vector>
+#include <cmath>
 
 #include "pinocchio/algorithm/aba-derivatives.hpp"
 #include "pinocchio/algorithm/crba.hpp"
@@ -44,6 +45,8 @@ class AghfPybindWrapper
   pino::Data data;
   double k = 1;
   int N = 1;
+  // Initializing time scale factor
+  double scaling = 1;
   Eigen::VectorXd j_type;
 
   int num_ps_nodes = 1;
@@ -254,10 +257,12 @@ class AghfPybindWrapper
    * @param[in] urdf_filename Path to the URDF file.
    * @param[in] k_val Penalty parameter.
    * @param[in] j_type_val Joint type values.
+   * @param[in] scaling Scaling factor.
    */
   AghfPybindWrapper(const std::string& urdf_filename,
                     double k_val,
-                    const Eigen::Ref<VecX> j_type_val);
+                    const Eigen::Ref<VecX> j_type_val,
+                    double scaling=1.0);
 
   /**
    * @brief Constructor with URDF model, tuning parameter, and matrices.
@@ -266,12 +271,14 @@ class AghfPybindWrapper
    * @param[in] j_type_val Joint type values.
    * @param[in] D_ps Pseudospectral First derivative matrix.
    * @param[in] D2_ps Pseudospectral Second derivative matrix.
+   * @param[in] scaling Scaling factor.
    */
   AghfPybindWrapper(const std::string& urdf_filename,
                     double k_val,
                     const Eigen::Ref<VecX> j_type_val,
                     Eigen::Ref<MatX> D_ps,
-                    Eigen::Ref<MatX> D2_ps);
+                    Eigen::Ref<MatX> D2_ps,
+                    double scaling=1.0);
 
   /**
    * @brief Multiplies a 3D tensor with a 2D matrix.
@@ -516,6 +523,7 @@ class AghfPybindWrapper
    * @param[in] xd First derivatives of the states.
    * @param[in] xdd Second derivatives of the states.
    * @param[in] num_samples Number of trajectory points to evaluate the  at.
+   * @param[in] scaling The time scaling factor.
    * @param[out] AGHF_RHS Matrix storing the RHS of the AGHF, with dimensions
    * (num_samples, 2 * N).
    */
@@ -523,7 +531,26 @@ class AghfPybindWrapper
                         const Eigen::Ref<MatX> xd,
                         const Eigen::Ref<MatX> xdd,
                         const int num_samples,
+                        const double scaling,
                         Eigen::Ref<MatX> AGHF_RHS);
+
+//   /**
+//    * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
+//    * trajectory points
+//    * @param[in] x 2N vector of states.
+//    * @param[in] xd First derivatives of the states.
+//    * @param[in] xdd Second derivatives of the states.
+//    * @param[in] num_samples Number of trajectory points to evaluate the  at.
+//    * @param[in] a The time scaling factor.
+//    * @param[out] AGHF_RHS Matrix storing the RHS of the AGHF, with dimensions
+//    * (num_samples, 2 * N).
+//    */
+//   void compute_AGHF_RHS(const Eigen::Ref<MatX> x,
+//                         const Eigen::Ref<MatX> xd,
+//                         const Eigen::Ref<MatX> xdd,
+//                         const int num_samples,
+//                         const double a,
+//                         Eigen::Ref<MatX> AGHF_RHS);
 
   /**
    * @brief Computes the Jacobian of the right-hand side (RHS) of the AGHF at
