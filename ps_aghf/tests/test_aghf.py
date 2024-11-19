@@ -50,7 +50,7 @@ class TestAghfDoublePendulum(unittest.TestCase):
     #     np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
 
     def setUp(self):
-        fp_data_aghf_dp = os.path.join(os.getcwd(), "matlab_files/data_aghf_double_pendulum_timescaling.mat")
+        fp_data_aghf_dp = os.path.join(os.getcwd(), "matlab_files/data_aghf_double_pendulum_timescaling.mat") #generate by ps_aghf/matlabgen_RHS_double_pendulum_TimeScaling.m
         self.data = loadmat(fp_data_aghf_dp)
         self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = 2
@@ -70,10 +70,12 @@ class TestAghfDoublePendulum(unittest.TestCase):
             # print(f"Test {ii}")
             k = self.test_k[ii]
             scaling = self.test_a[ii]
+            # print(scaling)
             X = self.test_X[:, ii].reshape(1, -1)
             Xd = self.test_Xd[:, ii].reshape(1, -1)
             Xdd = self.test_Xdd[:, ii].reshape(1, -1)
-            aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
+            aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, scaling)
+            # aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
             # ipdb.set_trace()
             aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, scaling, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds

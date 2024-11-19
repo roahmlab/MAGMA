@@ -171,7 +171,7 @@ data.test_X = test_X;
 data.test_Xd = test_Xd;
 data.test_Xdd = test_Xdd;
 data.test_k = test_k;
-data.test_a = test_a;
+data.test_a = 1./test_a;
 data.rhs_res = AGHF_RHS_res;
 data.num_tests = num_tests;
 

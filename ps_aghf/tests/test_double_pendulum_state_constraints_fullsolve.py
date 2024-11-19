@@ -73,7 +73,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         folder_store = "temp_store"
         self.fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
         cleanup_folder(self.fp_folder_store)
-        self.scaling = 0.25
+        self.scaling = 0.02
         # self.psets_single = [ 
         #     ParameterSetActivatedState(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
         #                                self.k, self.abs_tol, self.rel_tol, self.method_name, 

@@ -1,4 +1,4 @@
-% Phase 1 Phase 2 using pseudospectral
+% Time scaling tests full solve using pseudospectral
 % The RHS is the whole NMT!
 
 close all;
@@ -30,7 +30,7 @@ k_timescaling = 1e3;
 % k_cons_ph1 = 1e1;
 % c_cons_ph1 = 1e3;
 s_max_timescaling = 1e2;
-scaling_timescaling = 0.2;
+scaling_timescaling = 0.02;
 
 abs_tol = 1e-4;
 rel_tol = 1e-4;

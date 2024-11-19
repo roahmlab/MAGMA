@@ -14,10 +14,14 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
                                      const Eigen::Ref<VecX> j_type_val,
                                      double scaling)
 {
+// AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
+//                                      double k_val,
+//                                      const Eigen::Ref<VecX> j_type_val)
+// {
   // Initialization
   k = k_val;
   j_type = j_type_val;
-
+  // scaling=scaling;
   pino::urdf::buildModel(urdf_filename, model);
 
   data = pino::Data(model);
@@ -122,14 +126,15 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
                                      Eigen::Ref<MatX> D_ps,
                                      Eigen::Ref<MatX> D2_ps,
                                      double scaling)
-    : AghfPybindWrapper(urdf_filename, k_val, j_type_val)
-    // AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
-    //                                  double k_val,
-    //                                  const Eigen::Ref<VecX> j_type_val,
-    //                                  Eigen::Ref<MatX> D_ps,
-    //                                  Eigen::Ref<MatX> D2_ps,)
-    // : AghfPybindWrapper(urdf_filename, k_val, j_type_val)
+    : AghfPybindWrapper(urdf_filename, k_val, j_type_val, scaling)
 {
+// AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
+//                                      double k_val,
+//                                      const Eigen::Ref<VecX> j_type_val,
+//                                      Eigen::Ref<MatX> D_ps,
+//                                      Eigen::Ref<MatX> D2_ps)
+//     : AghfPybindWrapper(urdf_filename, k_val, j_type_val)
+// {
   num_ps_nodes = D_ps.rows();
 
   // Add other model properties to compute dH/dq and ddH/ddq
