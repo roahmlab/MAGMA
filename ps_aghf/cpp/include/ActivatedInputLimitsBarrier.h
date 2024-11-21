@@ -35,6 +35,7 @@ public:
 
     double compute_value(const VecX& x, const VecX& xd) override;
     VecX compute_derivative(const VecX& x, const VecX& xd) override;
+    VecX compute_db_dxd(const VecX& x, const VecX& xd);
     std::pair<VecX, MatX> compute_hessian(const VecX& x, const VecX& xd) override;
 
     Model model;

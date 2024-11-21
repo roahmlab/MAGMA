@@ -268,6 +268,11 @@ public:
                                     const Eigen::Ref<VecX> inputLimitsUpper_inp,
                                     const double c_cons_inp,
                                     const double k_cons_inp);
+
+    void compute_aghf_rhs_input_constraints(const Eigen::Ref<VecX> x,
+                                            const Eigen::Ref<VecX> xd,
+                                            const Eigen::Ref<VecX> xdd,
+                                            const double k);
     
     void update_D_D_dot(const Eigen::Ref<VecX> q, 
                         const Eigen::Ref<VecX> v); 

@@ -27,7 +27,7 @@ k = 1000000.0
 # c_cons = 50
 # k_cons = 1e6
 # k_controller = 100
-do_plot = False
+do_plot = True
 s_max = 2.559547922699533e-06
 
 print("Parameters: ")
@@ -47,14 +47,17 @@ dt = 1e-2 # for integrating the u2
 
 N = 7
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
-FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
+FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/urdfs/kinova.urdf" ) )
+FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/kinova_saved_random_worlds" ) )
 # SCENARIO_IDX = 65
 SCENARIO_NAME = f"scenario_13_no_obs"
 FP_SCENARIO = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 
 data_scenario = loadmat(FP_SCENARIO)
 q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+# delete later
+print(q_traj[0, :].shape)
+###
 q_start = q_traj[0, :].reshape(N, 1)
 q_end = q_traj[-1, :].reshape(N, 1)
 qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
@@ -194,4 +197,5 @@ print("Inf norm vel: ", inf_norm_vel)
 # fp_mat = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat")
 # savemat(fp_mat, data_mat)
 
-plt.show()
+#plt.show()
+plt.savefig(os.path.join(os.getcwd(), "test_scripts/kinova/plots/scenario_13_no_obs.png"))

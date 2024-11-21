@@ -558,23 +558,12 @@ void AghfPybindWrapper::set_activated_input_limits(const Eigen::Ref<VecX> inputL
                                                                                    k_cons_inp));
 }
 
-// void AghfPybindWrapper::set_input_limits(const Eigen::Ref<VecX> inputLimitsLower_inp,
-//                                          const Eigen::Ref<VecX> inputLimitsUpper_inp,
-//                                          const double tau) {
+void compute_aghf_rhs_input_constraints(const Eigen::Ref<VecX> x,
+                                        const Eigen::Ref<VecX> xd,
+                                        const Eigen::Ref<VecX> xdd,
+                                        const double k) {
     
-//     if (inputLimitsLower_inp.size() != model.nq || inputLimitsUpper_inp.size() != model.nq) {
-//         throw std::invalid_argument("lower input limits or upper input limits has wrong dimensions!");
-//     }
-
-//     if (tau <= 0) {
-//         throw std::invalid_argument("tau must be positive!");
-//     }
-    
-//     barriers_vec.push_back(std::make_unique<)
-//     // barriers_vec.push_back(std::make_unique<StateLimitsBarrier>(stateLimitsLower_inp, 
-//     //                                                             stateLimitsUpper_inp, 
-//     //                                                             tau));
-// }
+}
 
 void AghfPybindWrapper::update_D_D_dot(const Eigen::Ref<VecX> q,
                                        const Eigen::Ref<VecX> v)

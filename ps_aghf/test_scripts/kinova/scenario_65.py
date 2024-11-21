@@ -26,7 +26,7 @@ k = 1000000
 c_cons = 50
 k_cons = 1e6
 # k_controller = 100
-do_plot = False
+do_plot = True
 # s_max = 1
 s_max = 0.07
 
@@ -203,4 +203,5 @@ data_mat = {
 fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_hard.mat")
 savemat(fp_mat, data_mat)
 
-plt.show()
+#plt.show()
+plt.savefig(os.path.join(os.getcwd(), "test_scripts/kinova/plots/scenario_65.png"))
