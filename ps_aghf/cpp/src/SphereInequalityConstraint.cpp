@@ -13,6 +13,9 @@ SphereInequalityConstraint::SphereInequalityConstraint(const Model& model_inp) :
     // std::cout << "SphereIequalityConstraint model.nv: " << model.nv << std::endl;
 }
 
+SphereInequalityConstraint::SphereInequalityConstraint(const Model& model_inp, double obsRadius_inp, const VecX& obsCenter_inp) :
+    model(model_inp), obsRadius(obsRadius_inp), obsCenter(obsCenter_inp) {}
+
 Eigen::MatrixXd SphereInequalityConstraint::TensorVectorMult_3Dwith1D(Eigen::Ref<VecX> vec1D,
                                                              Eigen::Tensor<double, 3>& tensor3D,
                                                              int tensor_mult_dim)

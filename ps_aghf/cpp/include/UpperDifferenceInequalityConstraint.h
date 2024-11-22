@@ -10,14 +10,20 @@ class UpperDifferenceInequalityConstraint : public StateInequalityConstraint {
 public:
     using VecX = Eigen::VectorXd;
     using MatX = Eigen::MatrixXd;
+    double upper_limit;
 
     UpperDifferenceInequalityConstraint() = default;
+
+    UpperDifferenceInequalityConstraint(double upper_limit_inp);
 
     ~UpperDifferenceInequalityConstraint() = default;
 
     double compute_value(double x, double x_max) override;
+
+    double compute_value(double x);
     // This derivative is with respect to the state
     double compute_derivative(double x, double x_max) override;
+
 
 };
 

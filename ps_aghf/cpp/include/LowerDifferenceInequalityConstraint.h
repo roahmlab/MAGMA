@@ -10,12 +10,17 @@ class LowerDifferenceInequalityConstraint : public StateInequalityConstraint {
 public:
     using VecX = Eigen::VectorXd;
     using MatX = Eigen::MatrixXd;
+    double lower_limit;
 
     LowerDifferenceInequalityConstraint() = default;
+
+    LowerDifferenceInequalityConstraint(double lower_limit_inp);
 
     ~LowerDifferenceInequalityConstraint() = default;
 
     double compute_value(double x, double x_min) override;
+
+    double compute_value(double x);
     // This derivative is with respect to the state
     double compute_derivative(double x, double x_min) override;
 

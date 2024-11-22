@@ -32,5 +32,7 @@ PYBIND11_MODULE(aghf_pybind, m)
       .def("set_activated_state_limits",
            &AghfPybindWrapper::set_activated_state_limits)
       .def("set_activated_obstacles",
-           &AghfPybindWrapper::set_activated_obstacles);
+           &AghfPybindWrapper::set_activated_obstacles)
+      .def("constraints_checker",
+           &AghfPybindWrapper::constraints_checker);
 }

@@ -20,14 +20,21 @@ public:
     using Vec3 = Eigen::Vector3d;
     using Model = pino::Model;
     Model model;
+    double obsRadius;
+    VecX obsCenter;
 
     SphereInequalityConstraint() = default;
 
     SphereInequalityConstraint(const Model& model_inp);
 
+    SphereInequalityConstraint(const Model& model_inp, double obsRadius_inp, const VecX& obsCenter_inp);
+
     ~SphereInequalityConstraint() = default;
 
     double compute_value(double R, const VecX& FK, const VecX& obs_center);
+
+    double compute_value(const VecX& FK);
+
     Eigen::MatrixXd TensorVectorMult_3Dwith1D(Eigen::Ref<VecX> vec1D,
                                             Eigen::Tensor<double, 3>& tensor3D,
                                             int tensor_mult_dim);

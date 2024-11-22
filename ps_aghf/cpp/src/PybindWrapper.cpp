@@ -387,6 +387,20 @@ void AghfPybindWrapper::set_activated_obstacles(
   activated_penalty_vec.push_back(
       std::make_unique<ActivatedSphereAvoidancePenalty>(
           model, data, k_cons_inp, c_cons_inp, obstaclesInfo));
+  // activate_penalty will have only one component that contain all obstacle information, need to discuss the format here
+  // TODO::code modified from here
+  int num_obstacles = obstaclesInfo.rows();
+  if (obstaclesInfo.cols() != 4)
+  {
+    throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
+  }
+  for (int i = 0; i < num_obstacles; i++) {
+    sphere_ineq_cons_vec.push_back(
+      std::make_unique<SphereInequalityConstraint>(
+        model, obstaclesInfo(i, 3), obstaclesInfo.block(i, 0, 1, 3).transpose() //model, radius, obs_center, refer to ActivatedSphereAvoidancePenalty.cpp line 39
+    ));
+  }
+  // TODO
 }
 
 void AghfPybindWrapper::set_obstacles(
@@ -462,11 +476,24 @@ void AghfPybindWrapper::set_activated_state_limits(
 
   // lower limit on the state
   activated_penalty_vec.push_back(std::make_unique<ActivatedStateLimitsPenalty>(
-      stateLimitsLower_inp, c_cons_inp, k_cons_inp));
+      stateLimitsLower_inp, c_cons_inp, k_cons_inp)); // if everthing is only pushed once, why use a vector instead of a single pointer?
+  // TODO::
+  for (int i = 0; i < stateLimitsLower_inp.size(); i++) {
+    lower_diff_ineq_cons_vec.push_back(std::make_unique<LowerDifferenceInequalityConstraint>(
+      stateLimitsLower_inp(i)));
+  }
+  //TODO
 
   // upper limit on the state
   activated_penalty_vec.push_back(std::make_unique<ActivatedStateLimitsPenalty>(
       stateLimitsUpper_inp, c_cons_inp, k_cons_inp));
+
+  //TODO::
+  for (int i = 0; i < stateLimitsUpper_inp.size(); i++) {
+    upper_diff_ineq_cons_vec.push_back(std::make_unique<UpperDifferenceInequalityConstraint>(
+      stateLimitsUpper_inp(i)));
+  }
+  //TODO
 }
 
 void AghfPybindWrapper::CRBA_D(const Eigen::Ref<VecX> xp1,
@@ -1682,6 +1709,82 @@ void AghfPybindWrapper::compute_AGHF_RHS_spiral(const Eigen::Ref<MatX> x,
     // Concatenate t6 and t7 into a single row of AGHF_RHS
     AGHF_RHS.row(i) << t6.transpose(), t7.transpose();
   }
+}
+
+bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Eigen::Ref<MatX> & xd)
+{
+    bool flag = true;
+    double curr_g = 0;
+    for (size_t i = 0; i < x.rows(); i++) { //x.rows() == num_samples
+        const VecX& x_i = x.row(i);
+
+        //first we deal with sphere inequality constraint
+        if (!sphere_ineq_cons_vec.empty()) {
+          
+          MatX joint_obs(model.joints.size(), x.rows()); // initialize the matrix for ith node， jth row correspond to jth joint, kth column correpsond to kth obstacle
+
+
+          const VecX& q = x_i.head(model.nv);
+          pino::forwardKinematics(model, data, q);
+          pino::updateFramePlacements(model, data);
+
+          for (int j = 1; j < model.joints.size(); j++)
+          {
+            auto joint_id = j;
+            const VecX frame_position = data.oMi[joint_id].translation();
+            
+
+            for (int k = 0; k < sphere_ineq_cons_vec.size(); k++) // num_obstacles == sphere_ineq_cons_vec.size()
+            {
+              curr_g = sphere_ineq_cons_vec[k]->compute_value(frame_position);
+
+              joint_obs(j, k) = curr_g; //store curr_g into the matrix
+
+              if(curr_g >= 0) {
+                flag = false;
+                std::cout << "Obstacle Violated: at " << i << "th node, frame " << j << "violate the " << k << "th obstacle." << std::endl;
+              }
+            }
+          }
+          //push the matrix into the vector that store g value for sphere obs
+          g_value_for_shpere_obs.push_back(joint_obs);
+        }
+
+
+        // then we deal with lower_diff and upper_diff
+        // first we need to make sure that the vectors are non empty
+
+        if (!upper_diff_ineq_cons_vec.empty()) {
+
+          if (upper_diff_ineq_cons_vec.size() != lower_diff_ineq_cons_vec.size() || upper_diff_ineq_cons_vec.size() != x_i.size()) {
+          throw std::invalid_argument("upper_diff_ineq_cons_vec and lower_diff_ineq_cons_vec have different size!");
+          }
+          
+          MatX state_upperlower(x_i.size(), 2);
+
+          for (size_t j = 0; j < upper_diff_ineq_cons_vec.size(); j++) { // x_i size == upper_diff_ineq_cons_vec
+              // for each element x_ij in matrix x, iterate through first row then column, check whether x_ij violate any constraints
+              double x_ij = x_i(j);
+              // first deal with upper
+              curr_g = upper_diff_ineq_cons_vec[j]->compute_value(x_ij);
+              state_upperlower(j, 0) = curr_g;
+              if (curr_g >= 0) {
+                flag = false;
+                std::cout << "Upper State Limit Violated: at " << i << "th node, " << j << "th state limit violated" << std::endl;
+              }
+
+              curr_g = lower_diff_ineq_cons_vec[j]->compute_value(x_ij);
+              state_upperlower(j, 1) = curr_g;
+              if (curr_g >= 0) {
+                flag = false;
+                std::cout << "Lower State Limit Violated: at " << i << "th node, " << j << "th state limit violated" << std::endl;
+              }
+          }
+          g_value_for_upper_and_lower.push_back(state_upperlower);
+        }
+        
+    }
+    return flag;
 }
 
 #endif  // PYBIND_WRAPPER_CPP

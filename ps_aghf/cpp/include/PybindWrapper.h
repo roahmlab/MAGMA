@@ -12,6 +12,10 @@
 #include "StateLimitsBarrier.h"
 #include "tensor_utils.hpp"
 
+#include "SphereInequalityConstraint.h"
+#include "LowerDifferenceInequalityConstraint.h"
+#include "UpperDifferenceInequalityConstraint.h"
+
 // #include "ID_FO_AZA.hpp"
 #include <chrono>
 #include <fstream>
@@ -60,6 +64,16 @@ class AghfPybindWrapper
 
   std::vector<std::unique_ptr<Barriers>> barriers_vec;
   std::vector<std::unique_ptr<ActivatedPenalty>> activated_penalty_vec;
+
+  // vectors for constraint checker
+  std::vector<std::unique_ptr<SphereInequalityConstraint>> sphere_ineq_cons_vec;
+  std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_ineq_cons_vec;
+  std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_ineq_cons_vec;
+
+  //vectors to store g values:
+  std::vector<MatX> g_value_for_shpere_obs; // 3d, first dimension correpsond to ith node, second dimension correspond to jth joint, the third dimension correspond to kth obstacle
+  std::vector<MatX> g_value_for_upper_and_lower;// 3d, first dimension correspond to ith node, second dimension correspond to jth state, for the third dimension, col 0 is upper, col 1 is lower  
+
   double penalty_value;
   VecX d_penalty_dx;
   MatX dd_penalty_ddx;
@@ -606,6 +620,9 @@ class AghfPybindWrapper
                                const Eigen::Ref<MatX> xdd,
                                const int num_samples,
                                Eigen::Ref<MatX> AGHF_RHS);
+
+
+    bool constraints_checker(const Eigen::Ref<MatX> & x, const Eigen::Ref<MatX> & xd);
 };
 
 #endif  // PYBIND_WRAPPER_HPP
