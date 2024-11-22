@@ -1717,18 +1717,16 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
     double curr_g = 0;
     for (size_t i = 0; i < x.rows(); i++) { //x.rows() == num_samples
         const VecX& x_i = x.row(i);
-
         //first we deal with sphere inequality constraint
         if (!sphere_ineq_cons_vec.empty()) {
           
-          MatX joint_obs(model.joints.size(), x.rows()); // initialize the matrix for ith node， jth row correspond to jth joint, kth column correpsond to kth obstacle
-
+          MatX joint_obs(model.joints.size(), sphere_ineq_cons_vec.size()); // initialize the matrix for ith node， jth row correspond to jth joint, kth column correpsond to kth obstacle
 
           const VecX& q = x_i.head(model.nv);
           pino::forwardKinematics(model, data, q);
           pino::updateFramePlacements(model, data);
 
-          for (int j = 1; j < model.joints.size(); j++)
+          for (int j = 1; j < model.joints.size(); j++) // should this start from 0 or 1?
           {
             auto joint_id = j;
             const VecX frame_position = data.oMi[joint_id].translation();
@@ -1742,12 +1740,12 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
 
               if(curr_g >= 0) {
                 flag = false;
-                std::cout << "Obstacle Violated: at " << i << "th node, frame " << j << "violate the " << k << "th obstacle." << std::endl;
+                std::cout << "Obstacle Violated: at " << i << "th node, frame " << j << " violate the " << k << "th obstacle." << std::endl;
               }
             }
           }
           //push the matrix into the vector that store g value for sphere obs
-          g_value_for_shpere_obs.push_back(joint_obs);
+          g_value_for_sphere_obs.push_back(joint_obs);
         }
 
 
@@ -1785,6 +1783,14 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
         
     }
     return flag;
+}
+
+std::vector<Eigen::MatrixXd> AghfPybindWrapper::get_g_value_for_sphere_obs() {
+  return g_value_for_sphere_obs;
+}
+
+std::vector<Eigen::MatrixXd> AghfPybindWrapper::get_g_value_for_upper_and_lower() {
+  return g_value_for_upper_and_lower;
 }
 
 #endif  // PYBIND_WRAPPER_CPP

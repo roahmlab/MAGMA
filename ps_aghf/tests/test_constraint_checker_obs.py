@@ -103,66 +103,63 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
 
         ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
         ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
-        
-        
 
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
-        aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
-        flag = aghf_wrapper.constraints_checker(ps_values_ini, ps_values_ini)
-        breakpoint()
-
-        '''
         dt = self.dt
         num_points = int((2 / dt) + 1)
         t = np.linspace(-1, 1, num_points)
 
         # q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t)
         q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
+        q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_fin, t)
 
-        q_fin_cheb, _, _ = post_aghf.get_q_qd_qdd(ps_values_fin, self.chebnodes)
+        q_ini_cheb, qd_ini_cheb, qdd_ini_cheb = post_aghf.get_q_qd_qdd(ps_values_ini, self.chebnodes)
+        q_fin_cheb, qd_fin_cheb, qdd_fin_cheb = post_aghf.get_q_qd_qdd(ps_values_fin, self.chebnodes)
+        
+        # breakpoint()
+
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+        aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
+
+        print("\n**checking initial guess:\n")
+        x_ini = np.array(np.concatenate((q_ini_cheb, qd_ini_cheb), axis=1), order='F')
+        xd_ini = np.array(np.concatenate((qd_ini_cheb, qdd_ini_cheb), axis=1), order='F')
+        flag = aghf_wrapper.constraints_checker(x_ini, xd_ini)
+
+        g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
+
+        # breakpoint()
+        # print(g_value_for_sphere_obs)
+
+        if (flag):
+            print("\nAll clear, no node is vilolating the obstacles.\n")
+        else:
+            print("\ncheck finished.\n")
+
+        print("\n**checking final trajectory:\n")
+        x_fin = np.array(np.concatenate((q_fin_cheb, qd_fin_cheb), axis=1), order='F')
+        xd_fin = np.array(np.concatenate((qd_fin_cheb, qdd_fin_cheb), axis=1), order='F')
+        flag = aghf_wrapper.constraints_checker(x_fin, xd_fin)
+        if (flag):
+            print("\nAll clear, no node is vilolating the obstacles.\n")
+        else:
+            print("\ncheck finished.\n")
+        
+
+        
+
+        
+        '''
+        this code is for plotting the initial guess
 
         # np.testing.assert_allclose(q_fin[:, 0], self.q1_t, atol=1e-6)
         # np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-6)
         # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
         # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
 
-        ## Plot q_fin, qd_fin in a 2x2 plot
-        fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
-        plt.xlabel("Time")
-        axs[0, 0].plot(t, q_fin[:, 0], label="python/c++")
-        axs[0, 0].plot(self.t, self.q1_t, label="matlab")
-        axs[0, 0].legend()
-        axs[0, 0].grid()
-        axs[0, 0].set_ylabel("q1")
-
-        axs[0, 1].plot(t, q_fin[:, 1], label="python/c++")
-        axs[0, 1].plot(self.t, self.q2_t, label="matlab")
-        axs[0, 1].legend()
-        axs[0, 1].grid()
-        axs[0, 1].set_ylabel("q2")
-        # np.testing.assert_allclose(q_fin[:, 1], self.q2_t)
-
-        axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
-        axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
-        axs[1, 0].legend()
-        axs[1, 0].grid()
-        axs[1, 0].set_ylabel("q1 dot")
-        # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t)
-
-
-        axs[1, 1].plot(t, qd_fin[:, 1])
-        axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
-        axs[1, 1].legend()
-        axs[1, 1].grid()
-        axs[1, 1].set_ylabel("q2 dot")
-
-        plt.legend()
-        fig.savefig("test_dp_obs_fullsolve_phase1.png")
-
         # initialize x_val and y_val
-        x_val = np.zeros(q_fin.shape[0])
-        z_val = np.zeros(q_fin.shape[0])
-        for i, q in enumerate(q_fin):
+        x_val = np.zeros(q_ini.shape[0])
+        z_val = np.zeros(q_ini.shape[0])
+        for i, q in enumerate(q_ini):
             pin.forwardKinematics(self.model, self.data_m, q)
             # oMi[2] correpsond to the elbow joint
             position = self.data_m.oMi[2].translation
@@ -173,9 +170,9 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         # x_val_real = -np.cos(q_fin[:, 0])
         # y_val_real = np.sin(q_fin[:, 0])
 
-        x_val_cheb = np.zeros(q_fin_cheb.shape[0])
-        z_val_cheb = np.zeros(q_fin_cheb.shape[0])
-        for i, q_cheb in enumerate(q_fin_cheb):
+        x_val_cheb = np.zeros(q_ini_cheb.shape[0])
+        z_val_cheb = np.zeros(q_ini_cheb.shape[0])
+        for i, q_cheb in enumerate(q_ini_cheb):
             pin.forwardKinematics(self.model, self.data_m, q_cheb)
             # oMi[2] correpsond to the elbow joint
             position_cheb = self.data_m.oMi[2].translation
@@ -198,12 +195,9 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         plt.xlabel("x")
         plt.ylabel("z")
         plt.grid()
-        plt.title("First joint trajectory in C++ / Python")
-        plt.savefig("test_dp_obs_fullsolve_phase1_first_joint.png")
-         
-    
-        plt.show()
-        '''
+        plt.title("initial guess for First joint trajectory in C++ / Python")
+        plt.savefig("initial guess.png")
+    '''
         
 
 if __name__ == "__main__":

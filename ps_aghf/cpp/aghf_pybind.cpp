@@ -1,5 +1,6 @@
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
 
 #include <Eigen/Dense>
 
@@ -34,5 +35,9 @@ PYBIND11_MODULE(aghf_pybind, m)
       .def("set_activated_obstacles",
            &AghfPybindWrapper::set_activated_obstacles)
       .def("constraints_checker",
-           &AghfPybindWrapper::constraints_checker);
+           &AghfPybindWrapper::constraints_checker)
+      .def("get_g_value_for_sphere_obs",
+           &AghfPybindWrapper::get_g_value_for_sphere_obs)
+      .def("get_g_value_for_upper_and_lower",
+           &AghfPybindWrapper::get_g_value_for_upper_and_lower);
 }

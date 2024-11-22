@@ -49,6 +49,13 @@ double SphereInequalityConstraint::compute_value(double R, const VecX& FK, const
     return ineq_val;
 }
 
+double SphereInequalityConstraint::compute_value(const VecX& FK) {
+    double ineq_val;
+    VecX diff = FK - obsCenter;
+    ineq_val = pow(obsRadius, 2) - pow( diff.norm(), 2 );
+    return ineq_val;
+}
+
 Eigen::VectorXd SphereInequalityConstraint::compute_derivative(const VecX& FK, 
                                                     const VecX& obs_center, 
                                                     const MatX& frame_position_jacobian) {

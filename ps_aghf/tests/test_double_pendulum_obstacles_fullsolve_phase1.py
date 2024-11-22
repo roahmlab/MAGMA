@@ -188,9 +188,6 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         plt.grid()
         plt.title("First joint trajectory in C++ / Python")
         plt.savefig("test_dp_obs_fullsolve_phase1_first_joint.png")
-         
-    
-        plt.show()
 
 if __name__ == "__main__":
     unittest.main()

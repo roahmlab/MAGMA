@@ -4,6 +4,7 @@
 #include <pybind11/eigen.h>
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
 
 #include "ActivatedSphereAvoidancePenalty.h"
 #include "ActivatedStateLimitsPenalty.h"
@@ -71,7 +72,7 @@ class AghfPybindWrapper
   std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_ineq_cons_vec;
 
   //vectors to store g values:
-  std::vector<MatX> g_value_for_shpere_obs; // 3d, first dimension correpsond to ith node, second dimension correspond to jth joint, the third dimension correspond to kth obstacle
+  std::vector<MatX> g_value_for_sphere_obs; // 3d, first dimension correpsond to ith node, second dimension correspond to jth joint, the third dimension correspond to kth obstacle
   std::vector<MatX> g_value_for_upper_and_lower;// 3d, first dimension correspond to ith node, second dimension correspond to jth state, for the third dimension, col 0 is upper, col 1 is lower  
 
   double penalty_value;
@@ -623,6 +624,9 @@ class AghfPybindWrapper
 
 
     bool constraints_checker(const Eigen::Ref<MatX> & x, const Eigen::Ref<MatX> & xd);
+
+    std::vector<MatX> get_g_value_for_sphere_obs();
+    std::vector<MatX> get_g_value_for_upper_and_lower();
 };
 
 #endif  // PYBIND_WRAPPER_HPP
