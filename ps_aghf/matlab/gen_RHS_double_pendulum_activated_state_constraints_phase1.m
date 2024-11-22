@@ -203,12 +203,14 @@ AGHF_RHS_func = matlabFunction(NMT_sym.', "Vars", {k, k_cons, x_s(1), x_s(2), x_
 
 %% Generate test cases to unit test with
 num_tests = 1000;
-test_X = rand(2*NB, num_tests);
+% test_X = rand(2*NB, num_tests);
+test_X = 2 .* rand(2*NB, num_tests);
 test_Xd = rand(2*NB, num_tests);
 test_Xdd = rand(2*NB, num_tests);
 test_k = rand(1, num_tests) .* 1e5;
 test_k_cons = rand(1, num_tests) .* 1e5;
-test_xmax = [50; 50; 2; 1.0];
+test_xmax = [1; 1; 2; 1.0];
+
 c_cons = 50;
 AGHF_RHS_res = zeros(2*NB, num_tests);
 
