@@ -118,8 +118,8 @@ class Aghf(Cheb):
         if self.mode == "general":
             # This is the code that will be used with the new formulation of the barrier function
             # Update with the new compute_AGHF_RHS, with scaling factor invovled
+            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
             # import pdb; pdb.set_trace()
-            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , scaling, self.dXi_e_ds)
         elif self.mode == "spiral":
             self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
         elif self.mode == "doubleint":
@@ -131,9 +131,12 @@ class Aghf(Cheb):
         d_ps_values_ds = self.decode_evol(self.dXi_e_ds)
 
         if self.print_debug:
+            # ipdb.set_trace()
             # means we compute the lagrangian and print stuff for all attempted steps
-            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
-            action_functional = self.get_action_functional(Xi_e, dXi_e)
+            # Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values)
+            action_functional = self.get_action_functional(Xi, dXi)
+            
             log_string = "s_value value: %f norm(dxds): %f Actional: %f" % \
                 (s, np.linalg.norm(d_ps_values_ds), action_functional)
             print(log_string)

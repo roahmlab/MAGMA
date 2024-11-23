@@ -2,6 +2,9 @@
 % be used to generate unit tests and verify math calculations
 
 clc;
+addpath("../../time_scaling_new_proto/folder_sym/");
+addpath("../../time_scaling_new_proto/cheb_helper_functions/");
+addpath("../../time_scaling_new_proto/double_pendulum_dynamics/");
 addpath('../urdfs/pendulums/')
 addpath('../../spectral/verify_N_pinnochio/')
 addpath(genpath('../../AGHF_pinnochio/'))
@@ -143,6 +146,9 @@ AGHF_RHS = Ginv_d_dt_dL_dxd - Ginv_pL_px;
 % Ginv_d_dt_dL_dxd_func = matlabFunction(Ginv_d_dt_dL_dxd, "Vars", {k_s, x_s, xd_s, xdd_s});
 % Ginv_pL_px_func = matlabFunction(Ginv_pL_px, "Vars", {k_s, x_s, xd_s, xdd_s});
 AGHF_RHS_func = matlabFunction(AGHF_RHS, "Vars", {k_s, a_s, x_s, xd_s, xdd_s});
+
+matlabFunction(AGHF_RHS, "Vars", {k_s, a_s, x_s, xd_s, xdd_s}, 'File', 'AGHF_rhs_func.m');
+
 Ginv_d_dt_dL_dxd_func = matlabFunction(Ginv_d_dt_dL_dxd, "Vars", {k_s, a_s, x_s, xd_s, xdd_s});
 Ginv_pL_px_func = matlabFunction(Ginv_pL_px, "Vars", {k_s, a_s, x_s, xd_s, xdd_s});
 
@@ -154,6 +160,7 @@ test_Xdd = rand(2*NB, num_tests);
 test_k = rand(1, num_tests) .* 1e5;
 % a: Time scaling factor ranging from [0.1, 10]
 test_a = rand(1, num_tests) .* 9.9 + 0.1;
+% test_a_reverse=1./test_a;
 AGHF_RHS_res = zeros(2*NB, num_tests);
 
 % for ii = 1 : num_tests
@@ -162,7 +169,9 @@ AGHF_RHS_res = zeros(2*NB, num_tests);
 % end
 
 for ii = 1 : num_tests
-    RHS_eval = AGHF_RHS_func(test_k(ii), test_a(ii), test_X(:, ii), test_Xd(:, ii), test_Xdd(:, ii));
+    % RHS_eval = AGHF_RHS_func(test_k(ii), test_a(ii), test_X(:, ii), test_Xd(:, ii), test_Xdd(:, ii));
+    % test_a_reverse=1/test_a(ii);
+    RHS_eval = timescaling_aghf_rhs_2link_arm_cm(test_X(:, ii), test_Xd(:, ii), test_Xdd(:, ii),test_k(ii), test_a(ii));
     AGHF_RHS_res(:, ii) = RHS_eval;
 end
 
@@ -171,7 +180,7 @@ data.test_X = test_X;
 data.test_Xd = test_Xd;
 data.test_Xdd = test_Xdd;
 data.test_k = test_k;
-data.test_a = 1./test_a;
+data.test_a = test_a;
 data.rhs_res = AGHF_RHS_res;
 data.num_tests = num_tests;
 

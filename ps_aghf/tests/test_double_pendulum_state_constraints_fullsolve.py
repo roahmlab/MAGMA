@@ -33,7 +33,7 @@ from ps_aghf.utils import cleanup_folder
 
 class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
     def setUp(self):
-        fp_data = os.path.join(os.getcwd(), "matlab_files/data_double_pendulum_obs_fullsolve_timescaling.mat")
+        fp_data = os.path.join(os.getcwd(), "matlab_files/data_double_pendulum_fullsolve_timescaling.mat")
         self.data = loadmat(fp_data)
         self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = int(self.data['NB'][0][0])
@@ -44,12 +44,9 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         self.xf = self.data["xf"].astype(dtype=np.double, order='F')
         self.s_span = self.data["s_span_timescaling"].reshape(-1).astype(dtype=np.double, order='F')
         self.k = self.data["k_timescaling"][0][0]
-        # self.c_cons = self.data["c_cons"][0][0]
         self.chebnodes = self.data["chebnodes"].reshape(-1).astype(dtype=np.double, order='F')
         self.D = self.data["D"].astype(dtype=np.double, order='F')
         self.D2 = self.data["D2"].astype(dtype=np.double, order='F')
-        # self.k_cons = self.data["k_cons"][0][0]
-        # self.x_max = self.data["x_max"].reshape(-1).astype(dtype=np.double, order='F')
         self.aps = self.data["aps"].reshape(-1).astype(dtype=np.double, order='F')
         self.q1_t = self.data["q1_t"].reshape(-1).astype(dtype=np.double, order='F')
         self.q2_t = self.data["q2_t"].reshape(-1).astype(dtype=np.double, order='F')
@@ -62,25 +59,18 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         self.init_ps_values = self.data["init_ps_values"].astype(dtype=np.double, order='F').reshape(-1)
 
         self.method_name = "cvode"
-        self.max_steps = 1e5
+        self.max_steps = 1e9
         self.ns_points = int(1e2)
         self.X0 = np.reshape(self.x0, newshape=(2*self.N, 1), order='F')
         self.Xf = np.reshape(self.xf, newshape=(2*self.N, 1), order='F')
 
         # Parameters for Experiment
         self.timeout = 60
+        self.scaling=self.data["scaling_timescaling"][0][0]
         print_debug = False
         folder_store = "temp_store"
         self.fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
         cleanup_folder(self.fp_folder_store)
-        self.scaling = 0.02
-        # self.psets_single = [ 
-        #     ParameterSetActivatedState(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
-        #                                self.k, self.abs_tol, self.rel_tol, self.method_name, 
-        #                                self.max_steps, self.ns_points, self.j_type, self.fp_urdf,
-        #                                self.c_cons, self.k_cons, -self.x_max, self.x_max) 
-        #     ]
-        # self.experiment = Experiment(self.psets_single, timeout, print_debug, False, self.fp_folder_store)
 
     def test_run(self):
         pset = ParameterSetBase(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
@@ -88,37 +78,19 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
                                     self.max_steps, self.ns_points, self.j_type, self.fp_urdf)
         # Override init_ps_values with the values used in matlab. This functionality should be moved
         # to ParameterSetBase soon.
-        # pset.init_ps_values = self.init_ps_values
-        
-        # import pdb; pdb.set_trace()
-        res = Experiment.run_single_static(pset, self.timeout, mode="general", scaling=self.scaling,
+        pset.init_ps_values = self.init_ps_values
+
+        res = Experiment.run_single_static(pset, self.timeout, mode="general", print_debug=False, scaling=self.scaling,
                                            use_jacobian=False)
         print("Time solve: ", res.t_solve)
         post_aghf = PostAghf(res)
 
-        # if isinstance(post_aghf.first_result.sol, list):
-        #     ps_values_ini = np.array(post_aghf.first_result.sol)[0, :].reshape(-1, 1)
-        # if isinstance(post_aghf.first_result.sol, list):
-        #     ps_values_fin = np.array(post_aghf.first_result.sol)[-1, :].reshape(-1, 1)
-        # sol_array = np.array(post_aghf.first_result.sol, ndmin=2)
-        # ps_values_ini = sol_array[0, :].reshape(-1, 1)
-        # ps_values_fin = sol_array[-1, :].reshape(-1, 1)
         ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
         ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
         dt = self.dt
         num_points = int((2 / dt) + 1)
         t = np.linspace(-1, 1, num_points)
-
-        # q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t)
         q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
-
-        # np.testing.assert_allclose(q_fin[:, 0], self.q1_t, atol=1e-6)
-        # np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-6)
-        # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
-        # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
-
-        # import os
-        # os.environ["QT_QPA_PLATFORM"] = "xcb"
 
         ## Plot q_fin, qd_fin in a 2x2 plot
         fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
@@ -128,29 +100,28 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         axs[0, 0].legend()
         axs[0, 0].grid()
         axs[0, 0].set_ylabel("q1")
+        np.testing.assert_allclose(q_fin[:, 0], self.q1_t, rtol=5e-3, atol=5e-5)
 
         axs[0, 1].plot(t, q_fin[:, 1], label="python/c++")
         axs[0, 1].plot(self.t, self.q2_t, label="matlab")
         axs[0, 1].legend()
         axs[0, 1].grid()
         axs[0, 1].set_ylabel("q2")
-        # np.testing.assert_allclose(q_fin[:, 1], self.q2_t)
+        np.testing.assert_allclose(q_fin[:, 1], self.q2_t, rtol=5e-3, atol=5e-5)
 
         axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
         axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
         axs[1, 0].legend()
         axs[1, 0].grid()
         axs[1, 0].set_ylabel("q1 dot")
-        # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t)
-
+        np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, rtol=5e-3, atol=5e-5)
 
         axs[1, 1].plot(t, qd_fin[:, 1])
         axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
         axs[1, 1].legend()
         axs[1, 1].grid()
         axs[1, 1].set_ylabel("q2 dot")
-        # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t)
-
+        np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, rtol=5e-3, atol=5e-5)
 
         plt.legend()
         plt.show()

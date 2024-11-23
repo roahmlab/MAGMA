@@ -17,40 +17,21 @@ folder_sym = "folder_sym";
 
 use_out_fcn = false;
 NB = 2;
-% obstacles = [-1.6, 0.574, 0, 0.4];
-% obstacles = [-1.9, 0.6, 0, 0.4];
-% obstacles = [-1.51, 1.309, 0, 0.3; ...
-%            -1.819, -0.83, 0, 0.3;
-%            -1.98, 0.28, 0, 0.3];
-
-
-% n_obstacles = size(obstacles, 1);
-
-% k_timescaling = 1e3;
 k_timescaling = 1e5;
-% k_cons_ph1 = 1e1;
-% c_cons_ph1 = 1e3;
-s_max_timescaling = 1e2;
-scaling_timescaling = 0.25;
-
+s_max_timescaling = 0.01;
+scaling_timescaling = 10;
 abs_tol = 1e-4;
 rel_tol = 1e-4;
 
 x0 = [-pi/2; 0; 0; 0]; % initial angle and velocity at t = -1
 xf = [pi/2; 0; 0; 0];
 s_span_timescaling = [0 s_max_timescaling];
-% p = 11; % degree of the polynomial
 p = 11; % degree of the polynomial
 
 %% Generate the symbolic RHS
 mass_fn = "D_" + string(NB) + "link_Ac_cm";
 cor_fn = "C_" + string(NB) + "link_Ac_cm";
 gravity_fn = "G_" + string(NB) + "link_Ac_cm";
-
-% g_ph1 = @(obs_pos, fk_val, obs_rad) obs_rad^2 - (norm(obs_pos-fk_val))^2;
-% act_fn_ph1 = @(g_val, c_cons) 0.5 + 0.5 .* tanh( c_cons * g_val );
-% barr_fn_ph1 = @(g_val, S_val, k_cons) k_cons .* exp(g_val) * S_val;
-
 fk_fn = @(x) [-(cos(x(1, :)) + cos(x(1, :) + x(2, :)));
                 sin(x(1, :)) + sin(x(1, :) + x(2, :)); 
                 0 * x(1, :)];
@@ -87,7 +68,6 @@ q_mat = apply_func_to_vector(q, t);
 %%
 rhs_fun_timescaling = str2func(rhs_aghf_timescaling);
 L_fun_timescaling = str2func(L_timescaling);
-% g_max_lam_timescaling = str2func(g_max_ph1_fn);
 %% setup output and integration properties
 if(use_out_fcn)
     options = odeset('AbsTol', 1e-10, 'RelTol', 1e-10, 'OutputFcn', ...
@@ -165,11 +145,9 @@ grid on;
 %% Store the parameters required to solve the same AGHF problem in python/cpp and
 % compare the solutions
 
-fp_data = "../ps_aghf/tests/matlab_files/data_double_pendulum_obs_fullsolve_timescaling.mat";
-% 
-% 
+fp_data = "../ps_aghf/tests/matlab_files/data_double_pendulum_fullsolve_timescaling.mat";
 init_ps_values = init_aps(:);
 % p is the degree of the polynomial
 save(fp_data, "NB", "x0", "xf", "s_span_timescaling", "k_timescaling", "p", ...
     "chebnodes", "D", "D2", "aps", "q1_t", "q2_t", "q1d_t", "q2d_t", ...
-    "dt", "t", "abs_tol", "rel_tol", "init_ps_values");
+    "dt", "t", "abs_tol", "rel_tol", "init_ps_values", "scaling_timescaling");

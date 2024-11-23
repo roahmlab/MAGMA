@@ -16,9 +16,9 @@ xd_s = sym('x_d', [2*NB, 1], 'real');
 xdd_s = sym('x_dd', [2*NB, 1], 'real');
 
 syms k real 
-syms k_cons real
+% syms k_cons real
 syms scaling real
-syms c_cons real
+% syms c_cons real
 
 % First change, we set the component of G that corresponds to u^2 to 0
 % G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( zeros( NB, 1 ) ) );
@@ -29,8 +29,11 @@ Ce_s = cor_func(1, 1, x_s(1 : NB), x_s(NB + 1 : 2 * NB));
 g_s = gravity_func(1, 1, x_s(1 : NB));
 C_s = Ce_s * x_s(NB + 1 : 2 * NB) + g_s;
 
-Fd = scaling .* simplify([x_s((NB+1):end); D_s\(-C_s)]);
+% Fd = scaling .* simplify([x_s((NB+1):end); D_s\(-C_s)]);
+% F_bar_inv = blkdiag(eye(NB), (1/scaling) .* D_s);
+Fd = simplify([(scaling) .* x_s((NB+1):end); (scaling) .* (D_s\(-C_s))]);
 F_bar_inv = blkdiag(eye(NB), (1/scaling) .* D_s);
+
 G = F_bar_inv' * G_diag * F_bar_inv;
 
 L = (xd_s - Fd) .' * G * ( xd_s - Fd);
@@ -63,6 +66,7 @@ L = (xd_s - Fd) .' * G * ( xd_s - Fd);
 % Sum up the two lagrangians to get the total lagrangian
 % L_prime = L + k_cons * barr_val;
 % Try to get rid of k_cons and barr_val!!!
+G_inv = inv(G);
 L_prime = L;
 
 % Compute the partials for phase 1 ()
@@ -109,7 +113,7 @@ dt_pLprime_pxd_f = simplify(diff(pLprime_pxd_f, t));
 dt_pLprime_pxd = subs(dt_pLprime_pxd_f, diff_vars, new_vars);
 
 %% Compute the RHS
-rhs_aghf = dt_pLprime_pxd - pLprime_px;
+rhs_aghf = G_inv*dt_pLprime_pxd - G_inv*pLprime_px;
 
 % store the phase one derivatives.
 rhs_fn = fn_pre + "_" + "aghf_rhs_" + string(NB) + "link_arm_cm";
