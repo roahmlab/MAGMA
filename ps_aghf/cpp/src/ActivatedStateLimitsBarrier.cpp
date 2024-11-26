@@ -34,8 +34,13 @@ double ActivatedStateLimitsBarrier::compute_value(const VecX& x, const VecX& xd)
     return total_barrier_value;
 }
 
-// VecX
-ActivatedBarrier::VecX ActivatedStateLimitsBarrier::compute_derivative(const VecX& x, const VecX& xd) {
+
+std::pair<ActivatedBarrier::VecX, ActivatedBarrier::VecX> ActivatedStateLimitsBarrier::compute_derivative(const VecX& x, 
+                                                                                                          const VecX& xd,
+                                                                                                          const VecX& xdd,
+                                                                                                          const MatX& D,
+                                                                                                          const MatX& D_dot,
+                                                                                                          const VecX& C_dot) {
     if ( x.size() != stateLimits.size() ) {
         throw std::invalid_argument("x has wrong row dimensions or state limits not initialized!");
     }
@@ -60,7 +65,7 @@ ActivatedBarrier::VecX ActivatedStateLimitsBarrier::compute_derivative(const Vec
 
         // barrier_derivative(ii) = k_cons * ( curr_g * dg_dx * ( 2.0 * curr_S + (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
     }
-    return barrier_derivative;
+    return std::make_pair(VecX::Zero(x.size()), barrier_derivative);
 }
 
 std::pair<ActivatedBarrier::VecX, ActivatedBarrier::MatX> ActivatedStateLimitsBarrier::compute_hessian(const VecX& x, const VecX& xd) {

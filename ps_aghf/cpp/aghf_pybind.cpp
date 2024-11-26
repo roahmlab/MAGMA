@@ -14,6 +14,7 @@ PYBIND11_MODULE(aghf_pybind, m) {
         .def( py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>, Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>>())
         .def( "set_obstacles", &AghfPybindWrapper::set_obstacles)
         .def( "set_state_limits", &AghfPybindWrapper::set_state_limits)
+        .def( "set_activated_input_limits", &AghfPybindWrapper::set_activated_input_limits)
         .def( "update_D_D_dot", &AghfPybindWrapper::update_D_D_dot)
         .def( "get_D_partials", &AghfPybindWrapper::get_D_partials)
         .def( "get_NMT_jac", &AghfPybindWrapper::get_NMT_jac)

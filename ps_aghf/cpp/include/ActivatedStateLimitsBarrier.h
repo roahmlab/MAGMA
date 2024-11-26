@@ -23,7 +23,14 @@ public:
     ~ActivatedStateLimitsBarrier() = default;
 
     double compute_value(const VecX& x, const VecX& xd) override;
-    VecX compute_derivative(const VecX& x, const VecX& xd) override;
+
+    std::pair<VecX, VecX> compute_derivative(const VecX& x, 
+                                             const VecX& xd,
+                                             const VecX& xdd,
+                                             const MatX& D,
+                                             const MatX& D_dot,
+                                             const VecX& C_dot) override;
+                                             
     std::pair<VecX, MatX> compute_hessian(const VecX& x, const VecX& xd) override;
 
     VecX stateLimits;

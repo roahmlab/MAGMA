@@ -35,7 +35,6 @@ syms t 'real';
 X_t = sym(zeros(2 * NB, 1));
 Xd_t = sym(zeros(2 * NB, 1));
 Xdd_t = sym(zeros(2 * NB, 1));
-%U_t = sym(zeros(NB, 2));
 
 % Make the symbols functions of time
 for ii = 1 : 2 * NB
@@ -218,13 +217,13 @@ G_inv = inv(G);
 p1_v2 = G_inv * dt_dL_cons_dxd_sym;
 
 %% Building analytical Ginv*d/dt(dL_barr/dxd)
-dL_cons_dxd_ana = jacobian(L, xd_s).' + db_dxd_ana;
-dL_cons_dxd_f_ana = subs(dL_cons_dxd_ana, [x_s; xd_s], [X_t; Xd_t]);
-dt_dL_cons_dxd_f_ana = diff(dL_cons_dxd_f_ana, t);
+dL_dxd_ana = jacobian(L, xd_s).';
+dL_dxd_f_ana = subs(dL_dxd_ana, [x_s; xd_s], [X_t; Xd_t]);
+dt_dL_dxd_f_ana = diff(dL_dxd_f_ana, t);
 
-dt_dL_cons_dxd_ana = subs(dt_dL_cons_dxd_f_ana, diff_vars, new_vars);
+dt_dL_dxd_ana = subs(dt_dL_dxd_f_ana, diff_vars, new_vars);
 G_inv = inv(G);
-p1_ana = G_inv * dt_dL_cons_dxd_ana;
+p1_ana = G_inv * dt_dL_dxd_ana + G_inv * dt_db_dxd_ana;
 
 %% Building symbolic Ginv*(dL_barr/dx)
 dL_cons_dx_sym = jacobian(L_cons, x_s).';
@@ -235,38 +234,37 @@ dL_cons_dx_ana = jacobian(L, x_s).' + db_dx_ana;
 p2_ana = G_inv * dL_cons_dx_ana;
 
 %% verification
-simplify(db_dx_ana - db_dx_sym, 'Steps', 1) % verify db_dx
-simplify(db_dxd_ana - db_dxd_sym, 'Steps', 1) % verify db_dxd
+%simplify(db_dx_ana - db_dx_sym, 'Steps', 1) % verify db_dx
+%simplify(db_dxd_ana - db_dxd_sym, 'Steps', 1) % verify db_dxd
 simplify(p1_v2 - p1_ana, "Steps", 1) % verify first term of AGHF
 simplify((p2_v2 - p2_ana), 'Steps', 1) % verify second term of AGHF
-simplify(dt_db_dxd_sym - dt_db_dxd_ana, 'Steps', 1)
+%simplify(dt_db_dxd_sym - dt_db_dxd_ana, 'Steps', 1)
 
 %% Do final constrained AGHF symbolic
 AGHF_RHS = p1_v2 - p2_v2;
 
-%% Store analytical and symbolic db_dxd, Ginv*d/dt(dL_barr/dxd)
+%% Store analytical and symbolic db_dxd, Ginv*d/dt(dL_barr/dxd), db_dx
 % fp_db_dxd_sym = "sym_generated/get_db_dxd_input_cons_symbolic.m";
 % matlabFunction(db_dxd_sym, "File", fp_db_dxd_sym, "Vars", {k_cons, umax_s(1), umax_s(2), x_s(1), x_s(2), x_s(3), x_s(4), xd_s(3), xd_s(4)});
 % 
 % fp_db_dxd_ana = "sym_generated/get_db_dxd_input_cons_analytical.m";
 % matlabFunction(db_dxd_ana, "File", fp_db_dxd_ana, "Vars", {k_cons, umax_s(1), umax_s(2), x_s(1), x_s(2), x_s(3), x_s(4), xd_s(3), xd_s(4)});
 % 
-% fp_G_inv_d_dt_dL_dxd_sym = "sym_generated/get_G_inv_d_dt_dL_dxd_symbolic.m";
+% fp_G_inv_d_dt_dL_cons_dxd_sym = "sym_generated/get_G_inv_d_dt_dL_cons_dxd_symbolic.m";
 % matlabFunction(p1_v2.', "Vars", {k_cons, umax_s(1), umax_s(2), x_s(1), x_s(2), x_s(3), x_s(4), xd_s(1), ...
 %     xd_s(2), xd_s(3), xd_s(4),...
-%     xdd_s(1),xdd_s(2),xdd_s(3),xdd_s(4)}, "File", fp_G_inv_d_dt_dL_dxd_sym);
-% 
-% fp_G_inv_d_dt_dL_dxd_ana = "sym_generated/get_G_inv_d_dt_dL_dxd_analytical.m";
+%     xdd_s(1),xdd_s(2),xdd_s(3),xdd_s(4)}, "File", fp_G_inv_d_dt_dL_cons_dxd_sym);
+%
+% fp_G_inv_d_dt_dL_cons_dxd_ana = "sym_generated/get_G_inv_d_dt_dL_cons_dxd_analytical.m";
 % matlabFunction(p1_ana.', "Vars", {k_cons,umax_s(1), umax_s(2), x_s(1), x_s(2), x_s(3), x_s(4), xd_s(1), ...
 %     xd_s(2), xd_s(3), xd_s(4),...
-%     xdd_s(1),xdd_s(2),xdd_s(3),xdd_s(4)}, "File", fp_G_inv_d_dt_dL_dxd_ana);
-    
-%% generate db dx
+%     xdd_s(1),xdd_s(2),xdd_s(3),xdd_s(4)}, "File", fp_G_inv_d_dt_dL_cons_dxd_ana);
+%
 % fp_db_dx = "sym_generated/get_db_dx_input_cons.m";
 % db_dx = jacobian(b, x_s).';
 % matlabFunction(db_dx, "File", fp_db_dx, "Vars", {k_cons, umax_s, x_s, xd_s});
-% 
-% % generate right-hand side AGHF
+
+%% generate right-hand side AGHF
 fp_AGHF_RHS = "sym_generated/get_AGHF_RHS.m";
 AGHF_RHS_func = matlabFunction(AGHF_RHS, "Vars", {k, k_cons, x_s, xd_s, xdd_s, umax_s}, "File", fp_AGHF_RHS);
 
@@ -275,22 +273,24 @@ num_tests = 1000;
 test_X = rand(2*NB, num_tests);
 test_Xd = rand(2*NB, num_tests);
 test_Xdd = rand(2*NB, num_tests);
-test_Umax = rand(NB, num_tests);
+test_Umax = zeros(NB, num_tests);
+test_Umax(1,:) = 18;
+test_Umax(2,:) = 3.5;
 test_k_cons = rand(1, num_tests) .* 1e5;
 test_k = rand(1, num_tests) .* 1e5;
+test_U = zeros(NB, num_tests);
 AGHF_RHS_res = zeros(2*NB, num_tests);
 
-k_cons_n = test_k_cons(1);
-umax_n = test_Umax(:,1);
-x_n = test_X(:,1);
-xd_n = test_Xd(:,1);
-xdd_n = test_Xdd(:,1);
+%% save in file
+for ii = 1:num_tests
+    test_U(:,ii) = subs(u_s, [x_s; xd_s], [test_X(:,ii); test_Xd(:,ii)]);
+end
 
 
-% for ii = 1 : num_tests
-%     RHS_eval = AGHF_RHS_func(test_k(ii), test_k_cons(ii), test_X(:, ii), test_Xd(:, ii), test_Xdd(:, ii), test_Umax(:, ii));
-%     AGHF_RHS_res(:, ii) = RHS_eval;
-% end
-% 
-% fp_data = "../tests/matlab_files/data_aghf_input_constraints.mat";
-% save(fp_data, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "AGHF_RHS_res");
+for ii = 1 : num_tests
+    RHS_eval = AGHF_RHS_func(test_k(ii), test_k_cons(ii), test_X(:, ii), test_Xd(:, ii), test_Xdd(:, ii), test_Umax(:, ii));
+    AGHF_RHS_res(:, ii) = RHS_eval;
+end
+
+fp_data = "../tests/matlab_files/data_aghf_input_constraints.mat";
+save(fp_data, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "test_U", "AGHF_RHS_res");

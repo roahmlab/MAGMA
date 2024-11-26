@@ -84,7 +84,12 @@ double ActivatedSphereAvoidanceBarrier::compute_value(const VecX& x, const VecX&
 }
 
 // VecX
-ActivatedBarrier::VecX ActivatedSphereAvoidanceBarrier::compute_derivative(const VecX& x, const VecX& xd) {
+std::pair<ActivatedBarrier::VecX, ActivatedBarrier::VecX> ActivatedSphereAvoidanceBarrier::compute_derivative(const VecX& x, 
+                                                                                                              const VecX& xd,
+                                                                                                              const VecX& xdd,
+                                                                                                              const MatX& D,
+                                                                                                              const MatX& D_dot,
+                                                                                                              const VecX& C_dot) {
     const VecX& q = x.head(model.nv);
     pino::computeJointJacobians(model, data, q);
     pino::updateFramePlacements(model, data);
@@ -142,7 +147,7 @@ ActivatedBarrier::VecX ActivatedSphereAvoidanceBarrier::compute_derivative(const
         }              
     }
 
-    return total_barrier_derivative;
+    return std::make_pair(VecX::Zero(x.size()), total_barrier_derivative);
 
 }
 

@@ -21,7 +21,14 @@ public:
     ~ActivatedBarrier() = default;
 
     virtual double compute_value(const VecX& x, const VecX& xd) = 0;
-    virtual VecX compute_derivative(const VecX& x, const VecX& xd) = 0;
+
+    virtual std::pair<VecX, VecX> compute_derivative(const VecX& x, 
+                                                     const VecX& xd,
+                                                     const VecX& xdd,
+                                                     const MatX& D,
+                                                     const MatX& D_dot,
+                                                     const VecX& C_dot) = 0;
+
     virtual std::pair<VecX, MatX> compute_hessian(const VecX& x, const VecX& xd) = 0;
 
 // private:
