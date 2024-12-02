@@ -622,10 +622,44 @@ class AghfPybindWrapper
                                const int num_samples,
                                Eigen::Ref<MatX> AGHF_RHS);
 
-
+    /**
+    * @brief Check if the specified state violate any state limit constraints or obstacles
+    * @param[in] x  Vector of states.
+    * @param[in] xd First derivatives of the states.
+    * @param[out] flag If the state satisfy all constraints, the flag will evaluate to true. Else false.
+    * @param[out] g_value_for_sphere_obs This function will update the vector when obstacles exists.
+    * g_value_for_sphere_obs would be 3 dimemsional: 
+    * the first dimension correspond to node index;
+    * the second dimension correspond to joint index; 
+    * the third dimension correspond to obstacle index;
+    * @param[out] g_value_for_upper_and_lower This function will update the vector when state limits are specified.
+    * g_value_for_upper_and_lower would be 3 dimemsional: 
+    * the first dimension correspond to node index;
+    * the second dimension correspond to state index; 
+    * for the third dimension, the first column correspond to the g_value for upper limit, the second column correspond to the g_value for lower limit;
+    */
     bool constraints_checker(const Eigen::Ref<MatX> & x, const Eigen::Ref<MatX> & xd);
 
+     /**
+    * @brief return g_value_for_sphere_obs as a list of np.matrix in python.
+    * This function serve as an interface to enable python to have access to the vector.
+    * @param[out] g_value_for_sphere_obs This function will update the vector when obstacles exists.
+    * g_value_for_sphere_obs would be 3 dimemsional: 
+    * the first dimension correspond to node index;
+    * the second dimension correspond to joint index; 
+    * the third dimension correspond to obstacle index;
+    **/
     std::vector<MatX> get_g_value_for_sphere_obs();
+
+     /**
+    * @brief return g_value_for_upper_and_lower as a list of np.matrix in python.
+    * This function serve as an interface to enable python to have access to the vector.
+    * @param[out] g_value_for_upper_and_lower This function will update the vector when state limits are specified.
+    * g_value_for_upper_and_lower would be 3 dimemsional: 
+    * the first dimension correspond to node index;
+    * the second dimension correspond to state index; 
+    * for the third dimension, the first column correspond to the g_value for upper limit, the second column correspond to the g_value for lower limit;
+    */
     std::vector<MatX> get_g_value_for_upper_and_lower();
 };
 

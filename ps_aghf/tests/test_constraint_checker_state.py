@@ -109,35 +109,47 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         t = np.linspace(-1, 1, num_points)
 
         # q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t)
-        q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
-        q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_fin, t)
+        # q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
+        # q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_fin, t)
 
         q_ini_cheb, qd_ini_cheb, qdd_ini_cheb = post_aghf.get_q_qd_qdd(ps_values_ini, self.chebnodes)
         q_fin_cheb, qd_fin_cheb, qdd_fin_cheb = post_aghf.get_q_qd_qdd(ps_values_fin, self.chebnodes)
-        
-        # breakpoint()
 
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
-        aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
+        x_max = np.array([1.3, 1, 2, 1])
 
         print("\nchecking initial guess:")
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+        aghf_wrapper.set_activated_state_limits(-x_max, x_max, self.c_cons, self.k_cons)
         x_ini = np.array(np.concatenate((q_ini_cheb, qd_ini_cheb), axis=1), order='F')
         xd_ini = np.array(np.concatenate((qd_ini_cheb, qdd_ini_cheb), axis=1), order='F')
         flag = aghf_wrapper.constraints_checker(x_ini, xd_ini)
-       
+        
+        g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
+
+        for i, node in enumerate(g_value_for_upper_and_lower):
+            print(f"\nfor {i}th node:")
+            print(node)
+
         if (flag):
-            print("All clear, no node is vilolating the obstacles.\n")
+            print("All clear, no node is vilolating the state limits.\n")
         else:
-            print("Obstacles violated.\n")
+            print("State limits violated.\n")
 
         print("checking final trajectory:")
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+        aghf_wrapper.set_activated_state_limits(-x_max, x_max, self.c_cons, self.k_cons)
         x_fin = np.array(np.concatenate((q_fin_cheb, qd_fin_cheb), axis=1), order='F')
         xd_fin = np.array(np.concatenate((qd_fin_cheb, qdd_fin_cheb), axis=1), order='F')
         flag = aghf_wrapper.constraints_checker(x_fin, xd_fin)
+
+        g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
+        for i, node in enumerate(g_value_for_upper_and_lower):
+            print(f"\nfor {i}th node:")
+            print(node)
         if (flag):
-            print("All clear, no node is vilolating the obstacles.\n")
+            print("All clear, no node is vilolating the state limits.\n")
         else:
-            print("Obstacles violated.\n")
+            print("State limits violated.\n")
         
 
 if __name__ == "__main__":

@@ -109,8 +109,8 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         t = np.linspace(-1, 1, num_points)
 
         # q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t)
-        q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
-        q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_fin, t)
+        # q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
+        # q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_fin, t)
 
         q_ini_cheb, qd_ini_cheb, qdd_ini_cheb = post_aghf.get_q_qd_qdd(ps_values_ini, self.chebnodes)
         q_fin_cheb, qd_fin_cheb, qdd_fin_cheb = post_aghf.get_q_qd_qdd(ps_values_fin, self.chebnodes)
@@ -128,19 +128,23 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
 
         # breakpoint()
-        # print(g_value_for_sphere_obs)
+        print("\ncomputed g_value_for_sphere_obs matrix:\n")
+        for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
+            print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
 
         if (flag):
-            print("\nAll clear, no node is vilolating the obstacles.\n")
+            print("\nAll clear, no node is violating the obstacles.\n")
         else:
             print("\ncheck finished.\n")
+
+
 
         print("\n**checking final trajectory:\n")
         x_fin = np.array(np.concatenate((q_fin_cheb, qd_fin_cheb), axis=1), order='F')
         xd_fin = np.array(np.concatenate((qd_fin_cheb, qdd_fin_cheb), axis=1), order='F')
         flag = aghf_wrapper.constraints_checker(x_fin, xd_fin)
         if (flag):
-            print("\nAll clear, no node is vilolating the obstacles.\n")
+            print("\nAll clear, no node is violating the obstacles.\n")
         else:
             print("\ncheck finished.\n")
         

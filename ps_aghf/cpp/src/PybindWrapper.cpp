@@ -1740,7 +1740,7 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
 
               if(curr_g >= 0) {
                 flag = false;
-                std::cout << "Obstacle Violated: at " << i << "th node, frame " << j << " violate the " << k << "th obstacle." << std::endl;
+                std::cout << "Obstacle Violated: at node[" << i << "], frame[" << j << "] violate obstacle[" << k << "]." << std::endl;
               }
             }
           }
@@ -1768,14 +1768,14 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
               state_upperlower(j, 0) = curr_g;
               if (curr_g >= 0) {
                 flag = false;
-                std::cout << "Upper State Limit Violated: at " << i << "th node, " << j << "th state limit violated" << std::endl;
+                std::cout << "Upper State Limit Violated: at node[" << i << "], state limit[" << j << "] violated" << std::endl;
               }
 
               curr_g = lower_diff_ineq_cons_vec[j]->compute_value(x_ij);
               state_upperlower(j, 1) = curr_g;
               if (curr_g >= 0) {
                 flag = false;
-                std::cout << "Lower State Limit Violated: at " << i << "th node, " << j << "th state limit violated" << std::endl;
+                std::cout << "Lower State Limit Violated: at node[" << i << "], state limit[" << j << "] violated" << std::endl;
               }
           }
           g_value_for_upper_and_lower.push_back(state_upperlower);
