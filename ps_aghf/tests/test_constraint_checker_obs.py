@@ -98,6 +98,22 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         # because pset is of type ParameterSetActivatedSimpleSphere, in run_single_static AGHF constructor, it will call self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
         # goto goto ps_aghf/src/ps_aghf/aghf.py line 69 - 77 for reference
         res = Experiment.run_single_static(pset, self.timeout, mode="phase1", use_jacobian=False)
+
+        """transformer = Cheb(self.p, self.N, self.X0, self.Xf)
+        X_phase1 = transformer.encode(res.sol[-1])
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+        aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
+        flag = aghf_wrapper.constraints_checker(X_phase1, X_phase1)
+
+        g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
+
+        # breakpoint()
+        print("\ncomputed g_value_for_sphere_obs matrix:\n")
+        for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
+            print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
+        
+        breakpoint()"""
+
         print("Time solve: ", res.t_solve)
         post_aghf = PostAghf(res)
 
@@ -141,8 +157,20 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
 
         print("\n**checking final trajectory:\n")
         x_fin = np.array(np.concatenate((q_fin_cheb, qd_fin_cheb), axis=1), order='F')
+        """transformer = Cheb(self.p, self.N, self.X0, self.Xf)
+        X_post_phase1 = transformer.decode(x_fin).reshape(-1)
+        # pset.init_ps_values = X_post_phase1
+        res = Experiment.run_single_static(pset, self.timeout, mode="general", use_jacobian=False)
+        breakpoint()"""
         xd_fin = np.array(np.concatenate((qd_fin_cheb, qdd_fin_cheb), axis=1), order='F')
         flag = aghf_wrapper.constraints_checker(x_fin, xd_fin)
+        g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
+
+        # breakpoint()
+        print("\ncomputed g_value_for_sphere_obs matrix:\n")
+        for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
+            print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
+
         if (flag):
             print("\nAll clear, no node is violating the obstacles.\n")
         else:

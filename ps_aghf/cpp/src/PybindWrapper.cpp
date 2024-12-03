@@ -1713,6 +1713,8 @@ void AghfPybindWrapper::compute_AGHF_RHS_spiral(const Eigen::Ref<MatX> x,
 
 bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Eigen::Ref<MatX> & xd)
 {
+    g_value_for_sphere_obs.clear();
+    g_value_for_upper_and_lower.clear();
     bool flag = true;
     double curr_g = 0;
     for (size_t i = 0; i < x.rows(); i++) { //x.rows() == num_samples
@@ -1738,7 +1740,7 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
 
               joint_obs(j, k) = curr_g; //store curr_g into the matrix
 
-              if(curr_g >= 0) {
+              if(curr_g > 0) {
                 flag = false;
                 std::cout << "Obstacle Violated: at node[" << i << "], frame[" << j << "] violate obstacle[" << k << "]." << std::endl;
               }
@@ -1766,14 +1768,14 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
               // first deal with upper
               curr_g = upper_diff_ineq_cons_vec[j]->compute_value(x_ij);
               state_upperlower(j, 0) = curr_g;
-              if (curr_g >= 0) {
+              if (curr_g > 0) {
                 flag = false;
                 std::cout << "Upper State Limit Violated: at node[" << i << "], state limit[" << j << "] violated" << std::endl;
               }
 
               curr_g = lower_diff_ineq_cons_vec[j]->compute_value(x_ij);
               state_upperlower(j, 1) = curr_g;
-              if (curr_g >= 0) {
+              if (curr_g > 0) {
                 flag = false;
                 std::cout << "Lower State Limit Violated: at node[" << i << "], state limit[" << j << "] violated" << std::endl;
               }

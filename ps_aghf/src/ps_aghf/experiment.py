@@ -6,6 +6,15 @@ from .parameter_set import ParameterSetBase
 from .result import ResultBase
 from .utils import save_to_pickle
 
+## newly imported:
+from .cheb import Cheb
+import aghf_pybind
+from .parameter_set import ParameterSetBase
+from .parameter_set import ParameterSetActivatedState
+from .parameter_set import ParameterSetActivatedSimpleSphere
+from .parameter_set import ParameterSetState
+## end of newly imported
+
 from concurrent.futures import TimeoutError
 import ipdb
 import os
@@ -163,3 +172,102 @@ class Experiment:
             self.store_experiment(result)
 
         return task_done
+    
+    @staticmethod
+    def run_single_static_phase1_phase2(pset, timeout, mode="general", print_debug=False, use_jacobian=True):
+        transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf) # only using the encoder and decoder
+        X_init = transformer.encode(pset.init_ps_values)
+
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
+
+        if isinstance(pset, ParameterSetActivatedState):
+            # print("Setting activated state constraints")
+            aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, 
+                                                         pset.k_cons)
+        elif isinstance(pset, ParameterSetActivatedSimpleSphere):
+            # print("Setting activated obstacle constraints")
+            aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
+        elif isinstance(pset, ParameterSetState):
+            aghf_wrapper.set_state_limits(pset.x_lower, pset.x_upper, pset.obs_tau)
+
+        
+        flag = aghf_wrapper.constraints_checker(X_init, X_init) # the second X_init is dummy
+        
+        if not flag: # when the initial guess violate the constraints, do phase1
+            aghf = Aghf(pset=pset, mode="phase1", print_debug=print_debug, use_jacobian=use_jacobian)
+            try:
+                if use_jacobian:
+                    res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                                y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                                    method=pset.method_name, max_steps=pset.max_steps, 
+                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False, 
+                                    jacfn=aghf.jac_rhs_pde_scikits)
+                else:
+                    res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                                y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                                    method=pset.method_name, max_steps=pset.max_steps, 
+                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)                
+                sol = res.values.y
+                X_post_phase1 = transformer.encode(sol[-1])
+                flag_post_phase1 = aghf_wrapper.constraints_checker(X_post_phase1, X_post_phase1) # the second X_init is dummy
+                
+                """ g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
+
+                # breakpoint()
+                print("\ncomputed g_value_for_sphere_obs matrix:\n")
+                for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
+                    print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")"""
+                if not flag_post_phase1:
+                    print("Phase1 failed!")
+                    sol = []
+                    t_solve = timeout
+                    type_result = ResultType.CVODE_ERROR
+                    result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
+                                pset=pset)
+                    return result
+                else:
+                    print("Phase1 Success!")
+            except Exception as err:
+                print("exception: ", err)
+                sol = []
+                t_solve = timeout
+                type_result = ResultType.CVODE_ERROR
+                result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
+                            pset=pset)
+                return result
+        else:
+            print("Initial guess is feasible. Phase1 skipped!")
+            X_post_phase1 = X_init
+
+       
+        
+        aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian)
+
+        X_post_phase1 = transformer.decode(X_post_phase1).reshape(-1)
+        try:
+            t_ini = time.time()
+            if use_jacobian:
+                res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                            y0=X_post_phase1.reshape(-1), # because of scikits.odes
+                                method=pset.method_name, max_steps=pset.max_steps, 
+                                atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False, 
+                                jacfn=aghf.jac_rhs_pde_scikits)
+            else:
+                breakpoint()
+                res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                            y0=X_post_phase1.reshape(-1), # because of scikits.odes
+                                method=pset.method_name, max_steps=pset.max_steps, 
+                                atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)                
+            t_solve = time.time() - t_ini
+            sol = res.values.y
+            type_result = ResultType.SUCCESS
+        except Exception as err:
+            print("exception: ", err)
+            sol = []
+            t_solve = timeout
+            type_result = ResultType.CVODE_ERROR
+
+        breakpoint()
+        result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
+                            pset=pset)
+        return result

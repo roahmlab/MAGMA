@@ -28,24 +28,23 @@ std::vector<MatX> g_value_for_upper_and_lower;// 3d, first dimension correspond 
 //input matrix x: x.row(i) correspond to q and qd at time step x_i, refer to PW line 1526
 bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Eigen::Ref<MatX> & xd)
 {
+    g_value_for_sphere_obs.clear();
+    g_value_for_upper_and_lower.clear();
+
     bool flag = true;
     double curr_g = 0;
-    for (size_t i = 0; i < x.rows(); i++) { 
+    for (size_t i = 0; i < x.rows(); i++) { //x.rows() == num_samples
         const VecX& x_i = x.row(i);
-
-        
-
         //first we deal with sphere inequality constraint
         if (!sphere_ineq_cons_vec.empty()) {
           
           MatX joint_obs(model.joints.size(), sphere_ineq_cons_vec.size()); // initialize the matrix for ith node， jth row correspond to jth joint, kth column correpsond to kth obstacle
 
-
           const VecX& q = x_i.head(model.nv);
           pino::forwardKinematics(model, data, q);
           pino::updateFramePlacements(model, data);
 
-          for (int j = 1; j < model.joints.size(); j++)
+          for (int j = 1; j < model.joints.size(); j++) // should this start from 0 or 1?
           {
             auto joint_id = j;
             const VecX frame_position = data.oMi[joint_id].translation();
@@ -57,14 +56,14 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
 
               joint_obs(j, k) = curr_g; //store curr_g into the matrix
 
-              if(curr_g >= 0) {
+              if(curr_g > 0) {
                 flag = false;
-                std::cout << "Obstacle Violated: at " << i << "th node, frame " << j << "violate the " << k << "th obstacle." << std::endl;
+                std::cout << "Obstacle Violated: at node[" << i << "], frame[" << j << "] violate obstacle[" << k << "]." << std::endl;
               }
             }
           }
           //push the matrix into the vector that store g value for sphere obs
-          g_value_for_shpere_obs.push_back(joint_obs);
+          g_value_for_sphere_obs.push_back(joint_obs);
         }
 
 
@@ -76,7 +75,7 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
           if (upper_diff_ineq_cons_vec.size() != lower_diff_ineq_cons_vec.size() || upper_diff_ineq_cons_vec.size() != x_i.size()) {
           throw std::invalid_argument("upper_diff_ineq_cons_vec and lower_diff_ineq_cons_vec have different size!");
           }
-
+          
           MatX state_upperlower(x_i.size(), 2);
 
           for (size_t j = 0; j < upper_diff_ineq_cons_vec.size(); j++) { // x_i size == upper_diff_ineq_cons_vec
@@ -85,16 +84,16 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
               // first deal with upper
               curr_g = upper_diff_ineq_cons_vec[j]->compute_value(x_ij);
               state_upperlower(j, 0) = curr_g;
-              if (curr_g >= 0) {
+              if (curr_g > 0) {
                 flag = false;
-                std::cout << "Upper State Limit Violated: at " << i << "th node, " << j << "th state limit violated" << std::endl;
+                std::cout << "Upper State Limit Violated: at node[" << i << "], state limit[" << j << "] violated" << std::endl;
               }
 
               curr_g = lower_diff_ineq_cons_vec[j]->compute_value(x_ij);
               state_upperlower(j, 1) = curr_g;
-              if (curr_g >= 0) {
+              if (curr_g > 0) {
                 flag = false;
-                std::cout << "Lower State Limit Violated: at " << i << "th node, " << j << "th state limit violated" << std::endl;
+                std::cout << "Lower State Limit Violated: at node[" << i << "], state limit[" << j << "] violated" << std::endl;
               }
           }
           g_value_for_upper_and_lower.push_back(state_upperlower);
@@ -102,4 +101,24 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
         
     }
     return flag;
+}
+
+std::vector<Eigen::MatrixXd> AghfpybindWrapper::get_barrier_value_for_sphere_obs(const double k_cons_inp) {
+  std::vector<MatX> barrier_value_for_shpere_obs;
+  for (size_t i = 0; i < g_value_for_shpere_obs.size(); i++) {
+    const MatX& curr_ref_mat = g_value_for_sphere_obs[i];
+    MatX curr_mat = curr_ref_mat;
+    for (size_t m = 0; m < curr_mat.rows(); m++) {
+      for (size_t n = 0; n < curr_mat.cols(); n++) {
+        double curr_g = curr_mat(m, n)
+        curr_mat(m, n) = k_cons_inp * curr_g * curr_g * (1/2 + 1/2 * tanh(c * curr_g)); // need to specify the c value and tanh function here
+      }
+    }
+    barrier_value_for_shpere_obs.push_back(curr_mat);
+  }
+  return barrier_value_for_sphere_obs;
+}
+
+std::vector<Eigen::MatrixXd> AghfpybindWrapper::get_barrier_value_for_upper_and_lower() {
+  return 0;
 }

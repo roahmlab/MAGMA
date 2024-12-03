@@ -136,8 +136,6 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
             print("State limits violated.\n")
 
         print("checking final trajectory:")
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
-        aghf_wrapper.set_activated_state_limits(-x_max, x_max, self.c_cons, self.k_cons)
         x_fin = np.array(np.concatenate((q_fin_cheb, qd_fin_cheb), axis=1), order='F')
         xd_fin = np.array(np.concatenate((qd_fin_cheb, qdd_fin_cheb), axis=1), order='F')
         flag = aghf_wrapper.constraints_checker(x_fin, xd_fin)
