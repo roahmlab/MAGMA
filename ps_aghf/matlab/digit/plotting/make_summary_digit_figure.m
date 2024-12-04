@@ -76,11 +76,13 @@ view = "front";
 figure;
 subplot(1,2,1)
 figure_offset = -0.03;
-generate_iso_view_stages(robot, init_traj_colors, q_init_traj, number_of_instances, obstacles, figure_offset, view)
+generate_iso_view_stages(robot, init_traj_colors, q_init_traj, ...
+    number_of_instances, obstacles, figure_offset, view)
 subplot(1,2,2)
 % nexttile
 figure_offset = 0.03;
-generate_iso_view_stages(robot, final_traj_colors, q_final_traj, number_of_instances, obstacles, figure_offset, view)
+generate_iso_view_stages(robot, final_traj_colors, q_final_traj, ...
+    number_of_instances, obstacles, figure_offset, view)
 
 figure_plot = gcf;
 fig_name = 'AGHF_digit_highstep_front';

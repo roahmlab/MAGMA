@@ -1,5 +1,6 @@
-function generate_iso_view_stages(robot, colors, q, number_of_instances, obstacles, figure_offset, view_point)
-
+function generate_iso_view_stages(robot, colors, q, number_of_instances, ...
+    obstacles, figure_offset, view_point, axis_values, qf_sc)
+    
     % initial_pose_color = colors(1,:);
     % initial_pose_alpha = 0.8;
     % 
@@ -69,7 +70,7 @@ function generate_iso_view_stages(robot, colors, q, number_of_instances, obstacl
         end
     end
     
-    axis([-0.9 1.1 -1.3 0.6 0 inf]);
+    axis(axis_values);
 
     % Plot obstacles
     for ii = 1:size(obstacles, 2)
@@ -83,9 +84,11 @@ function generate_iso_view_stages(robot, colors, q, number_of_instances, obstacl
     y_lims = ylim(ax);
     z_lims = zlim(ax);
 
-    patch([x_lims(1) x_lims(2) x_lims(2) x_lims(1)], ...
-      [y_lims(1)-0.6 y_lims(1)-0.6 y_lims(2) y_lims(2)], ...
-      [z_lims(1) z_lims(1) z_lims(1) z_lims(1)], [0.7255 0.7059 0.6706], 'FaceAlpha', 0.8);
+    % patch([x_lims(1) x_lims(2) x_lims(2) x_lims(1)], ...
+    %   [y_lims(1)-0.6 y_lims(1)-0.6 y_lims(2) y_lims(2)], ...
+    %   [z_lims(1) z_lims(1) z_lims(1) z_lims(1)], [0.7255 0.7059 0.6706], ...
+    %   'FaceAlpha', 0.8);
+
     % %isometric view
     % view([46.91, 27.75])
     % ax.CameraViewAngle = 7.2023;
@@ -128,9 +131,9 @@ function generate_iso_view_stages(robot, colors, q, number_of_instances, obstacl
     % ax.OuterPosition = [0.05, 0.05, 0.9, 0.9]; % Adjust these values to add padding
 
     % Delete the corner axes added by the robotics toolbox
-    deleteFcnHandle = get(h, 'DeleteFcn');
-    if ~isempty(deleteFcnHandle)
-        feval(deleteFcnHandle, h);
-    end
+    % deleteFcnHandle = get(h, 'DeleteFcn');
+    % if ~isempty(deleteFcnHandle)
+    %     feval(deleteFcnHandle, h);
+    % end
 
 end

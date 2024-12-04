@@ -29,8 +29,8 @@ public:
 
     double compute_value(double R, const VecX& FK, const VecX& obs_center);
     Eigen::MatrixXd TensorVectorMult_3Dwith1D(Eigen::Ref<VecX> vec1D,
-                                            Eigen::Tensor<double, 3>& Tensor3D,
-                                            int Tensor_mult_dim);
+                                            Eigen::Tensor<double, 3>& tensor3D,
+                                            int tensor_mult_dim);
     VecX compute_derivative(const VecX& FK, 
                             const VecX& obs_center, 
                             const MatX& frame_position_jacobian);

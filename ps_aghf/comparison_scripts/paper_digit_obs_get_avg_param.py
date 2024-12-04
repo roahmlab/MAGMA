@@ -9,6 +9,8 @@ import os
 from ps_aghf.comparison import get_avg_best_param
 from ps_aghf.utils import save_to_pickle
 
+import ipdb
+
 fps_aghf = [
     ( "/mnt/ws-frb/users/cesarch/storage/paper_parallel_digit_obs_scenario_2_csv/result_paper_parallel_digit_obs_scenario_2_fwd_success.csv", "line", 22),
     ( "/mnt/ws-frb/users/cesarch/storage/paper_parallel_digit_obs_scenario_4_csv/result_paper_parallel_digit_obs_scenario_4_fwd_success.csv", "line", 22),
@@ -28,7 +30,6 @@ fps_croco = None
 
 N = 22
 th_val = 0.05
-top_k = 10
 max_t_solve = 500
 max_u2 = 100_000
 
@@ -38,19 +39,23 @@ kp_list = [100]
 kv_list = [100]
 
 sort_col = "t_solve"
+# sort_col = "u2"
+
 scenario_names = ["scenario_2", "scenario_4", "scenario_6", "scenario_8"]
 filter_collision = True
 
-best_param_aghf, best_param_croco, best_param_alig = get_avg_best_param(fps_aghf, fps_aligator, 
-                                                                        fps_croco, th_val, top_k, 
-                                                                        sort_col, N, max_t_solve, 
-                                                                        max_u2, kp_list, kv_list, 
-                                                                        scenario_names)
+best_param_aghf, best_param_croco, best_param_alig = \
+    get_avg_best_param(fps_aghf, fps_aligator, 
+                       fps_croco, th_val, 
+                       sort_col, N, max_t_solve, 
+                       max_u2, kp_list, kv_list, 
+                       scenario_names, filter_collision=filter_collision)
+    
 res = {
     'aghf': best_param_aghf,
     'croco': best_param_croco,
     'alig': best_param_alig,
 }
-
-fp_param = os.path.join(fp_folder_params, "best_avg_cons_digit_obs_t_solve.pkl")
+# ipdb.set_trace()
+fp_param = os.path.join(fp_folder_params, f"best_avg_cons_digit_obs_{sort_col}.pkl")
 save_to_pickle(res, fp_param)

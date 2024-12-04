@@ -28,14 +28,14 @@ def get_best_pset(gr_df, cols_sort, ascending, top_k, pset_keys):
     Selects the top k rows from a dataframe after sorting it based on specified columns.
 
     Args:
-        gr_df (pd.DataFrame): The dataframe to be sorted and filtered.
-        cols_sort (list of str): The columns to sort the dataframe by.
-        ascending (bool or list of bool): Sort order for each column. True for ascending, False for descending.
-        top_k (int): The number of top rows to select after sorting.
-        pset_keys (list of str): The keys to include in the resulting dictionaries.
+        - gr_df (pd.DataFrame): The dataframe to be sorted and filtered.
+        - cols_sort (list of str): The columns to sort the dataframe by.
+        - ascending (bool or list of bool): Sort order for each column. True for ascending, False for descending.
+        - top_k (int): The number of top rows to select after sorting.
+        - pset_keys (list of str): The keys to include in the resulting dictionaries.
 
     Returns:
-        list of dict: A list of dictionaries containing the top k rows with specified keys.
+        - list of dict: A list of dictionaries containing the top k rows with specified keys.
     """
     res = []
     gr_sorted = gr_df.sort_values(by=cols_sort, ascending=ascending)
@@ -48,13 +48,13 @@ def make_boxplot(base_df, best_pset_list, cols_plot, pset_keys, sup_title_str, u
     Creates boxplots for specified columns of a filtered dataframe, with custom y-axis limits.
 
     Args:
-        base_df (pd.DataFrame): The base dataframe to filter and plot.
-        best_pset_list (list of dict): The list of best parameter sets to filter the dataframe.
-        cols_plot (list of str): The columns to create boxplots for.
-        pset_keys (str): The keys to group the boxplots by.
-        sup_title_str (str): The overall title for the figure.
-        u_max (float): The maximum value for the first y-axis.
-        t_max (float): The maximum value for the second y-axis.
+        - base_df (pd.DataFrame): The base dataframe to filter and plot.
+        - best_pset_list (list of dict): The list of best parameter sets to filter the dataframe.
+        - cols_plot (list of str): The columns to create boxplots for.
+        - pset_keys (str): The keys to group the boxplots by.
+        - sup_title_str (str): The overall title for the figure.
+        - u_max (float): The maximum value for the first y-axis.
+        - t_max (float): The maximum value for the second y-axis.
 
     Returns:
         None
@@ -77,11 +77,11 @@ def filter_df(in_df, list_dict):
     Filters in_df based on the conditions in list_dict. Any of the conditions has to be satisfied.
 
     Parameters:
-    - in_df (pd.DataFrame): The input DataFrame to be filtered.
-    - list_dict (list of dict): A list of dictionaries, where each dictionary contains conditions.
+        - in_df (pd.DataFrame): The input DataFrame to be filtered.
+        - list_dict (list of dict): A list of dictionaries, where each dictionary contains conditions.
 
     Returns:
-    - pd.DataFrame: The filtered DataFrame.
+        - pd.DataFrame: The filtered DataFrame.
     """
     # Start with a False condition to combine others with OR logic
     combined_condition = pd.Series([False] * len(in_df))
@@ -105,9 +105,6 @@ def filter_df(in_df, list_dict):
 # For the new code for scatter plots
 
 def pre_process_dicts(fps):
-    """
-    This assumes that the dfs have the exact same column
-    """
     df_list = []
     for ic_name, fp_csv in fps.items():
         curr_df = pd.read_csv(fp_csv)
@@ -230,18 +227,17 @@ def get_best_param(df: Optional['pd.DataFrame'], check_col_obs: str,
 def run_all(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N_list, exp_title, fp_folder_store,
             max_t_solve, max_u2, kp_list, kv_list, filter_collision=False, ylog=False, xlog=False, scenario_name=None,
             do_plot=True):
-    """"
+    """
     Generates a scatter plot and 3 tables with the best results for the
     three methods. 
 
-    Inputs:
-    ------
-    fps_aghf: List[str]: points to a csv
-    fps_aligator: List[str]
-    fps_croco: List[str]
-    th_val: float : inf norm threshold of the BC
-    top_k: number of successes to consider
-    sort_col: value that will be used to rank results from best to worst
+    Args:
+        - fps_aghf (List[str]): points to a csv
+        - fps_aligator (List[str])
+        - fps_croco (List[str])
+        - th_val (float): inf norm threshold of the BC
+        - top_k (int): number of successes to consider
+        - sort_col (str): value that will be used to rank results from best to worst
     """
 
     df_aghf = pre_process_fps(fps_aghf)
@@ -425,9 +421,10 @@ def get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N):
     return x0, xf, q_traj
 
 
-def custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_fwd, t_total, ns_points,
-    method_name, max_steps, timeout, method_int, fp_folder_base, fp_folder_scenarios, fn_folder, fp_urdf,
-    j_type, n_links, N_to_fp_urdf):
+def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total, 
+                    ns_points, method_name, max_steps, timeout, method_int, fp_folder_base, 
+                    fp_folder_scenarios, fn_folder, fp_urdf, j_type, N_to_fp_urdf, 
+                    force_s_max):
 
     # Inside fp_folder_base there will be a folder per experiment.
     
@@ -440,11 +437,11 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_
 
     k_p = param_dict['k_p']
     k_v = param_dict['k_v']
-    p_vec = [ param_dict['p'] ]
-    s_max_vec = [ param_dict['best_s'] ]
+    p_vec = [ int(param_dict['p']) ]
+    s_max_vec = [ param_dict['s_max'] ]
     k_vec = [ param_dict['k'] ]
     scenario_name = param_dict['scenario_name']
-    N = param_dict['N']
+    N = int(param_dict['N'])
 
     k_cons_v = [param_dict.get('k_cons') or None]
     c_cons_v = [param_dict.get('c_cons') or None]
@@ -468,6 +465,7 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_
 
     print("number of cases: ", len(parameter_sets))
     
+    # ipdb.set_trace() 
     experiment = Experiment(parameter_sets, timeout, print_debug=False, folder_store=fp_folder_store)
     
     # ipdb.set_trace()
@@ -485,9 +483,12 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_
     k_controller_list = [(k_p, k_v)]
 
     
-    pp_fwd = PostProcessingFwdSuccess(fp_table_csv, fp_table_output, dt_fwd, [th_fwd], fp_folder_pickles, 
-        t_total, k_controller_list, N_to_fp_urdf, update_scenario_idx=False,
-        fp_folder_fwd_store=fp_folder_fwd_store, fp_folder_scenarios=fp_folder_scenarios, method_int=method_int)
+    pp_fwd = PostProcessingFwdSuccess(fp_table_csv, fp_table_output, dt_fwd, [th_fwd], 
+                                      fp_folder_pickles, t_total, k_controller_list, N_to_fp_urdf, 
+                                      update_scenario_idx=False, 
+                                      fp_folder_fwd_store=fp_folder_fwd_store,
+                                      fp_folder_scenarios=fp_folder_scenarios,
+                                      method_int=method_int, force_s_max=force_s_max)
     pp_fwd.run(1)
     print("finished forward simulating")
 
@@ -501,7 +502,7 @@ def run_sequential_with_repeats(fp_folder_params, list_fn_params, N_to_j_type,
                                 N_to_fp_urdf, fp_folder_store, N_to_fp_folder_scenarios,
                                 num_repeats, rel_tol, abs_tol, stopping_criteria, dt_fwd, 
                                 th_fwd, t_total, ns_points, method_name, max_steps, timeout,
-                                method_int, lam_fn):
+                                method_int, lam_fn, force_s_max=False):
 
     for fn_params in list_fn_params:
         fp_param = os.path.join(fp_folder_params, fn_params)
@@ -517,10 +518,10 @@ def run_sequential_with_repeats(fp_folder_params, list_fn_params, N_to_j_type,
                 print(f"scenario_name: {scenario_name}, N={N}")
 
                 fn_folder = lam_fn(scenario_name, n_repeat, N)
-                args_tuple = (param_dict, abs_tol, rel_tol, stopping_criteria, dt_fwd, th_fwd,
+                args_tuple = (param_dict, abs_tol, rel_tol, dt_fwd, th_fwd,
                               t_total, ns_points, method_name, max_steps, timeout, method_int,
                               fp_folder_store, fp_folder_scenarios, fn_folder, fp_urdf, j_type,
-                              N, N_to_fp_urdf)
+                              N_to_fp_urdf, force_s_max)
                 # custom_run_aghf(*args_tuple)
                 p = mp.Process(target=custom_run_aghf, args=args_tuple)
                 p.start()
@@ -530,6 +531,8 @@ def get_param_across_scenarios(df, param_names, col_sort, u2_col):
     if df is None:
         return None
 
+    # u2_col_name = get_u2_col(df)
+    
     res = df.groupby(param_names).agg({
         "t_solve": 'mean',
         u2_col: 'mean',
@@ -538,11 +541,18 @@ def get_param_across_scenarios(df, param_names, col_sort, u2_col):
     res = res.reset_index(drop=False)
     n_max = res['th_1'].max()
     res = res[ res['th_1'] == n_max ]
-    res = res.sort_values(by=col_sort)
+    # ipdb.set_trace()
+    
+    if col_sort == "t_solve":
+        res = res.sort_values(by=col_sort)
+    elif col_sort == "u2":
+        res = res.sort_values(by=u2_col)
+    else:
+        raise("Unhandled `col_sort`.")
     
     return res
 
-def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_col, N,
+def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, sort_col, N,
                        max_t_solve, max_u2, kp_list, kv_list, scenario_names, 
                        filter_collision=False):
     """ 
@@ -571,7 +581,8 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_co
     top_alig = filter_df_th_top_sort(df_alig, th_val, None, sort_col, N, max_t_solve, max_u2,
                                      kp_list, kv_list, filter_collision)
     
-
+    # ipdb.set_trace()
+    
     # MAYBE MOVE THIS ELSEWHERE
     param_aghf_unc = ['p', 'N', 's_max', 'k'] + ['k_p', 'k_v']
     param_aghf_con = param_aghf_unc[:] + ['k_cons', 'c_cons']
@@ -590,7 +601,7 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_co
     filt_croco = get_param_across_scenarios(top_croco, param_croco_unc, sort_col, "u_sq_real")
     filt_alig = get_param_across_scenarios(top_alig, param_alig_con, sort_col, "u_sq_real")
     
-    # ipdb.set_trace()
+    ipdb.set_trace()
     
     if filt_croco is not None:
         if filt_croco.shape[0] > 0:
@@ -607,6 +618,29 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, top_k, sort_co
             best_param_alig = None
     else:
         best_param_alig = None
-        
-    
+
     return best_param_aghf, best_param_croco, best_param_alig
+
+def run_batch_custom_aghf(fp_param, fp_urdf, N, j_type, fp_folder_scenarios, num_repeats,
+                          scenario_names, fp_folder_base, force_s_max, lam_fn, abs_tol=1e-4, rel_tol=1e-4, dt_fwd=1e-2, 
+                          th_fwd=0.05, t_total=2.0, ns_points=int(50), method_name="cvode", 
+                          max_steps=int(1e8), timeout=60*7, method_int="BDF"):
+    """
+    Given a best parameter, a robot and scenarios, it runs each scenario `n_repeats`
+    and stores the results for further processing.
+    """
+    best_param = pd.read_pickle(fp_param)['aghf']
+    N_to_fp_urdf = {N: fp_urdf}
+    for scenario_name in scenario_names:
+        best_param['scenario_name'] = scenario_name
+        best_param['N'] = N
+        best_param['best_s'] = best_param['s_max']
+        
+        for n_repeat in range(num_repeats):
+            fn_folder = lam_fn(scenario_name, n_repeat)
+            args_tuple = (best_param, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
+                        ns_points, method_name, max_steps, timeout, method_int, fp_folder_base, 
+                        fp_folder_scenarios, fn_folder, fp_urdf, j_type, N_to_fp_urdf, force_s_max)
+            p = mp.Process(target=custom_run_aghf, args=args_tuple)
+            p.start()
+            p.join()

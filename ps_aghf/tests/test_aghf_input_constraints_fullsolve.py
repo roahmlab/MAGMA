@@ -111,8 +111,8 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
             ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
             ax.legend()
             
-            ax.axhline(y=self.u_lower[ii], linestyle="dashed", color="red", linewidth=0.5)
-            ax.axhline(y=self.u_upper[ii], linestyle="dashed", color="red", linewidth=0.5)
+            ax.axhline(y=self.u_lower[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+            ax.axhline(y=self.u_upper[ii][0], linestyle="dashed", color="red", linewidth=0.5)
 
             for node in chebnodes:
                 ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
@@ -147,8 +147,8 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
             ax.plot(solution.t, U_sol[:, ii], label=f'u{ii}: extracted from AGHF solution')
             ax.legend()
 
-            ax.axhline(y=self.u_lower[ii], linestyle="dashed", color="red", linewidth=0.5)
-            ax.axhline(y=self.u_upper[ii], linestyle="dashed", color="red", linewidth=0.5)
+            ax.axhline(y=self.u_lower[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+            ax.axhline(y=self.u_upper[ii][0], linestyle="dashed", color="red", linewidth=0.5)
 
             for node in chebnodes:
                 ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)

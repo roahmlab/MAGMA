@@ -23,12 +23,12 @@ import os
 from scipy.io import savemat, loadmat
 
 p = 7
-k = 1000000.0
+k = 10000.0
 # c_cons = 50
 # k_cons = 1e6
 # k_controller = 100
-do_plot = True
-s_max = 2.559547922699533e-06
+do_plot = False
+s_max = 1
 
 print("Parameters: ")
 print("p: ", p)
@@ -77,14 +77,13 @@ print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result) # This class has the functionality to compute things along the s-span
 
-# Uncommnet this block to plot the quantities along the s-span
+# Uncomment this block to plot the quantities along the s-span
 #### -------------- /#####
 # action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
 #                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
 # plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span)
 #### -------------- /#####
 
 # Obtain the final solution

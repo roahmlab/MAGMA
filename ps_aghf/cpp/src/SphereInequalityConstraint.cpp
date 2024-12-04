@@ -14,15 +14,15 @@ SphereInequalityConstraint::SphereInequalityConstraint(const Model& model_inp) :
 }
 
 Eigen::MatrixXd SphereInequalityConstraint::TensorVectorMult_3Dwith1D(Eigen::Ref<VecX> vec1D,
-                                                             Eigen::Tensor<double, 3>& Tensor3D,
-                                                             int Tensor_mult_dim)
+                                                             Eigen::Tensor<double, 3>& tensor3D,
+                                                             int tensor_mult_dim)
 {
     /* This function does 3D tensor - Vector mulitplication and returns a matrix in the following way:
-        Given Tensor3D of dims (I,J,K)  and vec1D of dims (J) it multiplies them based on Tensor_mult_dim and the only dimension in the vector.
-        e.g if Tensor_mult_dim = 1 then the multiplication of Tensor3D x vec1D will yield an OutputTensor2D of dims (I,K)
-        where each individual matrix-vector multiplication would be of the form Tensor3D(:,:,idx)*vec1D which is (I,J) * (J) multiplication*/
+        Given tensor3D of dims (I,J,K)  and vec1D of dims (J) it multiplies them based on tensor_mult_dim and the only dimension in the vector.
+        e.g if tensor_mult_dim = 1 then the multiplication of tensor3D x vec1D will yield an OutputTensor2D of dims (I,K)
+        where each individual matrix-vector multiplication would be of the form tensor3D(:,:,idx)*vec1D which is (I,J) * (J) multiplication*/
 
-    if (Tensor_mult_dim > 2) {
+    if (tensor_mult_dim > 2) {
         throw std::invalid_argument("Invalid tensor multiplication indices. The input mutliplication dimsension exceeds the size of the tensor ");
     }
 
@@ -32,8 +32,8 @@ Eigen::MatrixXd SphereInequalityConstraint::TensorVectorMult_3Dwith1D(Eigen::Ref
     Eigen::TensorMap<Eigen::Tensor<double, 1>> vec1D_tensor(vec1D.data(), vec1D.size());
     // std::cout << "g1" << std::endl;
 
-    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(Tensor_mult_dim, 0)}; // Define the contraction mapping.
-    Eigen::Tensor<double, 2> OutputTensor2D_temp = Tensor3D.contract(vec1D_tensor, contract_dims); // for TensTensor_mult_dim = 1, Tensor3D (I,J,K) x mat2D (J) = OutputTensor3D (I,K)
+    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(tensor_mult_dim, 0)}; // Define the contraction mapping.
+    Eigen::Tensor<double, 2> OutputTensor2D_temp = tensor3D.contract(vec1D_tensor, contract_dims); // for Tenstensor_mult_dim = 1, tensor3D (I,J,K) x mat2D (J) = Outputtensor3D (I,K)
     Eigen::Map<Eigen::MatrixXd> OutputTensor2D(OutputTensor2D_temp.data(), model.nv, model.nv); //convert 2D tensor to a matrix
     return OutputTensor2D;
 
@@ -83,9 +83,9 @@ Eigen::MatrixXd SphereInequalityConstraint::compute_hessian(const VecX& FK,
     // end
     // ddg_ddx_ana_eval = - 2 * (d2FK_dx2_m_FK_m_c + dFK_dx.' * dFK_dx)
 
-    Eigen::Tensor<double, 3> OutputTensor3D_temp = frame_position_hessian;
+    Eigen::Tensor<double, 3> Outputtensor3D_temp = frame_position_hessian;
     Eigen::array<int, 3> shuffle_dims = {2, 0, 1}; // Define the permutation dimensions
-    frame_position_hessian = OutputTensor3D_temp.shuffle(shuffle_dims); // permute dimensions to get the tensor arranged in the right order (I,L,K)
+    frame_position_hessian = Outputtensor3D_temp.shuffle(shuffle_dims); // permute dimensions to get the tensor arranged in the right order (I,L,K)
     
     Vec3 distance = FK - obs_center;
     MatX d2FK_dx2_m_FK_m_c = TensorVectorMult_3Dwith1D(distance, frame_position_hessian, 1);

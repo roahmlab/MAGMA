@@ -22,13 +22,13 @@ import os
 from scipy.io import savemat, loadmat
 
 p = 9
-k = 1000000
+k = 1e6
 c_cons = 50
 k_cons = 1e6
 # k_controller = 100
 do_plot = True
 # s_max = 1
-s_max = 0.07
+s_max = 10
 
 print("Parameters: ")
 print("p: ", p)
@@ -57,11 +57,16 @@ FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/ur
 # FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"scenario_{SCENARIO_IDX}.mat")
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/kinova_hard_obstacles" ) )
-SCENARIO_NAME = f"test_hard"
+SCENARIO_NAME = f"test_hard_1"
 FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 
 data_scenario = loadmat(FP_SCENARIO_IDX)
-obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T 
+obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T
+
+#############
+# obs_mat[:, 0] = 10.0
+############
+
 q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
 q_start = q_traj[0, :].reshape(N, 1)
 q_end = q_traj[-1, :].reshape(N, 1)
@@ -70,7 +75,7 @@ qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1
 x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
 xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-print("obs_mat: ", obs_mat)
+# print("obs_mat: ", obs_mat)
 pset = ParameterSetActivatedSimpleSphere(p=p, N=N, X0=x0, Xf=xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
                                          max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=FP_URDF, c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat,
                                          scenario_name=SCENARIO_NAME, q_traj=q_traj)
@@ -83,14 +88,13 @@ print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result) # This class has the functionality to compute things along the s-span
 
-# Uncommnet this block to plot the quantities along the s-span
+# Uncomment this block to plot the quantities along the s-span
 #### -------------- /#####
 # action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
 #                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
 # plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span)
 #### -------------- /#####
 
 # Obtain the final solution
@@ -190,18 +194,18 @@ print("Inf norm all: ", inf_norm_all)
 print("Inf norm pos: ", inf_norm_pos)
 print("Inf norm vel: ", inf_norm_vel)
 
-# Store in a mat file so we can check obstacle collision
-data_mat = {
-    "q_traj": solution.y[0:N, :],
-    "solution_y": solution.y,
-    "solution_t": solution.t,
-    "U_sol": U_sol,
-    "U_actual": U_actual,
-    "obs_mat_values": obs_mat.T,
-}
+# # Store in a mat file so we can check obstacle collision
+# data_mat = {
+#     "q_traj": solution.y[0:N, :],
+#     "solution_y": solution.y,
+#     "solution_t": solution.t,
+#     "U_sol": U_sol,
+#     "U_actual": U_actual,
+#     "obs_mat_values": obs_mat.T,
+# }
 
-fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_hard.mat")
-savemat(fp_mat, data_mat)
+# fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_hard.mat")
+# savemat(fp_mat, data_mat)
 
 #plt.show()
 plt.savefig(os.path.join(os.getcwd(), "test_scripts/kinova/plots/scenario_65.png"))

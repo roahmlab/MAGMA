@@ -13,6 +13,7 @@ from ps_aghf.experiment import Experiment
 from ps_aghf.parameter_set import ParameterSetBase
 from ps_aghf.parameter_set import ParameterSetActivatedSimpleSphere
 from ps_aghf.plotting import plot_along_s_span_from_vecs
+from ps_aghf.utils import check_and_create_folder
 import math
 
 import ipdb
@@ -56,8 +57,8 @@ METHOD_IVP = "BDF"
 
 N = 22
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
-FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "..", "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
+FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned.urdf" ) )
+FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/digit_saved_pre_scenarios_and_scenarios" ) )
 SCENARIO_NAME = "scenario_30_height_obstacles.mat"
 
 FP_SCENARIO = os.path.join(FOLDER_SCENARIOS, SCENARIO_NAME)
@@ -86,14 +87,13 @@ print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result) # This class has the functionality to compute things along the s-span
 
-# Uncommnet this block to plot the quantities along the s-span
+# Uncomment this block to plot the quantities along the s-span
 #### -------------- /#####
 # action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
 #                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
 # plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat, 
-#                                 Qd_mat, Qdd_mat, U_mat, result, post_aghf)
+#                                 norm_dps_values_ds_vec, u_sq_vec, real_s_span)
 #### -------------- /#####
 
 # Obtain the final solution
@@ -202,7 +202,12 @@ data_mat = {
     "obstacles": obs_mat,
 }
 
-fp_mat = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/digit_single_step_tall.mat")
+fp_folder_store = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/")
+
+# create folder if it does not exist
+check_and_create_folder(fp_folder_store)
+
+fp_mat = os.path.join(os.getcwd(), fp_folder_store, "digit_single_step_tall.mat")
 savemat(fp_mat, data_mat)
 
 plt.show()

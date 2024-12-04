@@ -9,7 +9,7 @@ fp_mat_digit = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scri
 sc_digit = {[-1.3, 1.3], [-1, 1.1], [-0.3, 2.4]};
 
 width_video = 2000;
-height_video =2000;
+height_video = 2000;
 t_total = 2.0;
 solver_method = "aghf";
 
@@ -21,4 +21,4 @@ x_lim = sc_digit{1};
 y_lim = sc_digit{2};
 z_lim = sc_digit{3};
 az_el = [135, 8];
-make_video(fp_urdf, fp_mat_digit, fp_video, solver_method, show_floor, width_video, height_video, t_total, x_lim, y_lim, z_lim, az_el);
+make_video_website(fp_urdf, fp_mat_digit, fp_video, solver_method, show_floor, width_video, height_video, t_total, x_lim, y_lim, z_lim, az_el);

@@ -25,11 +25,16 @@ if show_floor
 end
 
 if ~ isempty(obstacles)
-    [~, n_obstacles] = size(obstacles);
-    for jj = 1 : n_obstacles
-        center_obs = obstacles(1 : 3, jj);
-        r_obs = obstacles(4, jj);
-        draw_sphere(center_obs, r_obs); 
+    if isa(obstacles, 'collisionBox')
+        % Show the obstacle
+        show(obstacles);
+    else
+        [~, n_obstacles] = size(obstacles);
+        for jj = 1 : n_obstacles
+            center_obs = obstacles(1 : 3, jj);
+            r_obs = obstacles(4, jj);
+            draw_sphere(center_obs, r_obs); 
+        end
     end
 end
 

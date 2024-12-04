@@ -87,8 +87,7 @@ print("u_sq ini: ", u_sq_vec[0])
 print("u_sq fin: ", u_sq_vec[-1])
 
 plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec,
-                                norm_dps_values_ds_vec, u_sq_vec, real_s_span, Q_mat,
-                                Qd_mat, Qdd_mat, U_mat, result_2, post_aghf)
+                                norm_dps_values_ds_vec, u_sq_vec, real_s_span)
 
 # NOTE: 3rd run
 pset_3 = ParameterSetBase(p=p, N=N, X0=X0, Xf=Xf, name=name_3, s_max=s_max_3, k=k_3, abs_tol=abs_tol, 
@@ -126,8 +125,8 @@ print("u_sq fin: ", u_sq_vec_3[-1])
 # store_1 = np.zeros_like(Xi_1).astype(dtype=np.double, order='F')
 # store_2 = np.zeros_like(Xi_1).astype(dtype=np.double, order='F')
 
-# post_aghf.aghf_wrapper.update_NMT(Xi_1, dXi_1, ddXi_1, post_aghf.p + 1, store_1)
-# post_aghf_2.aghf_wrapper.update_NMT(Xi_2, dXi_2, ddXi_2, post_aghf.p + 1, store_2)
+# post_aghf.aghf_wrapper.update_AGHF(Xi_1, dXi_1, ddXi_1, post_aghf.p + 1, store_1)
+# post_aghf_2.aghf_wrapper.update_AGHF(Xi_2, dXi_2, ddXi_2, post_aghf.p + 1, store_2)
 # d_ps_values_ds = self.decode(self.dXi_ds)
 
 # ipdb.set_trace()

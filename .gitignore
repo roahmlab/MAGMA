@@ -50,9 +50,13 @@
 
 # Compressed stuff
 **/*.tar.gz*
+**/*.zip*
 
 # Txt files
 *.txt
 
 # Ignore
 *.pdf
+
+# Ignore mac stuff
+**/.DS_Store

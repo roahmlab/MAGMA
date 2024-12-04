@@ -10,7 +10,7 @@ function make_fk_plot(fk_traj, obstacles, title_str)
     hold on;
 
     % Plot the trajectory
-    plot(fk_traj(1, :), fk_traj(2, :), 'b-', 'LineWidth', 2);
+    plot(fk_traj(1, :), fk_traj(2, :), 'b.', 'LineWidth', 2);
 
     % Plot obstacles
     for i = 1:size(obstacles, 1)

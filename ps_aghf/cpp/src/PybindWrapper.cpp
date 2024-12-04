@@ -3,534 +3,478 @@
 
 #include "PybindWrapper.h"
 
-AghfPybindWrapper::AghfPybindWrapper(double k_val, int N_val) 
+AghfPybindWrapper::AghfPybindWrapper(double k_val, int N_val)
 {
-    k = k_val;
-    N = N_val;
+  k = k_val;
+  N = N_val;
 }
 
-AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
+AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
+                                     double k_val,
+                                     const Eigen::Ref<VecX> j_type_val)
+{
+  // Initialization
+  k = k_val;
+  j_type = j_type_val;
+
+  pino::urdf::buildModel(urdf_filename, model);
+
+  data = pino::Data(model);
+
+  // define gravity explicitly
+  model.gravity.linear()(2) = -9.81;
+
+  // Define a model to compute H_dot
+  Xtree.resize(model.nv);
+  I.resize(model.nv);
+  Xup.resize(model.nv);
+  dXupdt.resize(model.nv);
+  S.resize(model.nv);
+  IC.resize(model.nv);
+  dICdt.resize(model.nv);
+  for (size_t i = 0; i < model.nv; i++)
+  {
+    int pid = i + 1;
+    Xtree(i).setZero();
+    Xtree(i).topLeftCorner<3, 3>() =
+        model.jointPlacements[pid].rotation().transpose();
+    Xtree(i).bottomRightCorner<3, 3>() =
+        model.jointPlacements[pid].rotation().transpose();
+    Xtree(i).bottomLeftCorner<3, 3>() =
+        -model.jointPlacements[pid].rotation().transpose() *
+        skew(model.jointPlacements[pid].translation());
+
+    I(i).setZero();
+    Eigen::Matrix3d Cbar = skew(model.inertias[pid].lever());
+    I(i).topLeftCorner<3, 3>() =
+        model.inertias[pid].inertia().matrix() +
+        model.inertias[pid].mass() * Cbar * Cbar.transpose();
+    I(i).topRightCorner<3, 3>() = model.inertias[pid].mass() * Cbar;
+    I(i).bottomLeftCorner<3, 3>() =
+        model.inertias[pid].mass() * Cbar.transpose();
+    I(i).bottomRightCorner<3, 3>() =
+        model.inertias[pid].mass() * Eigen::Matrix3d::Identity();
+  }
+
+  // Preallocate memory for the intermediate variables
+  zero_vec = VecX::Zero(model.nv);
+
+  // Allocate joint configuration as well as joint velocity and torque
+  xp1 = VecX::Zero(model.nv);
+  xp2 = VecX::Zero(model.nv);
+  xdp1 = VecX::Zero(model.nv);
+  xdp2 = VecX::Zero(model.nv);
+  xddp1 = VecX::Zero(model.nv);
+  xddp2 = VecX::Zero(model.nv);
+
+  k_diag = MatX::Identity(model.nv, model.nv) * k;
+  k_inv_diag = MatX::Identity(model.nv, model.nv) / k;
+
+  FD_0 = VecX::Zero(model.nv);
+  dFD_dq = MatX::Zero(model.nv, model.nv);
+  dFD_dv = MatX::Zero(model.nv, model.nv);
+
+  C = VecX::Zero(model.nv);
+  C_dot = VecX::Zero(model.nv);
+
+  dC_dq = MatX::Zero(model.nv, model.nv);
+  dC_dv = MatX::Zero(model.nv, model.nv);
+  dC_da = MatX::Zero(model.nv, model.nv);
+
+  dID_dq = MatX::Zero(model.nv, model.nv);
+  dID_dv = MatX::Zero(model.nv, model.nv);
+  dID_da = MatX::Zero(model.nv, model.nv);
+
+  G = MatX::Zero(2 * model.nv, 2 * model.nv);
+  G.topLeftCorner(model.nv, model.nv) = k_diag;
+  G_inv = MatX::Zero(2 * model.nv, 2 * model.nv);
+  G_inv.topLeftCorner(model.nv, model.nv) = k_inv_diag;
+  G_inv_dL_dx = VecX::Zero(2 * model.nv);
+  G_inv_dL_dxd = VecX::Zero(2 * model.nv);
+  G_inv_d_dt_dL_dxd = VecX::Zero(2 * model.nv);
+  G_inv_dLprime_dx = VecX::Zero(2 * model.nv);
+  G_inv_d_dt_dLprime_dxd = VecX::Zero(2 * model.nv);
+
+  // Omegas
+  Omega_1 = VecX::Zero(2 * model.nv);
+  Omega_2 = VecX::Zero(2 * model.nv);
+  Omega_3 = VecX::Zero(2 * model.nv);
+  Omega_4 = VecX::Zero(2 * model.nv);
+
+  // penalty stuff
+  barriers_vec.clear();
+  activated_penalty_vec.clear();
+  penalty_value = 1;
+  d_penalty_dx = VecX::Zero(2 * model.nv);
+
+  // Initialize Mass matrix related terms
+  H = MatX::Zero(model.nv, model.nv);
+  H_dot = MatX::Zero(model.nv, model.nv);
+  H_inv = MatX::Zero(model.nv, model.nv);
+  HinvTHinv = MatX::Zero(model.nv, model.nv);
+  HTH = MatX::Zero(model.nv, model.nv);
+}
+
+AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
                                      double k_val,
                                      const Eigen::Ref<VecX> j_type_val,
                                      Eigen::Ref<MatX> D_ps,
                                      Eigen::Ref<MatX> D2_ps)
+    : AghfPybindWrapper(urdf_filename, k_val, j_type_val)
 {
-    // std::cout << "start the constructor. " << std::endl;
-    // Initialization
-    k = k_val;
-    j_type = j_type_val;
-    
-    pino::urdf::buildModel(urdf_filename, model);
+  num_ps_nodes = D_ps.rows();
 
-    num_ps_nodes = D_ps.rows();
+  // Add other model properties to compute dH/dq and ddH/ddq
+  dXupdq.resize(model.nv);
+  ddXupddq.resize(model.nv);
 
-    data = pino::Data(model);
+  // penalty stuff
+  dd_penalty_ddx = MatX::Zero(2 * model.nv, 2 * model.nv);
+  penalty_deriv_and_hessian = std::make_pair(zero_vec, zero_mat);
 
-    // define gravity explicitly
-    model.gravity.linear()(2) = -9.81;
+  zero_mat = Eigen::MatrixXd::Zero(model.nv, model.nv);
 
-    // Define a Roy Featherstone model to compute D_dot
-    Xtree.resize(model.nv);
-    I.resize(model.nv);
-    Xup.resize(model.nv);
-    dXupdt.resize(model.nv);
-    S.resize(model.nv);
-    IC.resize(model.nv);
-    dICdt.resize(model.nv);
-    for (size_t i = 0; i < model.nv; i++) {
-        int pid = i + 1;
-        Xtree(i).setZero();
-        Xtree(i).topLeftCorner<3,3>() = model.jointPlacements[pid].rotation().transpose();
-        Xtree(i).bottomRightCorner<3,3>() = model.jointPlacements[pid].rotation().transpose();
-        Xtree(i).bottomLeftCorner<3,3>() = -model.jointPlacements[pid].rotation().transpose() * skew(model.jointPlacements[pid].translation());
+  // Mass Matrix Derivatives
+  dH_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  ddH_ddq = Eigen::Tensor<double, 4>(model.nv, model.nv, model.nv, model.nv);
+  dHinv_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-        I(i).setZero();
-        Eigen::Matrix3d C = skew(model.inertias[pid].lever());
-        I(i).topLeftCorner<3,3>() = model.inertias[pid].inertia().matrix() + model.inertias[pid].mass() * C * C.transpose();
-        I(i).topRightCorner<3,3>() = model.inertias[pid].mass() * C;
-        I(i).bottomLeftCorner<3,3>() = model.inertias[pid].mass() * C.transpose();
-        I(i).bottomRightCorner<3,3>() = model.inertias[pid].mass() * Eigen::Matrix3d::Identity();
-    }
+  // Grouped Coriolis-Gravity term Second Derivatives
+  ddC_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  ddC_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  ddC_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  ddC_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  du_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-    // Add other Roy Featherstone model properties to compute dD/dq and ddD/ddq
-    dXupdq.resize(model.nv);
-    ddXupddq.resize(model.nv);
+  // Forward Dynamics Second Derivatives
+  ddFD_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  ddFD_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  ddFD_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  ddFD_dudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  ddFD_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-    // Preallocate memory for the intermediate variables
-    zero_vec = VecX::Zero(model.nv);
+  // Inverse Dynamics Second Derivatives
+  ddID_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  ddID_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  ddID_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  ddID_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-    // Allocate joint configuration as well as joint velocity and torque
-    q = VecX::Zero(model.nv);;
-    v = VecX::Zero(model.nv);
-    xdp1 = VecX::Zero(model.nv);
-    xdp2 = VecX::Zero(model.nv);
-    xddp1 = VecX::Zero(model.nv);
-    xddp2 = VecX::Zero(model.nv);
+  // Mass matrix inverse derivatives and G inverse derivatives
+  HinvTHinv_dxp1 = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  dGinv_dx = Eigen::Tensor<double, 3>(2 * model.nv, 2 * model.nv, 2 * model.nv);
+  dGinv_dx.setZero();
 
-    k_diag = MatX::Identity(model.nv, model.nv)*k;
-    k_inv_diag = MatX::Identity(model.nv, model.nv)/k;
+  // First derivatives of the Time derivative Grouped Coriolis-Gravity term
+  dCdot_dxp1 = MatX::Zero(model.nv, model.nv);
+  dCdot_dxp2 = MatX::Zero(model.nv, model.nv);
 
-    FD_bot = VecX::Zero(model.nv);
-    dFD_dq = MatX::Zero(model.nv, model.nv);
-    dFD_dqd = MatX::Zero(model.nv, model.nv);
+  // Jacobian intermediate variables
+  gamma = VecX::Zero(model.nv);
+  dHdot_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  dgamma_dxp1 = MatX::Zero(model.nv, model.nv);
+  H_xdp2_p_C = VecX::Zero(model.nv);
+  Hdot_xdp2_p_H_xddp2_p_Cdot = VecX::Zero(model.nv);
+  H_2C_p_2H_xdp2 = VecX::Zero(model.nv);
+  twoC_p_2H_xdp2 = VecX::Zero(model.nv);
+  dH_dxp1_m_xdp2 = MatX::Zero(model.nv, model.nv);
 
-    dCbar_dq = MatX::Zero(model.nv, model.nv);
-    C_bar = VecX::Zero(model.nv);
-    Cbar_dot = VecX::Zero(model.nv);
-    dCbar_dv = MatX::Zero(model.nv, model.nv);
+  dOmega1_dxp1 =
+      MatX::Zero(2 * model.nv, model.nv);  // d/dxp1 (Ginv*d/dt (dL/dxd) )
+  dOmega1_dxp2 =
+      MatX::Zero(2 * model.nv, model.nv);  // d/dxp2 (Ginv*d/dt (dL/dxd) )
+  dOmega234_dxp1 =
+      MatX::Zero(2 * model.nv, model.nv);  // d/dxp1 (Ginv * (dL/dx) )
+  dOmega234_dxp2 =
+      MatX::Zero(2 * model.nv, model.nv);  // d/dxp2 (Ginv * (dL/dx) )
 
-    rnea_partial_dq = MatX::Zero(model.nv, model.nv);
-    rnea_partial_dv = MatX::Zero(model.nv, model.nv);
-    rnea_partial_da = MatX::Zero(model.nv, model.nv);
+  neg_dFD_dq_T = MatX::Zero(model.nv, model.nv);
+  neg_dFD_dv_T = MatX::Zero(model.nv, model.nv);
 
-    G = MatX::Zero(2*model.nv, 2*model.nv);
-    G.topLeftCorner(model.nv, model.nv) = k_diag;
-    G_inv = MatX::Zero(2*model.nv, 2*model.nv);
-    G_inv.topLeftCorner(model.nv, model.nv) = k_inv_diag;
-    G_inv_dL_dx = VecX::Zero(2*model.nv);
-    G_inv_dL_dxd = VecX::Zero(2*model.nv);
-    G_inv_d_dt_dL_dxd = VecX::Zero(2*model.nv);
-    G_inv_dLprime_dx = VecX::Zero(2*model.nv);
-    G_inv_d_dt_dLprime_dxd = VecX::Zero(2*model.nv);
+  neg_ddFD_ddq_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  neg_ddFD_dqdv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  neg_ddFD_ddv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  neg_ddFD_dvdq_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-    //barrier stuff
-    barrier_value = 1;
-    d_barrier_dx = VecX::Zero(2 * model.nv);
-    dd_barrier_ddx = MatX::Zero(2 * model.nv, 2 * model.nv);
-    barriers_vec.clear();
-    activated_barriers_vec.clear(); // for the new formulation of the constraints
-    matrix_zero = Eigen::MatrixXd::Zero(model.nv, model.nv);
-    vector_zero = Eigen::VectorXd::Zero(model.nv);
-    barrier_deriv_and_hessian = std::make_pair(vector_zero, matrix_zero);
+  // alpha terms
+  alpha1 = VecX::Zero(model.nv);
+  alpha2 = VecX::Zero(model.nv);
+  dalpha_b_block =
+      MatX::Zero(model.nv, model.nv);  // dH_dq(:,:,:) * twoC_p_2H_xdp2;
 
+  // GAMMA terms
+  xdp2_p_FD = VecX::Zero(model.nv);
+  dH_dxp1_xp2_p_FD = MatX::Zero(model.nv, model.nv);
+  GAMMA = VecX::Zero(model.nv);
+  ddH_ddxp1_xdp2_p_FD = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
+  d_GAMMA_block_temp = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  d_GAMMA_block = Eigen::Tensor<double, 3>(
+      model.nv, model.nv,
+      model.nv);  // dH_dxp1 * d_FD_xp1 + ddH_ddxp1 * (xdp2 - FD_0)
+  d_GAMMA_dxp1 = MatX::Zero(model.nv, model.nv);
+  neg_dFD_dq = MatX::Zero(model.nv, model.nv);
+  dGAMMA_dxp1 = MatX::Zero(model.nv, model.nv);
+  dGAMMA_dxp2 = MatX::Zero(model.nv, model.nv);
+  dGAMMA_dxdp2 = MatX::Zero(model.nv, model.nv);
+  H_xdp2_p_FD = VecX::Zero(model.nv);
 
-    D = MatX::Zero(model.nv, model.nv);
-    D_dot = MatX::Zero(model.nv, model.nv);
-    D_inv = MatX::Zero(model.nv, model.nv);
+  xdp1_m_xp2 = VecX::Zero(model.nv);
 
-    //Mass Matrix Derivatives
-    dD_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddD_ddq = Eigen::Tensor<double, 4>(model.nv, model.nv, model.nv, model.nv);
-    dDinv_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+  d_alpha1_dxp1 = MatX::Zero(model.nv, model.nv);
+  d_alpha2_dxp1 = MatX::Zero(model.nv, model.nv);
+  d_alpha1_dxp2 = MatX::Zero(model.nv, model.nv);
+  d_alpha2_dxp2 = MatX::Zero(model.nv, model.nv);
 
-    //Coriolis Derivatives
-    ddC_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddC_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddC_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddC_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    dtau_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+  two_H_dC_dxp2 = VecX::Zero(model.nv);
 
-    //Forward Dynamics Derivatives
-    ddFD_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddFD_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddFD_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
-    ddFD_dtaudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddFD_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+  dOmega_dxp1 = MatX::Zero(2 * model.nv, model.nv);
+  dOmega_dxp2 = MatX::Zero(2 * model.nv, model.nv);
+  dOmega_dxdp1 = MatX::Zero(2 * model.nv, model.nv);
+  dOmega_dxdp2 = MatX::Zero(2 * model.nv, model.nv);
+  dOmega_dxddp1 = MatX::Zero(2 * model.nv, model.nv);
+  dOmega_dxddp2 = MatX::Zero(2 * model.nv, model.nv);
 
-    //Inverse Dynamics Derivatives
-    ddID_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddID_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddID_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
-    ddID_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
+  dOmega_dx_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
+  dOmega_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
+  dOmega_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
+  dOmega_dxdd = MatX::Zero(2 * model.nv, 2 * model.nv);
 
-    DinvTDinv = MatX::Zero(model.nv, model.nv);
-    DTD = MatX::Zero(model.nv, model.nv);
-    DinvTDinv_dxp1 = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    dGinv_dx = Eigen::Tensor<double, 3>(2*model.nv, 2*model.nv, 2*model.nv);
-    dGinv_dx.setZero();
+  dgamma_dxdp1 = MatX::Zero(model.nv, model.nv);
+  dgamma_dxdp2 = MatX::Zero(model.nv, model.nv);
 
-    gamma = VecX::Zero(model.nv);
-    dDdot_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    dgamma_dxp1 =  MatX::Zero(model.nv, model.nv);
-    D_xdp2_p_C  = VecX::Zero(model.nv);
-    Ddot_xdp2_p_D_xddp2_p_Cdot = VecX::Zero(model.nv);
-    D_2C_p_2D_xdp2 = VecX::Zero(model.nv);
-    twoC_p_2D_xdp2 = VecX::Zero(model.nv);
-    dD_dxp1_m_xdp2 = MatX::Zero(model.nv, model.nv);
+  dH_dxp1_I_temp = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  dH_dxp1_I = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-    dNMT_a_dxp1 = MatX::Zero(2*model.nv, model.nv); // d/dxp1 (Ginv*d/dt (dL/dxd) )
-    dNMT_a_dxp2 = MatX::Zero(2*model.nv, model.nv); // d/dxp2 (Ginv*d/dt (dL/dxd) )
-    dNMT_b_dxp1 = MatX::Zero(2*model.nv, model.nv); // d/dxp1 (Ginv * (dL/dx) )
-    dNMT_b_dxp2 = MatX::Zero(2*model.nv, model.nv); // d/dxp2 (Ginv * (dL/dx) )
+  eye_modelnv = MatX::Identity(model.nv, model.nv);
+  eye_num_ps = MatX::Identity(num_ps_nodes, num_ps_nodes);
 
-    neg_dFD_dq_T = MatX::Zero(model.nv, model.nv);
-    neg_dFD_dv_T = MatX::Zero(model.nv, model.nv);
+  kron_ones = Eigen::RowVectorXd::Constant(num_ps_nodes, 1);
 
-    neg_ddFD_ddq_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    neg_ddFD_dqdv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    neg_ddFD_ddv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
-    neg_ddFD_dvdq_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); \
-    
-    // alpha terms
-    alpha1 = VecX::Zero(model.nv);
-    alpha2 = VecX::Zero(model.nv);
-    dalpha_b_block = MatX::Zero(model.nv, model.nv); //dD_dq(:,:,:) * twoC_p_2D_xdp2;
-    
-    // GAMMA terms
-    xdp2_p_FD = VecX::Zero(model.nv);
-    dD_dxp1_xp2_p_FD = MatX::Zero(model.nv, model.nv);
-    GAMMA = VecX::Zero(model.nv);
-    ddD_ddxp1_xdp2_p_FD = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+  AGHF_jac_x =
+      MatX::Zero(2 * model.nv * num_ps_nodes, 2 * model.nv * num_ps_nodes);
+  AGHF_jac_xd =
+      MatX::Zero(2 * model.nv * num_ps_nodes, 2 * model.nv * num_ps_nodes);
+  AGHF_jac_xdd =
+      MatX::Zero(2 * model.nv * num_ps_nodes, 2 * model.nv * num_ps_nodes);
 
-    d_GAMMA_block_temp = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); //dD_dxp1_d_FD_xp1 + ddD_ddxp1_xdp2_p_FD
-    d_GAMMA_block = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); // d__dD_dxp1_xp2_p_FD__dxp1_ana_eval
-    d_GAMMA_dxp1 = MatX::Zero(model.nv, model.nv);
-    neg_dFD_dq = MatX::Zero(model.nv, model.nv);
-    dGAMMA_dxp1 = MatX::Zero(model.nv, model.nv);
-    D_xdp2_p_FD = VecX::Zero(model.nv);
-
-    xdp1_m_xp2 = VecX::Zero(model.nv);
-
-    d_alpha1_dxp1 = MatX::Zero(model.nv, model.nv);
-    d_alpha2_dxp1 = MatX::Zero(model.nv, model.nv);
-    d_alpha1_dxp2 = MatX::Zero(model.nv, model.nv);
-    d_alpha2_dxp2 = MatX::Zero(model.nv, model.nv);
-
-    two_D_dC_dxp2 = VecX::Zero(model.nv);
-
-    dNMT_dxp1 = MatX::Zero(2*model.nv, model.nv);
-    dNMT_dxp2 = MatX::Zero(2*model.nv, model.nv);
-    dNMT_dxdp1 = MatX::Zero(2*model.nv, model.nv);
-    dNMT_dxdp2 = MatX::Zero(2*model.nv, model.nv);
-    dNMT_dxddp1 = MatX::Zero(2*model.nv, model.nv);
-    dNMT_dxddp2 = MatX::Zero(2*model.nv, model.nv);
-
-    dNMT_dx_temp = MatX::Zero(2*model.nv, 2*model.nv);
-    dNMT_dx = MatX::Zero(2*model.nv, 2*model.nv);
-    dNMT_dxd = MatX::Zero(2*model.nv, 2*model.nv);
-    dNMT_dxdd = MatX::Zero(2*model.nv, 2*model.nv);
-
-    dgamma_dxdp1 = MatX::Zero(model.nv, model.nv);
-    dgamma_dxdp2 = MatX::Zero(model.nv, model.nv);
-
-    dD_dxp1_I_temp = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
-    dD_dxp1_I = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-
-    eye_modelnv = MatX::Identity(model.nv, model.nv);
-    eye_num_ps = MatX::Identity(num_ps_nodes, num_ps_nodes);
-
-    kron_ones = Eigen::RowVectorXd::Constant(num_ps_nodes, 1);
-
-    NMT_jac_x = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
-    NMT_jac_xd = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
-    NMT_jac_xdd = MatX::Zero(2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes);
-
-    jac_aps = eye_num_ps.replicate(2*model.nv, 2*model.nv);
-    jac_daps =  D_ps.replicate(2*model.nv, 2*model.nv);
-    jac_ddaps =  D2_ps.replicate(2*model.nv, 2*model.nv);
-
-    // std::cout << "Finished constructor." << std::endl;
+  jac_aps = eye_num_ps.replicate(2 * model.nv, 2 * model.nv);
+  jac_daps = D_ps.replicate(2 * model.nv, 2 * model.nv);
+  jac_ddaps = D2_ps.replicate(2 * model.nv, 2 * model.nv);
 }
 
-AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename, 
-                      double k_val, 
-                      const Eigen::Ref<VecX> j_type_val)
+// Tensor Util functions
+Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_3Dwith2D(
+    Eigen::Ref<MatX> mat2D,
+    Eigen::Tensor<double, 3> &tensor3D,
+    int tensor_mult_dim,
+    int matrix_mult_dim)
 {
-    // std::cout << "start the constructor. " << std::endl;
-    // Initialization
-    // k_cons = k_cons_val;
-    
-    // AghfPybindWrapper(urdf_filename, k_val, j_type_val);
-    // Initialization
-    k = k_val;
-    j_type = j_type_val;
-    
-    pino::urdf::buildModel(urdf_filename, model);
+  if (matrix_mult_dim > 1 || tensor_mult_dim > 2)
+  {
+    throw std::invalid_argument(
+        "Invalid tensor multiplication indices. The input mutliplication "
+        "dimsension exceeds the size of the tensor or matrix");
+  }
 
-    // // std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
-    
-    data = pino::Data(model);
+  // convert mat2D to a 2D tensor for contraction
+  Eigen::TensorMap<Eigen::Tensor<double, 2>> mat2D_tensor(
+      mat2D.data(), mat2D.rows(), mat2D.cols());
 
-    // define gravity explicitly
-    model.gravity.linear()(2) = -9.81;
+  // Define the contraction mapping.
+  Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {
+      Eigen::IndexPair<int>(tensor_mult_dim, matrix_mult_dim)};
 
-    // Define a Roy Featherstone model to compute D_dot
-    Xtree.resize(model.nv);
-    I.resize(model.nv);
-    Xup.resize(model.nv);
-    dXupdt.resize(model.nv);
-    S.resize(model.nv);
-    IC.resize(model.nv);
-    dICdt.resize(model.nv);
-    for (size_t i = 0; i < model.nv; i++) {
-        int pid = i + 1;
-        Xtree(i).setZero();
-        Xtree(i).topLeftCorner<3,3>() = model.jointPlacements[pid].rotation().transpose();
-        Xtree(i).bottomRightCorner<3,3>() = model.jointPlacements[pid].rotation().transpose();
-        Xtree(i).bottomLeftCorner<3,3>() = -model.jointPlacements[pid].rotation().transpose() * skew(model.jointPlacements[pid].translation());
+  // for tensor_mult_dim = 1 and matrix_mult_dim = 0
+  // tensor3D (I,J,K) x mat2D (J,L) = Outputtensor3D (I,K,L)
+  Eigen::Tensor<double, 3> Outputtensor3D_temp =
+      tensor3D.contract(mat2D_tensor, contract_dims);
 
-        I(i).setZero();
-        Eigen::Matrix3d C = skew(model.inertias[pid].lever());
-        I(i).topLeftCorner<3,3>() = model.inertias[pid].inertia().matrix() + model.inertias[pid].mass() * C * C.transpose();
-        I(i).topRightCorner<3,3>() = model.inertias[pid].mass() * C;
-        I(i).bottomLeftCorner<3,3>() = model.inertias[pid].mass() * C.transpose();
-        I(i).bottomRightCorner<3,3>() = model.inertias[pid].mass() * Eigen::Matrix3d::Identity();
-    }
+  // Define the permutation dimensions
+  Eigen::array<int, 3> shuffle_dims = {0, 2, 1};
 
-    // Preallocate memory for the intermediate variables
-    zero_vec = VecX::Zero(model.nv);
+  // permute dimensions to get the tensor arranged in the
+  // right order (I,L,K)
+  Eigen::Tensor<double, 3> Outputtensor3D =
+      Outputtensor3D_temp.shuffle(shuffle_dims);
 
-    // Allocate joint configuration as well as joint velocity and torque
-    q = VecX::Zero(model.nv);
-    v = VecX::Zero(model.nv);
-    xdp1 = VecX::Zero(model.nv);
-    xdp2 = VecX::Zero(model.nv);
-    xddp1 = VecX::Zero(model.nv);
-    xddp2 = VecX::Zero(model.nv);
-
-    k_diag = MatX::Identity(model.nv, model.nv)*k;
-    k_inv_diag = MatX::Identity(model.nv, model.nv)/k;
-
-    FD_bot = VecX::Zero(model.nv);
-    // tau_zero_acc = VecX::Zero(model.nv);
-    dFD_dq = MatX::Zero(model.nv, model.nv);
-    dFD_dqd = MatX::Zero(model.nv, model.nv);
-
-    dCbar_dq = MatX::Zero(model.nv, model.nv);
-    C_bar = VecX::Zero(model.nv);
-    Cbar_dot = VecX::Zero(model.nv);
-    dCbar_dv = MatX::Zero(model.nv, model.nv);
-
-    rnea_partial_dq = MatX::Zero(model.nv, model.nv);
-    rnea_partial_dv = MatX::Zero(model.nv, model.nv);
-    rnea_partial_da = MatX::Zero(model.nv, model.nv);
-
-    // N_p2p3p4 = VecX::Zero(2*model.nv);
-
-    G = MatX::Zero(2*model.nv, 2*model.nv);
-    G.topLeftCorner(model.nv, model.nv) = k_diag;
-    G_inv = MatX::Zero(2*model.nv, 2*model.nv);
-    G_inv.topLeftCorner(model.nv, model.nv) = k_inv_diag;
-    G_inv_dL_dx = VecX::Zero(2*model.nv);
-    G_inv_dL_dxd = VecX::Zero(2*model.nv);
-    G_inv_d_dt_dL_dxd = VecX::Zero(2*model.nv);
-    G_inv_dLprime_dx = VecX::Zero(2*model.nv);
-    G_inv_d_dt_dLprime_dxd = VecX::Zero(2*model.nv);
-
-    barriers_vec.clear();
-    activated_barriers_vec.clear(); // for the new formulation of the constraints
-
-    //Initialize Jacobian related terms
-    D = MatX::Zero(model.nv, model.nv);
-    D_dot = MatX::Zero(model.nv, model.nv);
-    D_inv = MatX::Zero(model.nv, model.nv);
-    
-    //Mass Matrix Derivatives
-    dD_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddD_ddq = Eigen::Tensor<double, 4>(model.nv, model.nv, model.nv, model.nv);
-    dDinv_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
-
-    //Coriolis Derivatives
-    ddC_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddC_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddC_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddC_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    dtau_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
-
-    //Forward Dynamics Derivatives
-    ddFD_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddFD_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-    ddFD_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv); 
-    ddFD_dtaudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-
-
+  return Outputtensor3D;
 }
 
-//Tensor Util functions
-Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_3Dwith2D(Eigen::Ref<MatX> mat2D,
-                                                                      Eigen::Tensor<double, 3>& Tensor3D,
-                                                                      int Tensor_mult_dim,
-                                                                      int matrix_mult_dim) 
+Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_2Dwith3D(
+    Eigen::Ref<MatX> mat2D,
+    Eigen::Tensor<double, 3> &tensor3D,
+    int tensor_mult_dim,
+    int matrix_mult_dim)
 {
-    /* This function does 3D tensor - Matrix mulitplication in the following way:
-        Given Tensor3D of dims (I,J,K)  and mat2D of dims (J,L) it multiplies them based on Tensor_mult_dim and matrix_mult_dim.
-        e.g if Tensor_mult_dim = 1 and  matrix_mult_dim = 0 then the multiplication of 
-        Tensor3D x mat2D will yield an OutputTensor3D of dims (I,L,K)
-        where each individual matrix multiplication would be of the form Tensor3D(:,:,idx)*mat2D which is (I,J) * (J,L) multiplication*/
+  if (matrix_mult_dim > 1 || tensor_mult_dim > 2)
+  {
+    throw std::invalid_argument(
+        "Invalid tensor multiplication indices. The input mutliplication "
+        "dimsension exceeds the size of the tensor or matrix");
+  }
 
-    if (matrix_mult_dim > 1 || Tensor_mult_dim > 2) {
-        throw std::invalid_argument("Invalid tensor multiplication indices. The input mutliplication dimsension exceeds the size of the tensor or matrix");
-    }
-       
-    //convert mat2D to a 2D tensor for contraction
-    Eigen::TensorMap<Eigen::Tensor<double, 2>> mat2D_tensor(mat2D.data(), mat2D.rows(), mat2D.cols());
-    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(Tensor_mult_dim, matrix_mult_dim)}; // Define the contraction mapping.
-    Eigen::Tensor<double, 3> OutputTensor3D_temp = Tensor3D.contract(mat2D_tensor, contract_dims); // Tensor3D (I,J,K) x mat2D (J,L) = OutputTensor3D (I,K,L)
+  // convert mat2D to a 2D tensor for contraction
+  Eigen::TensorMap<Eigen::Tensor<double, 2>> mat2D_tensor(
+      mat2D.data(), mat2D.rows(), mat2D.cols());
 
-    Eigen::array<int, 3> shuffle_dims = {0, 2, 1}; // Define the permutation dimensions
-    Eigen::Tensor<double, 3> OutputTensor3D = OutputTensor3D_temp.shuffle(shuffle_dims); // permute dimensions to get the tensor arranged in the right order (I,L,K)
+  // Define the contraction mapping.
+  Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {
+      Eigen::IndexPair<int>(matrix_mult_dim, tensor_mult_dim)};
 
-    return OutputTensor3D;
+  // for tensor_mult_dim = 0 and  matrix_mult_dim = 1,
+  // mat2D (I,J) x tensor3D (J,K,L) = Outputtensor3D (I,K,L)
+  Eigen::Tensor<double, 3> Outputtensor3D =
+      mat2D_tensor.contract(tensor3D, contract_dims);
 
+  return Outputtensor3D;
 }
 
-Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_2Dwith3D(Eigen::Ref<MatX> mat2D,
-                                                                      Eigen::Tensor<double, 3>& Tensor3D,
-                                                                      int Tensor_mult_dim,
-                                                                      int matrix_mult_dim) 
+Eigen::MatrixXd AghfPybindWrapper::TensorVectorMult_3Dwith1D(
+    Eigen::Ref<VecX> vec1D,
+    Eigen::Tensor<double, 3> &tensor3D,
+    int tensor_mult_dim)
 {
-   //TEST CASES
-   
-    /* This function does Matrix - 3D tensor mulitplication in the following way:
-        Given mat2D of dims (I,J)  and Tensor3D of dims (J,K,L) it multiplies them based on Tensor_mult_dim and matrix_mult_dim.
-        e.g if Tensor_mult_dim = 0 and  matrix_mult_dim = 1 then the multiplication of 
-        mat2D x Tensor3D will yield an OutputTensor3D of dims (I,K,L)
-        where each individual matrix multiplication would be of the form mat2D * Tensor3D(:,:,idx) which is (I,J) * (J,k) multiplication*/
+  if (tensor_mult_dim > 2)
+  {
+    throw std::invalid_argument(
+        "Invalid tensor multiplication indices. The input mutliplication "
+        "dimsension exceeds the size of the tensor ");
+  }
 
-    if (matrix_mult_dim > 1 || Tensor_mult_dim > 2) {
-        throw std::invalid_argument("Invalid tensor multiplication indices. The input mutliplication dimsension exceeds the size of the tensor or matrix");
-    }
-       
-    //convert mat2D to a 2D tensor for contraction
-    Eigen::TensorMap<Eigen::Tensor<double, 2>> mat2D_tensor(mat2D.data(), mat2D.rows(), mat2D.cols());
-    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(matrix_mult_dim, Tensor_mult_dim)}; // Define the contraction mapping.
-    Eigen::Tensor<double, 3> OutputTensor3D = mat2D_tensor.contract(Tensor3D, contract_dims); // Tensor3D (I,J,K) x mat2D (J,L) = OutputTensor3D (I,K,L)
-    
-    return OutputTensor3D;
+  // convert vec1D to a 1D tensor for contraction
+  Eigen::TensorMap<Eigen::Tensor<double, 1>> vec1D_tensor(
+      vec1D.data(), vec1D.size());
 
+  // Define the contraction mapping.
+  Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {
+      Eigen::IndexPair<int>(tensor_mult_dim, 0)};
+
+  // for tensor_mult_dim = 1, tensor3D (I,J,K) x mat2D (J) = Outputtensor3D
+  // (I,K)
+  Eigen::Tensor<double, 2> OutputTensor2D_temp =
+      tensor3D.contract(vec1D_tensor, contract_dims);
+
+  // convert 2D tensor to a matrix
+  Eigen::Map<Eigen::MatrixXd> OutputTensor2D(
+      OutputTensor2D_temp.data(), tensor3D.dimension(0), tensor3D.dimension(1));
+
+  return OutputTensor2D;
 }
 
-Eigen::MatrixXd AghfPybindWrapper::TensorVectorMult_3Dwith1D(Eigen::Ref<VecX> vec1D,
-                                                             Eigen::Tensor<double, 3>& Tensor3D,
-                                                             int Tensor_mult_dim)
+// AGHF functions
+void AghfPybindWrapper::set_activated_obstacles(
+    const py::array_t<double> obstaclesInfo_inp,
+    const double c_cons_inp,
+    const double k_cons_inp)
 {
-    /* This function does 3D tensor - Vector mulitplication and returns a matrix in the following way:
-        Given Tensor3D of dims (I,J,K)  and vec1D of dims (J) it multiplies them based on Tensor_mult_dim and the only dimension in the vector.
-        e.g if Tensor_mult_dim = 1 then the multiplication of Tensor3D x vec1D will yield an OutputTensor2D of dims (I,K)
-        where each individual matrix-vector multiplication would be of the form Tensor3D(:,:,idx)*vec1D which is (I,J) * (J) multiplication*/
+  py::buffer_info info = obstaclesInfo_inp.request();
 
-    if (Tensor_mult_dim > 2) {
-        throw std::invalid_argument("Invalid tensor multiplication indices. The input mutliplication dimsension exceeds the size of the tensor ");
-    }
+  // std::cout << "Setting activated obstacles" << std::endl;
 
-    // std::cout << "inside TensorVectorMult_3Dwith1D" << std::endl;
+  if (info.ndim != 2)
+  {
+    throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
+  }
 
-    //convert vec1D to a 1D tensor for contraction
-    Eigen::TensorMap<Eigen::Tensor<double, 1>> vec1D_tensor(vec1D.data(), vec1D.size());
-    // std::cout << "g1" << std::endl;
+  if (info.shape[1] != 4)
+  {
+    throw std::invalid_argument("obstaclesInfo has wrong column dimensions!");
+  }
 
-    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(Tensor_mult_dim, 0)}; // Define the contraction mapping.
+  MatX obstaclesInfo =
+      MatX::Map((double *)info.ptr, info.shape[0], info.shape[1]);
 
-    Eigen::Tensor<double, 2> OutputTensor2D_temp = Tensor3D.contract(vec1D_tensor, contract_dims); // for TensTensor_mult_dim = 1, Tensor3D (I,J,K) x mat2D (J) = OutputTensor3D (I,K)
-
-    Eigen::Map<Eigen::MatrixXd> OutputTensor2D(OutputTensor2D_temp.data(), Tensor3D.dimension(0), Tensor3D.dimension(1)); //convert 2D tensor to a matrix
-
-    return OutputTensor2D;
-
+  activated_penalty_vec.push_back(
+      std::make_unique<ActivatedSphereAvoidancePenalty>(
+          model, data, k_cons_inp, c_cons_inp, obstaclesInfo));
 }
 
+void AghfPybindWrapper::set_obstacles(
+    const py::array_t<double> obstaclesInfo_inp, const double tau)
+{
+  py::buffer_info info = obstaclesInfo_inp.request();
 
-//AGHF functions
-void AghfPybindWrapper::set_activated_obstacles(const py::array_t<double> obstaclesInfo_inp,
-                                                const double c_cons_inp,
-                                                const double k_cons_inp) {
-    py::buffer_info info = obstaclesInfo_inp.request();
+  if (info.ndim != 2)
+  {
+    throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
+  }
 
-    // std::cout << "Setting activated obstacles" << std::endl;
+  if (info.shape[1] != 4)
+  {
+    throw std::invalid_argument("obstaclesInfo has wrong column dimensions!");
+  }
 
-    if (info.ndim != 2) {
-        throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
-    }
+  if (tau <= 0)
+  {
+    throw std::invalid_argument("tau must be positive!");
+  }
 
-    if (info.shape[1] != 4) {
-        throw std::invalid_argument("obstaclesInfo has wrong column dimensions!");
-    }
+  MatX obstaclesInfo =
+      MatX::Map((double *)info.ptr, info.shape[0], info.shape[1]);
 
-    MatX obstaclesInfo = MatX::Map((double*)info.ptr, info.shape[0], info.shape[1]);
-
-    activated_barriers_vec.push_back(std::make_unique<ActivatedSphereAvoidanceBarrier>(model,
-                                                                             data,
-                                                                             k_cons_inp,
-                                                                             c_cons_inp, 
-                                                                             obstaclesInfo));
-
-    // std::cout << "Number of obstacles: " << activated_barriers_vec.size() << std::endl;
+  barriers_vec.push_back(std::make_unique<SphereObstacleAvoidanceBarrier>(
+      model, data, tau, obstaclesInfo));
 }
 
-void AghfPybindWrapper::set_obstacles(const py::array_t<double> obstaclesInfo_inp,
-                                      const double tau) {
-    py::buffer_info info = obstaclesInfo_inp.request();
+void AghfPybindWrapper::set_state_limits(
+    const Eigen::Ref<VecX> stateLimitsLower_inp,
+    const Eigen::Ref<VecX> stateLimitsUpper_inp,
+    const double tau)
+{
+  if (stateLimitsLower_inp.size() != model.nq + model.nv ||
+      stateLimitsUpper_inp.size() != model.nq + model.nv)
+  {
+    throw std::invalid_argument(
+        "lower state limits or upper state limits has wrong dimensions!");
+  }
 
-    if (info.ndim != 2) {
-        throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
-    }
+  if (tau <= 0)
+  {
+    throw std::invalid_argument("tau must be positive!");
+  }
 
-    if (info.shape[1] != 4) {
-        throw std::invalid_argument("obstaclesInfo has wrong column dimensions!");
-    }
-
-    if (tau <= 0) {
-        throw std::invalid_argument("tau must be positive!");
-    }
-
-    MatX obstaclesInfo = MatX::Map((double*)info.ptr, info.shape[0], info.shape[1]);
-
-    barriers_vec.push_back(std::make_unique<SphereObstacleAvoidanceBarrier>(model, 
-                                                                            data, 
-                                                                            tau, 
-                                                                            obstaclesInfo));
+  barriers_vec.push_back(std::make_unique<StateLimitsBarrier>(
+      stateLimitsLower_inp, stateLimitsUpper_inp, tau));
 }
 
-void AghfPybindWrapper::set_state_limits(const Eigen::Ref<VecX> stateLimitsLower_inp,
-                                         const Eigen::Ref<VecX> stateLimitsUpper_inp,
-                                         const double tau) {
-    if (stateLimitsLower_inp.size() != model.nq + model.nv || 
-        stateLimitsUpper_inp.size() != model.nq + model.nv) {
-        throw std::invalid_argument("lower state limits or upper state limits has wrong dimensions!");
-    }
+void AghfPybindWrapper::set_activated_state_limits(
+    const Eigen::Ref<VecX> stateLimitsLower_inp,
+    const Eigen::Ref<VecX> stateLimitsUpper_inp,
+    const double c_cons_inp,
+    const double k_cons_inp)
+{
+  if (stateLimitsLower_inp.size() != model.nq + model.nv ||
+      stateLimitsUpper_inp.size() != model.nq + model.nv)
+  {
+    throw std::invalid_argument(
+        "lower state limits or upper state limits has wrong dimensions!");
+  }
 
-    if (tau <= 0) {
-        throw std::invalid_argument("tau must be positive!");
-    }
+  if (c_cons_inp <= 0)
+  {
+    throw std::invalid_argument("c_cons_inp must be positive!");
+  }
 
-    barriers_vec.push_back(std::make_unique<StateLimitsBarrier>(stateLimitsLower_inp, 
-                                                                stateLimitsUpper_inp, 
-                                                                tau));
+  if (k_cons_inp <= 0)
+  {
+    throw std::invalid_argument("k_cons_inp must be positive!");
+  }
+
+  // lower limit on the state
+  activated_penalty_vec.push_back(std::make_unique<ActivatedStateLimitsPenalty>(
+      stateLimitsLower_inp, c_cons_inp, k_cons_inp));
+
+  // upper limit on the state
+  activated_penalty_vec.push_back(std::make_unique<ActivatedStateLimitsPenalty>(
+      stateLimitsUpper_inp, c_cons_inp, k_cons_inp));
 }
 
-void AghfPybindWrapper::set_activated_state_limits(const Eigen::Ref<VecX> stateLimitsLower_inp,
-                                                   const Eigen::Ref<VecX> stateLimitsUpper_inp,
-                                                   const double c_cons_inp,
-                                                   const double k_cons_inp) {
-    if (stateLimitsLower_inp.size() != model.nq + model.nv || 
-        stateLimitsUpper_inp.size() != model.nq + model.nv) {
-        // // std::cout << "size lower limit: " << stateLimitsLower_inp.size() << " size upper inp: " << stateLimitsUpper_inp.size() << std::endl;
-        // // std::cout << "model.nq: " << model.nq << " model.nv: " << model.nv << std::endl;
-        throw std::invalid_argument("lower state limits or upper state limits has wrong dimensions!");
-    }
-
-    if (c_cons_inp <= 0) {
-        throw std::invalid_argument("c_cons_inp must be positive!");
-    }
-
-    if (k_cons_inp <= 0) {
-        throw std::invalid_argument("k_cons_inp must be positive!");
-    }
-
-    // print state limits, c_cons_inp and k_cons_inp
-    // // std::cout << "stateLimitsLower_inp: " << stateLimitsLower_inp.transpose() << std::endl;
-    // // std::cout << "stateLimitsUpper_inp: " << stateLimitsUpper_inp.transpose() << std::endl;
-    // // std::cout << "c_cons_inp: " << c_cons_inp << std::endl;
-    // // std::cout << "k_cons_inp: " << k_cons_inp << std::endl;
-
-
-
-    // lower limit on the state
-    activated_barriers_vec.push_back(std::make_unique<ActivatedStateLimitsBarrier>(stateLimitsLower_inp,
-                                                                         c_cons_inp,
-                                                                         k_cons_inp));
-
-    // upper limit on the state
-    activated_barriers_vec.push_back(std::make_unique<ActivatedStateLimitsBarrier>(stateLimitsUpper_inp,
-                                                                         c_cons_inp,
-                                                                         k_cons_inp));                                                       
-}
-
-void AghfPybindWrapper::set_activated_input_limits(const Eigen::Ref<VecX> inputLimitsLower_inp,
-                                                   const Eigen::Ref<VecX> inputLimitsUpper_inp,
-                                                   const double c_cons_inp,
-                                                   const double k_cons_inp) {
+void AghfPybindWrapper::set_activated_input_limits(
+  const Eigen::Ref<VecX> inputLimitsLower_inp,
+  const Eigen::Ref<VecX> inputLimitsUpper_inp,
+  const double c_cons_inp,
+  const double k_cons_inp)
+{
 
     if (inputLimitsLower_inp.size() != model.nv || inputLimitsUpper_inp.size() != model.nv) {
         throw std::invalid_argument("Lower input limits or upper input limits has wrong dimensions.");
@@ -544,1295 +488,1186 @@ void AghfPybindWrapper::set_activated_input_limits(const Eigen::Ref<VecX> inputL
         throw std::invalid_argument("k_cons_inp must be positive!");
     }
 
-    activated_barriers_vec.push_back(std::make_unique<ActivatedInputLimitsBarrier>(model, 
-                                                                                   data, 
-                                                                                   inputLimitsLower_inp, 
-                                                                                   c_cons_inp, 
-                                                                                   k_cons_inp));
+    activated_penalty_vec.push_back(std::make_unique<ActivatedInputLimitsPenalty>(
+      model, data, inputLimitsLower_inp, c_cons_inp, k_cons_inp));
 
-    activated_barriers_vec.push_back(std::make_unique<ActivatedInputLimitsBarrier>(model, 
-                                                                                   data, 
-                                                                                   inputLimitsUpper_inp, 
-                                                                                   c_cons_inp, 
-                                                                                   k_cons_inp));
+    activated_penalty_vec.push_back(std::make_unique<ActivatedInputLimitsPenalty>(
+      model, data, inputLimitsUpper_inp, c_cons_inp, k_cons_inp));
 }
 
-
-
-void AghfPybindWrapper::update_D_D_dot(const Eigen::Ref<VecX> q,
-                                       const Eigen::Ref<VecX> v)
+void AghfPybindWrapper::CRBA_D(const Eigen::Ref<VecX> xp1,
+                               const Eigen::Ref<VecX> xp2)
 {
-    Matrix6 XJ, dXJdq;
-    for (size_t j = 0; j < model.nv; j++) {
-        jcalc(XJ, dXJdq, S(j), j_type(j), q(j), v(j));
-        Xup(j) = XJ * Xtree(j);
-        dXupdt(j) = dXJdq * Xtree(j);
+  Matrix6 XJ, dXJdq;
+  for (size_t j = 0; j < model.nv; j++)
+  {
+    jcalc(XJ, dXJdq, S(j), j_type(j), xp1(j), xp2(j));
+    Xup(j) = XJ * Xtree(j);
+    dXupdt(j) = dXJdq * Xtree(j);
+  }
+
+  // Calculate composite inertia recursively
+  IC = I;
+  for (size_t j = 0; j < model.nv; j++)
+  {
+    dICdt(j).setZero();
+  }
+
+  for (int j = model.nv - 1; j >= 0; j--)
+  {
+    if (model.parents[j] >= 0 && model.parents[j] != j)
+    {
+      IC(model.parents[j]) += Xup(j).transpose() * IC(j) * Xup(j);
+      dICdt(model.parents[j]) += Xup(j).transpose() * IC(j) * dXupdt(j) +
+                                 Xup(j).transpose() * dICdt(j) * Xup(j) +
+                                 dXupdt(j).transpose() * IC(j) * Xup(j);
     }
+  }
 
-    IC = I;
-    for (size_t j = 0; j < model.nv; j++) {
-        dICdt(j).setZero();
+  for (size_t j = 0; j < model.nv; j++)
+  {
+    Vector6 fh = IC(j) * S(j);
+    Vector6 dfhdt = dICdt(j) * S(j);
+
+    H(j, j) = S(j).transpose() * fh;
+    H_dot(j, j) = S(j).transpose() * dfhdt;
+
+    size_t k = j;
+    while (model.parents[k] >= 0 && model.parents[k] != k)
+    {
+      dfhdt = dXupdt(k).transpose() * fh + Xup(k).transpose() * dfhdt;
+      fh = Xup(k).transpose() * fh;
+      k = model.parents[k];
+      H(j, k) = S(j).transpose() * fh;
+      H(k, j) = H(j, k);
+
+      // Compute H_dot with time derivatives
+      H_dot(j, k) = S(j).transpose() * dfhdt;
+      H_dot(k, j) = H_dot(j, k);
     }
-
-    for (int j = model.nv - 1; j >= 0; j--) {
-        if (model.parents[j] >= 0 && model.parents[j] != j) {
-            IC(model.parents[j]) += Xup(j).transpose() * IC(j) * Xup(j);
-            dICdt(model.parents[j]) += Xup(j).transpose() * IC(j) * dXupdt(j) + 
-                                       Xup(j).transpose() * dICdt(j) * Xup(j) + 
-                                       dXupdt(j).transpose() * IC(j) * Xup(j);
-        }
-    }
-
-    for (size_t j = 0; j < model.nv; j++) {
-        Vector6 fh = IC(j) * S(j);
-        Vector6 dfhdt = dICdt(j) * S(j);
-
-        D(j, j) = S(j).transpose() * fh;
-        D_dot(j, j) = S(j).transpose() * dfhdt;
-
-        size_t k = j;
-        while (model.parents[k] >= 0 && model.parents[k] != k) {
-            dfhdt = dXupdt(k).transpose() * fh + Xup(k).transpose() * dfhdt;
-            fh = Xup(k).transpose() * fh;
-            k = model.parents[k];
-            D(j, k) = S(j).transpose() * fh;
-            D(k, j) = D(j, k);
-            D_dot(j, k) = S(j).transpose() * dfhdt;
-            D_dot(k, j) = D_dot(j, k);
-        }
-    }
+  }
 }
 
-void AghfPybindWrapper::get_D_partials(const Eigen::Ref<VecX> q, 
-                                       const Eigen::Ref<VecX> v,
-                                       Eigen::Ref<MatX> D,
-                                       Eigen::Ref<MatX> D_dot,
-                                       Eigen::Tensor<double, 3>& dD_dq,
-                                       Eigen::Tensor<double, 4>& ddD_ddq)
+void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
+                                const Eigen::Ref<VecX> xp2,
+                                Eigen::Ref<MatX> H,
+                                Eigen::Ref<MatX> H_dot,
+                                Eigen::Tensor<double, 3> &dH_dq,
+                                Eigen::Tensor<double, 4> &ddH_ddq)
 {
-    // std::cout << "Just got inside the D_partials function" << std::endl;
-    Matrix6 XJ, dXJdq, ddXJddq; // Derivatives of joint transforms
-    for (size_t j = 0; j < model.nv; j++) {
-        d_jcalc(XJ, dXJdq, ddXJddq, S(j), j_type(j), q(j));
-        Xup(j) = XJ * Xtree(j);
-        dXupdq(j) = dXJdq * Xtree(j);
-        ddXupddq(j) = ddXJddq * Xtree(j);
-    }
+  Matrix6 XJ, dXJdq, ddXJddq;  // Derivatives of joint transforms
+  for (size_t j = 0; j < model.nv; j++)
+  {
+    d_jcalc(XJ, dXJdq, ddXJddq, S(j), j_type(j), xp1(j));
+    Xup(j) = XJ * Xtree(j);
+    dXupdq(j) = dXJdq * Xtree(j);
+    ddXupddq(j) = ddXJddq * Xtree(j);
+  }
 
-    // Set composite interia to be urdf inertia
-    IC = I;
+  // Set composite interia to be urdf inertia
+  IC = I;
 
-    // std::cout << "Just set composite inertia" << std::endl;
+  // Resize the dICdq and ddICddq Arrays to have 'model.nv' elements
+  dICdq.resize(model.nv);
+  ddICddq.resize(model.nv);
 
-    // Resize the dICdq and ddICddq Arrays to have 'model.nv' elements
-    dICdq.resize(model.nv);
-    ddICddq.resize(model.nv);
+  for (size_t j = 0; j < model.nv; j++)
+  {
+    dICdq(j) = Eigen::Tensor<double, 3>(6, 6, model.nv);
+    ddICddq(j) = Eigen::Tensor<double, 4>(6, 6, model.nv, model.nv);
+    dICdq(j).setZero();
+    ddICddq(j).setZero();
+  }
 
-    for (size_t j = 0; j < model.nv; j++) {
-        dICdq(j) = Eigen::Tensor<double,3> (6,6,model.nv);
-        ddICddq(j) = Eigen::Tensor<double,4> (6,6,model.nv,model.nv);
-        dICdq(j).setZero();
-        ddICddq(j).setZero();
-    }
+  // Initialize temporary matrices and tensors that will be overwritten during
+  // recursion
+  Eigen::Tensor<double, 2> dICdq_ii_jj_tens(6, 6);
+  Eigen::MatrixXd dICdq_parent_ii_jj = Eigen::MatrixXd::Zero(6, 6);
+  Eigen::Tensor<double, 2> ddICddq_ii_k1_k2_tens(6, 6);
+  Eigen::MatrixXd ddICddq_parent_ii_k1_k2 = Eigen::MatrixXd::Zero(6, 6);
 
-    //Initialize temporary matrices and tensors that will be overwritten during recursion
-    Eigen::Tensor<double, 2> dICdq_ii_jj_tens(6,6);
-    Eigen::MatrixXd dICdq_parent_ii_jj = Eigen::MatrixXd::Zero(6, 6);
-    Eigen::Tensor<double, 2> ddICddq_ii_k1_k2_tens(6,6);
-    Eigen::MatrixXd ddICddq_parent_ii_k1_k2 = Eigen::MatrixXd::Zero(6, 6);
-    
-    //Calculate composite inertia and its derivatives recursively
-    for (int ii = model.nv - 1; ii >= 0; ii--) {
-        if (model.parents[ii] >= 0 && model.parents[ii] != ii) {
-            IC(model.parents[ii]) += Xup(ii).transpose() * IC(ii) * Xup(ii);
-            
-            // Compute first derivative of composite inertia
-            for (int jj = model.nv - 1; jj >= 0; jj--) {
-                // convert necessary tensors to matrix for multiplication
-                dICdq_ii_jj_tens = dICdq(ii).chip<2>(jj); //equivalent to matlab dICdq(:,:,jj)
-                // std::cout << "after chip!" << std::endl;
-                Eigen::Map<Eigen::MatrixXd> dICdq_ii_jj(dICdq_ii_jj_tens.data(), 6, 6);
+  // Calculate composite inertia and its derivatives recursively
+  for (int ii = model.nv - 1; ii >= 0; ii--)
+  {
+    if (model.parents[ii] >= 0 && model.parents[ii] != ii)
+    {
+      IC(model.parents[ii]) += Xup(ii).transpose() * IC(ii) * Xup(ii);
 
-                // Compute dICdq recursively
-                if (ii == jj) {
-                    dICdq_parent_ii_jj = dXupdq(ii).transpose() * IC(ii) * Xup(ii) +
-                                         Xup(ii).transpose() * dICdq_ii_jj * Xup(ii) +
-                                         Xup(ii).transpose() * IC(ii) * dXupdq(ii);
+      // Compute first derivative of composite inertia
+      for (int jj = model.nv - 1; jj >= 0; jj--)
+      {
+        // convert necessary tensors to matrix for multiplication
+        // line below equivalent to matlab dICdq(:,:,jj)
+        dICdq_ii_jj_tens = dICdq(ii).chip<2>(jj);
+        Eigen::Map<Eigen::MatrixXd> dICdq_ii_jj(dICdq_ii_jj_tens.data(), 6, 6);
 
-                } else{
-                    dICdq_parent_ii_jj = Xup(ii).transpose() * dICdq_ii_jj * Xup(ii);
-                }
+        // Compute dICdq recursively
+        if (ii == jj)
+        {
+          dICdq_parent_ii_jj = dXupdq(ii).transpose() * IC(ii) * Xup(ii) +
+                               Xup(ii).transpose() * dICdq_ii_jj * Xup(ii) +
+                               Xup(ii).transpose() * IC(ii) * dXupdq(ii);
+        }
+        else
+        {
+          dICdq_parent_ii_jj = Xup(ii).transpose() * dICdq_ii_jj * Xup(ii);
+        }
 
-                // std::cout << "after matrix mult" << std::endl;
-                //Map matrix back to tensor for each links contribution to be added to the derivative of composite inertia tensor
-                Eigen::TensorMap<Eigen::Tensor<const double, 2>> dICdq_parent_ii_jj_tensor(dICdq_parent_ii_jj.data(), 6, 6);
+        // Map matrix back to tensor for each links contribution to be added to
+        // the derivative of composite inertia tensor
+        Eigen::TensorMap<Eigen::Tensor<const double, 2>>
+            dICdq_parent_ii_jj_tensor(dICdq_parent_ii_jj.data(), 6, 6);
 
-                dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
+        dICdq(model.parents[ii]).chip<2>(jj) += dICdq_parent_ii_jj_tensor;
+      }
+
+      /*#######################################################################*/
+      // Compute second derivative of composite inertia
+      for (int k1 = model.nv - 1; k1 >= 0; k1--)
+      {
+        for (int k2 = model.nv - 1; k2 >= k1; k2--)
+        {
+          // Convert indexed tensors to matrices for easy matrix multiplication
+          // line below equivalent to matlab ddICddq(:,:,k1,k2)
+          ddICddq_ii_k1_k2_tens = ddICddq(ii).chip<3>(k2).chip<2>(k1);
+          Eigen::Map<Eigen::MatrixXd> ddICddq_ii_k1_k2(
+              ddICddq_ii_k1_k2_tens.data(), 6, 6);
+
+          // Compute ddICddq recursively
+          if (k1 == k2)
+          {
+            if (k1 == ii)
+            {
+              dICdq_ii_jj_tens = dICdq(ii).chip<2>(k2);
+              Eigen::Map<Eigen::MatrixXd> dICdq_ii_k2(
+                  dICdq_ii_jj_tens.data(), 6, 6);
+
+              ddICddq_parent_ii_k1_k2 =
+                  ddXupddq(ii).transpose() * IC(ii) *
+                      Xup(ii) +  // ddXupddq{i}'*IC{i}*Xup{i}
+                  dXupdq(ii).transpose() * dICdq_ii_k2 *
+                      Xup(ii) +  // dXupdq{i}'*dICdq{i}(:,:,k2)*Xup{i}
+                  dXupdq(ii).transpose() * IC(ii) *
+                      dXupdq(ii) +  // dXupdq{i}'*IC{i}*dXupdq{i}
+                  dXupdq(ii).transpose() * dICdq_ii_k2 *
+                      Xup(ii) +  // dXupdq{i}'*dICdq{i}(:,:,k1)*Xup{i} (since
+                                 // k1=k2 just use k2 version)
+                  Xup(ii).transpose() * ddICddq_ii_k1_k2 *
+                      Xup(ii) +  // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
+                  Xup(ii).transpose() * dICdq_ii_k2 *
+                      dXupdq(ii) +  // Xup{i}'*dICdq{i}(:,:,k1)*dXupdq{i} (since
+                                    // k1=k2 just use k2 version)
+                  dXupdq(ii).transpose() * IC(ii) *
+                      dXupdq(ii) +  // dXupdq{i}'*IC{i}*dXupdq{i}
+                  Xup(ii).transpose() * dICdq_ii_k2 *
+                      dXupdq(ii) +  // Xup{i}'*dICdq{i}(:,:,k2)*dXupdq{i}
+                  Xup(ii).transpose() * IC(ii) *
+                      ddXupddq(ii);  // Xup{i}'*IC{i}*ddXupddq{i}
+            }
+            else
+            {
+              // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
+              ddICddq_parent_ii_k1_k2 =
+                  Xup(ii).transpose() * ddICddq_ii_k1_k2 * Xup(ii);
             }
 
-            /*#######################################################################*/
-            // Compute second derivative of composite inertia
-            for (int k1 = model.nv - 1; k1 >= 0; k1--)  {
-                for (int k2 = model.nv -1; k2 >= k1; k2--) {
-                    //Convert indexed tensors to matrices for easy matrix multiplication
-                    ddICddq_ii_k1_k2_tens = ddICddq(ii).chip<3>(k2).chip<2>(k1); //equivalent to matlab ddICddq(:,:,k1,k2)
-                    Eigen::Map<Eigen::MatrixXd> ddICddq_ii_k1_k2(ddICddq_ii_k1_k2_tens.data(), 6, 6);
-                
+            // Map matrix back to tensor for each links contribution to be added
+            // to the double derivative of composite inertia tensor
+            Eigen::TensorMap<Eigen::Tensor<const double, 2>>
+                ddICddq_parent_ii_k1_k2_tensor(
+                    ddICddq_parent_ii_k1_k2.data(), 6, 6);
+            ddICddq(model.parents[ii]).chip<3>(k2).chip<2>(k1) +=
+                ddICddq_parent_ii_k1_k2_tensor;
+          }
+          else
+          {
+            if (k1 == ii)
+            {
+              // Convert indexed tensors to matrices for easy matrix
+              // multiplication
+              dICdq_ii_jj_tens = dICdq(ii).chip<2>(k2);
+              Eigen::Map<Eigen::MatrixXd> dICdq_ii_k2(
+                  dICdq_ii_jj_tens.data(), 6, 6);
 
-                    // Compute ddICddq recursively
-                    if (k1 == k2) {
-                        if (k1 == ii) {
-                            //Convert indexed tensors to matrices for easy matrix multiplication
-                            dICdq_ii_jj_tens = dICdq(ii).chip<2>(k2); //equivalent to matlab dICdq(:,:,k2)
-                            Eigen::Map<Eigen::MatrixXd> dICdq_ii_k2(dICdq_ii_jj_tens.data(), 6, 6);
+              ddICddq_parent_ii_k1_k2 =
+                  dXupdq(ii).transpose() * dICdq_ii_k2 *
+                      Xup(ii) +  // dXupdq{i}'*dICdq{i}(:,:,k2)*Xup{i}
+                  Xup(ii).transpose() * ddICddq_ii_k1_k2 *
+                      Xup(ii) +  // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
+                  Xup(ii).transpose() * dICdq_ii_k2 *
+                      dXupdq(ii);  // Xup{i}'*dICdq{i}(:,:,k2)*dXupdq{i}
+            }
+            else
+            {
+              if (k2 == ii)
+              {
+                dICdq_ii_jj_tens = dICdq(ii).chip<2>(k1);
+                Eigen::Map<Eigen::MatrixXd> dICdq_ii_k1(
+                    dICdq_ii_jj_tens.data(), 6, 6);
+                ddICddq_parent_ii_k1_k2 =
+                    dXupdq(ii).transpose() * dICdq_ii_k1 *
+                        Xup(ii) +  // dXupdq{i}'*dICdq{i}(:,:,k1)*Xup{i}
+                    Xup(ii).transpose() * ddICddq_ii_k1_k2 *
+                        Xup(ii) +  // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
+                    Xup(ii).transpose() * dICdq_ii_k1 *
+                        dXupdq(ii);  // Xup{i}'*dICdq{i}(:,:,k1)*dXupdq{i}
+              }
+              else
+              {
+                ddICddq_parent_ii_k1_k2 =
+                    Xup(ii).transpose() * ddICddq_ii_k1_k2 *
+                    Xup(ii);  // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
+              }
 
-                            ddICddq_parent_ii_k1_k2 = ddXupddq(ii).transpose() * IC(ii) * Xup(ii) +         // ddXupddq{i}'*IC{i}*Xup{i}
-                                                      dXupdq(ii).transpose() * dICdq_ii_k2 * Xup(ii) +      // dXupdq{i}'*dICdq{i}(:,:,k2)*Xup{i}   
-                                                      dXupdq(ii).transpose() * IC(ii) * dXupdq(ii) +        // dXupdq{i}'*IC{i}*dXupdq{i}
-                                                      dXupdq(ii).transpose() * dICdq_ii_k2 * Xup(ii) +      // dXupdq{i}'*dICdq{i}(:,:,k1)*Xup{i} (since k1=k2 just use k2 version)
-                                                      Xup(ii).transpose() * ddICddq_ii_k1_k2 * Xup(ii) +    // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}   
-                                                      Xup(ii).transpose() * dICdq_ii_k2 * dXupdq(ii) +      // Xup{i}'*dICdq{i}(:,:,k1)*dXupdq{i} (since k1=k2 just use k2 version)
-                                                      dXupdq(ii).transpose() * IC(ii) * dXupdq(ii) +        // dXupdq{i}'*IC{i}*dXupdq{i}
-                                                      Xup(ii).transpose() * dICdq_ii_k2 * dXupdq(ii) +      // Xup{i}'*dICdq{i}(:,:,k2)*dXupdq{i}
-                                                      Xup(ii).transpose() * IC(ii) * ddXupddq(ii);          // Xup{i}'*IC{i}*ddXupddq{i}
-                        } else{
-                            ddICddq_parent_ii_k1_k2 = Xup(ii).transpose() * ddICddq_ii_k1_k2 * Xup(ii);     // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
-                        }
+              // Map matrix back to tensor for each links contribution to be
+              // added to the double derivative of composite inertia tensor
+              Eigen::TensorMap<Eigen::Tensor<const double, 2>>
+                  ddICddq_parent_ii_k1_k2_tensor(
+                      ddICddq_parent_ii_k1_k2.data(), 6, 6);
+              ddICddq(model.parents[ii]).chip<3>(k2).chip<2>(k1) +=
+                  ddICddq_parent_ii_k1_k2_tensor;
 
-                        //Map matrix back to tensor for each links contribution to be added to the double derivative of composite inertia tensor
-                        Eigen::TensorMap<Eigen::Tensor<const double, 2>> ddICddq_parent_ii_k1_k2_tensor(ddICddq_parent_ii_k1_k2.data(), 6, 6);
-                        ddICddq(model.parents[ii]).chip<3>(k2).chip<2>(k1) += ddICddq_parent_ii_k1_k2_tensor;
-
-                    } else{
-                        if (k1 == ii) {
-                            //Convert indexed tensors to matrices for easy matrix multiplication
-                            dICdq_ii_jj_tens = dICdq(ii).chip<2>(k2); //equivalent to matlab dICdq(:,:,k2)
-                            Eigen::Map<Eigen::MatrixXd> dICdq_ii_k2(dICdq_ii_jj_tens.data(), 6, 6);
-
-                            ddICddq_parent_ii_k1_k2 = dXupdq(ii).transpose() * dICdq_ii_k2 * Xup(ii) +           // dXupdq{i}'*dICdq{i}(:,:,k2)*Xup{i}
-                                                      Xup(ii).transpose() * ddICddq_ii_k1_k2 * Xup(ii) +         // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
-                                                      Xup(ii).transpose() * dICdq_ii_k2 * dXupdq(ii);            // Xup{i}'*dICdq{i}(:,:,k2)*dXupdq{i}
-
-                        } else{
-                            if (k2 == ii) {
-                                dICdq_ii_jj_tens = dICdq(ii).chip<2>(k1); //equivalent to matlab dICdq(:,:,k1)
-                                Eigen::Map<Eigen::MatrixXd> dICdq_ii_k1(dICdq_ii_jj_tens.data(), 6, 6);
-                                ddICddq_parent_ii_k1_k2 = dXupdq(ii).transpose() * dICdq_ii_k1 * Xup(ii) +           // dXupdq{i}'*dICdq{i}(:,:,k1)*Xup{i}
-                                                          Xup(ii).transpose() * ddICddq_ii_k1_k2 * Xup(ii) +         // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
-                                                          Xup(ii).transpose() * dICdq_ii_k1 * dXupdq(ii);            // Xup{i}'*dICdq{i}(:,:,k1)*dXupdq{i}
-                            } else{
-                                ddICddq_parent_ii_k1_k2 = Xup(ii).transpose() * ddICddq_ii_k1_k2 * Xup(ii);          // Xup{i}'*ddICddq{i}(:,:,k1,k2)*Xup{i}
-                            }
-
-                            //Map matrix back to tensor for each links contribution to be added to the double derivative of composite inertia tensor
-                            Eigen::TensorMap<Eigen::Tensor<const double, 2>> ddICddq_parent_ii_k1_k2_tensor(ddICddq_parent_ii_k1_k2.data(), 6, 6);
-                            ddICddq(model.parents[ii]).chip<3>(k2).chip<2>(k1) += ddICddq_parent_ii_k1_k2_tensor;
-
-                            //Since the tensor is symmetric assign the values to the other side
-                            ddICddq(model.parents[ii]).chip<3>(k1).chip<2>(k2) = ddICddq(model.parents[ii]).chip<3>(k2).chip<2>(k1);
-                        }
-                    }
-                }
-            }             
+              // Since the tensor is symmetric assign the values to the other
+              // side
+              ddICddq(model.parents[ii]).chip<3>(k1).chip<2>(k2) =
+                  ddICddq(model.parents[ii]).chip<3>(k2).chip<2>(k1);
+            }
+          }
         }
-    
+      }
+    }
+  }
+
+  // Initialize matrices and tensors to be used in the next stage
+  Eigen::MatrixXd dfhdq = Eigen::MatrixXd::Zero(6, model.nv);
+  Eigen::Tensor<double, 3> ddfhddq(6, model.nv, model.nv);
+  Eigen::Tensor<double, 2> dfhdq_tensor(6, model.nv);
+  dfhdq_tensor.setZero();
+  ddfhddq.setZero();
+
+  // initialize temporary objects for subsequent use
+  Eigen::Tensor<double, 1> ddfhddq_ii_k1_k2_tensor(6);
+
+  /*Recursively calculate spatial forces and compute the mass matrix and its
+   * derivatives*/
+  for (size_t ii = 0; ii < model.nv; ii++)
+  {
+    // Recursively calculate spatial forces and compute the diagonal terms of
+    // the mass matrix and its derivatives
+    Vector6 fh = IC(ii) * S(ii);
+    H(ii, ii) = S(ii).transpose() * fh;
+
+    // Define the contraction mapping.
+    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {
+        Eigen::IndexPair<int>(1, 0)};
+
+    // convert S(ii) to a 1D tensor for contraction
+    Eigen::TensorMap<Eigen::Tensor<double, 1>> S_ii_tensor(S(ii).data(), 6);
+
+    dfhdq_tensor = dICdq(ii).contract(S_ii_tensor, contract_dims);
+    Eigen::Map<Eigen::MatrixXd> dfhdq(dfhdq_tensor.data(), 6, model.nv);
+
+    ddfhddq = ddICddq(ii).contract(S_ii_tensor, contract_dims);
+
+    // Populate diagonal terms of the mass matrix first derivative
+    for (int k = 0; k < model.nv; k++)
+    {
+      dH_dq(ii, ii, k) = S(ii).transpose() * dfhdq.col(k);
     }
 
+    // Populate diagonal terms of the mass matrix second derivative
+    for (int k1 = 0; k1 < model.nv; k1++)
+    {
+      for (int k2 = 0; k2 <= k1; k2++)
+      {
+        ddfhddq_ii_k1_k2_tensor = ddfhddq.chip<2>(k2).chip<1>(k1);
+        Eigen::Map<Eigen::VectorXd> ddfhddq_ii_k1_k2(
+            ddfhddq_ii_k1_k2_tensor.data(), 6);
+        ddH_ddq(ii, ii, k1, k2) = S(ii).transpose() * ddfhddq_ii_k1_k2;
 
+        if (k1 != k2)
+        {
+          ddH_ddq(ii, ii, k2, k1) = ddH_ddq(ii, ii, k1, k2);
+        }
+      }
+    }
 
-    //Initialize matrices and tensors to be used in the next stage
-    Eigen::MatrixXd dfhdq = Eigen::MatrixXd::Zero(6, model.nv);
-    Eigen::Tensor<double, 3> ddfhddq(6, model.nv, model.nv);
-    Eigen::Tensor<double, 2> dfhdq_tensor(6,model.nv);
-    dfhdq_tensor.setZero();
-    ddfhddq.setZero();
+    int jj = ii;
 
-    //initialize temporary objects for subsequent use
-    Eigen::Tensor<double, 1> ddfhddq_ii_k1_k2_tensor(6);
+    while (model.parents[jj] >= 0 && model.parents[jj] != jj)
+    {
+      // Backwards pass to recursively calculate spatial forces for the
+      // off-diagonal terms of the mass matrix and its derivatives
+      for (int k1 = model.nv - 1; k1 >= 0; k1--)
+      {
+        for (int k2 = model.nv - 1; k2 >= k1; k2--)
+        {
+          ddfhddq_ii_k1_k2_tensor = ddfhddq.chip<2>(k2).chip<1>(k1);
+          Eigen::Map<Eigen::VectorXd> ddfhddq_ii_k1_k2(
+              ddfhddq_ii_k1_k2_tensor.data(), 6);
 
-    /*Recursively calculate spatial forces and compute the mass matrix and its derivatives*/
-    for (size_t ii = 0; ii < model.nv; ii++) {
-        // Recursively calculate spatial forces and compute the diagonal terms of the mass matrix and its derivatives
-        Vector6 fh = IC(ii) * S(ii);
-        D(ii, ii) = S(ii).transpose() * fh;
-
-        /*Compute dfhdq using eigens tensor contraction to avoid a for loop*/ 
-        // Define the contraction mapping.
-        Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(1, 0)};
-
-        //convert S(ii) to a 1D tensor for contraction
-        Eigen::TensorMap<Eigen::Tensor<double, 1>> S_ii_tensor(S(ii).data(), 6);
-
-        // batched matrix-vector multiplication using the contract function
-        
-        
-        dfhdq_tensor = dICdq(ii).contract(S_ii_tensor,contract_dims);
-        Eigen::Map<Eigen::MatrixXd> dfhdq(dfhdq_tensor.data(), 6, model.nv);
-
-        // batched matrix-vector multiplication using the contract function
-        ddfhddq = ddICddq(ii).contract(S_ii_tensor,contract_dims);
-
-        // Populate diagonal terms of the mass matrix first derivative
-         for (int k = 0; k < model.nv; k++) {
-            dD_dq(ii,ii,k) = S(ii).transpose() * dfhdq.col(k);
-         }
-
-         // Populate diagonal terms of the mass matrix second derivative
-         for (int k1 = 0; k1 < model.nv; k1++) {
-            for (int k2 = 0; k2 <= k1; k2++) {
-                ddfhddq_ii_k1_k2_tensor = ddfhddq.chip<2>(k2).chip<1>(k1);
-                Eigen::Map<Eigen::VectorXd> ddfhddq_ii_k1_k2(ddfhddq_ii_k1_k2_tensor.data(), 6);
-                ddD_ddq(ii,ii,k1,k2) = S(ii).transpose() * ddfhddq_ii_k1_k2;
-
-                if (k1 != k2) {
-                    ddD_ddq(ii,ii,k2,k1) = ddD_ddq(ii,ii,k1,k2);
-                }
+          // Compute ddfhddq recursively
+          if (k1 == k2)
+          {
+            if (k1 == jj)
+            {
+              ddfhddq_ii_k1_k2 =
+                  ddXupddq(jj).transpose() * fh +  // ddXupddq{j}' * fh
+                  dXupdq(jj).transpose() *
+                      dfhdq.col(k2) +  // dXupdq{j}' * dfhdq(:,k2)
+                  dXupdq(jj).transpose() *
+                      dfhdq.col(k1) +  // dXupdq{j}' * dfhdq(:,k2)
+                  Xup(jj).transpose() *
+                      ddfhddq_ii_k1_k2;  // Xup{j}' * ddfhddq(:,k1,k2)
             }
-         }
-         
-        int jj = ii;
-
-        while (model.parents[jj] >= 0 && model.parents[jj] != jj) {
-            // Backwards pass to recursively calculate spatial forces for the off-diagonal terms of the mass matrix and its derivatives
-            for (int k1 = model.nv - 1; k1 >= 0; k1--)  {
-                for (int k2 = model.nv -1; k2 >= k1; k2--) {
-
-                    //Convert indexed tensors to vectors for easy matrix multiplication
-                    ddfhddq_ii_k1_k2_tensor = ddfhddq.chip<2>(k2).chip<1>(k1); //equivalent to matlab ddfhddq(:,k1,k2)
-                    Eigen::Map<Eigen::VectorXd> ddfhddq_ii_k1_k2(ddfhddq_ii_k1_k2_tensor.data(), 6);
-                
-                    // Compute ddfhddq recursively
-                    if (k1 == k2) {
-                        if (k1 == jj) {
-                            ddfhddq_ii_k1_k2 = ddXupddq(jj).transpose() * fh  +               // ddXupddq{j}' * fh
-                                               dXupdq(jj).transpose() * dfhdq.col(k2)  +      // dXupdq{j}' * dfhdq(:,k2)
-                                               dXupdq(jj).transpose() * dfhdq.col(k1)  +      // dXupdq{j}' * dfhdq(:,k2)
-                                               Xup(jj).transpose() * ddfhddq_ii_k1_k2;        // Xup{j}' * ddfhddq(:,k1,k2)
-                        } else{
-                            ddfhddq_ii_k1_k2 = Xup(jj).transpose() * ddfhddq_ii_k1_k2;        // Xup{j}' * ddfhddq(:,k1,k2)
-                        }
-
-                        //Map matrix back to tensor for each links contribution to be added to the double derivative of spatial force
-                        Eigen::TensorMap<Eigen::Tensor<const double, 1>> ddfhddq_ii_k1_k2_tensor(ddfhddq_ii_k1_k2.data(), 6);
-                        ddfhddq.chip<2>(k2).chip<1>(k1) = ddfhddq_ii_k1_k2_tensor;
-
-                    } else{
-                        if (k1 == jj) {
-                            ddfhddq_ii_k1_k2 = dXupdq(jj).transpose() * dfhdq.col(k2) +         // dXupdq{j}' * dfhdq(:,k2)
-                                               Xup(jj).transpose() * ddfhddq_ii_k1_k2;          // Xup{j}' * ddfhddq(:,k1,k2)
-
-                        } else{
-                            if (k2 == jj) {
-                                ddfhddq_ii_k1_k2 =  dXupdq(jj).transpose() * dfhdq.col(k1) +    // dXupdq{j}' * dfhdq(:,k1)
-                                                    Xup(jj).transpose() * ddfhddq_ii_k1_k2;     // Xup{j}' * ddfhddq(:,k1,k2)
-                            } else{
-                                ddfhddq_ii_k1_k2 = Xup(jj).transpose() * ddfhddq_ii_k1_k2;      // Xup{j}' * ddfhddq(:,k1,k2)
-                            }
-
-                            //Map matrix back to tensor for each links contribution to be added to the double derivative of spatial force
-                            Eigen::TensorMap<Eigen::Tensor<const double, 1>> ddfhddq_ii_k1_k2_tensor(ddfhddq_ii_k1_k2.data(), 6);
-                            ddfhddq.chip<2>(k2).chip<1>(k1) = ddfhddq_ii_k1_k2_tensor;
-
-                            //Since the tensor is symmetric assign the values to the other side
-                            ddfhddq.chip<2>(k1).chip<1>(k2) = ddfhddq.chip<2>(k2).chip<1>(k1);
-                        }
-                    }
-                }
+            else
+            {
+              ddfhddq_ii_k1_k2 =
+                  Xup(jj).transpose() *
+                  ddfhddq_ii_k1_k2;  // Xup{j}' * ddfhddq(:,k1,k2)
             }
 
-            for (int k = 0; k < model.nv; k++) {
-                if (k==jj){
-                    dfhdq.col(k) = dXupdq(jj).transpose() * fh + Xup(jj).transpose() * dfhdq.col(k);
-                } else{
-                    dfhdq.col(k) = Xup(jj).transpose() * dfhdq.col(k);
-                }
-                
-
+            // Map matrix back to tensor for each links contribution to be added
+            // to the double derivative of spatial force
+            Eigen::TensorMap<Eigen::Tensor<const double, 1>>
+                ddfhddq_ii_k1_k2_tensor(ddfhddq_ii_k1_k2.data(), 6);
+            ddfhddq.chip<2>(k2).chip<1>(k1) = ddfhddq_ii_k1_k2_tensor;
+          }
+          else
+          {
+            if (k1 == jj)
+            {
+              ddfhddq_ii_k1_k2 =
+                  dXupdq(jj).transpose() *
+                      dfhdq.col(k2) +  // dXupdq{j}' * dfhdq(:,k2)
+                  Xup(jj).transpose() *
+                      ddfhddq_ii_k1_k2;  // Xup{j}' * ddfhddq(:,k1,k2)
             }
+            else
+            {
+              if (k2 == jj)
+              {
+                ddfhddq_ii_k1_k2 =
+                    dXupdq(jj).transpose() *
+                        dfhdq.col(k1) +  // dXupdq{j}' * dfhdq(:,k1)
+                    Xup(jj).transpose() *
+                        ddfhddq_ii_k1_k2;  // Xup{j}' * ddfhddq(:,k1,k2)
+              }
+              else
+              {
+                ddfhddq_ii_k1_k2 =
+                    Xup(jj).transpose() *
+                    ddfhddq_ii_k1_k2;  // Xup{j}' * ddfhddq(:,k1,k2)
+              }
 
-            fh = Xup(jj).transpose() * fh;
-            jj = model.parents[jj];
+              // Map matrix back to tensor for each links contribution to be
+              // added to the double derivative of spatial force
+              Eigen::TensorMap<Eigen::Tensor<const double, 1>>
+                  ddfhddq_ii_k1_k2_tensor(ddfhddq_ii_k1_k2.data(), 6);
+              ddfhddq.chip<2>(k2).chip<1>(k1) = ddfhddq_ii_k1_k2_tensor;
 
-            //Compute mass matrix off diagonal terms
-            D(jj, ii) = S(jj).transpose() * fh;
-            D(ii, jj) = D(jj, ii);
-
-            //Compute derivative of mass matrix off-diagonal terms
-            for (int k = 0; k < model.nv; k++) {
-                dD_dq(ii,jj,k) = S(jj).transpose() * dfhdq.col(k);
-                dD_dq(jj,ii,k) = dD_dq(ii,jj,k);
+              // Since the tensor is symmetric assign the values to the other
+              // side
+              ddfhddq.chip<2>(k1).chip<1>(k2) = ddfhddq.chip<2>(k2).chip<1>(k1);
             }
-
-            for (int idx = 0; idx < model.nv; idx++){
-                // std::cout << "dD_dq(:,:," << idx << ")" << std::endl;
-                // std::cout << dD_dq.chip<2>(idx) << std::endl;
-            }
-
-
-            // Populate off-diagonal terms of the mass matrix double derivative
-            for (int k1 = 0; k1 < model.nv; k1++) {
-                for (int k2 = 0; k2 <= k1; k2++) {
-                    ddfhddq_ii_k1_k2_tensor = ddfhddq.chip<2>(k2).chip<1>(k1);
-                    Eigen::Map<Eigen::VectorXd> ddfhddq_ii_k1_k2(ddfhddq_ii_k1_k2_tensor.data(), 6);
-                    
-                    ddD_ddq(ii,jj,k1,k2) = S(ii).transpose() * ddfhddq_ii_k1_k2;
-                    ddD_ddq(jj,ii,k1,k2) = ddD_ddq(ii,jj,k1,k2);
-
-                    if (k1 != k2) {
-                        ddD_ddq(ii,jj,k2,k1) = ddD_ddq(ii,jj,k1,k2);
-                        ddD_ddq(jj,ii,k2,k1) = ddD_ddq(jj,ii,k1,k2);
-                    }
-                }
-            }
-
+          }
         }
-    }
+      }
 
-    // std::cout << "Here at the D_dot computation" << std::endl;
-    // Get D_dot
-    D_dot = MatX::Zero(model.nv, model.nv);
-    Eigen::Tensor<double, 2> dD_dq_ii_tensor(model.nv,model.nv);
-    for(int ii = 0; ii < model.nv; ii++) {
-        dD_dq_ii_tensor = dD_dq.chip<2>(ii);
-        Eigen::Map<Eigen::MatrixXd> dD_dq_ii(dD_dq_ii_tensor.data(), model.nv, model.nv);
-        D_dot += dD_dq_ii * v(ii);
-    }
-    
-}
-
-void AghfPybindWrapper::ABA_double_derivs(Eigen::Ref<MatX> dFD_dq,
-                                       Eigen::Ref<MatX> dFD_dqd,
-                                       Eigen::Ref<MatX> D_inv,
-                                       Eigen::Tensor<double, 3>& ddID_ddq,
-                                       Eigen::Tensor<double, 3>& ddID_ddv,
-                                       Eigen::Tensor<double, 3>& ddID_dqdv,
-                                       Eigen::Tensor<double, 3>& dD_dq,
-                                       Eigen::Tensor<double, 3>& ddFD_ddq,
-                                       Eigen::Tensor<double, 3>& ddFD_ddv,
-                                       Eigen::Tensor<double, 3>& ddFD_dqdv,
-                                       Eigen::Tensor<double, 3>& ddFD_dtaudq)
-{
-    // Adapted from code implementation of Second order derivatives of FD (Singh & Wensing)
-
-    Eigen::Tensor<double, 3> prodq(model.nv, model.nv, model.nv);
-    Eigen::Tensor<double, 3> prodv(model.nv, model.nv, model.nv);
-    Eigen::Tensor<double, 3> prodqdd(model.nv, model.nv, model.nv);
-
-    Eigen::MatrixXd mat_out(Eigen::MatrixXd::Zero(model.nv, model.nv));
-    // Some temp variables here
-
-    Eigen::VectorXd vec1(model.nv);
-    Eigen::VectorXd vec2(model.nv);
-
-    Eigen::MatrixXd mat1(model.nv, model.nv);
-    Eigen::MatrixXd mat2(model.nv, model.nv);
-    Eigen::MatrixXd mat3(model.nv, model.nv);
-    Eigen::MatrixXd mat4(model.nv, model.nv);
-
-    Eigen::MatrixXd term_in(model.nv, 4 * model.nv * model.nv);  // For DMM
-    Eigen::MatrixXd term_out(model.nv, 4 * model.nv * model.nv); // For DMM
-    Eigen::MatrixXd mat_in_id_fo_aza(model.nv, 3 * model.nv);
-
-    //--- For models N<30------------------//
-    // Inner term Compute using DTM (or DMM)
-    if (model.nv <= 30) {
-        for (int u = 0; u < model.nv; u++) {
-            pino::get_mat_from_tens3_v1(dD_dq, mat1, model.nv, u);
-            for (int w = 0; w < model.nv; w++) {
-                pino::get_mat_from_tens3_v1(dD_dq, mat2, model.nv, w);
-                vec1 = mat1 * dFD_dq.col(w);
-                vec2 = mat2 * dFD_dqd.col(u);
-                pino::hess_assign(prodq, vec1, 0, u, w, 1, model.nv); // slicing a vector in
-                pino::hess_assign(prodv, vec2, 0, w, u, 1, model.nv); // slicing a vector in
-            }
-            mat3.noalias() = mat1 * D_inv;
-            pino::hess_assign_fd2(prodqdd, mat3, model.nv, u);
+      for (int k = 0; k < model.nv; k++)
+      {
+        if (k == jj)
+        {
+          dfhdq.col(k) =
+              dXupdq(jj).transpose() * fh + Xup(jj).transpose() * dfhdq.col(k);
         }
-    }
-    //--- For models N>30------------------//// Used for ATLAS and talos_full_v2
-    // Inner term Compute using IDFOZA
-    // else {
-    //     mat_in_id_fo_aza << dFD_dq, dFD_dqd, D_inv; // concatenating FO partial of FD wrt q and qdot
-    //     for (int ii = 0; ii < 3 * model.nv; ii++) {
-    //         pino::computeID_FO_AZA(model, data, q, v, mat_in_id_fo_aza.col(ii), mat_out);
-    //         if (ii < model.nv) {
-    //             pino::hess_assign_fd_v1(prodq, mat_out, model.nv, ii);
-    //         } else if (ii >= model.nv && ii < 2 * model.nv) {
-    //             pino::hess_assign_fd_v1(prodv, mat_out, model.nv, ii - model.nv);
-    //         } else {
-    //             pino::hess_assign_fd_v1(prodqdd, mat_out, model.nv, ii - 2 * model.nv);
-    //         }
-    //     }
-    // }
-
-     // Inner term addition using single loop- overall cheaper than double loop inner-term add
-    for (int u = 0; u < model.nv; u++) {
-        pino::get_mat_from_tens3_v1(ddID_ddq, mat1, model.nv, u); // changed
-        pino::get_mat_from_tens2(prodq, mat2, model.nv, u);
-        pino::get_mat_from_tens3_v1(prodq, mat3, model.nv, u);
-        mat1 += mat2 + mat3;
-
-        term_in.middleCols(4 * u * model.nv, model.nv) = mat1;
-        // partial w.r.t v
-        pino::get_mat_from_tens3_v1(ddID_ddv, mat2, model.nv, u); // changed
-        term_in.middleCols((4 * u + 1) * model.nv, model.nv) = mat2;
-        // partial w.r.t q/v
-        pino::get_mat_from_tens3_v1(ddID_dqdv, mat3, model.nv, u); // changed
-        pino::get_mat_from_tens3_v1(prodv, mat2, model.nv, u);
-        mat3 += mat2;
-        term_in.middleCols((4 * u + 2) * model.nv, model.nv) = mat3;
-        // partial w.r.t tau/q
-        pino::get_mat_from_tens2(prodqdd, mat1, model.nv, u); // changed
-        term_in.middleCols((4 * u + 3) * model.nv, model.nv) = mat1;
-    }
-    // outer term compute using DTM
-    term_out = -D_inv * term_in; // DMM here with -D_inv
-
-    // final assign using double loop- overall cheaper than single loop assign
-    for (int u = 0; u < model.nv; u++) {
-        for (int w = 0; w < model.nv; w++) {
-            pino::hess_assign(ddFD_ddq, term_out.col(4 * u * model.nv + w), 0, w, u, 1, model.nv);
-            pino::hess_assign(ddFD_ddv, term_out.col((4 * u + 1) * model.nv + w), 0, w, u, 1, model.nv);
-            pino::hess_assign(ddFD_dqdv, term_out.col((4 * u + 2) * model.nv + w), 0, w, u, 1, model.nv);
-            pino::hess_assign(ddFD_dtaudq, term_out.col((4 * u + 3) * model.nv + w), 0, w, u, 1, model.nv);
+        else
+        {
+          dfhdq.col(k) = Xup(jj).transpose() * dfhdq.col(k);
         }
-    }
+      }
 
-}
+      fh = Xup(jj).transpose() * fh;
+      jj = model.parents[jj];
 
-void AghfPybindWrapper::get_DTD_terms(Eigen::Ref<MatX> D,
-                                      Eigen::Ref<MatX> D_inv,
-                                      Eigen::Tensor<double, 3>& dDinv_dq,
-                                      Eigen::Ref<MatX> DTD,
-                                      Eigen::Ref<MatX> DinvTDinv,
-                                      Eigen::Tensor<double, 3>& DinvTDinv_dxp1) 
-{
+      // Compute mass matrix off diagonal terms
+      H(jj, ii) = S(jj).transpose() * fh;
+      H(ii, jj) = H(jj, ii);
 
-    DTD = D.transpose() * D;
-    DinvTDinv = D_inv.transpose() * D_inv;
+      // Compute derivative of mass matrix off-diagonal terms
+      for (int k = 0; k < model.nv; k++)
+      {
+        dH_dq(ii, jj, k) = S(jj).transpose() * dfhdq.col(k);
+        dH_dq(jj, ii, k) = dH_dq(ii, jj, k);
+      }
 
-    DinvTDinv_dxp1 = TensorMatrixMult_3Dwith2D(D_inv, dDinv_dq, 1, 0) + 
-                     TensorMatrixMult_2Dwith3D(D_inv, dDinv_dq, 0, 1);
+      // Populate off-diagonal terms of the mass matrix double derivative
+      for (int k1 = 0; k1 < model.nv; k1++)
+      {
+        for (int k2 = 0; k2 <= k1; k2++)
+        {
+          ddfhddq_ii_k1_k2_tensor = ddfhddq.chip<2>(k2).chip<1>(k1);
+          Eigen::Map<Eigen::VectorXd> ddfhddq_ii_k1_k2(
+              ddfhddq_ii_k1_k2_tensor.data(), 6);
 
-}
+          ddH_ddq(ii, jj, k1, k2) = S(ii).transpose() * ddfhddq_ii_k1_k2;
+          ddH_ddq(jj, ii, k1, k2) = ddH_ddq(ii, jj, k1, k2);
 
-
-// void AghfPybindWrapper::update_L_barr(const Eigen::Ref<MatX> x, 
-//                                  const Eigen::Ref<MatX> xd, 
-//                                  const Eigen::Ref<MatX> xdd, 
-//                                  const int num_samples,
-//                                  Eigen::Ref<VecX> L_barr)
-// {
-//     if (x.rows() != num_samples || x.cols() != 2*model.nv) {
-//         throw std::invalid_argument("x has wrong dimensions!");
-//     }
-//     if (xd.rows() != num_samples || xd.cols() != 2*model.nv) {
-//         throw std::invalid_argument("xd has wrong dimensions!");
-//     }
-//     if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
-//         throw std::invalid_argument("xdd has wrong dimensions!");
-//     }
-//     if (L_barr.rows() != num_samples) {
-//         throw std::invalid_argument("L_barr has wrong dimensions!");
-//     }
-
-//     for (size_t i = 0; i < num_samples; i++) {
-//         // get x information at each sample
-//         q = x.row(i).head(model.nv);
-//         v = x.row(i).tail(model.nv);
-//         xdp1 = xd.row(i).head(model.nv);
-//         xdp2 = xd.row(i).tail(model.nv);
-//         xddp1 = xdd.row(i).head(model.nv);
-//         xddp2 = xdd.row(i).tail(model.nv);
-
-//         // compute inertia matrix related terms (D and D_dot)
-//         update_D_D_dot(q, xdp1);
-
-//         // compute generalized forces related terms (Coriolis, centrifugal, gravity)
-//         pino::computeABADerivatives(model, data, q, v, zero_vec, 
-//                                     dFD_dq, dFD_dqd, D_inv);
-//         nonLinearEffects(model, data, q, v);
-//         C_bar = data.nle;
-
-//         // compute drift related terms
-//         FD_bot = data.ddq;
-//         VecX FD(2 * model.nv);
-//         FD << v, FD_bot;
-
-//         // compute G related terms
-//         MatX DTD = D.transpose() * D;
-//         MatX DinvTDinv = D_inv.transpose() * D_inv;
-//         G.bottomRightCorner(model.nv, model.nv) = DTD;
-//         G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;        
-
-//         // compute L related terms
-//         VecX drift = xd.row(i).transpose() - FD;
-        
-//         // compute barriers
-//         double barrier_value = 1;
-//         VecX d_barrier_dx = VecX::Zero(2 * model.nv);
-//         for (size_t bid = 0; bid < barriers_vec.size(); bid++) {
-//             barrier_value += barriers_vec[bid]->compute_value(x.row(i));
-//         }
-
-//         // Compute L
-//         L_barr[i] = barrier_value * ( drift.transpose() * G * drift );
-//     }
-// }
-
-
-void AghfPybindWrapper::update_NMT_aug(const Eigen::Ref<MatX> x, 
-                        const Eigen::Ref<MatX> xd, 
-                        const Eigen::Ref<MatX> xdd,
-                        const int num_samples,
-                        Eigen::Ref<MatX> NMT)
-{
-
-    // Corresponds to the formulation where the lagrangian is augmented by summing
-    // a term that corresponds to the barrier function.
-    if (x.rows() != num_samples || x.cols() != 2*model.nv) {
-        throw std::invalid_argument("x has wrong dimensions!");
-    }
-    if (xd.rows() != num_samples || xd.cols() != 2*model.nv) {
-        throw std::invalid_argument("xd has wrong dimensions!");
-    }
-    if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
-        throw std::invalid_argument("xdd has wrong dimensions!");
-    }
-    if (NMT.rows() != num_samples || NMT.cols() != 2*model.nv) {
-        throw std::invalid_argument("NMT has wrong dimensions!");
-    }
-
-    for (size_t i = 0; i < num_samples; i++) {
-        // get x information at each sample
-        q = x.row(i).head(model.nv);
-        v = x.row(i).tail(model.nv);
-        xdp1 = xd.row(i).head(model.nv);
-        xdp2 = xd.row(i).tail(model.nv);
-        xddp1 = xdd.row(i).head(model.nv);
-        xddp2 = xdd.row(i).tail(model.nv);
-        
-        // compute inertia matrix related terms (D and D_dot)
-        update_D_D_dot(q, xdp1);
-
-        // compute generalized forces related terms (Coriolis, centrifugal, gravity)
-        pino::computeABADerivatives(model, data, q, v, zero_vec, 
-                                    dFD_dq, dFD_dqd, D_inv);
-        nonLinearEffects(model, data, q, v);
-        C_bar = data.nle;
-
-        // compute drift related terms
-        FD_bot = data.ddq;
-        VecX FD(2 * model.nv);
-        FD << v, FD_bot;
-        
-        // compute derivatives of generalized forces related terms
-        pino::computeRNEADerivatives(model, data, q, v, zero_vec, 
-                                        dCbar_dq, dCbar_dv, rnea_partial_da); 
-        Cbar_dot = dCbar_dq*xdp1 + dCbar_dv*xdp2;
-        
-        // compute G related terms
-        MatX DTD = D.transpose() * D;
-        MatX DinvTDinv = D_inv.transpose() * D_inv;
-        G.bottomRightCorner(model.nv, model.nv) = DTD;
-        G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;
-
-        // compute p
-        VecX p2_top = -k_inv_diag * dFD_dq.transpose() * D * C_bar;
-        VecX p3_top = p2_top;
-        VecX p4_top = -2 * k_inv_diag * dFD_dq.transpose() * DTD * xdp2;
-
-        VecX p2_bot = -DinvTDinv * dFD_dqd.transpose() * D * C_bar;
-        VecX p3_bot = p2_bot;
-        VecX p4_bot = -2 * DinvTDinv * dFD_dqd.transpose() * DTD * xdp2;
-
-        // compute dg
-        model.gravity.setZero(); // temporarily set gravity to zero
-        pino::computeRNEADerivatives(model, data, q, zero_vec, xdp2 - FD_bot, 
-                                        rnea_partial_dq, rnea_partial_dv, rnea_partial_da);
-        // rnea_partial_dq now stores d D*(xdp2 - FD_bot) dq
-        VecX dg_top = 2 * rnea_partial_dq.transpose() * (D * (xdp2 - FD_bot));
-        model.gravity.linear()(2) = -9.81; // set the gravity back to normal
-
-        // compute MT
-        VecX M_top = VecX::Zero(model.nv);
-        VecX M_bot = k * 2 * DinvTDinv * (xdp1 - v);
-        VecX T_top = -k_inv_diag * dg_top;
-        VecX T_bot = VecX::Zero(model.nv);
-
-        // compute L related terms
-        VecX drift = xd.row(i).transpose() - FD;
-
-        double L = drift.transpose() * G * drift;
-
-        G_inv_dL_dx.head(model.nv) = (p2_top + p3_top + p4_top) - M_top - T_top;
-        G_inv_dL_dx.tail(model.nv) = (p2_bot + p3_bot + p4_bot) - M_bot - T_bot;
-
-        G_inv_dL_dxd = 2 * drift;
-
-        G_inv_d_dt_dL_dxd.head(model.nv) = 2 * (xddp1 - xdp2);
-        G_inv_d_dt_dL_dxd.tail(model.nv) = 2 * DinvTDinv *
-                                            (D_dot * D * xdp2 + 
-                                            D_dot * C_bar + 
-                                            D.transpose() * D_dot * xdp2 + 
-                                            DTD * xddp2 + 
-                                            D.transpose() * Cbar_dot);
-
-        // compute barriers
-        VecX db_dx = VecX::Zero(2 * model.nv);
-        VecX d_dt_db_dxd = VecX::Zero(2 * model.nv);
-
-        for (size_t bid = 0; bid < activated_barriers_vec.size(); bid++) {
-            std::pair<VecX, VecX> derivatives = activated_barriers_vec[bid]->compute_derivative(x.row(i), xd.row(i), xdd.row(i), D, D_dot, Cbar_dot);
-            db_dx += derivatives.first;
-            d_dt_db_dxd += derivatives.second;
+          if (k1 != k2)
+          {
+            ddH_ddq(ii, jj, k2, k1) = ddH_ddq(ii, jj, k1, k2);
+            ddH_ddq(jj, ii, k2, k1) = ddH_ddq(jj, ii, k1, k2);
+          }
         }
-
-        // compute NMT
-        NMT.row(i) = G_inv_d_dt_dL_dxd + G_inv * d_dt_db_dxd - G_inv_dL_dx - G_inv * db_dx;
+      }
     }
+  }
 
+  // Get H_dot
+  H_dot = MatX::Zero(model.nv, model.nv);
+  Eigen::Tensor<double, 2> dH_dq_ii_tensor(model.nv, model.nv);
+  for (int ii = 0; ii < model.nv; ii++)
+  {
+    dH_dq_ii_tensor = dH_dq.chip<2>(ii);
+    Eigen::Map<Eigen::MatrixXd> dH_dq_ii(
+        dH_dq_ii_tensor.data(), model.nv, model.nv);
+    H_dot += dH_dq_ii * xp2(ii);
+  }
 }
 
-void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x, 
-                                   const Eigen::Ref<MatX> xd, 
-                                   const Eigen::Ref<MatX> xdd, 
-                                   const int num_samples,
-                                   Eigen::Ref<MatX> NMT)
+void AghfPybindWrapper::ABA_2D(Eigen::Ref<MatX> dFD_dq,
+                               Eigen::Ref<MatX> dFD_dv,
+                               Eigen::Ref<MatX> H_inv,
+                               Eigen::Tensor<double, 3> &ddID_ddq,
+                               Eigen::Tensor<double, 3> &ddID_ddv,
+                               Eigen::Tensor<double, 3> &ddID_dqdv,
+                               Eigen::Tensor<double, 3> &dH_dq,
+                               Eigen::Tensor<double, 3> &ddFD_ddq,
+                               Eigen::Tensor<double, 3> &ddFD_ddv,
+                               Eigen::Tensor<double, 3> &ddFD_dqdv,
+                               Eigen::Tensor<double, 3> &ddFD_dudq)
 {
-    // Corresponds to the formulation where the lagrangian is augmented by multiplying it
-    // by a barrier function
-    if (x.rows() != num_samples || x.cols() != 2*model.nv) {
-        throw std::invalid_argument("x has wrong dimensions!");
+  // Adapted from code implementation of Second order derivatives of FD
+  // (https://arxiv.org/abs/2302.06001)
+
+  Eigen::Tensor<double, 3> prodq(model.nv, model.nv, model.nv);
+  Eigen::Tensor<double, 3> prodv(model.nv, model.nv, model.nv);
+  Eigen::Tensor<double, 3> prodqdd(model.nv, model.nv, model.nv);
+
+  Eigen::MatrixXd mat_out(Eigen::MatrixXd::Zero(model.nv, model.nv));
+  // Some temp variables here
+
+  Eigen::VectorXd vec1(model.nv);
+  Eigen::VectorXd vec2(model.nv);
+
+  Eigen::MatrixXd mat1(model.nv, model.nv);
+  Eigen::MatrixXd mat2(model.nv, model.nv);
+  Eigen::MatrixXd mat3(model.nv, model.nv);
+  Eigen::MatrixXd mat4(model.nv, model.nv);
+
+  Eigen::MatrixXd term_in(model.nv, 4 * model.nv * model.nv);   // For DMM
+  Eigen::MatrixXd term_out(model.nv, 4 * model.nv * model.nv);  // For DMM
+  Eigen::MatrixXd mat_in_id_fo_aza(model.nv, 3 * model.nv);
+
+  //--- For models N<30------------------//
+  // Inner term Compute using DTM (or DMM)
+  if (model.nv <= 30)
+  {
+    for (int u = 0; u < model.nv; u++)
+    {
+      pino::get_mat_from_tens3_v1(dH_dq, mat1, model.nv, u);
+      for (int w = 0; w < model.nv; w++)
+      {
+        pino::get_mat_from_tens3_v1(dH_dq, mat2, model.nv, w);
+        vec1 = mat1 * dFD_dq.col(w);
+        vec2 = mat2 * dFD_dv.col(u);
+        pino::hess_assign(prodq, vec1, 0, u, w, 1,
+                          model.nv);  // slicing a vector in
+        pino::hess_assign(prodv, vec2, 0, w, u, 1,
+                          model.nv);  // slicing a vector in
+      }
+      mat3.noalias() = mat1 * H_inv;
+      pino::hess_assign_fd2(prodqdd, mat3, model.nv, u);
     }
-    if (xd.rows() != num_samples || xd.cols() != 2*model.nv) {
-        throw std::invalid_argument("xd has wrong dimensions!");
+  }
+
+  //--- For models N>30------------------//// Used for ATLAS and talos_full_v2
+  // Inner term Compute using IDFOZA
+  // else {
+  //     mat_in_id_fo_aza << dFD_dq, dFD_dv, H_inv; // concatenating FO partial
+  //     of FD wrt xp1 and qdot for (int ii = 0; ii < 3 * model.nv; ii++) {
+  //         pino::computeID_FO_AZA(model, data, xp1, xp2,
+  //         mat_in_id_fo_aza.col(ii), mat_out); if (ii < model.nv) {
+  //             pino::hess_assign_fd_v1(prodq, mat_out, model.nv, ii);
+  //         } else if (ii >= model.nv && ii < 2 * model.nv) {
+  //             pino::hess_assign_fd_v1(prodv, mat_out, model.nv, ii -
+  //             model.nv);
+  //         } else {
+  //             pino::hess_assign_fd_v1(prodqdd, mat_out, model.nv, ii - 2 *
+  //             model.nv);
+  //         }
+  //     }
+  // }
+
+  // Inner term addition using single loop - overall cheaper than double loop
+  // inner-term add
+  for (int u = 0; u < model.nv; u++)
+  {
+    pino::get_mat_from_tens3_v1(ddID_ddq, mat1, model.nv, u);
+    pino::get_mat_from_tens2(prodq, mat2, model.nv, u);
+    pino::get_mat_from_tens3_v1(prodq, mat3, model.nv, u);
+    mat1 += mat2 + mat3;
+
+    term_in.middleCols(4 * u * model.nv, model.nv) = mat1;
+    // partial w.r.t xp2
+    pino::get_mat_from_tens3_v1(ddID_ddv, mat2, model.nv, u);
+    term_in.middleCols((4 * u + 1) * model.nv, model.nv) = mat2;
+    // partial w.r.t xp1/xp2
+    pino::get_mat_from_tens3_v1(ddID_dqdv, mat3, model.nv, u);
+    pino::get_mat_from_tens3_v1(prodv, mat2, model.nv, u);
+    mat3 += mat2;
+    term_in.middleCols((4 * u + 2) * model.nv, model.nv) = mat3;
+    // partial w.r.t u/xp1
+    pino::get_mat_from_tens2(prodqdd, mat1, model.nv, u);
+    term_in.middleCols((4 * u + 3) * model.nv, model.nv) = mat1;
+  }
+  // outer term compute using DTM
+  term_out = -H_inv * term_in;  // DMM here with -H_inv
+
+  // final assign using double loop - overall cheaper than single loop assign
+  for (int u = 0; u < model.nv; u++)
+  {
+    for (int w = 0; w < model.nv; w++)
+    {
+      pino::hess_assign(
+          ddFD_ddq, term_out.col(4 * u * model.nv + w), 0, w, u, 1, model.nv);
+      pino::hess_assign(ddFD_ddv, term_out.col((4 * u + 1) * model.nv + w), 0,
+                        w, u, 1, model.nv);
+      pino::hess_assign(ddFD_dqdv, term_out.col((4 * u + 2) * model.nv + w), 0,
+                        w, u, 1, model.nv);
+      pino::hess_assign(ddFD_dudq, term_out.col((4 * u + 3) * model.nv + w), 0,
+                        w, u, 1, model.nv);
     }
-    if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
-        throw std::invalid_argument("xdd has wrong dimensions!");
-    }
-    if (NMT.rows() != num_samples || NMT.cols() != 2*model.nv) {
-        throw std::invalid_argument("NMT has wrong dimensions!");
-    }
-
-    // auto start = std::chrono::high_resolution_clock::now();
-
-    for (size_t i = 0; i < num_samples; i++) {   
-        // get x information at each sample
-        q = x.row(i).head(model.nv);
-        v = x.row(i).tail(model.nv);
-        xdp1 = xd.row(i).head(model.nv);
-        xdp2 = xd.row(i).tail(model.nv);
-        xddp1 = xdd.row(i).head(model.nv);
-        xddp2 = xdd.row(i).tail(model.nv);
-        
-        // compute inertia matrix related terms (D and D_dot)
-        update_D_D_dot(q, xdp1);
-
-        // compute generalized forces related terms (Coriolis, centrifugal, gravity)
-        pino::computeABADerivatives(model, data, q, v, zero_vec, 
-                                    dFD_dq, dFD_dqd, D_inv);
-        nonLinearEffects(model, data, q, v);
-        C_bar = data.nle;
-
-        // compute drift related terms
-        FD_bot = data.ddq;
-        VecX FD(2 * model.nv);
-        FD << v, FD_bot;
-        
-        // compute derivatives of generalized forces related terms
-        pino::computeRNEADerivatives(model, data, q, v, zero_vec, 
-                                     dCbar_dq, dCbar_dv, rnea_partial_da); 
-        Cbar_dot = dCbar_dq*xdp1 + dCbar_dv*xdp2;
-        
-        // compute G related terms
-        MatX DTD = D.transpose() * D;
-        MatX DinvTDinv = D_inv.transpose() * D_inv;
-        G.bottomRightCorner(model.nv, model.nv) = DTD;
-        G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;
-
-        // compute p
-        VecX p2_top = -k_inv_diag * dFD_dq.transpose() * D * C_bar;
-        VecX p3_top = p2_top;
-        VecX p4_top = -2 * k_inv_diag * dFD_dq.transpose() * DTD * xdp2;
-
-        VecX p2_bot = -DinvTDinv * dFD_dqd.transpose() * D * C_bar;
-        VecX p3_bot = p2_bot;
-        VecX p4_bot = -2 * DinvTDinv * dFD_dqd.transpose() * DTD * xdp2;
-
-        // compute dg
-        model.gravity.setZero(); // temporarily set gravity to zero
-        pino::computeRNEADerivatives(model, data, q, zero_vec, xdp2 - FD_bot, 
-                                     rnea_partial_dq, rnea_partial_dv, rnea_partial_da);
-        // rnea_partial_dq now stores d D*(xdp2 - FD_bot) dq
-        VecX dg_top = 2 * rnea_partial_dq.transpose() * (D * (xdp2 - FD_bot));
-        model.gravity.linear()(2) = -9.81; // set the gravity back to normal
-
-        // compute MT
-        VecX M_top = VecX::Zero(model.nv);
-        VecX M_bot = k * 2 * DinvTDinv * (xdp1 - v);
-        VecX T_top = -k_inv_diag * dg_top;
-        VecX T_bot = VecX::Zero(model.nv);
-
-        // compute L related terms
-        VecX drift = xd.row(i).transpose() - FD;
-
-        double L = drift.transpose() * G * drift;
-
-        G_inv_dL_dx.head(model.nv) = (p2_top + p3_top + p4_top) - M_top - T_top;
-        G_inv_dL_dx.tail(model.nv) = (p2_bot + p3_bot + p4_bot) - M_bot - T_bot;
-
-        G_inv_dL_dxd = 2 * drift;
-
-        G_inv_d_dt_dL_dxd.head(model.nv) = 2 * (xddp1 - xdp2);
-        G_inv_d_dt_dL_dxd.tail(model.nv) = 2 * DinvTDinv *
-                                           (D_dot * D * xdp2 + 
-                                            D_dot * C_bar + 
-                                            D.transpose() * D_dot * xdp2 + 
-                                            DTD * xddp2 + 
-                                            D.transpose() * Cbar_dot);
-
-        // compute barriers
-        double barrier_value = 1;
-        VecX d_barrier_dx = VecX::Zero(2 * model.nv);
-        for (size_t bid = 0; bid < barriers_vec.size(); bid++) {
-            barrier_value += barriers_vec[bid]->compute_value(x.row(i));
-            d_barrier_dx = barriers_vec[bid]->compute_derivative(x.row(i));
-        }
-        double d_barrier_dt = xd.row(i) * d_barrier_dx;
-
-        // compute NMT
-        G_inv_dLprime_dx = G_inv * d_barrier_dx * L + barrier_value * G_inv_dL_dx;
-        G_inv_d_dt_dLprime_dxd = d_barrier_dt * G_inv_dL_dxd + barrier_value * G_inv_d_dt_dL_dxd;
-        NMT.row(i) = G_inv_d_dt_dLprime_dxd - G_inv_dLprime_dx;
-
-    }
-
-    // auto stop = std::chrono::high_resolution_clock::now();
-    // auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
-    // // std::cout << "Elapsed time: " << duration.count() << " us with " << num_samples << " samples\n";
+  }
 }
 
-
-void AghfPybindWrapper::get_NMT_jac(const Eigen::Ref<MatX> x, 
-                                   const Eigen::Ref<MatX> xd, 
-                                   const Eigen::Ref<MatX> xdd, 
-                                   const int num_samples,
-                                   Eigen::Ref<MatX> NMT_jac)
+void AghfPybindWrapper::get_HTH_terms(Eigen::Ref<MatX> H,
+                                      Eigen::Ref<MatX> H_inv,
+                                      Eigen::Tensor<double, 3> &dHinv_dq,
+                                      Eigen::Ref<MatX> HTH,
+                                      Eigen::Ref<MatX> HinvTHinv,
+                                      Eigen::Tensor<double, 3> &HinvTHinv_dxp1)
 {
-    // Corresponds to the formulation where the lagrangian is augmented by multiplying it
-    // by a barrier function
-
-    // std::cout << "inside jacobian function" << std::endl;
-    if (x.rows() != num_samples || x.cols() != 2*model.nv) {
-        throw std::invalid_argument("x has wrong dimensions!");
-    }
-    // std::cout << "past first check" << std::endl;
-    if (xd.rows() != num_samples || xd.cols() != 2*model.nv) {
-        throw std::invalid_argument("xd has wrong dimensions!");
-    }
-    // std::cout << "past 2nd check" << std::endl;
-    if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
-        throw std::invalid_argument("xdd has wrong dimensions!");
-    }
-    // std::cout << "past 3rd check" << std::endl;
-    if (NMT_jac.rows() != 2*model.nv*num_ps_nodes || NMT_jac.cols() != 2*model.nv*num_ps_nodes) {
-        throw std::invalid_argument("NMT jac has wrong dimensions!");
-    }
-
-    for (size_t i = 0; i < num_samples; i++) { 
-        // get x information at each sample
-        q = x.row(i).head(model.nv);
-        v = x.row(i).tail(model.nv);
-        xdp1 = xd.row(i).head(model.nv);
-        xdp2 = xd.row(i).tail(model.nv);
-        xddp1 = xdd.row(i).head(model.nv);
-        xddp2 = xdd.row(i).tail(model.nv);
-
-        get_D_partials(q, xdp1, D, D_dot, dD_dq, ddD_ddq);
-
-        // compute generalized forces related terms (Coriolis, centrifugal, gravity)
-        pino::computeABADerivatives(model, data, q, v, zero_vec, 
-                                    dFD_dq, dFD_dqd, D_inv);
-
-        //Compute C_bar
-        nonLinearEffects(model, data, q, v);
-        C_bar = data.nle;
-
-        FD_bot = data.ddq;
-
-        // compute derivatives of grouped Coriolis-Gravity Terms
-        pino::computeRNEADerivatives(model, data, q, v, zero_vec, 
-                                     dCbar_dq, dCbar_dv, rnea_partial_da); 
-        Cbar_dot = dCbar_dq*xdp1 + dCbar_dv*xdp2;
-
-
-        // Use RNEA2D to compute double derivatives of grouped Coriolis-Gravity Term
-        pino::ComputeRNEASecondOrderDerivatives(model, data, q, v, zero_vec,
-                                             ddC_ddq, ddC_ddv, ddC_dqdv, dtau_dadq);
-
-        Eigen::array<int, 3> shuffle_dims = {0, 2, 1}; // Define the permuation dimensions
-        ddC_dvdq = ddC_dqdv.shuffle(shuffle_dims);
-
-        //Compute dDinv_dq
-        Eigen::TensorMap<Eigen::Tensor<double, 2>> Dinv_tensor(D_inv.data(), model.nv, model.nv);
-        Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {Eigen::IndexPair<int>(1, 0)}; // Define the contraction mapping.
-        Eigen::Tensor<double, 3> dDinv_dq_perm = -Dinv_tensor.contract(dD_dq.contract(Dinv_tensor, contract_dims), contract_dims); //do batched matrix multiplication
-        dDinv_dq = dDinv_dq_perm.shuffle(shuffle_dims); // permute dimesnions to get the tensor arranged in the right order
-
-        // Compute double derivatives of Forward dynamics 
-        // Use RNEA2D to compute double derivatives of ID
-        pino::ComputeRNEASecondOrderDerivatives(model, data, q, v, FD_bot,              //Need to use FD_bot because you need the acceleration that corresponds 
-                                             ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq); // to FD with tau = 0, in order to get the corresponding ID s.t. ID(FD) 
-                                                                                    
-
-        ABA_double_derivs(dFD_dq, dFD_dqd, D_inv, ddID_ddq, ddID_ddv, ddID_dqdv, dD_dq, 
-                                                    ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dtaudq);
-        ddFD_dvdq = ddFD_dqdv.shuffle(shuffle_dims);
-
-
-        get_DTD_terms(D, D_inv, dDinv_dq, DTD, DinvTDinv, DinvTDinv_dxp1); 
-
-        G.bottomRightCorner(model.nv, model.nv) = DTD;
-        G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;
-
-        // Get the d_NMT_a_terms
-        gamma =  D_dot * (D * xdp2 + C_bar) + 
-                 D * (D_dot * xdp2 + D * xddp2 + Cbar_dot);
-
-        //initialize temporary objects for subsequent use
-        Eigen::Tensor<double, 2> ddD_ddq_slice1(model.nv, model.nv);
-        Eigen::Tensor<double, 2> ddD_ddq_slice2(model.nv, model.nv);
-
-        //convert xdp1 to a 1D tensor for contraction
-        Eigen::TensorMap<Eigen::Tensor<double, 1>> xdp1_tensor(xdp1.data(), model.nv);
-
-        xdp2_p_FD = xdp2 - FD_bot;
-        Eigen::TensorMap<Eigen::Tensor<double, 1>> xdp2_p_FD_tensor(xdp2_p_FD.data(), model.nv);
-        
-        //Compute dDdot_dq
-        for (int u = 0; u < model.nv; u++) {
-            for (int w = 0; w < model.nv; w++) {
-                //For D_dot computation
-                ddD_ddq_slice1 = ddD_ddq.chip<3>(u).chip<1>(w);
-                dDdot_dq.chip<2>(u).chip<1>(w) = ddD_ddq_slice1.contract(xdp1_tensor,contract_dims);
-
-                // For ddD_ddxp1_xdp2_p_FD computation
-                ddD_ddq_slice2 = ddD_ddq.chip<3>(w).chip<2>(u);
-                ddD_ddxp1_xdp2_p_FD.chip<2>(w).chip<1>(u) = ddD_ddq_slice2.contract(xdp2_p_FD_tensor,contract_dims);
-            }
-        }
-        D_xdp2_p_C = D * xdp2 + C_bar;
-        Ddot_xdp2_p_D_xddp2_p_Cdot = D_dot*xdp2 + D*xddp2 + Cbar_dot;
-
-        dD_dxp1_m_xdp2 = TensorVectorMult_3Dwith1D(xdp2, dD_dq, 1);
-
-        //compute dgamma_dxp1
-        dgamma_dxp1 = TensorVectorMult_3Dwith1D(D_xdp2_p_C, dDdot_dq, 1) + 
-                      D_dot * (dD_dxp1_m_xdp2 + dCbar_dq) + //dgamma_a_dxp1 (all terms till this line)
-                      TensorVectorMult_3Dwith1D(Ddot_xdp2_p_D_xddp2_p_Cdot, dD_dq, 1) + 
-                      D * (TensorVectorMult_3Dwith1D(xdp2, dDdot_dq, 1) + 
-                          TensorVectorMult_3Dwith1D(xddp2, dD_dq, 1) +
-                          TensorVectorMult_3Dwith1D(xdp1, ddC_ddq, 1) +
-                          TensorVectorMult_3Dwith1D(xdp2, ddC_dvdq, 1)); //dgamma_b_dxp1 (all terms till this line)
-
-        // Compute the partials of NMT_a
-        dNMT_a_dxp1.block(model.nv, 0, model.nv, model.nv) = 2 * (TensorVectorMult_3Dwith1D(gamma, DinvTDinv_dxp1, 1) + DinvTDinv * dgamma_dxp1);
-
-        dNMT_a_dxp2.block(model.nv, 0, model.nv, model.nv) = 2 * DinvTDinv * (D_dot * dCbar_dv +
-                                                                              D * (TensorVectorMult_3Dwith1D(xdp1, ddC_dqdv, 1) +
-                                                                                  TensorVectorMult_3Dwith1D(xdp2, ddC_ddv, 1)));
-
-        twoC_p_2D_xdp2 = 2 * (C_bar + D * xdp2);
-        D_2C_p_2D_xdp2 = D * twoC_p_2D_xdp2;
-
-        /* Compute alpha terms*/
-        neg_dFD_dq_T = -dFD_dq.transpose();
-        neg_dFD_dv_T = -dFD_dqd.transpose();
-
-
-        alpha1 = neg_dFD_dq_T * D_2C_p_2D_xdp2;
-        alpha2 = neg_dFD_dv_T * D_2C_p_2D_xdp2;
-
-        // Negate and transpose FD double derivatives for ease of subsequent multiplication
-        Eigen::array<int, 3> tensor_transpose_dims = {1, 0, 2}; // Define the tensor tranpose dimensions
-        neg_ddFD_ddq_T = -ddFD_ddq.shuffle(tensor_transpose_dims);
-        neg_ddFD_dqdv_T = -ddFD_dqdv.shuffle(tensor_transpose_dims);
-        neg_ddFD_ddv_T = -ddFD_ddv.shuffle(tensor_transpose_dims);
-        neg_ddFD_dvdq_T = -ddFD_dvdq.shuffle(tensor_transpose_dims);
-
-        neg_dFD_dq = -dFD_dq;
-        neg_dFD_dv = -dFD_dqd;
-
-        dalpha_b_block = TensorVectorMult_3Dwith1D(twoC_p_2D_xdp2, dD_dq, 1) +
-                         2 * D * (dCbar_dq + dD_dxp1_m_xdp2);
-
-
-        MatX d_alpha1_xp1_a = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_ddq_T, 1);
-        MatX d_alpha2_xp1_a = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_dvdq_T, 1);
-        
-        d_alpha1_dxp1 = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_ddq_T, 1) +
-                        neg_dFD_dq_T * dalpha_b_block;
-
-        d_alpha2_dxp1 = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_dvdq_T, 1) +
-                        neg_dFD_dv_T * dalpha_b_block;
-
-        MatX dD_dxp1_2C_p_2D_xdp2 = TensorVectorMult_3Dwith1D(twoC_p_2D_xdp2, dD_dq, 1);
-        MatX d_alpha1_xp1_b = neg_dFD_dq_T * dalpha_b_block;
-
-        /* Compute GAMMA terms*/
-        dD_dxp1_xp2_p_FD = TensorVectorMult_3Dwith1D(xdp2_p_FD, dD_dq, 1);
-        D_xdp2_p_FD = D * xdp2_p_FD;
-
-        GAMMA = 2 * k_inv_diag * dD_dxp1_xp2_p_FD.transpose() * D_xdp2_p_FD;
-
-        Eigen::array<int, 3> GAMMA_shuffle_dims = {2, 0, 1}; // Define the permuation dimensions
-        d_GAMMA_block_temp = TensorMatrixMult_3Dwith2D(neg_dFD_dq, dD_dq, 1, 0) + ddD_ddxp1_xdp2_p_FD;
-        d_GAMMA_block = d_GAMMA_block_temp.shuffle(GAMMA_shuffle_dims);
-
-        dGAMMA_dxp1 = 2 * k_inv_diag * (TensorVectorMult_3Dwith1D(D_xdp2_p_FD, d_GAMMA_block, 1) + //dGamma_dxp1_a
-                                        dD_dxp1_xp2_p_FD.transpose() * (dD_dxp1_xp2_p_FD + D * neg_dFD_dq)); //dGamma_dxp1_b
-
-        xdp1_m_xp2 = xdp1 - v;
-
-        /* Compute dNMT_b_dxp1 */
-        dNMT_b_dxp1.block(0, 0, model.nv, model.nv) = k_inv_diag * d_alpha1_dxp1 + // dNMT_b_dxp1_ana_alph term
-                                                      dGAMMA_dxp1;                 // dNMT_b_dxp1_ana_GAMMA term
-        
-        dNMT_b_dxp1.block(model.nv, 0, model.nv, model.nv) = TensorVectorMult_3Dwith1D(alpha2, DinvTDinv_dxp1, 1) +
-                                                             DinvTDinv * d_alpha2_dxp1 +                                            // dNMT_b_dxp1_ana_alph terms
-                                                             - 2 * k * TensorVectorMult_3Dwith1D(xdp1_m_xp2, DinvTDinv_dxp1, 1);    // dNMT_b_dxp1_ana_M terms
-
-        /* Compute dNMT_b_dxp2 */
-
-        // Compute dNMT_b_dxp2 alpha terms 
-        two_D_dC_dxp2 = 2 * D * dCbar_dv;
-
-        d_alpha1_dxp2 = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_dqdv_T, 1) +
-                        neg_dFD_dq_T * two_D_dC_dxp2;
-
-        d_alpha2_dxp2 = TensorVectorMult_3Dwith1D(D_2C_p_2D_xdp2, neg_ddFD_ddv_T, 1) +
-                        neg_dFD_dv_T * two_D_dC_dxp2;
-
-        // Compute dNMT_b_dxp2 GAMMA terms 
-        dD_dxp1_dFD_xp2_temp = TensorMatrixMult_3Dwith2D(neg_dFD_dv, dD_dq, 1, 0);
-        dD_dxp1_dFD_xp2 = dD_dxp1_dFD_xp2_temp.shuffle(GAMMA_shuffle_dims);
-
-        dNMT_b_dxp2.block(0, 0, model.nv, model.nv) = k_inv_diag * (d_alpha1_dxp2 +                                                  // dNMT_b_dxp2_ana_alph term
-                                                                   2 * (TensorVectorMult_3Dwith1D(D_xdp2_p_FD, dD_dxp1_dFD_xp2, 1) + // dGAMMA_dxp2_a
-                                                                        dD_dxp1_xp2_p_FD.transpose() * D * -dFD_dqd));                // dGAMMA_dxp2_b
-
-
-        dNMT_b_dxp2.block(model.nv, 0, model.nv, model.nv) = DinvTDinv * (d_alpha2_dxp2 +
-                                                             2 * k_diag);
-
-        dNMT_dxp1 = dNMT_a_dxp1 - dNMT_b_dxp1;
-        dNMT_dxp2 = dNMT_a_dxp2 - dNMT_b_dxp2;
-
-        /* Compute dNMT_dxdp1 */
-        // Compute gamma terms
-        dgamma_dxdp1 = TensorVectorMult_3Dwith1D(D_xdp2_p_C, dD_dq, 1) + //dD_dq_D_xdp2_p_C
-                       D * (dD_dxp1_m_xdp2 + dCbar_dq);
-        
-
-        dNMT_dxdp1.block(model.nv, 0, model.nv, model.nv) = 2 * DinvTDinv * (dgamma_dxdp1 +
-                                                                            k_diag);
-
-        /* Compute dNMT_dxdp2 */
-        // Compute gamma terms
-        dgamma_dxdp2 = D_dot * D + D * (D_dot + dCbar_dv);
-
-        // Compute GAMMA terms
-        dD_dxp1_I_temp = TensorMatrixMult_3Dwith2D(eye_modelnv, dD_dq, 1, 0);
-        dD_dxp1_I = dD_dxp1_I_temp.shuffle(GAMMA_shuffle_dims);
-
-        dNMT_dxdp2.block(0, 0, model.nv, model.nv) = -2 * eye_modelnv +                                                         //dNMT_dxdp2_gamma
-                                                     -2 * k_inv_diag * (neg_dFD_dq_T * DTD +                                    //-dNMT_dxdp2_alpha
-                                                                        TensorVectorMult_3Dwith1D(D_xdp2_p_FD, dD_dxp1_I, 1) +
-                                                                        dD_dxp1_xp2_p_FD.transpose() * D);                      //-dNMT_dxdp2_GAMMA
-
-        
-        dNMT_dxdp2.block(model.nv, 0, model.nv, model.nv) = 2 * DinvTDinv * (dgamma_dxdp2 +         //dNMT_dxdp2_gamma
-                                                                            -neg_dFD_dv_T * DTD);   //dNMT_dxdp2_alpha
-
-        dNMT_dxddp1.block(0, 0, model.nv, model.nv) = 2*eye_modelnv;
-
-        dNMT_dxddp2.block(model.nv, 0, model.nv, model.nv) = 2 * eye_modelnv;
-
-        // Compute dGinv_dx
-        Eigen::array<Eigen::Index, 3> offsets = {model.nv, model.nv, 0};
-        Eigen::array<Eigen::Index, 3> extents = {model.nv, model.nv, model.nv};
-        dGinv_dx.slice(offsets, extents) = DinvTDinv_dxp1;
-
-        // Reset everything back to 0   
-        double barrier_val = 0;   
-        d_barrier_dx.setZero();
-        dd_barrier_ddx.setZero();
-
-        /* Add block that will compute barrier to be added to the jacobian if there are any barriers*/
-        // compute barriers
-        for (size_t bid = 0; bid < activated_barriers_vec.size(); bid++) {
-            // std::cout << "x: " << x.row(i) << std::endl;
-            double barrier_val_i = activated_barriers_vec[bid]->compute_value(x.row(i), xd.row(i));
-            barrier_deriv_and_hessian = activated_barriers_vec[bid]->compute_hessian(x.row(i), xd.row(i));
-            barrier_val += barrier_val_i;
-            d_barrier_dx += barrier_deriv_and_hessian.first;
-            dd_barrier_ddx += barrier_deriv_and_hessian.second;
-        }
-
-
-        /* Add block that will compute barrier to be added to the jacobian if there are any barriers*/
-
-        /* Build full jacobian matrices*/
-        dNMT_dx_temp << dNMT_dxp1, dNMT_dxp2;
-        dNMT_dxd << dNMT_dxdp1, dNMT_dxdp2;
-        dNMT_dxdd << dNMT_dxddp1, dNMT_dxddp2;
-
-        //Need last chain rule term. Do multiplication tensor with dGinv_dx        
-        dNMT_dx = dNMT_dx_temp - G_inv * dd_barrier_ddx - TensorVectorMult_3Dwith1D(d_barrier_dx, dGinv_dx, 1);
-
-        // Build large matrices that have the jacobian at each of the ps nodes for better vectorized computation
-        for (int nmt_idx = 0; nmt_idx < 2*model.nv; nmt_idx++){
-            int jac_idx = nmt_idx * num_ps_nodes + i;
-
-            NMT_jac_x.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dx.row(nmt_idx), kron_ones);
-            NMT_jac_xd.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dxd.row(nmt_idx), kron_ones);
-            NMT_jac_xdd.row(jac_idx) = Eigen::kroneckerProduct(dNMT_dxdd.row(nmt_idx), kron_ones);
-        }
-
-    }
-
-    // Compute the full jacobian using chain rule to account for mixing ps terms
-    NMT_jac = NMT_jac_x.array() * jac_aps.array() +
-               NMT_jac_xd.array() * jac_daps.array() +
-               NMT_jac_xdd.array() * jac_ddaps.array();
-
+  HTH = H.transpose() * H;
+  HinvTHinv = H_inv.transpose() * H_inv;
+
+  HinvTHinv_dxp1 = TensorMatrixMult_3Dwith2D(H_inv, dHinv_dq, 1, 0) +
+                   TensorMatrixMult_2Dwith3D(H_inv, dHinv_dq, 0, 1);
 }
 
-void AghfPybindWrapper::update_NMT_doubleint(const Eigen::Ref<MatX> x, 
-                                             const Eigen::Ref<MatX> xd, 
-                                             const Eigen::Ref<MatX> xdd, 
-                                             const int num_samples,
-                                             Eigen::Ref<MatX> NMT)
+void AghfPybindWrapper::get_Hdot_D(
+    Eigen::Ref<VecX> xdp1,
+    Eigen::Tensor<double, 4> &ddH_ddq,
+    Eigen::Ref<VecX> xdp2_p_FD,
+    Eigen::array<Eigen::IndexPair<int>, 1> &contract_dims,
+    Eigen::Tensor<double, 3> &dHdot_dq,
+    Eigen::Tensor<double, 3> &ddH_ddxp1_xdp2_p_FD)
 {
-    // if (x.rows() != num_samples || x.cols() != 2*model.nv) {
-    //     throw std::invalid_argument("x has wrong dimensions!");
-    // }
-    // if (xd.rows() != num_samples || xd.cols() != 2*model.nv) {
-    //     throw std::invalid_argument("xd has wrong dimensions!");
-    // }
-    // if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
-    //     throw std::invalid_argument("xdd has wrong dimensions!");
-    // }
-    // if (NMT.rows() != num_samples || NMT.cols() != 2*model.nv) {
-    //     throw std::invalid_argument("NMT has wrong dimensions!");
-    // }
+  // initialize temporary objects for subsequent use
+  Eigen::Tensor<double, 2> ddH_ddq_slice1(model.nv, model.nv);
+  Eigen::Tensor<double, 2> ddH_ddq_slice2(model.nv, model.nv);
 
-    // auto start = std::chrono::high_resolution_clock::now();
-    int N = x.cols() / 2;
-    // Allocate joint configuration as well as joint velocity and torque
-    q = VecX::Zero(N);
-    v = VecX::Zero(N);
-    xdp1 = VecX::Zero(N);
-    xdp2 = VecX::Zero(N);
-    xddp1 = VecX::Zero(N);
-    xddp2 = VecX::Zero(N);
-    
-    VecX NMT_i = VecX::Zero(2 * N);
-    for (size_t i = 0; i < num_samples; i++) {
-        // get x information at each sample
-        q = x.row(i).head(N);
-        v = x.row(i).tail(N);
-        xdp1 = xd.row(i).head(N);
-        xdp2 = xd.row(i).tail(N);
-        xddp1 = xdd.row(i).head(N);
-        xddp2 = xdd.row(i).tail(N);
-        
-        // compute NMT
-        NMT_i << xdp2 * (-2.0) + xddp1 * 2.0, 
-                     xddp2 * 2.0 - k * (v - xdp1) * 2.0;
-        NMT.row(i) = NMT_i;
+  // convert xdp1 to a 1D tensor for contraction
+  Eigen::TensorMap<Eigen::Tensor<double, 1>> xdp1_tensor(xdp1.data(), model.nv);
+  Eigen::TensorMap<Eigen::Tensor<double, 1>> xdp2_p_FD_tensor(
+      xdp2_p_FD.data(), model.nv);
+
+  // Compute dHdot_dq
+  for (int u = 0; u < model.nv; u++)
+  {
+    for (int w = 0; w < model.nv; w++)
+    {
+      // For H_dot computation
+      ddH_ddq_slice1 = ddH_ddq.chip<3>(u).chip<1>(w);
+      dHdot_dq.chip<2>(u).chip<1>(w) =
+          ddH_ddq_slice1.contract(xdp1_tensor, contract_dims);
+
+      // For ddH_ddxp1_xdp2_p_FD computation
+      ddH_ddq_slice2 = ddH_ddq.chip<3>(w).chip<2>(u);
+      ddH_ddxp1_xdp2_p_FD.chip<2>(w).chip<1>(u) =
+          ddH_ddq_slice2.contract(xdp2_p_FD_tensor, contract_dims);
     }
+  }
 }
 
-void AghfPybindWrapper::update_NMT_doubleint_vel_cons(const Eigen::Ref<MatX> x,
-                                                      const Eigen::Ref<MatX> xd,
-                                                      const Eigen::Ref<MatX> xdd,
-                                                      const int num_samples,
-                                                      Eigen::Ref<MatX> NMT)
+void AghfPybindWrapper::get_Cdot_D(Eigen::Ref<VecX> xdp1,
+                                   Eigen::Ref<VecX> xdp2,
+                                   Eigen::Tensor<double, 3> &ddC_ddq,
+                                   Eigen::Tensor<double, 3> &ddC_ddv,
+                                   Eigen::Tensor<double, 3> &ddC_dqdv,
+                                   Eigen::Tensor<double, 3> &ddC_dvdq,
+                                   Eigen::Ref<MatX> dCdot_dxp1,
+                                   Eigen::Ref<MatX> dCdot_dxp2)
 {
-    int N = x.cols() / 2;
-    // Allocate joint configuration as well as joint velocity and torque
-    q = VecX::Zero(N);
-    v = VecX::Zero(N);
-    xdp1 = VecX::Zero(N);
-    xdp2 = VecX::Zero(N);
-    xddp1 = VecX::Zero(N);
-    xddp2 = VecX::Zero(N);
-    
-    VecX NMT_i = VecX::Zero(2 * N);
-    for (size_t i = 0; i < num_samples; i++) {
-        // print i value
-        // std::cout << "i: " << i << std::endl;
+  dCdot_dxp1 = TensorVectorMult_3Dwith1D(xdp1, ddC_ddq, 1) +
+               TensorVectorMult_3Dwith1D(xdp2, ddC_dvdq, 1);
 
-        // get x information at each sample
-        q = x.row(i).head(N);
-        v = x.row(i).tail(N);
-        xdp1 = xd.row(i).head(N);
-        xdp2 = xd.row(i).tail(N);
-        xddp1 = xdd.row(i).head(N);
-        xddp2 = xdd.row(i).tail(N);
-
-        //print read values
-        // std::cout << "q: " << q.transpose() << std::endl;
-        // std::cout << "v: " << v.transpose() << std::endl;
-        // std::cout << "xdp1: " << xdp1.transpose() << std::endl;
-        // std::cout << "xdp2: " << xdp2.transpose() << std::endl;
-        // std::cout << "xddp1: " << xddp1.transpose() << std::endl;
-        // std::cout << "xddp2: " << xddp2.transpose() << std::endl;
-
-
-        // Calculate t2, t3, t4, and t5
-        Eigen::VectorXd t2 = v.array() * 2.0;
-        Eigen::VectorXd t3 = v.array() * 5.0e+1;
-        Eigen::VectorXd t4 = t3.array() + 2.5e+2;
-        Eigen::VectorXd t5 = t3.array() - 2.5e+2;
-
-        // Calculate t6 and t7 using the hyperbolic tangent function (tanh)
-        Eigen::VectorXd t6 = Eigen::tanh(t4.array());
-        Eigen::VectorXd t7 = Eigen::tanh(t5.array());
-
-        // Displaying the results
-        // std::cout << "t2: " << t2.transpose() << std::endl;
-        // std::cout << "t3: " << t3.transpose() << std::endl;
-        // std::cout << "t4: " << t4.transpose() << std::endl;
-        // std::cout << "t5: " << t5.transpose() << std::endl;
-        // std::cout << "t6: " << t6.transpose() << std::endl;
-        // std::cout << "t7: " << t7.transpose() << std::endl;
-
-
-        VecX a = xddp2.array() * 2.0 -
-                    k * (v - xdp1).array() * 2.0 -
-                    k * (t6.array().pow(2) * 2.5e+1 - 2.5e+1) * (v.array() + 5.0).pow(2) +
-                    k * (t7.array().pow(2) * 2.5e+1 - 2.5e+1) * (v.array() - 5.0).pow(2) +
-                    k * (t6.array() / 2.0 - 1.0 / 2.0) * (t2.array() + 1.0e+1) -
-                    k * (t7.array() / 2.0 + 1.0 / 2.0) * (t2.array() - 1.0e+1);
-
-        // print a
-        // std::cout << "a: " << a.transpose() << std::endl;
-
-        // compute NMT
-        NMT_i << xdp2 * (-2.0) + xddp1 * 2.0,
-                 a;
-
-        NMT.row(i) = NMT_i;
-    }
-
+  dCdot_dxp2 = TensorVectorMult_3Dwith1D(xdp1, ddC_dqdv, 1) +
+               TensorVectorMult_3Dwith1D(xdp2, ddC_ddv, 1);
 }
 
-void AghfPybindWrapper::update_NMT_spiral(const Eigen::Ref<MatX> x, 
-                                          const Eigen::Ref<MatX> xd, 
-                                          const Eigen::Ref<MatX> xdd, 
-                                          const int num_samples,
-                                          Eigen::Ref<MatX> NMT)
+void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
+                                         const Eigen::Ref<MatX> xd,
+                                         const Eigen::Ref<MatX> xdd,
+                                         const int num_samples,
+                                         Eigen::Ref<MatX> AGHF_RHS)
 {
-    int N = x.cols() / 2;
-    // Allocate joint configuration as well as joint velocity and torque
-    q = VecX::Zero(N);
-    v = VecX::Zero(N);
-    xdp1 = VecX::Zero(N);
-    xdp2 = VecX::Zero(N);
-    xddp1 = VecX::Zero(N);
-    xddp2 = VecX::Zero(N);
+  if (x.rows() != num_samples || x.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  if (xd.rows() != num_samples || xd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+  if (xdd.rows() != num_samples || xdd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xdd has wrong dimensions!");
+  }
+  if (AGHF_RHS.rows() != num_samples || AGHF_RHS.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("AGHF_RHS has wrong dimensions!");
+  }
 
+  for (size_t i = 0; i < num_samples; i++)
+  {
+    // get x information at each sample
+    xp1 = x.row(i).head(model.nv);
+    xp2 = x.row(i).tail(model.nv);
+    xdp1 = xd.row(i).head(model.nv);
+    xdp2 = xd.row(i).tail(model.nv);
+    xddp1 = xdd.row(i).head(model.nv);
+    xddp2 = xdd.row(i).tail(model.nv);
 
-    for (size_t i = 0; i < num_samples; i++) {
-        q = x.row(i).head(N);
-        v = x.row(i).tail(N);
-        xdp1 = xd.row(i).head(N);
-        xdp2 = xd.row(i).tail(N);
-        xddp1 = xdd.row(i).head(N);
-        xddp2 = xdd.row(i).tail(N);
+    // compute inertia matrix related terms (H and H_dot)
+    CRBA_D(xp1, xdp1);
 
-        VecX t2 = xdp1 * 4.0;
-        VecX t3 = xdp2 * 4.0;
-        VecX t4 = x.row(i).head(N) * (1.4e+1 / 5.0);
-        VecX t5 = x.row(i).tail(N) * (1.4e+1 / 5.0);
-        VecX t6 = t3 - t5 - x.row(i).head(N) * (4.9e+1 / 5.0e+1) + xddp1 * 2.0 + (t3 + t5 - x.row(i).head(N) * 8.0) / k;
-        VecX t7 = -t2 + t4 - x.row(i).tail(N) * (4.9e+1 / 5.0e+1) + xddp2 * 2.0 - k * (t2 + t4 + x.row(i).tail(N) * 8.0);
+    // compute the grouped Coriolis and gravity term C.
+    // nonLinearEffects(xp1, xp2) is the same as RNEA(xp1, xp2, 0) = C
+    nonLinearEffects(model, data, xp1, xp2);
+    C = data.nle;
 
-        // Concatenate t6 and t7 into a single row of NMT
-        NMT.row(i) << t6.transpose(), t7.transpose();      
+    // compute derivatives of the grouped Coriolis and gravity term
+    pino::computeRNEADerivatives(
+        model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
+    C_dot = dC_dq * xdp1 + dC_dv * xdp2;
+
+    // Compute the first derivatives of the forward dynamics with u=0
+    pino::computeABADerivatives(
+        model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
+
+    // Also get the forward dynamics with u = 0 computed during
+    // computeABADerivatives
+    FD_0 = data.ddq;
+
+    VecX Fd(2 * model.nv);
+    Fd << xp2, FD_0;
+
+    // compute Omega_1
+    HTH = H.transpose() * H;
+    HinvTHinv = H_inv.transpose() * H_inv;
+    G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
+
+    Omega_1.head(model.nv) = 2 * (xddp1 - xdp2);
+    Omega_1.tail(model.nv) =
+        2 * HinvTHinv *
+        (H_dot * H * xdp2 + H_dot * C + H.transpose() * H_dot * xdp2 +
+         HTH * xddp2 + H.transpose() * C_dot);
+
+    // compute Omega_2
+    Omega_2.head(model.nv) =
+        -2 * k_inv_diag * dFD_dq.transpose() * (H * C + HTH * xdp2);
+    Omega_2.tail(model.nv) =
+        -2 * HinvTHinv * dFD_dv.transpose() * (H * C + HTH * xdp2);
+
+    // compute Omega_3
+    Omega_3.tail(model.nv) = 2 * k * HinvTHinv * (xdp1 - xp2);
+
+    // compute Omega_4
+    model.gravity.setZero();  // temporarily set gravity to zero
+
+    // Use computeRNEADerivatives to compute dID_dq which now stores d H*(xdp2 -
+    // FD_0) dq
+    pino::computeRNEADerivatives(
+        model, data, xp1, zero_vec, xdp2 - FD_0, dID_dq, dID_dv, dID_da);
+
+    Omega_4.head(model.nv) =
+        k_inv_diag * (2 * dID_dq.transpose() * (H * (xdp2 - FD_0)));
+
+    model.gravity.linear()(2) = -9.81;  // set the gravity back to normal
+
+    // compute penalties
+
+    d_penalty_dx = VecX::Zero(2 * model.nv);
+    d_dt_d_penalty_dx = VecX::Zero(2 * model.nv);
+
+    for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
+    {
+      std::pair<VecX, VecX> derivatives = activated_penalty_vec[bid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot);
+      d_penalty_dx += derivatives.first;
+      d_dt_d_penalty_dx += derivatives.second;
+      // std::cout << "bid: " << bid << std::endl;
+      // std::cout << "d_barrier_dx: " << std::endl;
+      // std::cout << d_penalty_dx << std::endl;
     }
 
+    // std::cout << "Ginv * d_barrier_dx: " << std::endl;
+    // std::cout << G_inv * d_penalty_dx << std::endl;
+
+    // std::cout << "Ginv_d_dt_dL_dxd - Ginv_dL_dx: " << std::endl;
+    // std::cout << Omega_1 - (Omega_2 - Omega_3 + Omega_4) << std::endl;
+
+    // compute AGHF_RHS
+    AGHF_RHS.row(i) =
+        Omega_1 + G_inv * d_dt_d_penalty_dx - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
+  }
 }
 
-// void AghfPybindWrapper::get_NMT_barr_jac(const Eigen::Ref<MatX> x,
-//                                          const Eigen::Ref<MatX> xd,
-//                                          const Eigen::Ref<MatX> xdd,
-//                                          const int num_samples,
-//                                          Eigen::Tensor<double, 3> ddFK_ddx,
-//                                          std::vector< Eigen::Tensor<double, 3> > joints_ddFK_ddx)
-// {
-//     std::cout << "got inside the function" << std::endl;
-//     int jj = 0; // we are not looping over the samples
-//     // const VecX& q = x.head(model.nv);
-//     q = VecX::Zero(model.nv);
-//     q = x.row(jj).head(model.nv);
+void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
+                                           const Eigen::Ref<MatX> xd,
+                                           const Eigen::Ref<MatX> xdd,
+                                           const int num_samples,
+                                           Eigen::Ref<MatX> AGHF_jac)
+{
+  // Corresponds to the formulation where the lagrangian is augmented by
+  // multiplying it by a penalty function
 
-//     std::cout << "q" << std::endl;
-//     std::cout << q << std::endl;
+  // std::cout << "inside jacobian function" << std::endl;
+  if (x.rows() != num_samples || x.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  // std::cout << "past first check" << std::endl;
+  if (xd.rows() != num_samples || xd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+  // std::cout << "past 2nd check" << std::endl;
+  if (xdd.rows() != num_samples || xdd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xdd has wrong dimensions!");
+  }
+  // std::cout << "past 3rd check" << std::endl;
+  if (AGHF_jac.rows() != 2 * model.nv * num_ps_nodes ||
+      AGHF_jac.cols() != 2 * model.nv * num_ps_nodes)
+  {
+    throw std::invalid_argument("AGHF jacobian has wrong dimensions!");
+  }
 
-//     pino::computeJointKinematicHessians(model, data, q);
-//     pino::updateFramePlacements(model, data);
+  for (size_t i = 0; i < num_samples; i++)
+  {
+    // get x information at each ps nodes
+    xp1 = x.row(i).head(model.nv);
+    xp2 = x.row(i).tail(model.nv);
+    xdp1 = xd.row(i).head(model.nv);
+    xdp2 = xd.row(i).tail(model.nv);
+    xddp1 = xdd.row(i).head(model.nv);
+    xddp2 = xdd.row(i).tail(model.nv);
 
-//     // pino::Data::Tensor3x kinematic_hessian(6, model.nv, model.nv);
+    CRBA_2D(xp1, xdp1, H, H_dot, dH_dq, ddH_ddq);
 
-//     // std::cout << "model.nframes: " << model.nframes << std::endl;
+    // compute generalized forces related terms (Coriolis, centrifugal, gravity)
+    pino::computeABADerivatives(
+        model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
 
-//     // kinematic_hessian.setZero();
-//     auto jointId = 3;
-//     // pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, kinematic_hessian);
-//     std::cout << "model.nframes: " << model.nframes << std::endl;
-//     std::cout << "model.joints.size(): " << model.joints.size() << std::endl;
+    // Compute C
+    nonLinearEffects(model, data, xp1, xp2);
+    C = data.nle;
 
-//     Eigen::Tensor<double, 3> kinematic_hessian2(6, model.nv, model.nv);
-//     kinematic_hessian2.setZero();
+    FD_0 = data.ddq;
 
-//     pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED, kinematic_hessian2);
+    // compute derivatives of grouped Coriolis-Gravity Terms
+    pino::computeRNEADerivatives(
+        model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
+    C_dot = dC_dq * xdp1 + dC_dv * xdp2;
 
-//     std::cout << "kinematic_hessian2 dimensions: " <<  kinematic_hessian2.dimensions() << std::endl;
-//     for (int idx = 0; idx < model.nv; idx++){
-//         std::cout << "kinematic_hessian2(:,:," << idx << ")" << std::endl;
-//         std::cout << kinematic_hessian2.chip<2>(idx) << std::endl;
-//     }
+    // Define the contraction mapping.
+    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {
+        Eigen::IndexPair<int>(1, 0)};
 
-//     std::cout << "ddFK_ddx dimensions: " <<  ddFK_ddx.dimensions() << std::endl;
-//     for (int idx = 0; idx < model.nv; idx++){
-//         std::cout << "ddFK_ddx(:,:," << idx << ")" << std::endl;
-//         std::cout << ddFK_ddx.chip<2>(idx) << std::endl;
-//     }
+    // Compute dHdot_dq and ddH_ddq*(xp2 - FD_0)
+    xdp2_p_FD = xdp2 - FD_0;
+    get_Hdot_D(
+        xdp1, ddH_ddq, xdp2_p_FD, contract_dims, dHdot_dq, ddH_ddxp1_xdp2_p_FD);
 
-//     for (int idx = 0; idx < model.nframes; idx++){
-//         auto frameId = idx;
-//         std::cout << "Adding frame: " << model.frames[frameId].name << " with ID: " << frameId << std::endl;
-//     }
+    // Use RNEA2D to compute double derivatives of grouped Coriolis-Gravity Term
+    pino::ComputeRNEASecondOrderDerivatives(
+        model, data, xp1, xp2, zero_vec, ddC_ddq, ddC_ddv, ddC_dqdv, du_dadq);
 
-//     std::cout << "Done with this frame loop " << std::endl;
+    // Define the permuation dimensions
+    Eigen::array<int, 3> shuffle_dims = {0, 2, 1};
+    ddC_dvdq = ddC_dqdv.shuffle(shuffle_dims);
 
-//     // for (int ii = 0; ii < model.joints.size(); ii++) {
-//     //     // std::cout << "ii: " << ii << std::endl;
-//     //     auto jointId = ii;
-//     //     std::cout << "About to get Hessian for joint " << ii << std::endl;
-//     //     Eigen::Tensor<double, 3> kinematic_hessian = pino::getJointKinematicHessian(model, data, jointId, pino::LOCAL_WORLD_ALIGNED);
-//     //     std::cout << "Done with getting Hessian for joint " << ii << std::endl;
+    // Compute dHinv_dq
+    Eigen::TensorMap<Eigen::Tensor<double, 2>> Hinv_tensor(
+        H_inv.data(), model.nv, model.nv);
+    Eigen::Tensor<double, 3> dHinv_dq_perm = -Hinv_tensor.contract(
+        dH_dq.contract(Hinv_tensor, contract_dims), contract_dims);
 
-//     //     joints_ddFK_ddx.push_back(kinematic_hessian);
+    // permute dimesnions to get the tensor arranged in the right order
+    dHinv_dq = dHinv_dq_perm.shuffle(shuffle_dims);
 
-//     //     // Print the name of the frame
-//     //     std::cout << "Adding joint: " << model.names[jointId] << " with ID: " << jointId << std::endl;
-//     // }
+    // Use RNEA2D to compute double derivatives of ID
+    // Note: Need to use FD_0 as the acceleration because you need the
+    // acceleration that corresponds to FD with tau = 0, in order to get the
+    // corresponding ID s.t. ID(FD) = I
+    pino::ComputeRNEASecondOrderDerivatives(
+        model, data, xp1, xp2, FD_0, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
 
-// }
+    // Compute double derivatives of Forward dynamics using ID second
+    // derivatives
+    ABA_2D(dFD_dq, dFD_dv, H_inv, ddID_ddq, ddID_ddv, ddID_dqdv, dH_dq,
+           ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dudq);
+    ddFD_dvdq = ddFD_dqdv.shuffle(shuffle_dims);
 
-#endif // PYBIND_WRAPPER_CPP
+    get_HTH_terms(H, H_inv, dHinv_dq, HTH, HinvTHinv, HinvTHinv_dxp1);
+
+    G.bottomRightCorner(model.nv, model.nv) = HTH;
+    G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
+
+    // Compute gamma
+    gamma = H_dot * (H * xdp2 + C) + H * (H_dot * xdp2 + H * xddp2 + C_dot);
+
+    // Compute dCdot_dxp1 and dCdot_dxp2
+    get_Cdot_D(xdp1, xdp2, ddC_ddq, ddC_ddv, ddC_dqdv, ddC_dvdq, dCdot_dxp1,
+               dCdot_dxp2);
+
+    // compute dgamma_dxp1
+    H_xdp2_p_C = H * xdp2 + C;
+    Hdot_xdp2_p_H_xddp2_p_Cdot = H_dot * xdp2 + H * xddp2 + C_dot;
+
+    dH_dxp1_m_xdp2 = TensorVectorMult_3Dwith1D(xdp2, dH_dq, 1);
+    dgamma_dxp1 =
+        TensorVectorMult_3Dwith1D(H_xdp2_p_C, dHdot_dq, 1) +
+        H_dot * (dH_dxp1_m_xdp2 + dC_dq) +
+        TensorVectorMult_3Dwith1D(Hdot_xdp2_p_H_xddp2_p_Cdot, dH_dq, 1) +
+        H * (TensorVectorMult_3Dwith1D(xdp2, dHdot_dq, 1) +
+             TensorVectorMult_3Dwith1D(xddp2, dH_dq, 1) + dCdot_dxp1);
+
+    // Compute the partials of Omega_1
+    dOmega1_dxp1.block(model.nv, 0, model.nv, model.nv) =
+        2 * (TensorVectorMult_3Dwith1D(gamma, HinvTHinv_dxp1, 1) +
+             HinvTHinv * dgamma_dxp1);
+
+    dOmega1_dxp2.block(model.nv, 0, model.nv, model.nv) =
+        2 * HinvTHinv *
+        (H_dot * dC_dv + H * dCdot_dxp2);  // 2 * HinvTHinv * dgamma_dxp2
+
+    twoC_p_2H_xdp2 = 2 * (C + H * xdp2);
+    H_2C_p_2H_xdp2 = H * twoC_p_2H_xdp2;
+
+    // Compute alpha terms
+    neg_dFD_dq_T = -dFD_dq.transpose();
+    neg_dFD_dv_T = -dFD_dv.transpose();
+
+    alpha1 = neg_dFD_dq_T * H_2C_p_2H_xdp2;
+    alpha2 = neg_dFD_dv_T * H_2C_p_2H_xdp2;
+
+    // Negate and transpose FD double derivatives for ease of subsequent
+    // multiplication
+    Eigen::array<int, 3> tensor_transpose_dims = {
+        1, 0, 2};  // Define the tensor tranpose dimensions
+    neg_ddFD_ddq_T = -ddFD_ddq.shuffle(tensor_transpose_dims);
+    neg_ddFD_dqdv_T = -ddFD_dqdv.shuffle(tensor_transpose_dims);
+    neg_ddFD_ddv_T = -ddFD_ddv.shuffle(tensor_transpose_dims);
+    neg_ddFD_dvdq_T = -ddFD_dvdq.shuffle(tensor_transpose_dims);
+
+    neg_dFD_dq = -dFD_dq;
+    neg_dFD_dv = -dFD_dv;
+
+    // Compute derivatives of alpha1
+    dalpha_b_block = TensorVectorMult_3Dwith1D(twoC_p_2H_xdp2, dH_dq, 1) +
+                     2 * H * (dC_dq + dH_dxp1_m_xdp2);
+
+    two_H_dC_dxp2 = 2 * H * dC_dv;
+
+    d_alpha1_dxp1 =
+        TensorVectorMult_3Dwith1D(H_2C_p_2H_xdp2, neg_ddFD_ddq_T, 1) +
+        neg_dFD_dq_T * dalpha_b_block;
+
+    d_alpha1_dxp2 =
+        TensorVectorMult_3Dwith1D(H_2C_p_2H_xdp2, neg_ddFD_dqdv_T, 1) +
+        neg_dFD_dq_T * two_H_dC_dxp2;
+
+    // Compute derivatives of alpha2
+    d_alpha2_dxp1 =
+        TensorVectorMult_3Dwith1D(H_2C_p_2H_xdp2, neg_ddFD_dvdq_T, 1) +
+        neg_dFD_dv_T * dalpha_b_block;
+
+    d_alpha2_dxp2 =
+        TensorVectorMult_3Dwith1D(H_2C_p_2H_xdp2, neg_ddFD_ddv_T, 1) +
+        neg_dFD_dv_T * two_H_dC_dxp2;
+
+    // Compute GAMMA
+    dH_dxp1_xp2_p_FD = TensorVectorMult_3Dwith1D(xdp2_p_FD, dH_dq, 1);
+    H_xdp2_p_FD = H * xdp2_p_FD;
+
+    GAMMA = 2 * k_inv_diag * dH_dxp1_xp2_p_FD.transpose() * H_xdp2_p_FD;
+
+    // Compute dGAMMA_dxp1
+    Eigen::array<int, 3> GAMMA_shuffle_dims = {
+        2, 0, 1};  // Define the permuation dimensions
+    d_GAMMA_block_temp = TensorMatrixMult_3Dwith2D(neg_dFD_dq, dH_dq, 1, 0) +
+                         ddH_ddxp1_xdp2_p_FD;
+    d_GAMMA_block = d_GAMMA_block_temp.shuffle(GAMMA_shuffle_dims);
+
+    dGAMMA_dxp1 =
+        TensorVectorMult_3Dwith1D(H_xdp2_p_FD, d_GAMMA_block, 1) +
+        dH_dxp1_xp2_p_FD.transpose() * (dH_dxp1_xp2_p_FD + H * neg_dFD_dq);
+
+    // Compute dGAMMA_dxp2
+    dH_dxp1_dFD_xp2_temp = TensorMatrixMult_3Dwith2D(neg_dFD_dv, dH_dq, 1, 0);
+    dH_dxp1_dFD_xp2 = dH_dxp1_dFD_xp2_temp.shuffle(GAMMA_shuffle_dims);
+    dGAMMA_dxp2 = TensorVectorMult_3Dwith1D(H_xdp2_p_FD, dH_dxp1_dFD_xp2, 1) +
+                  dH_dxp1_xp2_p_FD.transpose() * H * neg_dFD_dv;
+
+    xdp1_m_xp2 = xdp1 - xp2;
+
+    // Compute the partials of (Omega_2 - Omega_3 + Omega_4) wrt xp1 as
+    // dOmega234_dxp1
+    dOmega234_dxp1.block(0, 0, model.nv, model.nv) =
+        k_inv_diag * d_alpha1_dxp1 +   // from dOmega2_dxp1
+        2 * k_inv_diag * dGAMMA_dxp1;  // from dOmega4_dxp1
+
+    dOmega234_dxp1.block(model.nv, 0, model.nv, model.nv) =
+        TensorVectorMult_3Dwith1D(
+            alpha2, HinvTHinv_dxp1, 1) +  // from dOmega2_dxp1
+        HinvTHinv * d_alpha2_dxp1 +       // from dOmega2_dxp1
+        -2 * k *
+            TensorVectorMult_3Dwith1D(xdp1_m_xp2, HinvTHinv_dxp1,
+                                      1);  // from dOmega3_dxp1
+
+    // Compute the partials of (Omega_2 - Omega_3 + Omega_4) wrt xp2 as
+    // dOmega234_dxp2
+    dOmega234_dxp2.block(0, 0, model.nv, model.nv) =
+        k_inv_diag * (d_alpha1_dxp2 +    // from dOmega2_dxp2
+                      2 * dGAMMA_dxp2);  // from dOmega4_dxp2
+
+    dOmega234_dxp2.block(model.nv, 0, model.nv, model.nv) =
+        HinvTHinv * (d_alpha2_dxp2   // from dOmega2_dxp2
+                     + 2 * k_diag);  // from dOmega3_dxp2
+
+    dOmega_dxp1 = dOmega1_dxp1 - dOmega234_dxp1;
+    dOmega_dxp2 = dOmega1_dxp2 - dOmega234_dxp2;
+
+    // Compute dgamma_dxdp1
+    dgamma_dxdp1 =
+        TensorVectorMult_3Dwith1D(H_xdp2_p_C, dH_dq, 1) +  // dH_dq_H_xdp2_p_C
+        H * (dH_dxp1_m_xdp2 + dC_dq);
+
+    // Compute dgamma_dxdp2
+    dgamma_dxdp2 = H_dot * H + H * (H_dot + dC_dv);
+
+    // Compute dOmega_dxdp1
+    dOmega_dxdp1.block(model.nv, 0, model.nv, model.nv) =
+        2 * HinvTHinv * (dgamma_dxdp1 + k_diag);  // from dOmega1_dxdp1
+
+    // Compute dGAMMA_dxdp2
+    dH_dxp1_I_temp = TensorMatrixMult_3Dwith2D(eye_modelnv, dH_dq, 1, 0);
+    dH_dxp1_I = dH_dxp1_I_temp.shuffle(GAMMA_shuffle_dims);
+
+    dGAMMA_dxdp2 = TensorVectorMult_3Dwith1D(H_xdp2_p_FD, dH_dxp1_I, 1) +
+                   dH_dxp1_xp2_p_FD.transpose() * H;
+
+    dOmega_dxdp2.block(0, 0, model.nv, model.nv) =
+        -2 * eye_modelnv +  // from dOmega1_dxdp1
+        -2 * k_inv_diag *
+            (neg_dFD_dq_T * HTH +  // from dOmega2_dxdp2 (dalpha1_dxdp2 term)
+             dGAMMA_dxdp2);        // from dOmega4_dxdp2
+
+    dOmega_dxdp2.block(model.nv, 0, model.nv, model.nv) =
+        2 * HinvTHinv *
+        (dgamma_dxdp2 +         // from dOmega1_dxdp2
+         -neg_dFD_dv_T * HTH);  // from dOmega2_dxdp2 (dalpha2_dxdp2 term)
+
+    dOmega_dxddp1.block(0, 0, model.nv, model.nv) = 2 * eye_modelnv;
+
+    dOmega_dxddp2.block(model.nv, 0, model.nv, model.nv) = 2 * eye_modelnv;
+
+    // Compute dGinv_dx
+    Eigen::array<Eigen::Index, 3> offsets = {model.nv, model.nv, 0};
+    Eigen::array<Eigen::Index, 3> extents = {model.nv, model.nv, model.nv};
+    dGinv_dx.slice(offsets, extents) = HinvTHinv_dxp1;
+
+    // Reset everything back to 0
+    double penalty_val = 0;
+    d_penalty_dx.setZero();
+    dd_penalty_ddx.setZero();
+
+    // compute penalties
+    for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
+    {
+      // std::cout << "x: " << x.row(i) << std::endl;
+      double penalty_val_i =
+          activated_penalty_vec[bid]->compute_value(x.row(i), xd.row(i));
+      penalty_deriv_and_hessian =
+          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i));
+      penalty_val += penalty_val_i;
+      d_penalty_dx += penalty_deriv_and_hessian.first;
+      dd_penalty_ddx += penalty_deriv_and_hessian.second;
+    }
+
+    /* Build full jacobian matrices*/
+    dOmega_dx_temp << dOmega_dxp1, dOmega_dxp2;
+    dOmega_dxd << dOmega_dxdp1, dOmega_dxdp2;
+    dOmega_dxdd << dOmega_dxddp1, dOmega_dxddp2;
+
+    // Need last chain rule term. Do multiplication tensor with dGinv_dx
+    dOmega_dx = dOmega_dx_temp - G_inv * dd_penalty_ddx -
+                TensorVectorMult_3Dwith1D(d_penalty_dx, dGinv_dx, 1);
+
+    // Build large matrices that have the jacobian at each of the ps nodes for
+    // better vectorized computation
+    for (int AGHF_RHS_idx = 0; AGHF_RHS_idx < 2 * model.nv; AGHF_RHS_idx++)
+    {
+      int jac_idx = AGHF_RHS_idx * num_ps_nodes + i;
+
+      AGHF_jac_x.row(jac_idx) =
+          Eigen::kroneckerProduct(dOmega_dx.row(AGHF_RHS_idx), kron_ones);
+      AGHF_jac_xd.row(jac_idx) =
+          Eigen::kroneckerProduct(dOmega_dxd.row(AGHF_RHS_idx), kron_ones);
+      AGHF_jac_xdd.row(jac_idx) =
+          Eigen::kroneckerProduct(dOmega_dxdd.row(AGHF_RHS_idx), kron_ones);
+    }
+  }
+
+  // Compute the full jacobian using chain rule to account for mixing ps terms
+  AGHF_jac = AGHF_jac_x.array() * jac_aps.array() +
+             AGHF_jac_xd.array() * jac_daps.array() +
+             AGHF_jac_xdd.array() * jac_ddaps.array();
+}
+
+void AghfPybindWrapper::compute_AGHF_RHS_doubleint(const Eigen::Ref<MatX> x,
+                                                   const Eigen::Ref<MatX> xd,
+                                                   const Eigen::Ref<MatX> xdd,
+                                                   const int num_samples,
+                                                   Eigen::Ref<MatX> AGHF_RHS)
+{
+  int N = x.cols() / 2;
+
+  // Allocate joint configuration as well as joint velocity and torque
+  xp1 = VecX::Zero(N);
+  xp2 = VecX::Zero(N);
+  xdp1 = VecX::Zero(N);
+  xdp2 = VecX::Zero(N);
+  xddp1 = VecX::Zero(N);
+  xddp2 = VecX::Zero(N);
+
+  VecX AGHF_RHS_i = VecX::Zero(2 * N);
+  for (size_t i = 0; i < num_samples; i++)
+  {
+    // get x information at each sample
+    xp1 = x.row(i).head(N);
+    xp2 = x.row(i).tail(N);
+    xdp1 = xd.row(i).head(N);
+    xdp2 = xd.row(i).tail(N);
+    xddp1 = xdd.row(i).head(N);
+    xddp2 = xdd.row(i).tail(N);
+
+    // compute AGHF_RHS
+    AGHF_RHS_i << xdp2 * (-2.0) + xddp1 * 2.0,
+        xddp2 * 2.0 - k * (xp2 - xdp1) * 2.0;
+    AGHF_RHS.row(i) = AGHF_RHS_i;
+  }
+}
+
+void AghfPybindWrapper::compute_AGHF_RHS_doubleint_vel_cons(
+    const Eigen::Ref<MatX> x,
+    const Eigen::Ref<MatX> xd,
+    const Eigen::Ref<MatX> xdd,
+    const int num_samples,
+    Eigen::Ref<MatX> AGHF_RHS)
+{
+  int N = x.cols() / 2;
+  // Allocate joint configuration as well as joint velocity and torque
+  xp1 = VecX::Zero(N);
+  xp2 = VecX::Zero(N);
+  xdp1 = VecX::Zero(N);
+  xdp2 = VecX::Zero(N);
+  xddp1 = VecX::Zero(N);
+  xddp2 = VecX::Zero(N);
+
+  VecX AGHF_RHS_i = VecX::Zero(2 * N);
+  for (size_t i = 0; i < num_samples; i++)
+  {
+    // get x information at each sample
+    xp1 = x.row(i).head(N);
+    xp2 = x.row(i).tail(N);
+    xdp1 = xd.row(i).head(N);
+    xdp2 = xd.row(i).tail(N);
+    xddp1 = xdd.row(i).head(N);
+    xddp2 = xdd.row(i).tail(N);
+
+    // Calculate t2, t3, t4, and t5
+    Eigen::VectorXd t2 = xp2.array() * 2.0;
+    Eigen::VectorXd t3 = xp2.array() * 5.0e+1;
+    Eigen::VectorXd t4 = t3.array() + 2.5e+2;
+    Eigen::VectorXd t5 = t3.array() - 2.5e+2;
+
+    // Calculate t6 and t7 using the hyperbolic tangent function (tanh)
+    Eigen::VectorXd t6 = Eigen::tanh(t4.array());
+    Eigen::VectorXd t7 = Eigen::tanh(t5.array());
+
+    VecX a =
+        xddp2.array() * 2.0 - k * (xp2 - xdp1).array() * 2.0 -
+        k * (t6.array().pow(2) * 2.5e+1 - 2.5e+1) * (xp2.array() + 5.0).pow(2) +
+        k * (t7.array().pow(2) * 2.5e+1 - 2.5e+1) * (xp2.array() - 5.0).pow(2) +
+        k * (t6.array() / 2.0 - 1.0 / 2.0) * (t2.array() + 1.0e+1) -
+        k * (t7.array() / 2.0 + 1.0 / 2.0) * (t2.array() - 1.0e+1);
+
+    // compute AGHF_RHS
+    AGHF_RHS_i << xdp2 * (-2.0) + xddp1 * 2.0, a;
+
+    AGHF_RHS.row(i) = AGHF_RHS_i;
+  }
+}
+
+void AghfPybindWrapper::compute_AGHF_RHS_spiral(const Eigen::Ref<MatX> x,
+                                                const Eigen::Ref<MatX> xd,
+                                                const Eigen::Ref<MatX> xdd,
+                                                const int num_samples,
+                                                Eigen::Ref<MatX> AGHF_RHS)
+{
+  int N = x.cols() / 2;
+  // Allocate joint configuration as well as joint velocity and torque
+  xp1 = VecX::Zero(N);
+  xp2 = VecX::Zero(N);
+  xdp1 = VecX::Zero(N);
+  xdp2 = VecX::Zero(N);
+  xddp1 = VecX::Zero(N);
+  xddp2 = VecX::Zero(N);
+
+  for (size_t i = 0; i < num_samples; i++)
+  {
+    xp1 = x.row(i).head(N);
+    xp2 = x.row(i).tail(N);
+    xdp1 = xd.row(i).head(N);
+    xdp2 = xd.row(i).tail(N);
+    xddp1 = xdd.row(i).head(N);
+    xddp2 = xdd.row(i).tail(N);
+
+    VecX t2 = xdp1 * 4.0;
+    VecX t3 = xdp2 * 4.0;
+    VecX t4 = x.row(i).head(N) * (1.4e+1 / 5.0);
+    VecX t5 = x.row(i).tail(N) * (1.4e+1 / 5.0);
+    VecX t6 = t3 - t5 - x.row(i).head(N) * (4.9e+1 / 5.0e+1) + xddp1 * 2.0 +
+              (t3 + t5 - x.row(i).head(N) * 8.0) / k;
+    VecX t7 = -t2 + t4 - x.row(i).tail(N) * (4.9e+1 / 5.0e+1) + xddp2 * 2.0 -
+              k * (t2 + t4 + x.row(i).tail(N) * 8.0);
+
+    // Concatenate t6 and t7 into a single row of AGHF_RHS
+    AGHF_RHS.row(i) << t6.transpose(), t7.transpose();
+  }
+}
+
+#endif  // PYBIND_WRAPPER_CPP
