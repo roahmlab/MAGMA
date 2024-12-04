@@ -64,6 +64,7 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
 
     def test_run(self):
         # set parameters, solve the AGHF
+        print("####### Running test_aghf_input_constraints_fullsolve")
         pset = ParameterSetActivatedInput(p=self.p, N=self.N, X0=self.x0, Xf=self.xf, name=self.run_name, s_max=self.s_max, k=self.k, abs_tol=self.abs_tol, rel_tol=self.rel_tol, method_name=self.method_name,
                                         max_steps=self.max_steps, ns_points=self.ns_points, j_type=self.j_type, fp_urdf=self.fp_urdf, c_cons=self.c_cons, k_cons=self.k_cons, u_lower=self.u_lower,
                                         u_upper=self.u_upper, q_traj=self.q_traj)
@@ -110,12 +111,6 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
             ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
             ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
             ax.legend()
-            
-            ax.axhline(y=self.u_lower[ii][0], linestyle="dashed", color="red", linewidth=0.5)
-            ax.axhline(y=self.u_upper[ii][0], linestyle="dashed", color="red", linewidth=0.5)
-
-            for node in chebnodes:
-                ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
 
         for ax in axs[post_aghf.N:]:
             fig.delaxes(ax)

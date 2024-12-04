@@ -30,6 +30,7 @@ class TestAghfInputConstraintsRHS(unittest.TestCase):
 
 
     def test_input_constraints_rhs(self):
+        print("####### Running test_aghf_input_constraints_RHS")
         mat_dXi_ds = np.zeros(shape=(self.num_tests, 4)).astype(dtype=np.double, order='F')
 
         X = self.test_X
