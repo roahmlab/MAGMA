@@ -13,7 +13,7 @@ from ps_aghf.aghf import PostAghf
 from ps_aghf.fwd_simulation import ode_fwd_integrate
 from ps_aghf.fwd_simulation import get_u_curr
 
-p = 199 # TODO: what is the meaning of p
+p = 7
 k = 1000000.0
 do_plot = True
 s_max = 1.0
@@ -64,6 +64,7 @@ sol = result.sol
 post_aghf = PostAghf(result)
 ps_values = sol[-1, :]
 t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
+chebnodes = result.cheb_t
 
 # post processing: compute u^2
 q, qd, qdd = post_aghf.get_q_qd_qdd(ps_values, t_interp)
@@ -98,9 +99,13 @@ if do_plot:
         ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
         ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
         ax.legend()
+
+        for node in chebnodes:
+            ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
     for ax in axs[post_aghf.N:]:
         fig.delaxes(ax)
     plt.tight_layout()
+    plt.savefig(os.path.join(os.getcwd(), f"test_scripts/pendulum/plots/{scenario_name}_trajectory.png"))
 
     # plot velocities
     fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
@@ -114,6 +119,7 @@ if do_plot:
     for ax in axs[post_aghf.N:]:
         fig.delaxes(ax)
     plt.tight_layout()
+    plt.savefig(os.path.join(os.getcwd(), f"test_scripts/pendulum/plots/{scenario_name}_velocities.png"))
 
     # plot u
     fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
@@ -123,9 +129,13 @@ if do_plot:
         ax.plot(solution.t, U_actual[:, ii], label=f'u{ii}: Actual/real')
         ax.plot(solution.t, U_sol[:, ii], label=f'u{ii}: extracted from AGHF solution')
         ax.legend()
+
+        for node in chebnodes:
+            ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
     for ax in axs[post_aghf.N:]:
         fig.delaxes(ax)
     plt.tight_layout()
+    plt.savefig(os.path.join(os.getcwd(), f"test_scripts/pendulum/plots/{scenario_name}_u.png"))
 
 norm_u_real = np.sum(U_actual * U_actual, axis=1)
 u_sq_real = dt * np.sum(norm_u_real)
@@ -145,8 +155,5 @@ print("Inf norm all: ", inf_norm_all)
 print("Inf norm pos: ", inf_norm_pos)
 print("Inf norm vel: ", inf_norm_vel)
 
-# TODO: why do we need both actual and aghf u?
-
-plt.savefig(os.path.join(os.getcwd(), f"test_scripts/pendulum/plots/{scenario_name}.png"))
 
 

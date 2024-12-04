@@ -532,7 +532,6 @@ void AghfPybindWrapper::set_activated_input_limits(const Eigen::Ref<VecX> inputL
                                                    const double c_cons_inp,
                                                    const double k_cons_inp) {
 
-    // TODO: are the dimensions for the input constraints right? i think it should be 1/2 of x
     if (inputLimitsLower_inp.size() != model.nv || inputLimitsUpper_inp.size() != model.nv) {
         throw std::invalid_argument("Lower input limits or upper input limits has wrong dimensions.");
     }
@@ -1081,113 +1080,118 @@ void AghfPybindWrapper::get_DTD_terms(Eigen::Ref<MatX> D,
 //     }
 // }
 
-void AghfPybindWrapper::update_NMT_aug(const Eigen::Ref<VecX> x, 
-                        const Eigen::Ref<VecX> xd, 
-                        const Eigen::Ref<VecX> xdd,
-                        Eigen::Ref<VecX> NMT)
+
+void AghfPybindWrapper::update_NMT_aug(const Eigen::Ref<MatX> x, 
+                        const Eigen::Ref<MatX> xd, 
+                        const Eigen::Ref<MatX> xdd,
+                        const int num_samples,
+                        Eigen::Ref<MatX> NMT)
 {
 
     // Corresponds to the formulation where the lagrangian is augmented by summing
     // a term that corresponds to the barrier function.
-    if (x.size() != 2*model.nv) {
+    if (x.rows() != num_samples || x.cols() != 2*model.nv) {
         throw std::invalid_argument("x has wrong dimensions!");
     }
-    if (xd.size() != 2*model.nv) {
+    if (xd.rows() != num_samples || xd.cols() != 2*model.nv) {
         throw std::invalid_argument("xd has wrong dimensions!");
     }
-    if (xdd.size() != 2*model.nv) {
+    if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
         throw std::invalid_argument("xdd has wrong dimensions!");
     }
-    if (NMT.size() != 2*model.nv) {
+    if (NMT.rows() != num_samples || NMT.cols() != 2*model.nv) {
         throw std::invalid_argument("NMT has wrong dimensions!");
     }
 
-    // get x information at each sample
-    q = x.head(model.nv);
-    v = x.tail(model.nv);
-    xdp1 = xd.head(model.nv);
-    xdp2 = xd.tail(model.nv);
-    xddp1 = xdd.head(model.nv);
-    xddp2 = xdd.tail(model.nv);
-    
-    // compute inertia matrix related terms (D and D_dot)
-    update_D_D_dot(q, xdp1);
+    for (size_t i = 0; i < num_samples; i++) {
+        // get x information at each sample
+        q = x.row(i).head(model.nv);
+        v = x.row(i).tail(model.nv);
+        xdp1 = xd.row(i).head(model.nv);
+        xdp2 = xd.row(i).tail(model.nv);
+        xddp1 = xdd.row(i).head(model.nv);
+        xddp2 = xdd.row(i).tail(model.nv);
+        
+        // compute inertia matrix related terms (D and D_dot)
+        update_D_D_dot(q, xdp1);
 
-    // compute generalized forces related terms (Coriolis, centrifugal, gravity)
-    pino::computeABADerivatives(model, data, q, v, zero_vec, 
-                                dFD_dq, dFD_dqd, D_inv);
-    nonLinearEffects(model, data, q, v);
-    C_bar = data.nle;
+        // compute generalized forces related terms (Coriolis, centrifugal, gravity)
+        pino::computeABADerivatives(model, data, q, v, zero_vec, 
+                                    dFD_dq, dFD_dqd, D_inv);
+        nonLinearEffects(model, data, q, v);
+        C_bar = data.nle;
 
-    // compute drift related terms
-    FD_bot = data.ddq;
-    VecX FD(2 * model.nv);
-    FD << v, FD_bot;
-    
-    // compute derivatives of generalized forces related terms
-    pino::computeRNEADerivatives(model, data, q, v, zero_vec, 
-                                    dCbar_dq, dCbar_dv, rnea_partial_da); 
-    Cbar_dot = dCbar_dq*xdp1 + dCbar_dv*xdp2;
-    
-    // compute G related terms
-    MatX DTD = D.transpose() * D;
-    MatX DinvTDinv = D_inv.transpose() * D_inv;
-    G.bottomRightCorner(model.nv, model.nv) = DTD;
-    G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;
+        // compute drift related terms
+        FD_bot = data.ddq;
+        VecX FD(2 * model.nv);
+        FD << v, FD_bot;
+        
+        // compute derivatives of generalized forces related terms
+        pino::computeRNEADerivatives(model, data, q, v, zero_vec, 
+                                        dCbar_dq, dCbar_dv, rnea_partial_da); 
+        Cbar_dot = dCbar_dq*xdp1 + dCbar_dv*xdp2;
+        
+        // compute G related terms
+        MatX DTD = D.transpose() * D;
+        MatX DinvTDinv = D_inv.transpose() * D_inv;
+        G.bottomRightCorner(model.nv, model.nv) = DTD;
+        G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;
 
-    // compute p
-    VecX p2_top = -k_inv_diag * dFD_dq.transpose() * D * C_bar;
-    VecX p3_top = p2_top;
-    VecX p4_top = -2 * k_inv_diag * dFD_dq.transpose() * DTD * xdp2;
+        // compute p
+        VecX p2_top = -k_inv_diag * dFD_dq.transpose() * D * C_bar;
+        VecX p3_top = p2_top;
+        VecX p4_top = -2 * k_inv_diag * dFD_dq.transpose() * DTD * xdp2;
 
-    VecX p2_bot = -DinvTDinv * dFD_dqd.transpose() * D * C_bar;
-    VecX p3_bot = p2_bot;
-    VecX p4_bot = -2 * DinvTDinv * dFD_dqd.transpose() * DTD * xdp2;
+        VecX p2_bot = -DinvTDinv * dFD_dqd.transpose() * D * C_bar;
+        VecX p3_bot = p2_bot;
+        VecX p4_bot = -2 * DinvTDinv * dFD_dqd.transpose() * DTD * xdp2;
 
-    // compute dg
-    model.gravity.setZero(); // temporarily set gravity to zero
-    pino::computeRNEADerivatives(model, data, q, zero_vec, xdp2 - FD_bot, 
-                                    rnea_partial_dq, rnea_partial_dv, rnea_partial_da);
-    // rnea_partial_dq now stores d D*(xdp2 - FD_bot) dq
-    VecX dg_top = 2 * rnea_partial_dq.transpose() * (D * (xdp2 - FD_bot));
-    model.gravity.linear()(2) = -9.81; // set the gravity back to normal
+        // compute dg
+        model.gravity.setZero(); // temporarily set gravity to zero
+        pino::computeRNEADerivatives(model, data, q, zero_vec, xdp2 - FD_bot, 
+                                        rnea_partial_dq, rnea_partial_dv, rnea_partial_da);
+        // rnea_partial_dq now stores d D*(xdp2 - FD_bot) dq
+        VecX dg_top = 2 * rnea_partial_dq.transpose() * (D * (xdp2 - FD_bot));
+        model.gravity.linear()(2) = -9.81; // set the gravity back to normal
 
-    // compute MT
-    VecX M_top = VecX::Zero(model.nv);
-    VecX M_bot = k * 2 * DinvTDinv * (xdp1 - v);
-    VecX T_top = -k_inv_diag * dg_top;
-    VecX T_bot = VecX::Zero(model.nv);
+        // compute MT
+        VecX M_top = VecX::Zero(model.nv);
+        VecX M_bot = k * 2 * DinvTDinv * (xdp1 - v);
+        VecX T_top = -k_inv_diag * dg_top;
+        VecX T_bot = VecX::Zero(model.nv);
 
-    // compute L related terms
-    VecX drift = xd - FD;
+        // compute L related terms
+        VecX drift = xd.row(i).transpose() - FD;
 
-    double L = drift.transpose() * G * drift;
+        double L = drift.transpose() * G * drift;
 
-    G_inv_dL_dx.head(model.nv) = (p2_top + p3_top + p4_top) - M_top - T_top;
-    G_inv_dL_dx.tail(model.nv) = (p2_bot + p3_bot + p4_bot) - M_bot - T_bot;
+        G_inv_dL_dx.head(model.nv) = (p2_top + p3_top + p4_top) - M_top - T_top;
+        G_inv_dL_dx.tail(model.nv) = (p2_bot + p3_bot + p4_bot) - M_bot - T_bot;
 
-    G_inv_dL_dxd = 2 * drift;
+        G_inv_dL_dxd = 2 * drift;
 
-    G_inv_d_dt_dL_dxd.head(model.nv) = 2 * (xddp1 - xdp2);
-    G_inv_d_dt_dL_dxd.tail(model.nv) = 2 * DinvTDinv *
-                                        (D_dot * D * xdp2 + 
-                                        D_dot * C_bar + 
-                                        D.transpose() * D_dot * xdp2 + 
-                                        DTD * xddp2 + 
-                                        D.transpose() * Cbar_dot);
+        G_inv_d_dt_dL_dxd.head(model.nv) = 2 * (xddp1 - xdp2);
+        G_inv_d_dt_dL_dxd.tail(model.nv) = 2 * DinvTDinv *
+                                            (D_dot * D * xdp2 + 
+                                            D_dot * C_bar + 
+                                            D.transpose() * D_dot * xdp2 + 
+                                            DTD * xddp2 + 
+                                            D.transpose() * Cbar_dot);
 
-    // compute barriers
-    VecX db_dx = VecX::Zero(2 * model.nv);
-    VecX d_dt_db_dxd = VecX::Zero(2 * model.nv);
+        // compute barriers
+        VecX db_dx = VecX::Zero(2 * model.nv);
+        VecX d_dt_db_dxd = VecX::Zero(2 * model.nv);
 
-    for (size_t bid = 0; bid < activated_barriers_vec.size(); bid++) {
-        std::pair<VecX, VecX> derivatives = activated_barriers_vec[bid]->compute_derivative(x, xd, xdd, D, D_dot, Cbar_dot);
-        db_dx += derivatives.first;
-        d_dt_db_dxd += derivatives.second;
+        for (size_t bid = 0; bid < activated_barriers_vec.size(); bid++) {
+            std::pair<VecX, VecX> derivatives = activated_barriers_vec[bid]->compute_derivative(x.row(i), xd.row(i), xdd.row(i), D, D_dot, Cbar_dot);
+            db_dx += derivatives.first;
+            d_dt_db_dxd += derivatives.second;
+        }
+
+        // compute NMT
+        NMT.row(i) = G_inv_d_dt_dL_dxd + G_inv * d_dt_db_dxd - G_inv_dL_dx - G_inv * db_dx;
     }
 
-    // compute NMT
-    NMT = G_inv_d_dt_dL_dxd + G_inv * d_dt_db_dxd - G_inv_dL_dx - G_inv * db_dx;
 }
 
 void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x, 

@@ -317,10 +317,11 @@ public:
                     const int num_samples,
                     Eigen::Ref<MatX> NMT);
 
-    void update_NMT_aug(const Eigen::Ref<VecX> x, 
-                        const Eigen::Ref<VecX> xd, 
-                        const Eigen::Ref<VecX> xdd,
-                        Eigen::Ref<VecX> NMT);
+    void update_NMT_aug(const Eigen::Ref<MatX> x, 
+                        const Eigen::Ref<MatX> xd, 
+                        const Eigen::Ref<MatX> xdd,
+                        const int num_samples,
+                        Eigen::Ref<MatX> NMT);
 
     void get_NMT_jac(const Eigen::Ref<MatX> x, 
                                    const Eigen::Ref<MatX> xd, 

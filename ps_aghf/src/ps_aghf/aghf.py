@@ -2,6 +2,7 @@ from .cheb import Cheb
 from .parameter_set import ParameterSetBase
 from .parameter_set import ParameterSetActivatedState
 from .parameter_set import ParameterSetActivatedSimpleSphere
+from .parameter_set import ParameterSetActivatedInput
 from .parameter_set import ParameterSetState
 from .utils import load_from_pickle
 import aghf_pybind
@@ -75,6 +76,8 @@ class Aghf(Cheb):
             self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
         elif isinstance(pset, ParameterSetState):
             self.aghf_wrapper.set_state_limits(pset.x_lower, pset.x_upper, pset.obs_tau)
+        elif isinstance(pset, ParameterSetActivatedInput):
+            self.aghf_wrapper.set_activated_input_limits(pset.u_lower, pset.u_upper, pset.c_cons, pset.k_cons)
 
         
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):

@@ -108,6 +108,19 @@ class ParameterSetActivatedState(ParameterSetBase):
     
     def __str__(self):
         return "ParameterSetActivatedState"
+
+class ParameterSetActivatedInput(ParameterSetBase):
+    def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                 ns_points, j_type, fp_urdf, c_cons, k_cons, u_lower, u_upper, q_traj=None):
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                         ns_points, j_type, fp_urdf, q_traj=q_traj)
+        self.c_cons = c_cons
+        self.k_cons = k_cons
+        self.u_lower = u_lower
+        self.u_upper = u_upper
+
+    def __str__(self):
+        return "ParameterSetActivatedInput"
     
 class ParameterSetState(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 

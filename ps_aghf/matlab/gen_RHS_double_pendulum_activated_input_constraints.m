@@ -236,8 +236,8 @@ p2_ana = G_inv * dL_cons_dx_ana;
 %% verification
 %simplify(db_dx_ana - db_dx_sym, 'Steps', 1) % verify db_dx
 %simplify(db_dxd_ana - db_dxd_sym, 'Steps', 1) % verify db_dxd
-simplify(p1_v2 - p1_ana, "Steps", 1) % verify first term of AGHF
-simplify((p2_v2 - p2_ana), 'Steps', 1) % verify second term of AGHF
+%simplify(p1_v2 - p1_ana, "Steps", 1) % verify first term of AGHF
+%simplify((p2_v2 - p2_ana), 'Steps', 1) % verify second term of AGHF
 %simplify(dt_db_dxd_sym - dt_db_dxd_ana, 'Steps', 1)
 
 %% Do final constrained AGHF symbolic
@@ -276,8 +276,8 @@ test_Xdd = rand(2*NB, num_tests);
 test_Umax = zeros(NB, num_tests);
 test_Umax(1,:) = 18;
 test_Umax(2,:) = 3.5;
-test_k_cons = rand(1, num_tests) .* 1e5;
-test_k = rand(1, num_tests) .* 1e5;
+test_k_cons = 50000;
+test_k = 50000;
 test_U = zeros(NB, num_tests);
 AGHF_RHS_res = zeros(2*NB, num_tests);
 
@@ -288,9 +288,9 @@ end
 
 
 for ii = 1 : num_tests
-    RHS_eval = AGHF_RHS_func(test_k(ii), test_k_cons(ii), test_X(:, ii), test_Xd(:, ii), test_Xdd(:, ii), test_Umax(:, ii));
+    RHS_eval = AGHF_RHS_func(test_k, test_k_cons, test_X(:, ii), test_Xd(:, ii), test_Xdd(:, ii), test_Umax(:, ii));
     AGHF_RHS_res(:, ii) = RHS_eval;
 end
 
-fp_data = "../tests/matlab_files/data_aghf_input_constraints.mat";
+fp_data = "../tests/matlab_files/data_aghf_input_constraints_const_k.mat";
 save(fp_data, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "test_U", "AGHF_RHS_res");
