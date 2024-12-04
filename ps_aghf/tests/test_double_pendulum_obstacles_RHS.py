@@ -19,7 +19,7 @@ from ps_aghf.aghf import Aghf
 
 class TestAghfDoublePendulumSphereConstraintSingleObstacle(unittest.TestCase):
     def setUp(self):
-        fp_data_aghf_dp = os.path.join(os.getcwd(), "tests/matlab_files/data_double_pendulum_aug_aghf_sphere_constraints_rhs.mat")
+        fp_data_aghf_dp = os.path.join(os.getcwd(), "matlab_files/data_double_pendulum_aug_aghf_sphere_constraints_rhs.mat")
         self.data = loadmat(fp_data_aghf_dp)
         self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = 2

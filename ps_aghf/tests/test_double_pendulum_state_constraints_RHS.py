@@ -17,7 +17,7 @@ NOTE: To my future self about where are the matlab scripts that generated the ma
 
 class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
     def setUp(self):
-        fp_data_aghf_dp = os.path.join(os.getcwd(), "tests/matlab_files/data_aghf_state_constraint_activated.mat")
+        fp_data_aghf_dp = os.path.join(os.getcwd(), "matlab_files/data_aghf_state_constraint_activated.mat")
         self.data = loadmat(fp_data_aghf_dp)
         self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = 2
