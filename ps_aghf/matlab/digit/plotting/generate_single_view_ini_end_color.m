@@ -101,6 +101,23 @@ if ~isempty(deleteFcnHandle)
     feval(deleteFcnHandle, h);
 end
 
+% get file path to use to create the directory if it doesn't exist
+% this line basically extracts everything before the last "/"
+% tokens = regexp(fp_img, '^(.*)/[^/]+\.pdf$', 'tokens', 'once');
+tokens = regexp(fp_img, '^(.*)/[^/]+\.[a-zA-Z0-9]+$', 'tokens', 'once');
+
+% Check if there is a full path specified (with multiple directories) or if its the file name
+if ~isempty(tokens)
+    folder_path = tokens{1};
+    % check to see if the specified folder exists and create it if it doesn't
+    if ~exist(folder_path, 'dir')
+        mkdir(folder_path);  % Create the folder if it doesn't exist
+        disp(['Folder "', folder_path, '" created.']);
+    end
+else
+    disp('Path not found.');
+end
+
 figure_plot = gcf;
 export_aghf_figure(figure_plot, screen_position, fp_img, 1);
 hold off;

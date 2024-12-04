@@ -10,7 +10,7 @@ from ps_aghf.cheb import Cheb
 from ps_aghf.aghf import Aghf
 
 """
-NOTE: To my future self about where are the matlab scripts that generated the mat files.
+NOTE: On the location of the matlab scripts that generated the mat files.
     They are in the matlab folder.
     : tests/matlab_files/data_aghf_state_constraint_activated.mat
 """

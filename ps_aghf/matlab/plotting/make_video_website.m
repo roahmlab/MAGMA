@@ -1,6 +1,12 @@
 % 
-function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor, 
-    width_video, height_video, t_total, x_lim, y_lim, z_lim, az_el)
+function make_video_website(fp_urdf, fp_mat, fp_video, solver_method, show_floor,...
+    width_video, height_video, t_total, x_lim, y_lim, z_lim, az_el, visual_obstacle)
+
+    if nargin < 13
+        visual_obstacle = [];
+    end
+
+
     robot = importrobot(fp_urdf, "DataFormat", "col");
     robot_ini = importrobot(fp_urdf, "DataFormat", "col");
     robot_end = importrobot(fp_urdf, "DataFormat", "col");
@@ -11,17 +17,22 @@ function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor,
 
     data = load(fp_mat);
     q_traj = data.q_traj_fwd;
-    if isfield(data, "obs_mat")
+
+    if ~isempty(visual_obstacle)
+        obstacles = visual_obstacle;
+    elseif isfield(data, "obs_mat")
         obstacles = data.obs_mat;
     elseif isfield(data, "obstacles")
         obstacles = data.obstacles;
     else
         obstacles = [];
     end
-
     
-    if isnan(obstacles)
-        obstacles = [];
+    % if it's not a collision box make sure obstacles aren't nan
+    if ~isa(obstacles, 'collisionBox')
+        if isnan(obstacles)
+            obstacles = [];
+        end
     end
     % [n_obstacles, ~] = size(obstacles);
 
@@ -42,8 +53,7 @@ function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor,
 
 
         % show the initial pose
-        ini_handle = show(robot_ini, q_initial, "Visuals", "on", "Frames",
-         "off");
+        ini_handle = show(robot_ini, q_initial, "Visuals", "on", "Frames", "off");
         
 
         for i = 1:length(ini_handle.Children)
@@ -57,8 +67,7 @@ function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor,
         hold on;
 
         % show the final pose
-        end_handle = show(robot_end, q_final, "Visuals", "on", "Frames", 
-            "off");
+        end_handle = show(robot_end, q_final, "Visuals", "on", "Frames", "off");
 
         for i = 1:length(end_handle.Children)
             try
@@ -72,8 +81,7 @@ function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor,
             end
         end    
 
-        show_scene(robot, q_traj(:, ii), obstacles, show_floor, false,
-         width_video, height_video, "off", x_lim, y_lim, z_lim, az_el);
+        show_scene(robot, q_traj(:, ii), obstacles, show_floor, false, width_video, height_video, "off", x_lim, y_lim, z_lim, az_el);
 
          
         % change_color(rob_ini, [0, 0.5, 0.5])

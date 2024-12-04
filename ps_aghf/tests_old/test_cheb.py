@@ -8,7 +8,7 @@ from ps_aghf.cheb import Cheb
 from ps_aghf.utils import interpolate_matrix
 
 """
-NOTE: To my future self about where are the matlab scripts that generated the mat files.
+NOTE: On the location of the matlab scripts that generated the mat files.
     pseudo_spectral/generate_test_double_pendulum/generate_test_files_cheb.m
 In the future future, I will move this into the matlab folder so that everything is contained here.
 """
@@ -151,11 +151,3 @@ class TestChebFunctions(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-"""
-    # there get_cheb_coeffs: Xi -> coeffs, maybe implement coeffs -> Xi
-
-_compute_q_func: computes q_func(a function). This function returns a vector of p+1 elements. Entry j-th
-    represents the j-th degree polynomial value. The argument of the function is time(scalar).
-    TEST: Call the equivalent function in matlab and compare the result with python.
-"""

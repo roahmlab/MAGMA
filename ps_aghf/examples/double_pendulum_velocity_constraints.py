@@ -1,28 +1,13 @@
-"""
-We solve the AGHF for the double pendulum with state constraints activated, the barrier has the form
-b_i(x) = k_cons * g_i(x)^2 * S(g_i(x)) 
-where g_i(x) is an inequality constraint, and S(g_i(x)) is the step function(or activation function).
-We use the parameters from matlab produced by the script "dp_state_constraints_gen_param.m"
-and stored in the .mat file: "data_double_pendulum_aghf_soln_state_constraints.mat"
-"""
-
-import ipdb
-import numpy as np
-import os
-from scipy.io import loadmat
-import unittest
-import ipdb
-
-from pybinding_lib import aghf_pybind
-from ps_aghf.cheb import Cheb
-from ps_aghf.aghf import Aghf
+# This example shows how to use the ps_asghf to generate a trajectory 
+# to move the double pendulum from some initial to final position while enforcing state constraints
 
 import ipdb
 import numpy as np
 import matplotlib.pyplot as plt
 import os
-import unittest
 
+from ps_aghf.cheb import Cheb
+from ps_aghf.aghf import Aghf
 from ps_aghf.aghf import PostAghf
 from ps_aghf.parameter_set import generate_parameter_sets
 from ps_aghf.parameter_set import ParameterSetActivatedState
@@ -30,117 +15,93 @@ from ps_aghf.experiment import Experiment
 from ps_aghf.utils import cleanup_folder
 
 
-class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
-    def setUp(self):
-        fp_data = os.path.join(os.getcwd(), "tests/matlab_files/data_double_pendulum_aghf_soln_state_constraints.mat")
-        self.data = loadmat(fp_data)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
-        self.N = int(self.data['NB'][0][0])
-        self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')        
-        self.p = int( self.data["N"][0][0] )
+# Parameter for ParameterSetBase
+p = 11 # Number of Chebyshev nodes
+k = 1e5 # Penalty parameter
+s_max = 100 # Maximum value of s
 
-        self.x0 = self.data["x0"].astype(dtype=np.double, order='F')
-        self.xf = self.data["xf"].astype(dtype=np.double, order='F')
-        self.s_span = self.data["s_span"].reshape(-1).astype(dtype=np.double, order='F')
-        self.k = self.data["K"][0][0]
-        self.c_cons = self.data["c_cons"][0][0]
-        self.chebnodes = self.data["chebnodes"].reshape(-1).astype(dtype=np.double, order='F')
-        self.D = self.data["D"].astype(dtype=np.double, order='F')
-        self.D2 = self.data["D2"].astype(dtype=np.double, order='F')
-        self.k_cons = self.data["k_cons"][0][0]
-        self.x_max = self.data["x_max"].reshape(-1).astype(dtype=np.double, order='F')
-        self.aps = self.data["aps"].reshape(-1).astype(dtype=np.double, order='F')
-        self.q1_t = self.data["q1_t"].reshape(-1).astype(dtype=np.double, order='F')
-        self.q2_t = self.data["q2_t"].reshape(-1).astype(dtype=np.double, order='F')
-        self.q1d_t = self.data["q1d_t"].reshape(-1).astype(dtype=np.double, order='F')
-        self.q2d_t = self.data["q2d_t"].reshape(-1).astype(dtype=np.double, order='F')
-        self.dt = self.data["dt"][0][0]
-        self.t = self.data["t"].reshape(-1).astype(dtype=np.double, order='F')
-        self.abs_tol = self.data["abs_tol"][0][0]
-        self.rel_tol = self.data["rel_tol"][0][0]
-        self.init_ps_values = self.data["init_ps_values"].astype(dtype=np.double, order='F').reshape(-1)
+# ode solver settings
+abs_tol = 1e-10
+rel_tol = 1e-10
+method_name = "cvode"
+max_steps = 1e5
+ns_points = int(1e2)
+run_name = "double-pendulum-swingup_statecons" # Name of the run
 
-        self.method_name = "cvode"
-        self.max_steps = 1e5
-        self.ns_points = int(1e2)
-        self.X0 = np.reshape(self.x0, newshape=(2*self.N, 1), order='F')
-        self.Xf = np.reshape(self.xf, newshape=(2*self.N, 1), order='F')
+dt = 1e-2 # time step size for integrating the u^2
 
-        # Parameters for Experiment
-        self.timeout = 60
-        print_debug = False
-        folder_store = "temp_store"
-        self.fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
-        cleanup_folder(self.fp_folder_store)
+# Get base directory path
+base_dir = os.path.join(os.path.dirname(__file__), "..")
 
-        # self.psets_single = [ 
-        #     ParameterSetActivatedState(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
-        #                                self.k, self.abs_tol, self.rel_tol, self.method_name, 
-        #                                self.max_steps, self.ns_points, self.j_type, self.fp_urdf,
-        #                                self.c_cons, self.k_cons, -self.x_max, self.x_max) 
-        #     ]
-        # self.experiment = Experiment(self.psets_single, timeout, print_debug, False, self.fp_folder_store)
+# Set up number of bodies and initial and final states
+N = 2 # Number of links (joint angles dimension)
+j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')       
+fp_urdf = os.path.join(base_dir, f"urdfs/pendulums/pen-{int(N)}.urdf")
+X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
+X0[0] = -np.pi/2
+Xf = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
+Xf[0] = np.pi/2
 
-    def test_run(self):
-        pset = ParameterSetActivatedState(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
-                                    self.k, self.abs_tol, self.rel_tol, self.method_name, 
-                                    self.max_steps, self.ns_points, self.j_type, self.fp_urdf,
-                                    self.c_cons, self.k_cons, -self.x_max, self.x_max)
-        # Override init_ps_values with the values used in matlab. This functionality should be moved
-        # to ParameterSetBase soon.
-        pset.init_ps_values = self.init_ps_values
-        
-        res = Experiment.run_single_static(pset, self.timeout, mode="general")
-        print("Time solve: ", res.t_solve)
-        post_aghf = PostAghf(res)
+# Set up constraint hyper-parameters
+k_cons = 1e5
+c_cons = 50
 
-        ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
-        ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
-        dt = self.dt
-        num_points = int((2 / dt) + 1)
-        t = np.linspace(-1, 1, num_points)
+# Setup state limits
+x_max = np.array([50,50,3,1], dtype=np.double, order='F')
 
-        # q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t)
-        q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
+# Parameters for Experiment
+timeout = 60
+print_debug = False
 
-        np.testing.assert_allclose(q_fin[:, 0], self.q1_t, atol=1e-6)
-        np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-6)
-        np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
-        np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
+pset = ParameterSetActivatedState(p, N, X0, Xf, run_name, s_max, 
+                            k, abs_tol, rel_tol, method_name, 
+                            max_steps, ns_points, j_type, fp_urdf,
+                            c_cons, k_cons, -x_max, x_max)
 
-        ## Plot q_fin, qd_fin in a 2x2 plot
-        fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
-        plt.xlabel("Time")
-        axs[0, 0].plot(t, q_fin[:, 0], label="python/c++")
-        axs[0, 0].plot(self.t, self.q1_t, label="matlab")
-        axs[0, 0].legend()
-        axs[0, 0].grid()
-        axs[0, 0].set_ylabel("q1")
+# # Override init_ps_values with the values used in matlab. This functionality should be moved
+# # to ParameterSetBase soon.
+# pset.init_ps_values = init_ps_values
 
-        axs[0, 1].plot(t, q_fin[:, 1], label="python/c++")
-        axs[0, 1].plot(self.t, self.q2_t, label="matlab")
-        axs[0, 1].legend()
-        axs[0, 1].grid()
-        axs[0, 1].set_ylabel("q2")
-        # np.testing.assert_allclose(q_fin[:, 1], self.q2_t)
+result = Experiment.run_single_static(pset, timeout, mode="general")
+print(f"Finished solving in: {result.t_solve} seconds.")
 
-        axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
-        axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
-        axs[1, 0].legend()
-        axs[1, 0].grid()
-        axs[1, 0].set_ylabel("q1 dot")
-        # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t)
+# Do post processing of AGHF solution to see evolution of things along s
+post_aghf = PostAghf(result)
 
+ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
+ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
+t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
 
-        axs[1, 1].plot(t, qd_fin[:, 1])
-        axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
-        axs[1, 1].legend()
-        axs[1, 1].grid()
-        axs[1, 1].set_ylabel("q2 dot")
-        # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t)
+# q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t_interp)
+q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t_interp)
 
+## Plot q_fin, qd_fin in a 2x2 plot
+fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
+plt.xlabel("Time")
+axs[0, 0].plot(t_interp, q_fin[:, 0])
+axs[0, 0].grid()
+axs[0, 0].set_ylabel("q1")
 
-        plt.legend()
-        # plt.show()
-if __name__ == "__main__":
-    unittest.main()
+axs[0, 1].plot(t_interp, q_fin[:, 1])
+axs[0, 1].grid()
+axs[0, 1].set_ylabel("q2")
+
+axs[1, 0].plot(t_interp, qd_fin[:, 0])
+axs[1, 0].grid()
+axs[1, 0].set_ylabel("q1 dot")
+
+axs[1, 1].plot(t_interp, qd_fin[:, 1])
+axs[1, 1].grid()
+axs[1, 1].set_ylabel("q2 dot")
+
+plt.tight_layout()
+
+plt.show()
+
+"""
+We solve the AGHF for the double pendulum with state constraints activated, the barrier has the form
+b_i(x) = k_cons * g_i(x)^2 * S(g_i(x)) 
+where g_i(x) is an inequality constraint, and S(g_i(x)) is the step function(or activation function).
+We use the parameters from matlab produced by the script "dp_state_constraints_gen_param.m"
+and stored in the .mat file: "data_double_pendulum_aghf_soln_state_constraints.mat"
+"""

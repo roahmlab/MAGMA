@@ -1,5 +1,3 @@
-addpath(genpath('../../gen_ic_obs_free/'))
-
 function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor, width_video, height_video, t_total, x_lim, y_lim, z_lim)
     robot = importrobot(fp_urdf, "DataFormat", "col");
     x_floor = [-1, 0.75, 0.75, -1];
@@ -18,7 +16,7 @@ function make_video(fp_urdf, fp_mat, fp_video, solver_method, show_floor, width_
 
     % [n_obstacles, ~] = size(obstacles);
 
-    figure('Position', [0, 0, width_vide, height_video], 'Visible', 'off');
+    figure('Position', [0, 0, width_video, height_video], 'Visible', 'off');
     v = VideoWriter(fp_video, 'Motion JPEG AVI');
 
     frame_rate = size(q_traj, 2) / t_total;
