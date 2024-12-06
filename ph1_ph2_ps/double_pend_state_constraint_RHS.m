@@ -41,7 +41,7 @@ gravity_fn = "G_" + string(NB) + "link_Ac_cm";
 upper_g_ph1 = @(x, xmax) x - xmax;
 lower_g_ph1 = @(x, xmin) xmin - x;
 act_fn_ph1 = @(g_val, c_cons) 0.5 + 0.5 .* tanh( c_cons * g_val );
-barr_fn_ph1 = @(g_val, S_val, k_cons) k_cons .* exp(g_val) * S_val;
+barr_fn_ph1 = @(g_val, S_val, k_cons) k_cons .* (g_val)^2 * S_val;
 
 fk_fn = @(x) [ -cos(x(1, :));
                 0; 
