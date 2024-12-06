@@ -68,20 +68,19 @@ init_dps = D * init_ps; % derivative of the initial guess
 init_aps = [ init_ps(2:end-1, :) init_dps(2:end-1, :) ]; 
 init_aps = init_aps(:);
 
-%% helper functions for plotting and evaluating actional functional in
-%  chebyshev basis
-syms r % time
-syms c [p, 1] %
-dt = 1e-2;
-t = (-1 : dt : 1)';
-% these are all the integrals, note we are including the integration
-% constant as well to make the mat function easy to use
-q = matlabFunction(chebyshevT([0 : p], r));
-q_mat = apply_func_to_vector(q, t);
-
-%%
+%% comparing result with the other matlab script
 rhs_fun_ph1 = str2func(rhs_aghf_ph1);
 
+load("../ps_aghf/tests/matlab_files/data_aghf_activated_state_constraints_phase1.mat")
+AGHF_RHS_res_1 = zeros(2*NB, num_tests);
+for ii = 1 : num_tests
+    RHS_eval = rhs_fun_ph1(test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii), test_k(ii), scaling_ph1, test_k_cons(ii), c_cons);
+    AGHF_RHS_res_1(:, ii) = RHS_eval;
+end
+norm(AGHF_RHS_res_1 - AGHF_RHS_res)
+
+
+%% generating test case for python C++
 num_tests = 1000;
 test_X = 2 .* rand(2*NB, num_tests);
 test_Xd = 2 .* rand(2*NB, num_tests);
@@ -90,14 +89,17 @@ test_k = rand(1, num_tests) .* 1e5;
 test_k_cons = rand(1, num_tests) .* 1e5;
 
 c_cons = 50;
-AGHF_RHS_res = zeros(2*NB, num_tests);
 
+AGHF_RHS_res = zeros(2*NB, num_tests);
 for ii = 1 : num_tests
     RHS_eval = rhs_fun_ph1(test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii), test_k(ii), scaling_ph1, test_k_cons(ii), c_cons);
     AGHF_RHS_res(:, ii) = RHS_eval;
 end
+
+
 % 
 init_ps_values = init_aps(:);
 % p is the degree of the polynomial
 fp_data = '../ps_aghf/tests/matlab_files/data_dp_state_constraint_RHS.mat';
 save(fp_data, "num_tests", "test_X", "test_Xd", "test_Xdd", "test_k", "test_k_cons", "x_max", "c_cons", "AGHF_RHS_res");
+
