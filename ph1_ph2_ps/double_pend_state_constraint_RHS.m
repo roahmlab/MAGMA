@@ -80,26 +80,26 @@ end
 norm(AGHF_RHS_res_1 - AGHF_RHS_res)
 
 
-%% generating test case for python C++
-num_tests = 1000;
-test_X = 2 .* rand(2*NB, num_tests);
-test_Xd = 2 .* rand(2*NB, num_tests);
-test_Xdd = 2 .* rand(2*NB, num_tests);
-test_k = rand(1, num_tests) .* 1e5;
-test_k_cons = rand(1, num_tests) .* 1e5;
-
-c_cons = 50;
-
-AGHF_RHS_res = zeros(2*NB, num_tests);
-for ii = 1 : num_tests
-    RHS_eval = rhs_fun_ph1(test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii), test_k(ii), scaling_ph1, test_k_cons(ii), c_cons);
-    AGHF_RHS_res(:, ii) = RHS_eval;
-end
-
-
+% %% generating test case for python C++
+% num_tests = 1000;
+% test_X = 2 .* rand(2*NB, num_tests);
+% test_Xd = 2 .* rand(2*NB, num_tests);
+% test_Xdd = 2 .* rand(2*NB, num_tests);
+% test_k = rand(1, num_tests) .* 1e5;
+% test_k_cons = rand(1, num_tests) .* 1e5;
 % 
-init_ps_values = init_aps(:);
-% p is the degree of the polynomial
-fp_data = '../ps_aghf/tests/matlab_files/data_dp_state_constraint_RHS.mat';
-save(fp_data, "num_tests", "test_X", "test_Xd", "test_Xdd", "test_k", "test_k_cons", "x_max", "c_cons", "AGHF_RHS_res");
+% c_cons = 50;
+% 
+% AGHF_RHS_res = zeros(2*NB, num_tests);
+% for ii = 1 : num_tests
+%     RHS_eval = rhs_fun_ph1(test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii), test_k(ii), scaling_ph1, test_k_cons(ii), c_cons);
+%     AGHF_RHS_res(:, ii) = RHS_eval;
+% end
+% 
+% 
+% % 
+% init_ps_values = init_aps(:);
+% % p is the degree of the polynomial
+% fp_data = '../ps_aghf/tests/matlab_files/data_dp_state_constraint_RHS.mat';
+% save(fp_data, "num_tests", "test_X", "test_Xd", "test_Xdd", "test_k", "test_k_cons", "x_max", "c_cons", "AGHF_RHS_res");
 
