@@ -7,7 +7,7 @@ import ipdb
 from ps_aghf.comparison import run_batch_custom_aghf
 
 fp_folder_params = "/home/cesarch/repos/AGHF/ps_aghf/comparison_scripts/single_param/"
-fn_param = "best_avg_unc_digit_t_solve.pkl"
+fn_param = "best_avg_cons_digit_obs_t_solve.pkl"
 fp_param = os.path.join(fp_folder_params, fn_param)
 fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "..",
                                         "AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-fixed-meshes.urdf" ) )

@@ -9,7 +9,7 @@ from ps_aghf.cheb import Cheb
 from ps_aghf.aghf import Aghf
 
 """
-NOTE: To my future self about where are the matlab scripts that generated the mat files.
+NOTE: On the location of the matlab scripts that generated the mat files.
     They are in the matlab folder.
     : generate_values_for_testing_RHS_symb.m
 """

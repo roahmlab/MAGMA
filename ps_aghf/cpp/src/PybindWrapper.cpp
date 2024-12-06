@@ -1177,6 +1177,7 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
     // compute Omega_1
     HTH = H.transpose() * H;
     HinvTHinv = H_inv.transpose() * H_inv;
+    G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
 
     Omega_1.head(model.nv) = 2 * (xddp1 - xdp2);
     Omega_1.tail(model.nv) =
@@ -1211,7 +1212,16 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
       d_penalty_dx += activated_penalty_vec[bid]->compute_derivative(x.row(i));
+      // std::cout << "bid: " << bid << std::endl;
+      // std::cout << "d_barrier_dx: " << std::endl;
+      // std::cout << d_penalty_dx << std::endl;
     }
+
+    // std::cout << "Ginv * d_barrier_dx: " << std::endl;
+    // std::cout << G_inv * d_penalty_dx << std::endl;
+
+    // std::cout << "Ginv_d_dt_dL_dxd - Ginv_dL_dx: " << std::endl;
+    // std::cout << Omega_1 - (Omega_2 - Omega_3 + Omega_4) << std::endl;
 
     // compute AGHF_RHS
     AGHF_RHS.row(i) =

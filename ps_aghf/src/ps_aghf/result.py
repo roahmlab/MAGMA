@@ -4,6 +4,19 @@ from .parameter_set import ParameterSetBase
 
 class ResultBase:
     def __init__(self, sol, t_solve, timeout, type_result, pset: ParameterSetBase):
+        """
+        Initializes the ResultBase class.
+
+        Args:
+            - sol (np.ndarray): Solution array.
+            - t_solve (float): Time taken to solve the problem.
+            - timeout (float): Timeout value.
+            - type_result (ResultType): Type of the result.
+            - pset (ParameterSetBase): An instance of ParameterSetBase containing the parameters for the result.
+
+        Returns:
+            - None
+        """
         self.sol = sol
         self.t_solve = t_solve
         self.timeout = timeout
@@ -50,6 +63,16 @@ class ResultBase:
             self.scenario_name = pset.scenario_name
 
     def generate_uniquename(self):
+        """
+        Generates a unique name for the result based on its attributes.
+
+        This function creates a unique name string by concatenating the values of specific attributes of the result object.
+        Args:
+            - self (ResultBase): The instance of the ResultBase class.
+
+        Returns:
+            - str: A unique name string generated from the result's attributes.
+        """
 
         data_include_base = ["name", "p", "s_max", "k", "abs_tol", "rel_tol", "method_name", "N",
                              "t_solve"]

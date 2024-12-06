@@ -20,18 +20,19 @@ class Aghf(Cheb):
     def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, 
                  rel_tol_lagr=1e-10, mode="general", use_jacobian=True):
         """
-        pset: instance of ParameterSetBase
-        print_debug: bool : True means to print debugging information and compute the lagrangian
-        log_fn: string: which log file to print the output of the print statement
-        abs_tol_lagr: float: absolute tolerance in the integration of the lagrangian
-        rel_tol_lagr: float: relative tolerance in the integration of the lagrangian
-        k_cons : float : penalty parameter for the constraints
+        Args:
+            - pset (ParameterSetBase): instance of ParameterSetBase
+            - print_debug (bool): True means to print debugging information and compute the lagrangian
+            - log_fn (str): which log file to print the output of the print statement
+            - abs_tol_lagr (float): absolute tolerance in the integration of the lagrangian
+            - rel_tol_lagr (float): relative tolerance in the integration of the lagrangian
+            - mode (str): "general" or in ["doubleint", "doubleint_vel_cons"]
+            - use_jacobian (bool): whether to use the jacobian in the computation of the rhs_pde
         """
 
         super().__init__(p=pset.p, N=pset.N, X0=pset.X0, Xf=pset.Xf)
         self.model = pin.buildModelFromUrdf(pset.fp_urdf)
 
-        # dXi_ds only considers the nodes that we are evolving, thus, p-1 rows
         self.dXi_e_ds = np.zeros(shape=(self.p-1, 2*self.N), dtype=np.double, order='F')
         self.J_rhs = np.zeros(shape=( (self.p-1) * 2 * self.N, (self.p-1) * 2 * self.N ), order='F')
 
@@ -67,25 +68,36 @@ class Aghf(Cheb):
         # obstacle constraints.
         # set up state constraints
         if isinstance(pset, ParameterSetActivatedState):
-            # print("Setting activated state constraints")
+            print("Setting activated state constraints")
             self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, 
                                                          self.k_cons)
         elif isinstance(pset, ParameterSetActivatedSimpleSphere):
-            # print("Setting activated obstacle constraints")
+            print("Setting activated obstacle constraints")
             self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
         elif isinstance(pset, ParameterSetState):
             self.aghf_wrapper.set_state_limits(pset.x_lower, pset.x_upper, pset.obs_tau)
 
         
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
+        """
+        This function is called by the scikits ODE solver to compute the right hand side of the 
+        PDE.
+        Args:
+            - s (float): value of how far along we are in the deformation
+            - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
+            - d_ps_values_ds_sk (np.ndarray): (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+        Modified in-place:
+            - d_ps_values_ds_sk (np.ndarray): (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+        """
+        
         # TODO: Remove this check from the release version, this is only here because for certain 
         # s_max cv_ode
         # fails to integrate and instead of raising an error it returns nans as ps_values. 
         # Thus, we stop it before 
         # sending that nan ps_values to c++ and producting a core dump.
-        if np.isnan(ps_values[0]):
+        # if np.isnan(ps_values[0]):
             # This will allow us to get the results so far.
-            return -1
+            # return -1
 
         d_ps_values_ds = self.rhs_pde(s, ps_values)
         d_ps_values_ds_sk[:] = d_ps_values_ds.flatten()
@@ -94,16 +106,15 @@ class Aghf(Cheb):
     def rhs_pde(self, s, ps_values):
         """
         Args:
-            s: float: value of how far along we are in the deformation
-            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
-        Retuns:
-            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary
+            - s (float): value of how far along we are in the deformation
+            - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
+        Returns:
+            - d_ps_values_ds (np.ndarray): (2*N*(p-1)) : flattened dXi/ds not considering the boundary
                 conditions
         """
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
 
         if self.mode == "general":
-            # This is the code that will be used with the new formulation of the barrier function
             self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         # modified here, added a phase1 mode
         elif self.mode == "phase1":
@@ -136,14 +147,13 @@ class Aghf(Cheb):
         NOTE: THIS IS ONLY USED FOR DEBUGGING PURPOSES!
         
         Args:
-            s: float: value of how far along we are in the deformation
-            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
-            h: float: perturbation size for finite difference
+            - s (float): value of how far along we are in the deformation
+            - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
+            - h (float): perturbation size for finite difference
         
         Returns:
-            jacobian: np.ndarray: Jacobian matrix of shape ((p-1) * 2*N, (p-1) * 2*N)
+            - jacobian (np.ndarray): Jacobian matrix of shape ((p-1) * 2*N, (p-1) * 2*N)
         """
-        # ipdb.set_trace()
         n = ps_values.shape[0]
         jacobian = np.zeros((n, n))
 
@@ -163,11 +173,11 @@ class Aghf(Cheb):
     def jac_rhs_pde_scikits(self, s, ps_values, d_ps_values_ds, J):
         """
         Args:
-            s: float: value of how far along we are in the deformation
-            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
-            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+            - s (float): value of how far along we are in the deformation
+            - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
+            - d_ps_values_ds (np.ndarray): (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
         Modified in-place:
-            J: np.ndarray: (2 * N * (p-1), 2 * N * (p-1)): jacobian matrix that will be modified in place
+            - J (np.ndarray): (2 * N * (p-1), 2 * N * (p-1)): jacobian matrix that will be modified in place
         """
 
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
@@ -176,6 +186,19 @@ class Aghf(Cheb):
         return 0
 
     def get_action_functional(self, Xi, dXi):
+        """
+        Calculate the action functional for given Xi and dXi.
+
+        This method computes the action functional by integrating the provided 
+        integrand function over a specified range, ignoring the boundaries.
+
+        Parameters:
+            - Xi (np.ndarray): The state variable for which the action functional is to be computed.
+            - dXi (np.ndarray): The derivative of the state variable Xi.
+
+        Returns:
+            - The computed value of the action functional (float)
+        """
         integrand_lam = lambda t: self.integrand_action_functional(t, Xi, dXi)
         # When integrating for the lagrangian we ignore the boundaries.
         action_functional = integrate.quad(integrand_lam, self.cheb_t[-2], self.cheb_t[1],
@@ -188,9 +211,9 @@ class Aghf(Cheb):
         """
         Computes the lagrangian for any t
         Args:
-            t: 
-            Xi: np.ndarray: ( (p+1) , 2 * N): 
-            dXi: np.ndarray: ( (p+1) , 2 * N): time derivative of Xi
+            - t (float): time
+            - Xi (np.ndarray): ( (p+1) , 2 * N)
+            - dXi (np.ndarray): ( (p+1) , 2 * N): time derivative of Xi
         """
         base_time = self.get_q_mat(np.array([t])).squeeze()
 
@@ -210,12 +233,12 @@ class Aghf(Cheb):
         """
         Updates L_store with the value of the lagrangian.
         Args:
-            X: (num_samples, 2*N) : each row corresponds to a state
-            dX: (num_samples, 2*N) : each row corresponds to a time derivative state
+            - X: (num_samples, 2*N) : each row corresponds to a state
+            - dX: (num_samples, 2*N) : each row corresponds to a time derivative state
         Modified in-place:
-            L_store: (num_samples,): each value corresponds to the lagrangian for that sample
+            - L_store: (num_samples,): each value corresponds to the lagrangian for that sample
         """
-        tau = np.zeros(self.N)
+        u = np.zeros(self.N)
         dX_minus_Fd = np.zeros(2 * self.N)
         K_diag = np.eye(self.N) * self.k
         G = np.eye(2 * self.N)
@@ -230,11 +253,14 @@ class Aghf(Cheb):
             X_p2 = X[ ii, self.N : ]
             dX_p1 = dX[ ii, : self.N ]
             dX_p2 = dX[ ii, self.N : ]
+            
             # Compute acceleration
-            ddQ = pin.aba(self.model, data, X_p1, X_p2, tau)
+            ddQ = pin.aba(self.model, data, X_p1, X_p2, u)
+            
             # Compute parts of the lagrangian
             dX_minus_Fd[ : self.N ] = dX_p1 - X_p2
             dX_minus_Fd[ self.N : ] = dX_p2 - ddQ
+            
             # Compute the mass matrix and update G
             pin.crba(self.model, data, X_p1)
             D[:, :] = data.M
@@ -243,6 +269,13 @@ class Aghf(Cheb):
 
 class PostAghf(Aghf):
     def __init__(self, fp_result, fp_urdf=None, mode="general"):
+        """
+        Initializes the AGHF class with the given result file path or ResultBase instance.
+        Args:
+            - fp_result (str or ResultBase): The file path to the result pickle file or a ResultBase instance.
+            - fp_urdf (str, optional): The file path to the URDF file. Defaults to None.
+            - mode (str, optional): The mode of operation. Defaults to "general".
+        """
         # Have not considered the case where the stored pickle is a list of dictionaries
         # versus when each pickle is a dictionary.
 
@@ -284,6 +317,19 @@ class PostAghf(Aghf):
         self.mode = mode
     
     def compute_d_ps_values_ds(self, Xi_e, dXi_e, ddXi_e):
+        """
+        Computes the derivative of the ps values with respect to s.
+        This method computes the derivative of the ps values with respect to s
+        based on the mode specified. It uses different AGHF (Adaptive Generalized
+        Harmonic Function) RHS (Right-Hand Side) computation methods depending on
+        the mode.
+        Args:
+            - Xi_e (np.ndarray): ( (p-1), 2*N)
+            - dXi_e (np.ndarray): ( (p-1), 2*N) : The first derivative of Xi_e values.
+            - ddXi_e (np.ndarray): ( (p-1), 2*N): The second derivative of Xi_e values.
+        Returns:
+            - d_ps_values_ds (np.ndarray): ( (p-1) * 2*N , 1 ) : The derivative of the ps values with respect to s.
+        """
         if self.mode == "general":
             self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         elif self.mode == "doubleint":
@@ -303,6 +349,18 @@ class PostAghf(Aghf):
         return d_ps_values_ds
     
     def compute_joint_vel_dif(self, Xi_e, dXi_e):
+        """
+        Computes the maximum average absolute difference between the joint velocities.
+        This function calculates the absolute differences between the elements of 
+        `Xi_e` and `dXi_e` for the specified range of columns, then computes the 
+        average of these absolute differences along the specified axis, and finally 
+        returns the maximum value of these averages.
+        Args:
+            - Xi_e (np.ndarray): ( (p-1), 2*N)
+            - dXi_e (np.ndarray): ( (p-1), 2*N) : The first derivative of Xi_e values.
+        Returns:
+            - res (float): The maximum average absolute difference between the joint velocities.
+        """
         #compute_xp2_dxp1_dif
         # dif = Xi[:, self.N : ] - dXi[:,  : self.N ]
         # return np.linalg.norm(dif)
@@ -320,23 +378,33 @@ class PostAghf(Aghf):
         
     def compute_joint_accel_dif(self, dXi_e, ddXi_e):
         """
+        Computes the maximum average absolute difference between the joint accelerations.
         Args:
-            dXi_e: np.ndarray: ( (p-1) , 2 * N)
-            ddXi_e: np.ndarray: ( (p-1) , 2 * N)
+            - dXi_e (np.ndarray): ( (p-1) , 2 * N)
+            - ddXi_e (np.ndarray): ( (p-1) , 2 * N)
+        Returns:
+            - res (float): The maximum average absolute difference between the joint accelerations.
         """
-        # dif = dXi[:, self.N : ] - ddXi[:, : self.N ]
-        # return np.linalg.norm(dif)
-        # abs_dif = np.abs(dXi[:, self.N : ] - ddXi[:, : self.N ])
-        # n_elems = abs_dif.size
-        # return np.sum(abs_dif) / n_elems
-        
-
         abs_dif = np.abs(dXi_e[:, self.N : ] - ddXi_e[:,  : self.N ])
         avg_abs_dif = np.sum(abs_dif, axis=0) / (self.p + 1)
         res = np.max(avg_abs_dif)        
         return res    
     
     def compute_qdd(self, ps_values, dt):
+        """
+        Compute the position (q), velocity (qd), and acceleration (qdd) profiles over time.
+
+        Parameters:
+            - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
+            - dt (float): The time step interval.
+
+        Returns:
+            - q (np.ndarray): (len(t), N)
+            - qd (np.ndarray): (len(t), N)
+            - qdd (np.ndarray): (len(t), N)
+            - t (np.ndarray): len(t)
+            
+        """
         num_points = int((2 / dt) + 1) 
         t = np.linspace(-1, 1, num_points)        
 
@@ -350,45 +418,63 @@ class PostAghf(Aghf):
     
     def compute_u_matrix(self, q, qd, qdd, num_threads=1):
         """
+        Computes the torques for the given position, velocity, and acceleration profiles.
         Args:
-            q: np.ndarray: (len(t), N)
-            qd: np.ndarray: (len(t), N)
-            qdd: np.ndarray: (len(t), N)
-            dt: float: time step to discretize time
-            t: time at which we want values of the trajectory, has to be [-1, 1] : np.ndarray (l,)
-            num_threads: int: number of threads to use in the computation
+            - q (np.ndarray): (len(t), N)
+            - qd (np.ndarray): (len(t), N)
+            - qdd (np.ndarray): (len(t), N)
+            - num_threads (int): number of threads to use in the computation
         Returns:
-            tau: np.ndarray: (len(t), N)
+            - u (np.ndarray): (len(t), N)
         """
-        tau = compute_u_matrix_static(q, qd, qdd, self.model, num_threads)
-        return tau
+        u = compute_u_matrix_static(q, qd, qdd, self.model, num_threads)
+        return u
 
     def compute_u_sq(self, q, qd, qdd, dt):
         """
         Args:
-            q: np.ndarray: (len(t), N)
-            qd: np.ndarray: (len(t), N)
-            qdd: np.ndarray: (len(t), N)
-            dt: float: time step to use for the riemman sum
+            - q (np.ndarray): (len(t), N)
+            - qd (np.ndarray): (len(t), N)
+            - qdd (np.ndarray): (len(t), N)
+            - dt (float): time step to use for the riemman sum
         Returns:
-            u_sq: float: value of the riemmann sum of the norm of the torques squared
+            - u_sq (float): value of the riemmann sum of the norm of the torques squared
         """
-        tau = self.compute_u_matrix(q, qd, qdd)
+        u = self.compute_u_matrix(q, qd, qdd)
 
         # compute u_sq
-        if len(tau.shape) == 1:
-            u_sq = np.sum(tau * tau, axis=0) * dt
+        if len(u.shape) == 1:
+            u_sq = np.sum(u * u, axis=0) * dt
         else:
-            norm_u_real = np.sum(tau * tau, axis=1)
+            norm_u_real = np.sum(u * u, axis=1)
             # riemman sum to integrate
             u_sq = dt * np.sum(norm_u_real)
-        return u_sq, tau
+        return u_sq, u
 
     def compute_along_s(self, dt, sol):
         """
+        Computes various metrics along the s_span for given trajectories.
         Args:
-            dt: float: time step to use for the riemman sum
+            - dt (float): Time step to use for the Riemann sum.
+            - sol (np.ndarray): Solution array containing the trajectories.
+        Returns:
+            - tuple: A tuple containing the following elements:
+                - action_functional_vec (np.ndarray): Array of action functional values for each trajectory.
+                - vel_dif_vec (np.ndarray): Array of velocity differences for each trajectory.
+                - accel_dif_vec (np.ndarray): Array of acceleration differences for each trajectory.
+                - norm_dps_values_ds_vec (np.ndarray): Array of norms of d_ps_values_ds for each trajectory.
+                - u_sq_vec (np.ndarray): Array of squared control inputs for each trajectory.
+                - real_s_span (np.ndarray): The real s_span corresponding to the number of trajectories.
+                - Q_mat (np.ndarray): Matrix of q values for each trajectory.
+                - Qd_mat (np.ndarray): Matrix of qd values for each trajectory.
+                - Qdd_mat (np.ndarray): Matrix of qdd values for each trajectory.
+                - U_mat (np.ndarray): Matrix of control inputs for each trajectory.
         """
+        
+        # """
+        # Args:
+        #     dt: float: time step to use for the riemman sum
+        # """
         # computes cout / actoin_function / vel_dif along s_span
         # ipdb.set_trace()
         num_trajectories = sol.shape[0]
@@ -450,6 +536,21 @@ class PostAghf(Aghf):
                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat
 
     def compute_along_s_doubleint(self, dt, sol):
+        """
+        Computes various metrics along the s parameter for a double integrator system.
+
+        Args:
+            - dt (float): Time step size.
+            - sol (ndarray): Solution array containing the trajectories.
+
+        Returns:
+            - tuple: A tuple containing the following elements:
+                - vel_dif_vec (ndarray): Vector of velocity differences for each trajectory.
+                - accel_dif_vec (ndarray): Vector of acceleration differences for each trajectory.
+                - norm_dps_values_ds_vec (ndarray): Vector of the infinity norm of the derivative of ps values with respect to s.
+                - u_sq_vec (ndarray): Vector of squared control inputs for each trajectory.
+                - real_s_span (ndarray): The real span of the s parameter for the given trajectories.
+        """
         # TODO: Merge with compute_along_s_spiral
         num_trajectories = sol.shape[0]
         vel_dif_vec = np.zeros(num_trajectories)
@@ -474,6 +575,21 @@ class PostAghf(Aghf):
         return vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, u_sq_vec, real_s_span
     
     def compute_along_s_spiral(self, dt, sol, A, B):
+        """
+        Computes various metrics along a spiral trajectory.
+        Args:
+            - dt (float): Time step for the computation.
+            - sol (ndarray): Solution array containing the trajectories.
+            - A (ndarray): Matrix A used in the computation of u_sq.
+            - B (ndarray): Matrix B used in the computation of u_sq.
+        Returns:
+            - tuple: A tuple containing the following elements:
+                - vel_dif_vec (ndarray): Vector of velocity differences for each trajectory.
+                - accel_dif_vec (ndarray): Vector of acceleration differences for each trajectory.
+                - norm_dps_values_ds_vec (ndarray): Vector of norms of the derivative of ps values with respect to s.
+                - u_sq_vec (ndarray): Vector of computed u_sq values for each trajectory.
+                - real_s_span (ndarray): The actual span of s values for the trajectories.
+        """
         # TODO: Merge with compute_along_s_spiral
         num_trajectories = sol.shape[0]
         vel_dif_vec = np.zeros(num_trajectories)
@@ -499,6 +615,27 @@ class PostAghf(Aghf):
         return vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, u_sq_vec, real_s_span   
 
     def compute_ini_fin_quantities(self, dt, sol):
+        """
+        Compute initial and final quantities for the given solution.
+        This function calculates various quantities at the initial and final points of the solution `sol`.
+        It computes the action functional, velocity difference, acceleration difference, norm of the 
+        derivative of the phase space values, and the squared control input. Additionally, it computes 
+        the joint positions, velocities, and accelerations over a time grid.
+        Args:
+            - dt (float): Time step size.
+            - sol (numpy.ndarray): Solution array with shape (num_points, N).
+        Returns:
+            - tuple: A tuple containing the following elements:
+                - action_functional_vec (numpy.ndarray): Array of action functional values at initial and final points.
+                - vel_dif_vec (numpy.ndarray): Array of velocity differences at initial and final points.
+                - accel_dif_vec (numpy.ndarray): Array of acceleration differences at initial and final points.
+                - norm_ps_values_ds_vec (numpy.ndarray): Array of norms of the derivative of phase space values at initial and final points.
+                - u_sq_vec (numpy.ndarray): Array of squared control input values at initial and final points.
+                - Q_mat (numpy.ndarray): Matrix of joint positions over the time grid.
+                - Qd_mat (numpy.ndarray): Matrix of joint velocities over the time grid.
+                - Qdd_mat (numpy.ndarray): Matrix of joint accelerations over the time grid.
+                - t (numpy.ndarray): Time grid array.
+        """
         # TODO: Merge this function with compute_along_s
         num_points = int((2 / dt) + 1)
         t = np.linspace(-1, 1, num_points)
@@ -539,6 +676,17 @@ class PostAghf(Aghf):
         return res
 
     def get_q_traj_ini_fin(self, sol):
+        """
+        Computes the initial and final trajectory matrices from the solution matrix.
+
+        Args:
+            - sol (numpy.ndarray): A 2D array where each row represents a solution vector at a specific time.
+
+        Returns:
+            - tuple: A tuple containing two 2D numpy arrays:
+                - q_traj_ini (numpy.ndarray): The initial trajectory matrix of shape (p + 1, N).
+                - q_traj_end (numpy.ndarray): The final trajectory matrix of shape (p + 1, N).
+        """
         q_traj_ini = np.zeros(shape=(self.p + 1, self.N))
         q_traj_end = np.zeros(shape=(self.p + 1, self.N))
         Q_mat = np.zeros(shape=(2, self.p + 1, self.N))

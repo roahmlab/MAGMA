@@ -22,26 +22,37 @@ import os
 from scipy.io import savemat, loadmat
 
 
-# Parameters
-p = 9
-k = 1e6
-c_cons = 50
-k_cons = 1e6
-do_plot = False
-s_max = 10
+# Parameter for ParameterSetBase
+p = 9  # Number of Chebyshev nodes
+k = 1e6  # Penalty parameter
+s_max = 10  # Maximum value of s
+
+# ode solver settings
 abs_tol = 1e-4
 rel_tol = 1e-4
-timeout = 200
-print_debug = False
-ns_points = int(1e2)
-run_name = "experiment"
 method_name = "cvode"
 max_steps = 1e8
-dt = 1e-2 # for integrating the u2
-N = 7
-j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-FP_URDF = os.path.abspath( os.path.join( os.getcwd(), "urdfs/kinova-gen3/kinova.urdf" ) )
+ns_points = int(1e2)
+run_name = "kinova-obstacles"  # Name of the run
 
+dt = 1e-2  # Time step size for integrating the u^2
+
+# Get base directory path
+base_dir = os.path.join(os.path.dirname(__file__), "..")
+
+# Set up number of bodies and urdf file
+N = 7  # Number of links (joint angles dimension)
+j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
+fp_urdf = os.path.abspath(os.path.join(base_dir, "urdfs/kinova-gen3/kinova.urdf"))
+
+# Set up constraint hyper-parameters
+k_cons = 1e6
+c_cons = 50
+
+# Parameters for Experiment
+do_plot = False # choose whether to plot the results 
+timeout = 200 
+print_debug = False
 
 print("Parameters: ")
 print("p: ", p)
@@ -50,40 +61,39 @@ print("k: ", k)
 print("c_cons: ", c_cons)
 print("k_cons: ", k_cons)
 
-
-FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "scenarios/kinova_hard_obstacles" ) )
-SCENARIO_NAME = f"test_hard_1"
+# Setup scenarios to load obstacle data and initial and final positions from
+FOLDER_SCENARIOS = os.path.abspath( os.path.join( base_dir, "scenarios/kinova_obstacles" ) )
+SCENARIO_NAME = f"kinova_example_obstacles"
 FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 
+# Load the scenario data and obstacle data
 data_scenario = loadmat(FP_SCENARIO_IDX)
 obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T
 
-#############
-# obs_mat[:, 0] = 10.0
-############
-
+# Setup the initial and final states
 q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
 q_start = q_traj[0, :].reshape(N, 1)
 q_end = q_traj[-1, :].reshape(N, 1)
 qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
 qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
-x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+X0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+Xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
 # print("obs_mat: ", obs_mat)
-pset = ParameterSetActivatedSimpleSphere(p=p, N=N, X0=x0, Xf=xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
-                                         max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=FP_URDF, c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat,
+pset = ParameterSetActivatedSimpleSphere(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
+                                         max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat,
                                          scenario_name=SCENARIO_NAME, q_traj=q_traj)
 
 result = Experiment.run_single_static(pset=pset, timeout=timeout, use_jacobian=True, print_debug=False)
 
 
 print(f"Finished solving in: {result.t_solve} seconds.")
-# raise
-sol = result.sol
-post_aghf = PostAghf(result) # This class has the functionality to compute things along the s-span
 
-# Uncommnet this block to plot the quantities along the s-span
+# Do post processing of AGHF solution to see evolution of things along s
+sol = result.sol
+post_aghf = PostAghf(result)
+
+# Uncomment this block to plot the quantities along the s-span
 #### -------------- /#####
 # action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
 #                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
@@ -95,7 +105,6 @@ post_aghf = PostAghf(result) # This class has the functionality to compute thing
 # Obtain the final solution
 ps_values = sol[-1, :]
 t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
-
 
 # Compute u_sq of the aghf solution
 q, qd, qdd = post_aghf.get_q_qd_qdd(ps_values, t_interp)
@@ -111,9 +120,9 @@ method_name_int = 'BDF' # RK45
 lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, post_aghf.model, 
                                            X_aghf_t, t_interp, k_pos,
                                            k_vel)
-x0 = post_aghf.X0
+X0 = post_aghf.X0
 t_simul = [ t_interp[0], t_interp[-1] ]
-solution = solve_ivp(lam_ode, t_simul, x0.squeeze(), method=method_name_int, t_eval=t_interp)
+solution = solve_ivp(lam_ode, t_simul, X0.squeeze(), method=method_name_int, t_eval=t_interp)
 
 # get actual u
 U_actual = np.zeros(shape=(t_interp.shape[0], post_aghf.N))
@@ -136,6 +145,7 @@ if do_plot:
         ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
         ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
         ax.legend()
+        
     # Remove empty subplots
     for ax in axs[post_aghf.N:]:
         fig.delaxes(ax)
@@ -175,12 +185,11 @@ print("u^2 real when using a controller: ", u_sq_real)
 
 # obtain the inf norm
 x_right_sol = solution.y[:, -1].reshape(-1, 1)
-dif_bc = xf - x_right_sol
-dif_pos = xf[:N, 0] - x_right_sol[:N, 0]
-dif_vel = xf[N : , 0] - x_right_sol[N : , 0]
+dif_bc = Xf - x_right_sol
+dif_pos = Xf[:N, 0] - x_right_sol[:N, 0]
+dif_vel = Xf[N : , 0] - x_right_sol[N : , 0]
 
-
-# ipdb.set_trace()
+# get the norms of the dynamics violation
 inf_norm_all = np.linalg.norm(dif_bc, ord=np.inf)
 inf_norm_pos = np.linalg.norm(dif_pos, ord=np.inf)
 inf_norm_vel = np.linalg.norm(dif_vel, ord=np.inf)

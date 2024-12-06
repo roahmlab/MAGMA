@@ -11,7 +11,7 @@ addpath(genpath('../../gen_ic_obs_free/'))
 %% files
 fp_urdf = '../../../../AGHF_comparisons/urdfs/digit/digit-v3-modified-pinned-fixed-meshes.urdf';
 % fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scripts/digit/temp_storage/digit_single_step_tall.mat";
-fp_fwd_mat = "/home/cesarramos/repos/AGHF/new_pseudo_spectral/psaghf/test_scripts/digit/temp_storage/digit_step_stair_1.mat";
+fp_fwd_mat = "../../../../ps_aghf/test_scripts/digit/temp_storage/digit_step_stair_1.mat";
 
 %% Parameters
 create_pdf = false;
@@ -64,74 +64,22 @@ if create_pdf
 end
 
 %% Make video
+sc_digit = {[-1.3, 1.3], [-1, 1.1], [-0.3, 2.4]};
+show_floor = true;
+x_lim = sc_digit{1};
+y_lim = sc_digit{2};
+z_lim = sc_digit{3};
 
-% Set up the figure for high-resolution plotting
-figure('Position', [0, 0, 2000, 2000], 'Visible', 'off'); % Set figure size to 4000 pixels
+az_el = [135, 8];
+width_video = 2000;
+height_video = 2000;
+solver_method = "aghf";
+visual_obstacle = stair;
 
-% Set up the video writer with AVI format
-video_filename = 'robot_over_step.avi';
-% v = VideoWriter(video_filename, 'Uncompressed AVI');
-v = VideoWriter(video_filename, 'Motion JPEG AVI');
+fp_video = fullfile( "data_paper_figures/", solver_method + "_" + "digit_stretch");
 
-frame_rate = size(q_traj, 2) / t_total;
-v.FrameRate = frame_rate; % Set frame rate (adjust as needed)
-open(v);
-
-
-
-for i = 1:size(q_traj, 2)
-    fprintf("ii: %d \n", i);
-    % Show the robot at the current time step
-    ax = show(robot, q_traj(:, i), "Visuals", "on", "Frames", "off");
-    hold on;
-    grid off;
-    axis off;
-
-    % Show the obstacle
-    show(stair);
-
-    % Add the gray floor
-    fill3(x_floor, y_floor, z_floor, [0.8 0.8 0.8], 'FaceAlpha', 0.5);
-
-    % Set the axis limits
-    ax.XLim = [-0.7, 0.6];
-    ax.YLim = [-0.5, 0.5];
-    ax.ZLim = [0, 1.7];
-
-    % Adjust axes properties for better visual quality
-    set(gca, 'LooseInset', max(get(gca,'TightInset'), 0.02)); % Minimize white space
-    set(gcf, 'Color', 'white'); % Set background to white for a cleaner look
-
-    % Capture the frame at high resolution
-    frame = getframe(gcf);
-    frame = imresize(frame.cdata, [2000 2000]); % Resize the frame
-
-    writeVideo(v, frame);
-
-    % Clear the figure for the next frame
-    hold off;
-end
-
-% Close the video writer
-close(v);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+make_video_website(fp_urdf, fp_fwd_mat, fp_video, solver_method, show_floor, ...
+    width_video, height_video, t_total, x_lim, y_lim, z_lim, az_el, visual_obstacle);
 
 
 

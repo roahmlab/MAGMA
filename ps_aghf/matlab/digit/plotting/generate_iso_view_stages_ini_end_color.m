@@ -1,6 +1,10 @@
 function generate_iso_view_stages_ini_end_color(robot, colors, q, ...
     obstacles, figure_offset, view_point, axis_values, q0_sc, qf_sc, ...
-    add_floor, screenposition, fp_img)
+    add_floor, screenposition, fp_img, camera_angle)
+
+if nargin < 13
+    camera_angle = 0;
+end
 
 % colors: a row corresponds to [r, g, b, alpha]
 %   color(1, :) corresponds to initial pose
@@ -90,6 +94,10 @@ if add_floor
 end
 
 view(view_point);
+if camera_angle > 0
+    ax.CameraViewAngle = camera_angle;
+end
+
 % ax.CameraViewAngle = cam_angle;
 % if strcmp(view_point, "iso")
 %     % isometric view

@@ -42,7 +42,6 @@ init_aps = [ init_ps(2:end-1,:) init_dps(2:end-1,:) ];
 init_aps = init_aps(:);
 %% helper functions for plotting and evaluating actional functional in chebyshev basis
 syms r % time
-syms c [N, 1] %
 dt = 1e-2;
 t = (-1:dt:1)';
 % these are all the integrals, note we are including the integration
@@ -121,7 +120,7 @@ grid on;
 
 %% Store the parameters required to solve the same AGHF problem in python/cpp and compare the solutions
 % tests/matlab_files/data_aghf_state_constraint_activated.mat
-fp_data = "../../psaghf/tests/matlab_files/data_double_pendulum_aghf_soln_state_constraints.mat";
+fp_data = "../../tests/matlab_files/data_double_pendulum_aghf_soln_state_constraints.mat";
 
 c_cons = 50.0;
 % init_aps(:)
