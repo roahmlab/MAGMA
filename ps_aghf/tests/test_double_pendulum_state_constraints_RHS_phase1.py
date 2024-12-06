@@ -47,7 +47,18 @@ class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
             # should remove k_cons from the constructor, because I do not use that member variable
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
             aghf_wrapper.set_activated_state_limits(-x_max, x_max, c_cons, k_cons)
+
+            """print(X)
+
+            flag = aghf_wrapper.constraints_checker(X, Xd)
+
+            g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
+            for i, node in enumerate(g_value_for_upper_and_lower):
+                print(f"\nfor {i}th node:")
+                print(node)
+            #breakpoint()
             # ipdb.set_trace()
+            breakpoint()"""
             aghf_wrapper.compute_AGHF_RHS_PHASE1(X, Xd, Xdd, 1, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         
