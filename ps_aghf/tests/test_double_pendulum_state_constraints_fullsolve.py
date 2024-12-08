@@ -89,6 +89,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         # to ParameterSetBase soon.
         pset.init_ps_values = self.init_ps_values
         
+        
         res = Experiment.run_single_static(pset, self.timeout, mode="general")
         print("Time solve: ", res.t_solve)
         post_aghf = PostAghf(res)
@@ -137,6 +138,6 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
 
 
         plt.legend()
-        # plt.show()
+        plt.savefig("11111.png")
 if __name__ == "__main__":
     unittest.main()

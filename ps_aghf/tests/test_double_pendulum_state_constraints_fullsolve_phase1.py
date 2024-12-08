@@ -91,7 +91,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         pset.init_ps_values = self.init_ps_values
         
         # breakpoint()
-        res = Experiment.run_single_static(pset, self.timeout, mode="phase1")
+        res = Experiment.run_single_static(pset, self.timeout, mode="phase1", use_jacobian=False)
         print("Time solve: ", res.t_solve)
         post_aghf = PostAghf(res)
 
