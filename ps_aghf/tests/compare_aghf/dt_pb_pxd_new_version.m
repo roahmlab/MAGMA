@@ -33,7 +33,7 @@ act_fn_ph1 = @(g_val, c_cons) 0.5 + 0.5 .* tanh( c_cons * g_val );
 barr_fn_ph1 = @(g_val, S_val, k_cons) k_cons .* (g_val.^2) * S_val;
 
 % Generate the symbolic ph1 lagrangian terms
-[dt_pb_pxd] = sym_lagr_constraint_dt_pb_pxd(NB, folder_sym, mass_fn, cor_fn, gravity_fn, x_max, upper_g_ph1, lower_g_ph1, act_fn_ph1, barr_fn_ph1, "ph1");
+[dt_pb_pxd] = sym_lagr_constraint_dt_pL_cons_pxd(NB, folder_sym, mass_fn, cor_fn, gravity_fn, x_max, upper_g_ph1, lower_g_ph1, act_fn_ph1, barr_fn_ph1, "ph1");
 
 
 %% comparing result with the old version matlab script

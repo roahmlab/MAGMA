@@ -19,7 +19,7 @@ use_out_fcn = false;
 NB = 2;
 % obstacles = [-1.6, 0.574, 0, 0.4];
 % obstacles = [-1.9, 0.6, 0, 0.4];
-x_max = [50; 50; 1; 1];
+x_max = [50; 50; 2; 1];
 
 
 % n_obstacles = size(obstacles, 1);
@@ -167,7 +167,7 @@ grid on;
 %% Store the parameters required to solve the same AGHF problem in python/cpp and
 % compare the solutions
 
-fp_data = "data_dp_state_constraint_fullsolve_phase1.mat";
+fp_data = "../matlab_files/data_dp_state_constraint_fullsolve_phase1.mat";
 % 
 % 
 init_ps_values = init_aps(:);
