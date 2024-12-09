@@ -145,6 +145,83 @@ class Aghf(Cheb):
 
         return d_ps_values_ds
     
+
+
+
+
+    def rhs_pde_scikits_timescaling(self, s, ps_values, d_ps_values_ds_sk):
+        """
+        This function is called by the scikits ODE solver to compute the right hand side of the 
+        PDE.
+        Args:
+            s: float: value of how far along we are in the deformation
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            d_ps_values_ds_sk: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+        Modified in-place:
+            d_ps_values_ds_sk: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+        
+        """
+        
+        # TODO: Remove this check from the release version, this is only here because for certain 
+        # s_max cv_ode
+        # fails to integrate and instead of raising an error it returns nans as ps_values. 
+        # Thus, we stop it before 
+        # sending that nan ps_values to c++ and producting a core dump.
+        # if np.isnan(ps_values[0]):
+            # This will allow us to get the results so far.
+            # return -1
+
+        d_ps_values_ds = self.rhs_pde_timescaling(s, ps_values, self.scaling)
+        d_ps_values_ds_sk[:] = d_ps_values_ds.flatten()
+        return 0
+
+    def rhs_pde_timescaling(self, s, ps_values, scaling=1.0):
+        """
+        Args:
+            s: float: value of how far along we are in the deformation
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+        Retuns:
+            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary
+                conditions
+        """
+        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+
+        if self.mode == "general":
+            # This is the code that will be used with the new formulation of the barrier function
+            # Update with the new compute_AGHF_RHS, with scaling factor invovled
+            self.aghf_wrapper.compute_AGHF_RHS_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            # import pdb; pdb.set_trace()
+        elif self.mode == "spiral":
+            self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
+        elif self.mode == "doubleint":
+            self.aghf_wrapper.compute_AGHF_RHS_doubleint(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
+        elif self.mode == "doubleint_vel_cons":
+            self.aghf_wrapper.compute_AGHF_RHS_doubleint_vel_cons(Xi_e, dXi_e, ddXi_e, self.p - 1, 
+                                                            self.dXi_e_ds)
+
+        d_ps_values_ds = self.decode_evol(self.dXi_e_ds)
+
+        if self.print_debug:
+            # ipdb.set_trace()
+            # means we compute the lagrangian and print stuff for all attempted steps
+            # Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values)
+            action_functional = self.get_action_functional(Xi, dXi)
+            
+            log_string = "s_value value: %f norm(dxds): %f Actional: %f" % \
+                (s, np.linalg.norm(d_ps_values_ds), action_functional)
+            print(log_string)
+            with open(self.log_fn, 'a') as log_file:
+                print(log_string, file=log_file)
+
+        return d_ps_values_ds
+    
+
+
+
+
+
+    
     def compute_jacobian(self, s, ps_values, h=1e-8):
         """
         Computes the Jacobian of the rhs_pde function using central difference scheme.
@@ -186,6 +263,21 @@ class Aghf(Cheb):
 
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
         self.aghf_wrapper.compute_PSAGHF_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+        J[:, :] = self.J_rhs[:, :]
+        return 0
+    
+    def jac_rhs_pde_scikits_timescaling(self, s, ps_values, d_ps_values_ds, J):
+        """
+        Args:
+            s: float: value of how far along we are in the deformation
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+        Modified in-place:
+            J: np.ndarray: (2 * N * (p-1), 2 * N * (p-1)): jacobian matrix that will be modified in place
+        """
+
+        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+        self.aghf_wrapper.compute_PSAGHF_jac_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
         J[:, :] = self.J_rhs[:, :]
         return 0
 

@@ -81,7 +81,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         pset.init_ps_values = self.init_ps_values
 
         res = Experiment.run_single_static(pset, self.timeout, mode="general", print_debug=False, scaling=self.scaling,
-                                           use_jacobian=False)
+                                           use_jacobian=True)
         print("Time solve: ", res.t_solve)
         post_aghf = PostAghf(res)
 
@@ -100,28 +100,28 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         axs[0, 0].legend()
         axs[0, 0].grid()
         axs[0, 0].set_ylabel("q1")
-        np.testing.assert_allclose(q_fin[:, 0], self.q1_t, rtol=5e-3, atol=5e-5)
+        np.testing.assert_allclose(q_fin[:, 0], self.q1_t, rtol=5e-4, atol=5e-6)
 
         axs[0, 1].plot(t, q_fin[:, 1], label="python/c++")
         axs[0, 1].plot(self.t, self.q2_t, label="matlab")
         axs[0, 1].legend()
         axs[0, 1].grid()
         axs[0, 1].set_ylabel("q2")
-        np.testing.assert_allclose(q_fin[:, 1], self.q2_t, rtol=5e-3, atol=5e-5)
+        np.testing.assert_allclose(q_fin[:, 1], self.q2_t, rtol=5e-4, atol=5e-6)
 
         axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
         axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
         axs[1, 0].legend()
         axs[1, 0].grid()
         axs[1, 0].set_ylabel("q1 dot")
-        np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, rtol=5e-3, atol=5e-5)
+        np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, rtol=5e-4, atol=5e-6)
 
         axs[1, 1].plot(t, qd_fin[:, 1])
         axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
         axs[1, 1].legend()
         axs[1, 1].grid()
         axs[1, 1].set_ylabel("q2 dot")
-        np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, rtol=5e-3, atol=5e-5)
+        np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, rtol=5e-4, atol=5e-6)
 
         plt.legend()
         plt.show()

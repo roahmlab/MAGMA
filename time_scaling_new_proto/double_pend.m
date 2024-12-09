@@ -19,7 +19,7 @@ use_out_fcn = false;
 NB = 2;
 k_timescaling = 1e5;
 s_max_timescaling = 0.01;
-scaling_timescaling = 10;
+scaling_timescaling = 500;
 abs_tol = 1e-4;
 rel_tol = 1e-4;
 
@@ -145,7 +145,7 @@ grid on;
 %% Store the parameters required to solve the same AGHF problem in python/cpp and
 % compare the solutions
 
-fp_data = "../ps_aghf/tests/matlab_files/data_double_pendulum_fullsolve_timescaling.mat";
+fp_data = "../ps_aghf/tests/matlab_files/data_double_pendulum_fullsolve_timescaling_500.mat";
 init_ps_values = init_aps(:);
 % p is the degree of the polynomial
 save(fp_data, "NB", "x0", "xf", "s_span_timescaling", "k_timescaling", "p", ...

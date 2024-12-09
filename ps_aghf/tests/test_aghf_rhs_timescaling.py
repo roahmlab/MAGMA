@@ -15,7 +15,7 @@ NOTE: To my future self about where are the matlab scripts that generated the ma
 """
 class TestAghfDoublePendulum(unittest.TestCase):
     def setUp(self):
-        fp_data_aghf_dp = os.path.join(os.getcwd(), "matlab_files/data_aghf_double_pendulum_timescaling.mat") #generate by ps_aghf/matlabgen_RHS_double_pendulum_TimeScaling.m
+        fp_data_aghf_dp = os.path.join(os.getcwd(), "matlab_files/data_aghf_double_pendulum_timescaling.mat") #generate by ps_aghf/matlab/gen_RHS_double_pendulum_TimeScaling.m
         self.data = loadmat(fp_data_aghf_dp)
         self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = 2
@@ -42,6 +42,7 @@ class TestAghfDoublePendulum(unittest.TestCase):
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, scaling)
             # aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
             # ipdb.set_trace()
+            # aghf_wrapper.compute_AGHF_RHS_timescaling(X, Xd, Xdd, 1, curr_dXi_ds)
             aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)

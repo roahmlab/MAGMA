@@ -3,7 +3,6 @@ function [rhs_fn, fn_p1, fn_p2, fn_L, fn_B, fn_g_max, fn_db_dx] = ...
         folder_sym, mass_fn, cor_fn, gravity_fn, fk_fn, obstacles, g_fn, ...
         act_fn, barr_fn, fn_pre)
 
-
 % phase 1: just focus on collision avoidance
 % fk_fn: lambda, R^N -> R^3
 % act_fn: is a lambda : R -> R
@@ -53,21 +52,20 @@ for ii = 1 : n_obstacles
     obs_pos = obstacle_matrix(ii, 1 : 3).';
     obs_rad = obstacle_matrix(ii, 4);
     g_val = g_fn(obs_pos, fk_val, obs_rad);
-    % S_val = act_fn(g_val, c_cons);
-    % curr_barr_val = barr_fn(g_val, S_val, k_cons);
-    % barr_val = barr_val + curr_barr_val;
+    S_val = act_fn(g_val, c_cons);
+    curr_barr_val = barr_fn(g_val, S_val, k_cons);
+    barr_val = barr_val + curr_barr_val;
     g_vec(ii) = g_val;
 end
 
 % Obtain the maximum violation
 g_max = max( g_vec );
 
-% db_dx = jacobian(barr_val, x_s);
+db_dx = jacobian(barr_val, x_s);
 
 % Sum up the two lagrangians to get the total lagrangian
-% L_prime = L + k_cons * barr_val;
-% Try to get rid of k_cons and barr_val!!!
-L_prime = L;
+L_prime = L + k_cons * barr_val;
+% L_prime = L;
 
 % Compute the partials for phase 1 ()
 pLprime_px = jacobian(L_prime, x_s).';
