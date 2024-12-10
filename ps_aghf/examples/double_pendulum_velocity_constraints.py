@@ -30,10 +30,13 @@ run_name = "double-pendulum-swingup_statecons" # Name of the run
 
 dt = 1e-2 # time step size for integrating the u^2
 
+# Get base directory path
+base_dir = os.path.join(os.path.dirname(__file__), "..")
+
 # Set up number of bodies and initial and final states
 N = 2 # Number of links (joint angles dimension)
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')       
-fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf") 
+fp_urdf = os.path.join(base_dir, f"urdfs/pendulums/pen-{int(N)}.urdf")
 X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
 X0[0] = -np.pi/2
 Xf = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
@@ -49,11 +52,6 @@ x_max = np.array([50,50,3,1], dtype=np.double, order='F')
 # Parameters for Experiment
 timeout = 60
 print_debug = False
-folder_store = "temp_store"
-fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
-
-# create folder if it does not exist
-cleanup_folder(fp_folder_store)
 
 pset = ParameterSetActivatedState(p, N, X0, Xf, run_name, s_max, 
                             k, abs_tol, rel_tol, method_name, 
@@ -81,28 +79,23 @@ q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t_interp)
 fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
 plt.xlabel("Time")
 axs[0, 0].plot(t_interp, q_fin[:, 0])
-axs[0, 0].legend()
 axs[0, 0].grid()
 axs[0, 0].set_ylabel("q1")
 
 axs[0, 1].plot(t_interp, q_fin[:, 1])
-axs[0, 1].legend()
 axs[0, 1].grid()
 axs[0, 1].set_ylabel("q2")
 
 axs[1, 0].plot(t_interp, qd_fin[:, 0])
-axs[1, 0].legend()
 axs[1, 0].grid()
 axs[1, 0].set_ylabel("q1 dot")
 
 axs[1, 1].plot(t_interp, qd_fin[:, 1])
-axs[1, 1].legend()
 axs[1, 1].grid()
 axs[1, 1].set_ylabel("q2 dot")
 
 plt.tight_layout()
 
-plt.legend()
 plt.show()
 
 """

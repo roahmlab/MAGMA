@@ -15,9 +15,10 @@ NOTE: To my future self about where are the matlab scripts that generated the ma
 """
 class TestAghfDoublePendulum(unittest.TestCase):
     def setUp(self):
-        fp_data_aghf_dp = os.path.join(os.getcwd(), "matlab_files/data_aghf_double_pendulum_timescaling.mat") #generate by ps_aghf/matlab/gen_RHS_double_pendulum_TimeScaling.m
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        fp_data_aghf_dp = os.path.join(base_dir, "tests/matlab_files/data_aghf_double_pendulum_timescaling.mat") #generate by ps_aghf/matlab/gen_RHS_double_pendulum_TimeScaling.m
+        self.fp_urdf = os.path.join(base_dir, "../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.data = loadmat(fp_data_aghf_dp)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = 2
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')
         self.num_tests = int(self.data['num_tests'][0][0])

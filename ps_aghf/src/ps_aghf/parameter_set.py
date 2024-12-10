@@ -8,14 +8,32 @@ import numpy as np
 
 class ParameterSetBase(Cheb):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
-                 ns_points, j_type, fp_urdf, IC_type = None, q_traj=None, scenario_name=None):
-        
-        # """
-        # Input:
-        # -----
-        # q_traj: (n_times_interp, N): initial trajectory in the joint space
-        # """
+                 ns_points, j_type, fp_urdf, IC_type = None, q_traj=None, scenario_name=None):   
+        """
+        Initializes the ParameterSet class.
 
+        Args:
+            - p (int): Number of Chebyshev nodes.
+            - N (int): Number of links (joint angles dimension).
+            - X0 (np.ndarray): Initial state vector (2*N, 1).
+            - Xf (np.ndarray): Final state vector (2*N, 1).
+            - name (str): Name of the run.
+            - s_max (float): Maximum value of s.
+            - k (int): Penalty parameter.
+            - abs_tol (float): Absolute tolerance for the ODE solver.
+            - rel_tol (float): Relative tolerance for the ODE solver.
+            - method_name (str): Name of the ODE solver method.
+            - max_steps (int): Maximum number of steps for the ODE solver.
+            - ns_points (int): Number of sample points.
+            - j_type (np.ndarray): Joint type array (2*N, 1).
+            - fp_urdf (str): File path to the URDF file.
+            - IC_type (str, optional): Initial condition type. Default is None.
+            - q_traj (np.ndarray, optional): Trajectory matrix. Default is None.
+            - scenario_name (str, optional): Name of the scenario. Default is None.
+
+        Returns:
+            - None
+        """
         super().__init__(p, N, X0, Xf)
         self.name = name
         self.s_max = s_max
@@ -53,6 +71,18 @@ class ParameterSetBase(Cheb):
         return self.generate_info_string()
     
     def validate_initial_trajectory(self):
+        """
+        Validates that the initial trajectory `q_traj` satisfies the boundary conditions given in `X0` and `Xf`.
+
+        Args:
+            - self (ParameterSet): The instance of the ParameterSet class.
+
+        Returns:
+            - None
+
+        Raises:
+            - AssertionError: If the start of `q_traj` does not match `X0` or the end of `q_traj` does not match `Xf`.
+        """
         # validates that the initial trajectory q_traj satisfies the BCs given in X0, Xf
         q_start_bc = self.X0[ 0 : self.N, 0].reshape(-1)
         q_end_bc = self.Xf[ 0 : self.N, 0].reshape(-1)
@@ -69,7 +99,13 @@ class ParameterSetBase(Cheb):
     @classmethod
     def create_instance_from_result(cls, result):
         """
-        result: ResultBase: instance of ResultBase
+        Creates an instance of the ParameterSet class from a ResultBase instance.
+
+        Args:
+            - result (ResultBase): An instance of ResultBase containing the parameters for the ParameterSet.
+
+        Returns:
+            - ParameterSet: An instance of the ParameterSet class initialized with the parameters from the result.
         """
         if hasattr(result, 'scenario_name'):
             return cls(p=result.p, N=result.N, X0=result.X0, Xf=result.Xf, name=result.name, 
@@ -85,10 +121,32 @@ class ParameterSetBase(Cheb):
                     fp_urdf=result.fp_urdf)            
 
     def _compute_s_span(self):
+        """
+        Computes the span of the parameter `s` using a logarithmic scale.
+
+        This method generates a span of `s` values starting from `MINIMUM_S_SPAN` to `self.s_max` 
+        using a logarithmic scale with `self.ns_points` number of points. The span starts with 0 
+        and then includes the logarithmically spaced values.
+
+        Args:
+            - self (ParameterSet): The instance of the ParameterSet class.
+
+        Returns:
+            - np.ndarray: An array containing the span of `s` values.
+        """
         s_span = np.logspace(np.log10(MINIMUM_S_SPAN), np.log10(self.s_max), num=self.ns_points)
         return np.concatenate( ([0], s_span ) )
     
     def generate_info_string(self):
+        """
+        Generates a string containing the names and values of all fields in the ParameterSet instance.
+
+        Args:
+            - self (ParameterSet): The instance of the ParameterSet class.
+
+        Returns:
+            - str: A string containing the names and values of all fields, formatted as "field_name: field_value".
+        """
         info_list = []
         for field in fields(self):
             field_name = field.name
@@ -97,6 +155,33 @@ class ParameterSetBase(Cheb):
         return ", ".join(info_list)
 
 class ParameterSetActivatedState(ParameterSetBase):
+    """
+    Initializes the ParameterSet class for trajectory generation problems with state constraints.
+
+    Args:
+        - p (int): Degree of the polynomial.
+        - N (int): Number of bodies.
+        - X0 (np.ndarray): Initial state vector (2*N, 1).
+        - Xf (np.ndarray): Final state vector (2*N, 1).
+        - name (str): Name of the parameter set.
+        - s_max (float): Maximum arc length.
+        - k (int): Penalty parameter.
+        - abs_tol (float): Absolute tolerance for the ODE solver.
+        - rel_tol (float): Relative tolerance for the ODE solver.
+        - method_name (str): Name of the ODE solver method.
+        - max_steps (int): Maximum number of steps for the ODE solver.
+        - ns_points (int): Number of sample points.
+        - j_type (np.ndarray): Joint type array (2*N, 1).
+        - fp_urdf (str): File path to the URDF file.
+        - c_cons (float): Constraint activation function coefficient controlling how sharply the penalty activates upon constraint violation.
+        - k_cons (float): Constraint penalty parameter.
+        - x_lower (np.ndarray): Lower bounds for the state constraints.
+        - x_upper (np.ndarray): Upper bounds for the state constraints.
+        - q_traj (np.ndarray, optional): Trajectory matrix. Default is None.
+
+    Returns:
+        - None
+    """
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, c_cons, k_cons, x_lower, x_upper, q_traj=None):
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
@@ -108,6 +193,19 @@ class ParameterSetActivatedState(ParameterSetBase):
     
     def __str__(self):
         return "ParameterSetActivatedState"
+
+class ParameterSetActivatedInput(ParameterSetBase):
+    def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                 ns_points, j_type, fp_urdf, c_cons, k_cons, u_lower, u_upper, q_traj=None):
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                         ns_points, j_type, fp_urdf, q_traj=q_traj)
+        self.c_cons = c_cons
+        self.k_cons = k_cons
+        self.u_lower = u_lower
+        self.u_upper = u_upper
+
+    def __str__(self):
+        return "ParameterSetActivatedInput"
     
 class ParameterSetState(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
@@ -127,11 +225,31 @@ class ParameterSetActivatedSimpleSphere(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, c_cons, k_cons, obs_mat, scenario_name, q_traj=None):
         """
-        Input:
-        -----
-        obs_mat: np.array: (4, num_obstacles) where each column is [x, y, z, r] 
-            (center and radius of the sphere)
-        
+        Initializes the ParameterSetActivatedSimpleSphere class for trajectory generation problems with sphere obstacle avoidance constraints.
+
+        Args:
+            - p (int): Degree of the polynomial.
+            - N (int): Number of bodies.
+            - X0 (np.ndarray): Initial state vector (2*N, 1).
+            - Xf (np.ndarray): Final state vector (2*N, 1).
+            - name (str): Name of the parameter set.
+            - s_max (float): Maximum arc length.
+            - k (int): Penalty parameter.
+            - abs_tol (float): Absolute tolerance for the ODE solver.
+            - rel_tol (float): Relative tolerance for the ODE solver.
+            - method_name (str): Name of the ODE solver method.
+            - max_steps (int): Maximum number of steps for the ODE solver.
+            - ns_points (int): Number of sample points.
+            - j_type (np.ndarray): Joint type array (2*N, 1).
+            - fp_urdf (str): File path to the URDF file.
+            - c_cons (float): Constraint activation function coefficient controlling how sharply the penalty activates upon constraint violation.
+            - k_cons (float): Constraint penalty parameter.
+            - obs_mat (np.ndarray): Obstacle matrix (num_obstacles, 4) where each row is [x, y, z, r] (center and radius of the sphere).
+            - scenario_name (str): Name of the scenario.
+            - q_traj (np.ndarray, optional): Trajectory matrix. Default is None.
+
+        Returns:
+            - None
         """
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
                          max_steps, ns_points, j_type, fp_urdf, q_traj=q_traj)
@@ -150,8 +268,35 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                             q_traj=None, scenario_name=None):
     
     """
-    c_cons_v:  List[float]
-    k_cons_v: List[float], if k_cons_v == [None], then k_cons takes the value of k
+    Generates a list of parameter sets for trajectory generation problems, including those with state constraints and sphere obstacle avoidance constraints.
+
+    Args:
+        - p_v (list of int): List of degrees of the polynomial.
+        - s_max_v (list of float): List of maximum arc lengths.
+        - k_v (list of int): List of penalty parameters.
+        - abs_tol_v (list of float): List of absolute tolerances for the ODE solver.
+        - rel_tol_v (list of float): List of relative tolerances for the ODE solver.
+        - run_name (str): Name of the run.
+        - method_name (str): Name of the ODE solver method.
+        - max_steps (int): Maximum number of steps for the ODE solver.
+        - ns_points (int): Number of sample points.
+        - N (int): Number of bodies.
+        - j_type (np.ndarray): Joint type array (2*N, 1).
+        - fp_urdf (str): File path to the URDF file.
+        - X0 (np.ndarray): Initial state vector (2*N, 1).
+        - Xf (np.ndarray): Final state vector (2*N, 1).
+        - class_cons (type): Class constructor for the parameter set. Default is ParameterSetBase.
+        - IC_type (str, optional): Initial condition type. Default is None.
+        - x_max_lower (np.ndarray, optional): Lower bounds for the state constraints. Default is None.
+        - x_max_upper (np.ndarray, optional): Upper bounds for the state constraints. Default is None.
+        - c_cons_v (list of float, optional): List of constraint activation function coefficients. Default is None.
+        - k_cons_v (list of float, optional): List of constraint penalty parameters. Default is None.
+        - obs_mat (np.ndarray, optional): Obstacle matrix (4, num_obstacles) where each column is [x, y, z, r] (center and radius of the sphere). Default is None.
+        - q_traj (np.ndarray, optional): Trajectory matrix. Default is None.
+        - scenario_name (str, optional): Name of the scenario. Default is None.
+
+    Returns:
+        - list: A list of parameter set instances.
     """
 
     parameter_sets = []

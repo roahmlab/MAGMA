@@ -37,10 +37,13 @@ run_name = "kinova-obstacles"  # Name of the run
 
 dt = 1e-2  # Time step size for integrating the u^2
 
+# Get base directory path
+base_dir = os.path.join(os.path.dirname(__file__), "..")
+
 # Set up number of bodies and urdf file
 N = 7  # Number of links (joint angles dimension)
 j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-fp_urdf = os.path.abspath(os.path.join(os.getcwd(), "urdfs/kinova-gen3/kinova.urdf"))
+fp_urdf = os.path.abspath(os.path.join(base_dir, "urdfs/kinova-gen3/kinova.urdf"))
 
 # Set up constraint hyper-parameters
 k_cons = 1e6
@@ -59,8 +62,8 @@ print("c_cons: ", c_cons)
 print("k_cons: ", k_cons)
 
 # Setup scenarios to load obstacle data and initial and final positions from
-FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "scenarios/kinova_obstacles" ) )
-SCENARIO_NAME = f"test_easy_3"
+FOLDER_SCENARIOS = os.path.abspath( os.path.join( base_dir, "scenarios/kinova_obstacles" ) )
+SCENARIO_NAME = f"kinova_example_obstacles"
 FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 
 # Load the scenario data and obstacle data
@@ -90,7 +93,7 @@ print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result)
 
-# Uncommnet this block to plot the quantities along the s-span
+# Uncomment this block to plot the quantities along the s-span
 #### -------------- /#####
 # action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
 #                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)

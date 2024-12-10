@@ -32,12 +32,10 @@ from ps_aghf.utils import cleanup_folder
 
 class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
     def setUp(self):
-        fp_data = os.path.join(os.getcwd(), "matlab_files/data_double_pendulum_fullsolve_timescaling.mat")
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        fp_data = os.path.join(base_dir, "tests/matlab_files/data_double_pendulum_fullsolve_timescaling.mat")
+        self.fp_urdf = os.path.abspath( os.path.join(base_dir,"urdfs/pendulums/pen-2.urdf"))
         self.data = loadmat(fp_data)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
-        # fp_data = os.path.join(os.getcwd(), "tests/matlab_files/data_double_pendulum_aghf_soln_state_constraints.mat")
-        # self.data = loadmat(fp_data)
-        # self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = int(self.data['NB'][0][0])
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')        
         self.p = int( self.data["p"][0][0] )
@@ -86,9 +84,9 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         pset.init_ps_values = self.init_ps_values
 
         print("Timescaling: ", self.scaling)
-        res = Experiment.run_single_static_timescaling(pset, self.timeout, mode="general", use_jacobian=False, scaling=self.scaling)
+        res = Experiment.run_single_static(pset, self.timeout, mode="general", use_jacobian=False, scaling=self.scaling)
         print("Time solve without jacobian: ", res.t_solve)
-        res_jac = Experiment.run_single_static_timescaling(pset, self.timeout, mode="general", use_jacobian=True, scaling=self.scaling)
+        res_jac = Experiment.run_single_static(pset, self.timeout, mode="general", use_jacobian=True, scaling=self.scaling)
         print("Time solve jacobian with timescaling: ", res_jac.t_solve)
 
         # Check that the solutions with the jacobian and without the jacobian are the same

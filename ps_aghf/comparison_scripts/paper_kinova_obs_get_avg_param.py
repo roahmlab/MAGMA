@@ -45,9 +45,11 @@ scenario_names = ['scenario_12', 'scenario_22', 'scenario_48',
        'scenario_65', 'scenario_13']
 filter_collision = True
 
-best_param_aghf, best_param_croco, best_param_alig = get_avg_best_param(fps_aghf, fps_aligator, 
-    fps_croco, th_val, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, scenario_names, 
-    filter_collision=filter_collision)
+best_param_aghf, best_param_croco, best_param_alig = \
+    get_avg_best_param(fps_aghf, fps_aligator, 
+                       fps_croco, th_val, sort_col, N, max_t_solve, 
+                       max_u2, kp_list, kv_list, scenario_names, 
+                       filter_collision=filter_collision)
 
 res = {
     'aghf': best_param_aghf,

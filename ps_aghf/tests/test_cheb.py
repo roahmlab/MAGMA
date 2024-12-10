@@ -8,14 +8,15 @@ from ps_aghf.cheb import Cheb
 from ps_aghf.utils import interpolate_matrix
 
 """
-NOTE: To my future self about where are the matlab scripts that generated the mat files.
+NOTE: On the location of the matlab scripts that generated the mat files.
     pseudo_spectral/generate_test_double_pendulum/generate_test_files_cheb.m
 In the future future, I will move this into the matlab folder so that everything is contained here.
 """
 
 class TestChebFunctions(unittest.TestCase):
     def setUp(self):
-        fp_data_cheb = os.path.join(os.getcwd(), "tests/matlab_files/data_cheb.mat")
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        fp_data_cheb = os.path.join(base_dir, "tests/matlab_files/data_cheb.mat")
         self.data = loadmat(fp_data_cheb)
         self.p = int( self.data['p'][0][0] )
         self.N = int( self.data['N'][0][0] )
@@ -29,7 +30,7 @@ class TestChebFunctions(unittest.TestCase):
             TEST: Compute cheb_t in matlab using cheb_helper_function and store it. Then compare with the 
                 result in python.
         """
-        # ipdb.set_trace()
+        print("####### Running test_cheb tests")
         cheb_t_py = self.cheb_ins._compute_cheb_t()
         cheb_t_ma = self.data['cheb_t'].reshape(-1)
         # ipdb.set_trace()

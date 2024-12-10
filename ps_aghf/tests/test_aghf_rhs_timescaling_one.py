@@ -15,9 +15,10 @@ NOTE: To my future self about where are the matlab scripts that generated the ma
 """
 class TestAghfDoublePendulum(unittest.TestCase):
     def setUp(self):
-        fp_data_aghf_dp = os.path.join(os.getcwd(), "matlab_files/data_aghf_double_pendulum_timescaling_one.mat") #generate by ps_aghf/matlab/gen_RHS_double_pendulum_TimeScaling.m
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        fp_data_aghf_dp = os.path.join(base_dir, "tests/matlab_files/data_aghf_double_pendulum_timescaling_one.mat")
+        self.fp_urdf = os.path.join(base_dir, "../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.data = loadmat(fp_data_aghf_dp)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = 2
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')
         self.num_tests = int(self.data['num_tests'][0][0])
@@ -45,9 +46,9 @@ class TestAghfDoublePendulum(unittest.TestCase):
             # aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
             # ipdb.set_trace()
             # aghf_wrapper.compute_AGHF_RHS_timescaling(X, Xd, Xdd, 1, curr_dXi_ds)
-            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper.compute_AGHF_RHS_no_timescaling(X, Xd, Xdd, 1, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
-            aghf_wrapper.compute_AGHF_RHS_timescaling(X, Xd, Xdd, 1, curr_dXi_ds_timescaling)
+            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds_timescaling)
             mat_dXi_ds_timescaling[:, ii] = curr_dXi_ds_timescaling
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
         np.testing.assert_allclose(mat_dXi_ds_timescaling, self.rhs_res)

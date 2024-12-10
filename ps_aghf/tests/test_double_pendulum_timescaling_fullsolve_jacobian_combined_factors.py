@@ -12,13 +12,14 @@ from ps_aghf.utils import cleanup_folder
 # define all .mat data files for different timescaling factors
 TIMESCALING_FACTORS = [0.01, 0.05, 0.1, 0.5, 1, 5, 10, 50, 100, 500, 1000]
 DATA_FILES = [
-    f"matlab_files/data_double_pendulum_fullsolve_timescaling_{factor}.mat"
+    f"tests/matlab_files/data_double_pendulum_fullsolve_timescaling_{factor}.mat"
     for factor in TIMESCALING_FACTORS
 ]
 
 class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
     def setUp(self):
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        self.fp_urdf = os.path.join(base_dir, "../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.timeout = 60
         self.method_name = "cvode"
         self.max_steps = 1e5
@@ -29,7 +30,9 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
 
     def load_data(self, data_file):
         """Load data from a single .mat file"""
-        self.data = loadmat(data_file)
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        fp_data = os.path.join(base_dir, data_file)
+        self.data = loadmat(fp_data)
         self.N = int(self.data['NB'][0][0])
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')        
         self.p = int(self.data["p"][0][0])
@@ -68,8 +71,8 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         # to ParameterSetBase soon.
         pset.init_ps_values = self.init_ps_values
 
-        res = Experiment.run_single_static_timescaling(pset, self.timeout, mode="general", use_jacobian=False, scaling=self.scaling)
-        res_jac = Experiment.run_single_static_timescaling(pset, self.timeout, mode="general", use_jacobian=True, scaling=self.scaling)
+        res = Experiment.run_single_static(pset, self.timeout, mode="general", use_jacobian=False, scaling=self.scaling)
+        res_jac = Experiment.run_single_static(pset, self.timeout, mode="general", use_jacobian=True, scaling=self.scaling)
 
         post_aghf = PostAghf(res)
         ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)

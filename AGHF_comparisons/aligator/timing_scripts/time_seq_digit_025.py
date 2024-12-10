@@ -75,7 +75,7 @@ N_to_scenario_names = {
     #     # 'test_hard_10'
     # ],
     22: [
-        "scenario_2",
+        # "scenario_2",
         "scenario_4",
         "scenario_6",
         "scenario_8",

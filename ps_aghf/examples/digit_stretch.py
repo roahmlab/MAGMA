@@ -41,10 +41,13 @@ run_name = "Stretch-Digit" # Name of the run
 
 dt = 1e-2 # # time step size for integrating the u^2
 
+# Get base directory path
+base_dir = os.path.join(os.path.dirname(__file__), "..")
+
 # Set up number of bodies and initial and final states
 N = 22 # Number of links (joint angles dimension)
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-fp_urdf = os.path.abspath( os.path.join( os.getcwd(), "urdfs/digit/digit-v3-modified-pinned.urdf" ) )
+fp_urdf = os.path.abspath( os.path.join( base_dir, "urdfs/digit/digit-v3-modified-pinned.urdf" ) )
 
 # Standing configuration
 X0 = np.array([0.10, 0, 0, 0, -0.20, 0, -0.30, 0, 0, 0, 0, -0.20, 0, -0.10, 0.080, 0.020, -0.10, -0.10, 0, 0, 0, 0, #position states
@@ -77,6 +80,7 @@ post_aghf = PostAghf(result) # This class has the functionality to compute thing
 
 # Uncomment this block to plot how the action functional, norm u^2 and other values evolved as the AGHF solves
 #### -------------- /#####
+# print(f"Computing intermediate quantities along the s-span")
 # action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
 #                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
 
@@ -179,17 +183,6 @@ dif_vel = Xf[N : , 0] - x_right_sol[N : , 0]
 inf_norm_all = np.linalg.norm(dif_bc, ord=np.inf)
 inf_norm_pos = np.linalg.norm(dif_pos, ord=np.inf)
 inf_norm_vel = np.linalg.norm(dif_vel, ord=np.inf)
-
-# Store in a mat file so we can check obstacle collision
-data_mat = {
-    "q_traj_fwd": solution.y[0:N, :],
-    "solution_y": solution.y,
-    "solution_t": solution.t,
-    "U_sol": U_sol,
-    "U_actual": U_actual,
-}
-
-fp_mat = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/digit_stretch.mat")
 
 print("Inf norm all: ", inf_norm_all)
 print("Inf norm pos: ", inf_norm_pos)

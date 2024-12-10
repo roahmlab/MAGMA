@@ -1,0 +1,84 @@
+################################
+AGHF RHS computation
+Number of Bodies: 2
+Mean duration: 4.071 us
+Standard deviation: 1.96366 us
+Total Time: 4071 us
+################################
+Jacobian computation
+Number of Bodies: 2
+Mean duration: 22.304 us
+Standard deviation: 1.78033 us
+Total Time: 22304 us
+################################
+AGHF RHS computation
+Number of Bodies: 3
+Mean duration: 7.029 us
+Standard deviation: 1.03545 us
+Total Time: 7029 us
+################################
+Jacobian computation
+Number of Bodies: 3
+Mean duration: 46.792 us
+Standard deviation: 2.65871 us
+Total Time: 46792 us
+################################
+AGHF RHS computation
+Number of Bodies: 4
+Mean duration: 9.895 us
+Standard deviation: 1.29768 us
+Total Time: 9895 us
+################################
+Jacobian computation
+Number of Bodies: 4
+Mean duration: 83.265 us
+Standard deviation: 4.1057 us
+Total Time: 83265 us
+################################
+AGHF RHS computation
+Number of Bodies: 5
+Mean duration: 13.234 us
+Standard deviation: 1.41111 us
+Total Time: 13234 us
+################################
+Jacobian computation
+Number of Bodies: 5
+Mean duration: 138.794 us
+Standard deviation: 7.68944 us
+Total Time: 138794 us
+################################
+AGHF RHS computation
+Number of Bodies: 6
+Mean duration: 16.122 us
+Standard deviation: 1.19043 us
+Total Time: 16122 us
+################################
+Jacobian computation
+Number of Bodies: 6
+Mean duration: 207.904 us
+Standard deviation: 8.99059 us
+Total Time: 207904 us
+################################
+AGHF RHS computation
+Number of Bodies: 7
+Mean duration: 21.195 us
+Standard deviation: 1.58018 us
+Total Time: 21195 us
+################################
+Jacobian computation
+Number of Bodies: 7
+Mean duration: 311.624 us
+Standard deviation: 12.592 us
+Total Time: 311624 us
+################################
+AGHF RHS computation
+Number of Bodies: 22
+Mean duration: 104.507 us
+Standard deviation: 2.51634 us
+Total Time: 104507 us
+################################
+Jacobian computation
+Number of Bodies: 22
+Mean duration: 8000.66 us
+Standard deviation: 157.409 us
+Total Time: 8.00066e+06 us

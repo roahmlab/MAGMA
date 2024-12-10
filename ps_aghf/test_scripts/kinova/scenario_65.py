@@ -26,7 +26,7 @@ k = 1e6
 c_cons = 50
 k_cons = 1e6
 # k_controller = 100
-do_plot = False
+do_plot = True
 # s_max = 1
 s_max = 10
 
@@ -88,7 +88,7 @@ print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result) # This class has the functionality to compute things along the s-span
 
-# Uncommnet this block to plot the quantities along the s-span
+# Uncomment this block to plot the quantities along the s-span
 #### -------------- /#####
 # action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
 #                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
@@ -207,4 +207,5 @@ print("Inf norm vel: ", inf_norm_vel)
 # fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_hard.mat")
 # savemat(fp_mat, data_mat)
 
-plt.show()
+#plt.show()
+plt.savefig(os.path.join(os.getcwd(), "test_scripts/kinova/plots/scenario_65.png"))

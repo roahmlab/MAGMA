@@ -32,12 +32,10 @@ from ps_aghf.utils import cleanup_folder
 
 class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
     def setUp(self):
-        fp_data = os.path.join(os.getcwd(), "matlab_files/data_double_pendulum_fullsolve_timescaling_one.mat")
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        fp_data = os.path.join(base_dir, "tests/matlab_files/data_double_pendulum_fullsolve_timescaling_one.mat")
+        self.fp_urdf = os.path.abspath( os.path.join(base_dir,"urdfs/pendulums/pen-2.urdf"))
         self.data = loadmat(fp_data)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
-        # fp_data = os.path.join(os.getcwd(), "tests/matlab_files/data_double_pendulum_aghf_soln_state_constraints.mat")
-        # self.data = loadmat(fp_data)
-        # self.fp_urdf = os.path.abspath("../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = int(self.data['NB'][0][0])
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')        
         self.p = int( self.data["p"][0][0] )
@@ -46,12 +44,9 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         self.xf = self.data["xf"].astype(dtype=np.double, order='F')
         self.s_span = self.data["s_span_timescaling"].reshape(-1).astype(dtype=np.double, order='F')
         self.k = self.data["k_timescaling"][0][0]
-        # self.c_cons = self.data["c_cons"][0][0]
         self.chebnodes = self.data["chebnodes"].reshape(-1).astype(dtype=np.double, order='F')
         self.D = self.data["D"].astype(dtype=np.double, order='F')
         self.D2 = self.data["D2"].astype(dtype=np.double, order='F')
-        # self.k_cons = self.data["k_cons"][0][0]
-        # self.x_max = self.data["x_max"].reshape(-1).astype(dtype=np.double, order='F')
         self.aps = self.data["aps"].reshape(-1).astype(dtype=np.double, order='F')
         self.q1_t = self.data["q1_t"].reshape(-1).astype(dtype=np.double, order='F')
         self.q2_t = self.data["q2_t"].reshape(-1).astype(dtype=np.double, order='F')
@@ -98,11 +93,11 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         pset.init_ps_values = self.init_ps_values
         print("Timescaling: ", self.scaling)
         
-        res = Experiment.run_single_static(pset, self.timeout, mode="general", use_jacobian=False)
+        res = Experiment.run_single_static_no_timescaling(pset, self.timeout, mode="general", use_jacobian=False)
         print("Time solve without jacobian: ", res.t_solve)
-        res_jac = Experiment.run_single_static(pset, self.timeout, mode="general", use_jacobian=True)
+        res_jac = Experiment.run_single_static_no_timescaling(pset, self.timeout, mode="general", use_jacobian=True)
         print("Time solve jacobian original version: ", res_jac.t_solve)
-        res_jac_timescaling = Experiment.run_single_static_timescaling(pset, self.timeout, mode="general", use_jacobian=True, scaling=self.scaling)
+        res_jac_timescaling = Experiment.run_single_static(pset, self.timeout, mode="general", use_jacobian=True, scaling=self.scaling)
         print("Time solve jacobian with timescaling: ", res_jac_timescaling.t_solve)
         # print("Timescaling: ", self.scaling)
 

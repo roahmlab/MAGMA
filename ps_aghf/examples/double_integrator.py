@@ -61,22 +61,20 @@ for ii in range(len(Initial_guesses)):
     
     dt = 1e-4 # time step size for integrating the u^2
     
+    # Get base directory path
+    base_dir = os.path.join(os.path.dirname(__file__), "..")
+    
     # Set up number of bodies and initial and final states
     N = 1 # Number of links (joint angles dimension)
     j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-    fp_urdf = os.path.join(os.getcwd(), 
-                            f"urdfs/pendulums/pen-{int(N)}.urdf")
+    fp_urdf = os.path.abspath(os.path.join(base_dir, 
+                            f"urdfs/pendulums/pen-{int(N)}.urdf"))
     X0 = np.array([10, -0.3]).reshape(-1, 1).astype(dtype=np.double, order='F')
     Xf = np.array([5, 0]).reshape(-1, 1).astype(dtype=np.double, order='F')
     
     # Parameters for Experiment
     timeout = 60
     print_debug = False
-    folder_store = "temp_store"
-    fp_folder_store = os.path.join(os.getcwd(), "tests", folder_store)
-    
-    # create folder if it does not exist
-    cleanup_folder(fp_folder_store)
 
     single_pset = ParameterSetBase(p, N, X0, Xf, run_name, s_max, k, abs_tol, rel_tol, 
                                 method_name, max_steps, ns_points, j_type, fp_urdf)
@@ -84,11 +82,10 @@ for ii in range(len(Initial_guesses)):
     single_pset.init_ps_values = Initial_guesses[ii]
 
     pset = [ single_pset ]
-    experiment = Experiment(pset, timeout, print_debug, 
-                                    fp_folder_store)
+    # experiment = Experiment(pset, timeout, print_debug)
             
     # solve the AGHF. Setting mode to doubleint to use AGHF RHS that corresponds to double integrator dynamics
-    result = experiment.run_single(single_pset, mode="doubleint", use_jacobian=False)
+    result = Experiment.run_single_static(single_pset, timeout, mode="general", use_jacobian=False, print_debug=False)
     
     # Do post processing of AGHF solution to see evolution of things along s
     post_aghf = PostAghf(result, mode="doubleint")

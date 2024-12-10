@@ -7,6 +7,7 @@
 
 #include "ActivatedSphereAvoidancePenalty.h"
 #include "ActivatedStateLimitsPenalty.h"
+#include "ActivatedInputLimitsPenalty.h"
 #include "Spatial.h"
 #include "SphereObstacleAvoidanceBarrier.h"
 #include "StateLimitsBarrier.h"
@@ -65,6 +66,7 @@ class AghfPybindWrapper
   std::vector<std::unique_ptr<ActivatedPenalty>> activated_penalty_vec;
   double penalty_value;
   VecX d_penalty_dx;
+  VecX d_dt_d_penalty_dx;
   MatX dd_penalty_ddx;
 
   Eigen::VectorXd zero_vec;
@@ -377,10 +379,25 @@ class AghfPybindWrapper
    * @param[in] c_cons_inp Activation function sharpness parameter.
    * @param[in] k_cons_inp Constraint Penalty parameter.
    */
+
   void set_activated_state_limits(const Eigen::Ref<VecX> stateLimitsLower_inp,
                                   const Eigen::Ref<VecX> stateLimitsUpper_inp,
                                   const double c_cons_inp,
                                   const double k_cons_inp);
+
+  /**
+   * @brief Sets the input limit constraints for the optimization.
+   * @param[in] inputLimitsLower_inp Lower input limits.
+   * @param[in] inputLimitsUpper_inp Upper input limits.
+   * @param[in] c_cons_inp Activation function sharpness parameter.
+   * @param[in] k_cons_inp Constraint Penalty parameter.
+   */
+
+  void set_activated_input_limits(const Eigen::Ref<VecX> inputLimitsLower_inp,
+                                  const Eigen::Ref<VecX> inputLimitsUpper_inp,
+                                  const double c_cons_inp,
+                                  const double k_cons_inp);
+
   /**
    * @brief Computes and updates the values of the mass matrix H and its
    * derivative H_dot using the chain rule in the Composite
@@ -389,6 +406,7 @@ class AghfPybindWrapper
    * @param[in] xp2 Second N states (joint veclocities).
    * @note updates the variables H and H_dot
    */
+
   void CRBA_D(const Eigen::Ref<VecX> xp1, const Eigen::Ref<VecX> xp2);
 
   /**
@@ -523,11 +541,10 @@ class AghfPybindWrapper
    * @param[in] xd First derivatives of the states.
    * @param[in] xdd Second derivatives of the states.
    * @param[in] num_samples Number of trajectory points to evaluate the  at.
-   * @param[in] scaling The time scaling factor.
    * @param[out] AGHF_RHS Matrix storing the RHS of the AGHF, with dimensions
    * (num_samples, 2 * N).
    */
-  void compute_AGHF_RHS_timescaling(const Eigen::Ref<MatX> x,
+  void compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x,
                         const Eigen::Ref<MatX> xd,
                         const Eigen::Ref<MatX> xdd,
                         const int num_samples,
@@ -544,7 +561,7 @@ class AghfPybindWrapper
    * the pseudospectral nodes to be passed to the ODE solver, with dimensions
    * (2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes).
    */
-  void compute_PSAGHF_jac_timescaling(const Eigen::Ref<MatX> x,
+  void compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX> x,
                           const Eigen::Ref<MatX> xd,
                           const Eigen::Ref<MatX> xdd,
                           const int num_samples,
@@ -557,7 +574,6 @@ class AghfPybindWrapper
    * @param[in] xd First derivatives of the states.
    * @param[in] xdd Second derivatives of the states.
    * @param[in] num_samples Number of trajectory points to evaluate the  at.
-   * @param[in] scaling The time scaling factor.
    * @param[out] AGHF_RHS Matrix storing the RHS of the AGHF, with dimensions
    * (num_samples, 2 * N).
    */

@@ -33,9 +33,10 @@ from ps_aghf.utils import cleanup_folder
 
 class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
     def setUp(self):
-        fp_data = os.path.join(os.getcwd(), "matlab_files/data_double_pendulum_fullsolve_timescaling.mat")
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        fp_data = os.path.join(base_dir, "tests/matlab_files/data_double_pendulum_fullsolve_timescaling.mat")
         self.data = loadmat(fp_data)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.join(base_dir, "../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
         self.N = int(self.data['NB'][0][0])
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')        
         self.p = int( self.data["p"][0][0] )
@@ -85,7 +86,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         print("Time solve: ", res.t_solve)
         post_aghf = PostAghf(res)
 
-        ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
+        # ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
         ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
         dt = self.dt
         num_points = int((2 / dt) + 1)

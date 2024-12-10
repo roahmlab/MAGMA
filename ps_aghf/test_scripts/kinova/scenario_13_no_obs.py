@@ -55,6 +55,9 @@ FP_SCENARIO = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 
 data_scenario = loadmat(FP_SCENARIO)
 q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+# delete later
+print(q_traj[0, :].shape)
+###
 q_start = q_traj[0, :].reshape(N, 1)
 q_end = q_traj[-1, :].reshape(N, 1)
 qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
@@ -74,7 +77,7 @@ print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result) # This class has the functionality to compute things along the s-span
 
-# Uncommnet this block to plot the quantities along the s-span
+# Uncomment this block to plot the quantities along the s-span
 #### -------------- /#####
 # action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
 #                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(dt, sol)
@@ -193,4 +196,5 @@ print("Inf norm vel: ", inf_norm_vel)
 # fp_mat = os.path.join(os.getcwd(), "test_scripts/digit/temp_storage/single_step_obstacle_manual_tune.mat")
 # savemat(fp_mat, data_mat)
 
-plt.show()
+#plt.show()
+plt.savefig(os.path.join(os.getcwd(), "test_scripts/kinova/plots/scenario_13_no_obs.png"))

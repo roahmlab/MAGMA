@@ -24,9 +24,17 @@ class ActivatedStateLimitsPenalty : public ActivatedPenalty
 
   ~ActivatedStateLimitsPenalty() = default;
 
-  double compute_value(const VecX& x) override;
-  VecX compute_derivative(const VecX& x) override;
-  std::pair<VecX, MatX> compute_hessian(const VecX& x) override;
+  double compute_value(const VecX& x, const VecX& xd) override;
+
+  std::pair<VecX, VecX> compute_derivatives(const VecX& x, 
+                                            const VecX& xd,
+                                            const VecX& xdd,
+                                            const MatX& D,
+                                            const MatX& D_dot,
+                                            const VecX& C_dot) override;
+                                            
+  std::pair<VecX, MatX> compute_hessian(const VecX& x, const VecX& xd) override;
+
 
   VecX stateLimits;
   double c_cons;

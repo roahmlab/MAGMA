@@ -471,6 +471,32 @@ void AghfPybindWrapper::set_activated_state_limits(
       stateLimitsUpper_inp, c_cons_inp, k_cons_inp));
 }
 
+void AghfPybindWrapper::set_activated_input_limits(
+  const Eigen::Ref<VecX> inputLimitsLower_inp,
+  const Eigen::Ref<VecX> inputLimitsUpper_inp,
+  const double c_cons_inp,
+  const double k_cons_inp)
+{
+
+    if (inputLimitsLower_inp.size() != model.nv || inputLimitsUpper_inp.size() != model.nv) {
+        throw std::invalid_argument("Lower input limits or upper input limits has wrong dimensions.");
+    }
+
+    if (c_cons_inp <= 0) {
+        throw std::invalid_argument("c_cons_inp must be positive!");
+    }
+
+    if (k_cons_inp <= 0) {
+        throw std::invalid_argument("k_cons_inp must be positive!");
+    }
+
+    activated_penalty_vec.push_back(std::make_unique<ActivatedInputLimitsPenalty>(
+      model, data, inputLimitsLower_inp, c_cons_inp, k_cons_inp));
+
+    activated_penalty_vec.push_back(std::make_unique<ActivatedInputLimitsPenalty>(
+      model, data, inputLimitsUpper_inp, c_cons_inp, k_cons_inp));
+}
+
 void AghfPybindWrapper::CRBA_D(const Eigen::Ref<VecX> xp1,
                                const Eigen::Ref<VecX> xp2)
 {
@@ -1093,7 +1119,7 @@ void AghfPybindWrapper::get_Cdot_D(Eigen::Ref<VecX> xdp1,
 }
 
 
-void AghfPybindWrapper::compute_AGHF_RHS_timescaling(const Eigen::Ref<MatX> x,
+void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
                                          const int num_samples,
@@ -1182,9 +1208,13 @@ void AghfPybindWrapper::compute_AGHF_RHS_timescaling(const Eigen::Ref<MatX> x,
 
     // compute penalties
     d_penalty_dx = VecX::Zero(2 * model.nv);
+    d_dt_d_penalty_dx = VecX::Zero(2 * model.nv);
+
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
-      d_penalty_dx += activated_penalty_vec[bid]->compute_derivative(x.row(i));
+      std::pair<VecX, VecX> derivatives = activated_penalty_vec[bid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot);
+      d_penalty_dx += derivatives.first;
+      d_dt_d_penalty_dx += derivatives.second;
       // std::cout << "bid: " << bid << std::endl;
       // std::cout << "d_barrier_dx: " << std::endl;
       // std::cout << d_penalty_dx << std::endl;
@@ -1198,11 +1228,11 @@ void AghfPybindWrapper::compute_AGHF_RHS_timescaling(const Eigen::Ref<MatX> x,
 
     // compute AGHF_RHS
     AGHF_RHS.row(i) =
-        Omega_1 - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
+        Omega_1 + G_inv * d_dt_d_penalty_dx - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
   }
 }
 
-void AghfPybindWrapper::compute_PSAGHF_jac_timescaling(const Eigen::Ref<MatX> x,
+void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
                                            const Eigen::Ref<MatX> xd,
                                            const Eigen::Ref<MatX> xdd,
                                            const int num_samples,
@@ -1265,7 +1295,7 @@ void AghfPybindWrapper::compute_PSAGHF_jac_timescaling(const Eigen::Ref<MatX> x,
         Eigen::IndexPair<int>(1, 0)};
 
     // Compute dHdot_dq and ddH_ddq*(xp2 - FD_0)
-    xdp2_p_FD = (1/scaling) * xdp2 - FD_0; //TODO: Can I change this here?
+    xdp2_p_FD = (1/scaling) * xdp2 - FD_0;
     get_Hdot_D(
         xdp1, ddH_ddq, xdp2_p_FD, contract_dims, dHdot_dq, ddH_ddxp1_xdp2_p_FD);
 
@@ -1392,7 +1422,7 @@ void AghfPybindWrapper::compute_PSAGHF_jac_timescaling(const Eigen::Ref<MatX> x,
     Eigen::array<int, 3> GAMMA_shuffle_dims = {
         2, 0, 1};  // Define the permuation dimensions
     d_GAMMA_block_temp = TensorMatrixMult_3Dwith2D(neg_dFD_dq, dH_dq, 1, 0) +
-                         ddH_ddxp1_xdp2_p_FD; //TODO: How can I change this?
+                         ddH_ddxp1_xdp2_p_FD;
     d_GAMMA_block = d_GAMMA_block_temp.shuffle(GAMMA_shuffle_dims);
 
     dGAMMA_dxp1 =
@@ -1484,9 +1514,9 @@ void AghfPybindWrapper::compute_PSAGHF_jac_timescaling(const Eigen::Ref<MatX> x,
     {
       // std::cout << "x: " << x.row(i) << std::endl;
       double penalty_val_i =
-          activated_penalty_vec[bid]->compute_value(x.row(i));
+          activated_penalty_vec[bid]->compute_value(x.row(i), xd.row(i));
       penalty_deriv_and_hessian =
-          activated_penalty_vec[bid]->compute_hessian(x.row(i));
+          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i));
       penalty_val += penalty_val_i;
       d_penalty_dx += penalty_deriv_and_hessian.first;
       dd_penalty_ddx += penalty_deriv_and_hessian.second;
@@ -1522,13 +1552,8 @@ void AghfPybindWrapper::compute_PSAGHF_jac_timescaling(const Eigen::Ref<MatX> x,
              AGHF_jac_xdd.array() * jac_ddaps.array();
 }
 
-
-
-
-
-
-
-void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
+// These function calculate RHSand fullsolve without timescaling factor. They are used to compare and debug.
+void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x,
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
                                          const int num_samples,
@@ -1619,10 +1644,15 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
     model.gravity.linear()(2) = -9.81;  // set the gravity back to normal
 
     // compute penalties
+
     d_penalty_dx = VecX::Zero(2 * model.nv);
+    d_dt_d_penalty_dx = VecX::Zero(2 * model.nv);
+
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
-      d_penalty_dx += activated_penalty_vec[bid]->compute_derivative(x.row(i));
+      std::pair<VecX, VecX> derivatives = activated_penalty_vec[bid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot);
+      d_penalty_dx += derivatives.first;
+      d_dt_d_penalty_dx += derivatives.second;
       // std::cout << "bid: " << bid << std::endl;
       // std::cout << "d_barrier_dx: " << std::endl;
       // std::cout << d_penalty_dx << std::endl;
@@ -1636,11 +1666,11 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
 
     // compute AGHF_RHS
     AGHF_RHS.row(i) =
-        Omega_1 - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
+        Omega_1 + G_inv * d_dt_d_penalty_dx - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
   }
 }
 
-void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
+void AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX> x,
                                            const Eigen::Ref<MatX> xd,
                                            const Eigen::Ref<MatX> xdd,
                                            const int num_samples,
@@ -1916,9 +1946,9 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
     {
       // std::cout << "x: " << x.row(i) << std::endl;
       double penalty_val_i =
-          activated_penalty_vec[bid]->compute_value(x.row(i));
+          activated_penalty_vec[bid]->compute_value(x.row(i), xd.row(i));
       penalty_deriv_and_hessian =
-          activated_penalty_vec[bid]->compute_hessian(x.row(i));
+          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i));
       penalty_val += penalty_val_i;
       d_penalty_dx += penalty_deriv_and_hessian.first;
       dd_penalty_ddx += penalty_deriv_and_hessian.second;
@@ -1953,10 +1983,6 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
              AGHF_jac_xd.array() * jac_daps.array() +
              AGHF_jac_xdd.array() * jac_ddaps.array();
 }
-
-
-
-
 
 
 void AghfPybindWrapper::compute_AGHF_RHS_doubleint(const Eigen::Ref<MatX> x,

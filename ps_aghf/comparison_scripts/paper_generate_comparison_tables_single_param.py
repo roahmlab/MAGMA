@@ -83,14 +83,14 @@ method_display_names = {
 #                                  method_display_names, [],
 #                                  scenario_names=name_to_scenarios[fn_digit_no_obs])
 
-# gen_unified_comparison_table(FP_FOLDER_AGHF, FP_FOLDER_CROCO, 
-#                              FP_FOLDER_ALIG, FP_FOLDER_STORE, fn_digit_obs,
-#                              None, None, 
-#                              method_display_names, ['alig'],
-#                              scenario_names=name_to_scenarios[fn_digit_obs])
-
 gen_unified_comparison_table(FP_FOLDER_AGHF, FP_FOLDER_CROCO, 
-                             FP_FOLDER_ALIG, FP_FOLDER_STORE, fn_kinova_obs,
+                             FP_FOLDER_ALIG, FP_FOLDER_STORE, fn_digit_obs,
                              None, None, 
-                             method_display_names, [],
-                             scenario_names=name_to_scenarios[fn_kinova_obs])
+                             method_display_names, ['alig'],
+                             scenario_names=name_to_scenarios[fn_digit_obs])
+
+# gen_unified_comparison_table(FP_FOLDER_AGHF, FP_FOLDER_CROCO, 
+#                              FP_FOLDER_ALIG, FP_FOLDER_STORE, fn_kinova_obs,
+#                              None, None, 
+#                              method_display_names, [],
+#                              scenario_names=name_to_scenarios[fn_kinova_obs])

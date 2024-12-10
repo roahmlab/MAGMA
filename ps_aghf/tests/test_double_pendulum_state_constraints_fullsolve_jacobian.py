@@ -25,7 +25,7 @@ import unittest
 
 from ps_aghf.aghf import PostAghf
 from ps_aghf.parameter_set import generate_parameter_sets
-from ps_aghf.parameter_set import ParameterSetBase
+from ps_aghf.parameter_set import ParameterSetActivatedState
 from ps_aghf.experiment import Experiment
 from ps_aghf.utils import cleanup_folder
 
@@ -81,9 +81,10 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
 
     def test_run(self):
         print("####### Running test_double_pendulum_state_constraints_fullsolve_jacobian")
-        pset = ParameterSetBase(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
-                                    self.k, self.abs_tol, self.rel_tol, self.method_name,
-                                    self.max_steps, self.ns_points, self.j_type, self.fp_urdf)
+        pset = ParameterSetActivatedState(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
+                                    self.k, self.abs_tol, self.rel_tol, self.method_name, 
+                                    self.max_steps, self.ns_points, self.j_type, self.fp_urdf,
+                                    self.c_cons, self.k_cons, -self.x_max, self.x_max)
         # Override init_ps_values with the values used in matlab. This functionality should be moved
         # to ParameterSetBase soon.
         pset.init_ps_values = self.init_ps_values
