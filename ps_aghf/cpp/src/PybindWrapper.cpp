@@ -1552,7 +1552,7 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
              AGHF_jac_xdd.array() * jac_ddaps.array();
 }
 
-// These function calculate RHSand fullsolve without timescaling factor. They are used to compare and debug.
+// These function calculate RHS and fullsolve without timescaling factor. They are used to compare and debug.
 void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x,
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
@@ -1983,7 +1983,6 @@ void AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX>
              AGHF_jac_xd.array() * jac_daps.array() +
              AGHF_jac_xdd.array() * jac_ddaps.array();
 }
-
 
 void AghfPybindWrapper::compute_AGHF_RHS_doubleint(const Eigen::Ref<MatX> x,
                                                    const Eigen::Ref<MatX> xd,

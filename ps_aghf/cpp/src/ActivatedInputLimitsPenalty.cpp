@@ -38,7 +38,7 @@ double ActivatedInputLimitsPenalty::compute_value(const VecX& x, const VecX& xd)
 
     VecX q = x.head(model.nv);
     VecX v = x.tail(model.nv);
-    VecX a = x.tail(model.nv);
+    VecX a = xd.tail(model.nv);
     VecX u = pino::rnea(model, data, q, v, a);
 
     double b = 0;

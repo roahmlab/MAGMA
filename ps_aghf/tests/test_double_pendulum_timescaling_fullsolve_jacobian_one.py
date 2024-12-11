@@ -1,9 +1,10 @@
 """
-We solve the AGHF for the double pendulum with state constraints activated, the barrier has the form
-b_i(x) = k_cons * g_i(x)^2 * S(g_i(x)) 
+We solve the AGHF for the double pendulum with the timescaling version.
+No barrier and no state constraints are concerned.
 where g_i(x) is an inequality constraint, and S(g_i(x)) is the step function(or activation function).
-We use the parameters from matlab produced by the script "dp_state_constraints_gen_param.m"
-and stored in the .mat file: "data_double_pendulum_aghf_soln_state_constraints.mat"
+We use the parameters from matlab produced by the script "dp_state_constraints_gen_param.m" when the 
+timescaling factor is specified as 1.0. The data is stored in the .mat file:
+"data_double_pendulum_aghf_soln_state_constraints_one.mat"
 """
 
 import ipdb

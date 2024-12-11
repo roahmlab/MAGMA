@@ -1,3 +1,12 @@
+"""
+We solve the AGHF for the double pendulum with the timescaling version.
+No barrier and no state constraints are concerned.
+where g_i(x) is an inequality constraint, and S(g_i(x)) is the step function(or activation function).
+We use the parameters from matlab produced by the script "dp_state_constraints_gen_param.m" when the 
+timescaling factor is specified as [0.01, 0.05, 0.1, 0.5, 1, 5, 10, 50, 100, 500, 1000].
+The data is stored in the .mat file: "data_double_pendulum_aghf_soln_state_constraints_one.mat"
+"""
+
 import os
 import numpy as np
 from scipy.io import loadmat

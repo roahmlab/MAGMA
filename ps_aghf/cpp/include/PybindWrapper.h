@@ -536,7 +536,8 @@ class AghfPybindWrapper
 
 /**
    * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
-   * trajectory points
+   * trajectory points. This function is for debugging when comparing
+   * timescaled version with factor one and unscaled version.
    * @param[in] x 2N vector of states.
    * @param[in] xd First derivatives of the states.
    * @param[in] xdd Second derivatives of the states.
@@ -552,7 +553,8 @@ class AghfPybindWrapper
 
   /**
    * @brief Computes the Jacobian of the right-hand side (RHS) of the AGHF at
-   * all the pseudospectral nodes to pass to the ODE solver
+   * all the pseudospectral nodes to pass to the ODE solver. This function is for
+   * debugging when comparing timescaled version with factor one and unscaled version.
    * @param[in] x 2N vector of states.
    * @param[in] xd First derivatives of the states.
    * @param[in] xdd Second derivatives of the states.

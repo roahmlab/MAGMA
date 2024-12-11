@@ -85,8 +85,8 @@ class Aghf(Cheb):
         
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
         """
-        This function is called by the scikits ODE solver to compute the right hand side of the 
-        PDE.
+        This function is intended to be called to debug, specially to compare between the timescaled version with factor one and the un-scaled version.
+        This function is called by the scikits ODE solver to compute the right hand side of the PDE.
         Args:
             - s (float): value of how far along we are in the deformation
             - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
@@ -108,8 +108,9 @@ class Aghf(Cheb):
         d_ps_values_ds_sk[:] = d_ps_values_ds.flatten()
         return 0
 
-    def rhs_pde(self, s, ps_values, scaling=1.0):
+    def rhs_pde(self, s, ps_values):
         """
+        This function is intended to be called to debug, specially to compare between the timescaled version with factor one and the un-scaled version.
         Args:
             - s (float): value of how far along we are in the deformation
             - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
@@ -135,9 +136,6 @@ class Aghf(Cheb):
         d_ps_values_ds = self.decode_evol(self.dXi_e_ds)
 
         if self.print_debug:
-            # ipdb.set_trace()
-            # means we compute the lagrangian and print stuff for all attempted steps
-            # Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
             Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values)
             action_functional = self.get_action_functional(Xi, dXi)
             
@@ -171,11 +169,11 @@ class Aghf(Cheb):
             # This will allow us to get the results so far.
             # return -1
 
-        d_ps_values_ds = self.rhs_pde_timescaling(s, ps_values, self.scaling)
+        d_ps_values_ds = self.rhs_pde_timescaling(s, ps_values)
         d_ps_values_ds_sk[:] = d_ps_values_ds.flatten()
         return 0
 
-    def rhs_pde_timescaling(self, s, ps_values, scaling=1.0):
+    def rhs_pde_timescaling(self, s, ps_values):
         """
         Args:
             s: float: value of how far along we are in the deformation
