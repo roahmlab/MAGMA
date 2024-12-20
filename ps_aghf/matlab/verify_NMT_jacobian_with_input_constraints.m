@@ -107,6 +107,11 @@ dCdot_dxp2 = jacobian(C_dot,x_s(NB+1:2*NB))';
 
 dCdot_dx = [dCdot_dxp1; dCdot_dxp2];
 
+dCdot_dxdp1 = jacobian(C_dot, xd_s(1:NB))';
+dCdot_dxdp2 = jacobian(C_dot, xd_s(NB+1:2*NB))';
+
+dCdot_dxd = [dCdot_dxdp1; dCdot_dxdp2];
+
 
 %% Build constraint penalty function
 
@@ -150,18 +155,25 @@ du_dt = H_dot * xd_s(NB+1:2*NB) + H_s * xdd_s(NB+1:2*NB) + C_dot;
 d_dt_du_dxd = [zeros(NB,NB); H_dot];
 
 ddu_ddx = sym(zeros(2*NB,NB,2*NB));
+d_dxd_du_dx = sym(zeros(2*NB,NB,2*NB));
 
 for ii = 1:length(x_s(1:NB))
     ddu_ddx(:,ii,:) = jacobian(du_dx(:,ii), x_s);
+    d_dxd_du_dx(:,ii,:) = jacobian(du_dx(:,ii), xd_s);
 end
 
 %% computing C, H derivatives
 
 dH_dx = sym(zeros(NB,NB,2*NB));
 dHdot_dx = sym(zeros(NB,NB,2*NB));
+dHdot_dxd = sym(zeros(NB,NB,2*NB));
 
 d_dx_du_dt_term_1 = sym(zeros(NB,1,2*NB));
 d_dx_du_dt_term_2 = sym(zeros(NB,1,2*NB));
+
+d_dxd_du_dt_term_1 = sym(zeros(NB,1,2*NB));
+dxdp2_dxd = sym(zeros(NB,1,2*NB));
+dxdp2_dxd(:,:,NB+1:2*NB) = eye(NB);
 
 for ii = 1:length(x_s(1:NB))
     dH_dx(:,:,ii) = dH_dq(:,:,ii); % rest are zeros
@@ -175,15 +187,20 @@ for ii = 1:length(x_s(1:NB))
     dHdot_dx(:,ii,1:NB) = slice;
 end
 
+dHdot_dxd(:,:,1:NB) = dH_dq;
+
 for i = 1:length(x_s)
     d_dx_du_dt_term_1(:,:,i) = dHdot_dx(:,:,i) * xd_s(NB+1:2*NB);
     d_dx_du_dt_term_2(:,:,i) = dH_dx(:,:,i) * xdd_s(NB+1:2*NB);
+    
+    d_dxd_du_dt_term_1(:,:,i) = dHdot_dxd(:,:,i) * xd_s(NB+1:2*NB) + H_dot * dxdp2_dxd(:,:,i);
 end
 
 d_dx_du_dt = squeeze(d_dx_du_dt_term_1)' + squeeze(d_dx_du_dt_term_2)' + dCdot_dx;
+d_dxd_du_dt = squeeze(d_dxd_du_dt_term_1)' + dCdot_dxd;
 
 
-%% Building analytical jacobian
+%% Building analytical jacobian (dx)
 
 dS_dg = diff(step_fun_s, tt_diff_s);
 syms ddS_ddg
@@ -310,7 +327,7 @@ for ii = 1:length(cons_idx)
     
 end
 
-%% Verify terms
+%% Verify terms (dx)
 
 db_dxd_sym = jacobian(b, xd_s).';
 db_dxd_sym_f = subs(db_dxd_sym, [x_s; xd_s], [X_t; Xd_t]);
@@ -338,11 +355,151 @@ d_dx_barrier_contribution_ana = d_dx_dt_db_dxd_ana - d_dx_db_dx_ana;
 simplify(d_dx_barrier_contribution_sym - d_dx_barrier_contribution_ana)
 
 
-%%
+%% Building analytical jacobian (dxd)
 
-dHdot_dxd_sym = jacobian(H_dot(:,1), xd_s);
-dHdot_dxd_ana = sym(zeros(NB,2*NB));
-dHdot_dxd_ana(:,1:2) = squeeze(dH_dq(:,1,:));
+dS_dg = diff(step_fun_s, tt_diff_s);
+syms ddS_ddg
+ddS_ddg = (-1) * k_step.^2 * (tanh(k_step * tt_diff_s) - tanh(k_step * tt_diff_s)^3);
+
+jac_term_1 = sym(zeros(2*NB,2*NB));
+jac_term_2 = sym(zeros(2*NB,2*NB));
+jac_term_3 = sym(zeros(2*NB,2*NB));
+jac_term_4 = sym(zeros(2*NB,2*NB));
+jac_term_5 = sym(zeros(2*NB,2*NB));
+jac_term_6 = sym(zeros(2*NB,2*NB));
+jac_term_7 = sym(zeros(2*NB,2*NB));
+jac_term_8 = sym(zeros(2*NB,2*NB));
+
+for ii = 1:length(cons_idx)
+    
+    g_u_low = -umax_s(ii) - u_s(ii);
+    d_dxd_dt_dg_dxd_low = sym(zeros(2*NB,2*NB));
+    d_dxd_dt_dg_dxd_low(1+NB:2*NB,:) = (-1) * squeeze(dHdot_dxd(:,ii,:));
+    d_dxd_dg_dx_low = (-1) * squeeze(d_dxd_du_dx(:,ii,:));
+    dg_dx_low = (-1) * du_dx(:,ii);
+    dg_dxd_low = (-1) * du_dxd(:,ii);
+    d_dt_dg_dxd_low = (-1) * d_dt_du_dxd(:,ii);
+    dS_dxd_low = subs(dS_dg, tt_diff_s, g_u_low) * (-1) * du_dxd(:,ii);
+    dg_dt_low = (-1) * du_dt(ii);
+    d_dxd_dg_dt_low = (-1) * d_dxd_du_dt(:,ii);
+    dS_dt_low = subs(dS_dg, tt_diff_s, g_u_low) * (-1) * du_dt(ii);
+    d_dxd_dS_dg_low = subs(ddS_ddg, tt_diff_s, g_u_low) * dg_dxd_low;
+    d_dt_dS_dg_low = (-1) * (k_step.^2) * sech(k_step * g_u_low)^2 * tanh(k_step * g_u_low) * (-1) * du_dt(ii);
+    d_dxd_dS_dt_low = d_dxd_dS_dg_low * (-1) * du_dt(ii) + d_dxd_du_dt(:,ii) * (-1) * subs(dS_dg, tt_diff_s, g_u_low);
+    d_dxd_dt_dS_dg_low = 2 * k_step.^3 * dg_dxd_low * sech(k_step * g_u_low)^2 * tanh(k_step * g_u_low)^2 * (-1) * du_dt(ii) + ...
+                        (-1) * k_step.^3 * dg_dxd_low * sech(k_step * g_u_low)^4 * (-1) * du_dt(ii) + ...
+                        (-1) * k_step.^2 * sech(k_step * g_u_low)^2 * tanh(k_step * g_u_low) * (-1) * d_dxd_du_dt(:,ii);
+    
+    
+    
+    g_u_high = u_s(ii) - umax_s(ii);
+    d_dxd_dt_dg_dxd_high = sym(zeros(2*NB,2*NB));
+    d_dxd_dt_dg_dxd_high(1+NB:2*NB,:) = (1) * squeeze(dHdot_dxd(:,ii,:));
+    d_dxd_dg_dx_high = (1) * squeeze(d_dxd_du_dx(:,ii,:));
+    dg_dx_high = (1) * du_dx(:,ii);
+    dg_dxd_high = (1) * du_dxd(:,ii);
+    d_dt_dg_dxd_high = (1) * d_dt_du_dxd(:,ii);
+    dS_dxd_high = subs(dS_dg, tt_diff_s, g_u_high) * (1) * du_dxd(:,ii);
+    dg_dt_high = (1) * du_dt(ii);
+    d_dxd_dg_dt_high = (1) * d_dxd_du_dt(:,ii);
+    dS_dt_high = subs(dS_dg, tt_diff_s, g_u_high) * (1) * du_dt(ii);
+    d_dxd_dS_dg_high = subs(ddS_ddg, tt_diff_s, g_u_high) * dg_dxd_high;
+    d_dt_dS_dg_high = (-1) * (k_step.^2) * sech(k_step * g_u_high)^2 * tanh(k_step * g_u_high) * (1) * du_dt(ii);
+    d_dxd_dS_dt_high = d_dxd_dS_dg_high * (1) * du_dt(ii) + d_dxd_du_dt(:,ii) * (1) * subs(dS_dg, tt_diff_s, g_u_high);
+    d_dxd_dt_dS_dg_high = 2 * k_step.^3 * dg_dxd_high * sech(k_step * g_u_high)^2 * tanh(k_step * g_u_high)^2 * (1) * du_dt(ii) + ...
+                         (-1) * k_step.^3 * dg_dxd_high * sech(k_step * g_u_high)^4 * (1) * du_dt(ii) + ...
+                         (-1) * k_step.^2 * sech(k_step * g_u_high)^2 * tanh(k_step * g_u_high) * (1) * d_dxd_du_dt(:,ii);
+    
+    
+    jac_term_1 = jac_term_1 + d_dxd_dt_dg_dxd_high * 2 * g_u_high * subs(step_fun_s, tt_diff_s, g_u_high) + ...
+                              d_dt_dg_dxd_high * 2 * dg_dxd_high' * subs(step_fun_s, tt_diff_s, g_u_high) + ...
+                              d_dt_dg_dxd_high * 2 * g_u_high * dS_dxd_high';
+                          
+    jac_term_1 = jac_term_1 + d_dxd_dt_dg_dxd_low * 2 * g_u_low * subs(step_fun_s, tt_diff_s, g_u_low) + ...
+                              d_dt_dg_dxd_low * 2 * dg_dxd_low' * subs(step_fun_s, tt_diff_s, g_u_low) + ...
+                              d_dt_dg_dxd_low * 2 * g_u_low * dS_dxd_low';
+                          
+    jac_term_2 = jac_term_2 + dg_dxd_high * 2 * d_dxd_dg_dt_high' * subs(step_fun_s, tt_diff_s, g_u_high) + ...
+                              dg_dxd_high * 2 * dg_dt_high * dS_dxd_high';
+                          
+    jac_term_2 = jac_term_2 + dg_dxd_low * 2 * d_dxd_dg_dt_low' * subs(step_fun_s, tt_diff_s, g_u_low) + ...
+                              dg_dxd_low * 2 * dg_dt_low * dS_dxd_low';
+                          
+                          
+    jac_term_3 = jac_term_3 + dg_dxd_high * 2 * dg_dxd_high' * dS_dt_high + ...
+                              dg_dxd_high * 2 * g_u_high * d_dxd_dS_dt_high';
+                          
+    jac_term_3 = jac_term_3 + dg_dxd_low * 2 * dg_dxd_low' * dS_dt_low + ...
+                              dg_dxd_low * 2 * g_u_low * d_dxd_dS_dt_low';
+                          
+    jac_term_4 = jac_term_4 + d_dxd_dt_dg_dxd_high * subs(dS_dg, tt_diff_s, g_u_high) * g_u_high.^2 + ...
+                              d_dt_dg_dxd_high * d_dxd_dS_dg_high' * g_u_high.^2 + ...
+                              d_dt_dg_dxd_high * subs(dS_dg, tt_diff_s, g_u_high) * 2 * g_u_high * dg_dxd_high';
+                          
+    jac_term_4 = jac_term_4 + d_dxd_dt_dg_dxd_low * subs(dS_dg, tt_diff_s, g_u_low) * g_u_low.^2 + ...
+                              d_dt_dg_dxd_low * d_dxd_dS_dg_low' * g_u_low.^2 + ...
+                              d_dt_dg_dxd_low * subs(dS_dg, tt_diff_s, g_u_low) * 2 * g_u_low * dg_dxd_low';
+                          
+    jac_term_5 = jac_term_5 + dg_dxd_high * d_dxd_dt_dS_dg_high' * g_u_high.^2 + ...
+                              dg_dxd_high * d_dt_dS_dg_high * 2 * g_u_high * dg_dxd_high';
+                          
+    jac_term_5 = jac_term_5 + dg_dxd_low * d_dxd_dt_dS_dg_low' * g_u_low.^2 + ...
+                              dg_dxd_low * d_dt_dS_dg_low * 2 * g_u_low * dg_dxd_low';
+                          
+    jac_term_6 = jac_term_6 + dg_dxd_high * d_dxd_dS_dg_high' * 2 * g_u_high * dg_dt_high + ...
+                              dg_dxd_high * subs(dS_dg, tt_diff_s, g_u_high) * 2 * dg_dxd_high' * dg_dt_high + ...
+                              dg_dxd_high * subs(dS_dg, tt_diff_s, g_u_high) * 2 * g_u_high * (1) * d_dxd_du_dt(:,ii)';
+                          
+    jac_term_6 = jac_term_6 + dg_dxd_low * d_dxd_dS_dg_low' * 2 * g_u_low * dg_dt_low + ...
+                              dg_dxd_low * subs(dS_dg, tt_diff_s, g_u_low) * 2 * dg_dxd_low' * dg_dt_low + ...
+                              dg_dxd_low * subs(dS_dg, tt_diff_s, g_u_low) * 2 * g_u_low * (-1) * d_dxd_du_dt(:,ii)';
+                          
+    jac_term_7 = jac_term_7 + d_dxd_dg_dx_high * 2 * g_u_high * subs(step_fun_s, tt_diff_s, g_u_high) + ...
+                              dg_dx_high * 2 * dg_dxd_high' * subs(step_fun_s, tt_diff_s, g_u_high) + ...
+                              dg_dx_high * 2 * g_u_high * dS_dxd_high';
+                          
+    jac_term_7 = jac_term_7 + d_dxd_dg_dx_low * 2 * g_u_low * subs(step_fun_s, tt_diff_s, g_u_low) + ...
+                              dg_dx_low * 2 * dg_dxd_low' * subs(step_fun_s, tt_diff_s, g_u_low) + ...
+                              dg_dx_low * 2 * g_u_low * dS_dxd_low';
+                          
+    jac_term_8 = jac_term_8 + d_dxd_dg_dx_high * subs(dS_dg, tt_diff_s, g_u_high) * g_u_high.^2 + ...
+                              dg_dx_high * d_dxd_dS_dg_high' * g_u_high.^2 + ...
+                              dg_dx_high * subs(dS_dg, tt_diff_s, g_u_high) * 2 * g_u_high * dg_dxd_high';
+                          
+    jac_term_8 = jac_term_8 + d_dxd_dg_dx_low * subs(dS_dg, tt_diff_s, g_u_low) * g_u_low.^2 + ...
+                              dg_dx_low * d_dxd_dS_dg_low' * g_u_low.^2 + ...
+                              dg_dx_low * subs(dS_dg, tt_diff_s, g_u_low) * 2 * g_u_low * dg_dxd_low';
+                          
+  
+end
+
+%% Verify terms (dxd)
+
+db_dxd_sym = jacobian(b, xd_s).';
+db_dxd_sym_f = subs(db_dxd_sym, [x_s; xd_s], [X_t; Xd_t]);
+d_dt_db_dxd_sym_f = diff(db_dxd_sym_f, t);
+d_dt_db_dxd_sym = subs(d_dt_db_dxd_sym_f, diff_vars, new_vars);
+d_dxd_dt_db_dxd_sym = jacobian(d_dt_db_dxd_sym, xd_s);
+
+d_dxd_dt_db_dxd_ana = k_cons * (jac_term_1 + jac_term_2 + jac_term_3 + jac_term_4 + jac_term_5 + jac_term_6);
+
+simplify(d_dxd_dt_db_dxd_sym - d_dxd_dt_db_dxd_ana)
+
+db_dx_sym = jacobian(b, x_s).';
+d_dxd_db_dx_sym = jacobian(db_dx_sym, xd_s);
+
+d_dxd_db_dx_ana = k_cons * (jac_term_7 + jac_term_8);
+
+simplify(d_dxd_db_dx_sym - d_dxd_db_dx_ana)
+
+
+barrier_contribution = d_dt_db_dxd_sym - db_dx_sym;
+d_dxd_barrier_contribution_sym = jacobian(barrier_contribution, xd_s);
+
+d_dxd_barrier_contribution_ana = d_dxd_dt_db_dxd_ana - d_dxd_db_dx_ana;
+
+simplify(d_dxd_barrier_contribution_sym - d_dxd_barrier_contribution_ana)
+
 
 
 %% 
@@ -373,7 +530,11 @@ dHdot_dxd_ana(:,1:2) = squeeze(dH_dq(:,1,:));
 
 %%
 
-g_u = u_s(1) - umax_s(1);
+% dHdot_dxd_sym = jacobian(H_dot(:,1), xd_s);
+% dHdot_dxd_ana = sym(zeros(NB,2*NB));
+% dHdot_dxd_ana(:,1:2) = squeeze(dH_dq(:,1,:));
+
+g_u = -umax_s(1) - u_s(1);
 dg_dxd_sym = jacobian(g_u, xd_s)';
 dg_dxd_sym_f = subs(dg_dxd_sym, [x_s; xd_s], [X_t; Xd_t]);
 
@@ -381,21 +542,21 @@ d_dt_dg_dxd_sym_f = diff(dg_dxd_sym_f, t);
 d_dt_dg_dxd_sym = subs(d_dt_dg_dxd_sym_f, diff_vars, new_vars);
 
 d_dt_du_dxd_ana = [zeros(NB,NB); H_dot];
-d_dt_dg_dxd_ana = (1) * d_dt_du_dxd_ana(:,1);
+d_dt_dg_dxd_ana = (-1) * d_dt_du_dxd_ana(:,1);
 
 
-term_1 = d_dt_dg_dxd_sym * 2 * g_u * step_fun(u_s(1), umax_s(1));
+term_1 = d_dt_dg_dxd_sym * 2 * g_u * step_fun(-umax_s(1), u_s(1));
 d_dxd_term_1_sym = jacobian(term_1, xd_s);
 
 dHdot_dxd_ana = sym(zeros(NB,2*NB));
 dHdot_dxd_ana(:,1:2) = squeeze(dH_dq(:,1,:));
 
 d_dxd_dt_dg_dxd_ana = sym(zeros(2*NB,2*NB));
-d_dxd_dt_dg_dxd_ana(3:4,:) = dHdot_dxd_ana;
+d_dxd_dt_dg_dxd_ana(3:4,:) = (-1) * dHdot_dxd_ana;
 
 du_dxd_ana = [zeros(NB,NB); H_s];
 dS_dg = diff(step_fun_s, tt_diff_s);
-dg_dxd_ana = (1) * du_dxd_ana(:,1);
+dg_dxd_ana = (-1) * du_dxd_ana(:,1);
 dS_dxd_ana = dg_dxd_ana * subs(dS_dg, tt_diff_s, g_u);
 
 d_dxd_term_1_ana = d_dxd_dt_dg_dxd_ana * 2 * g_u * subs(step_fun_s, tt_diff_s, g_u) + ...
@@ -405,126 +566,286 @@ d_dxd_term_1_ana = d_dxd_dt_dg_dxd_ana * 2 * g_u * subs(step_fun_s, tt_diff_s, g
 simplify(d_dxd_term_1_sym - d_dxd_term_1_ana)
 
 %%
+dCdot_dxdp1 = jacobian(C_dot, xd_s(1:NB))';
+dCdot_dxdp2 = jacobian(C_dot, xd_s(NB+1:2*NB))';
+dCdot_dxd = [dCdot_dxdp1; dCdot_dxdp2];
 
-d_dxd_dg_dxd_sym = jacobian(dg_dxd_sym, xd_s);
-
-
-%%
-
-d_dx_dg_dxd_sym = jacobian(dg_dxd_sym, x_s);
-
-d_dx_dg_dxd_ana = sym(zeros(2*NB,2*NB));
-d_dx_H = horzcat(dH_dq(:,1,1), dH_dq(:,1,2));
-d_dx_dg_dxd_ana(3:4,1:2) = (1) * d_dx_H;
-
-simplify(d_dx_dg_dxd_sym - d_dx_dg_dxd_ana)
-
-
-%%
-du_dt = H_dot * xd_s(NB+1:2*NB) + H_s * xdd_s(NB+1:2*NB) + C_dot;
-
-d_dx_H_dot_full = sym(zeros(NB,NB,2*NB));
-d_dx_H_full = sym(zeros(NB,NB,2*NB));
-
-d_dx_H_dot_full(:,:,1) = horzcat(d_dx_H_dot(:,1), d_dx_H_dot_2(:,1));
-d_dx_H_dot_full(:,:,2) = horzcat(d_dx_H_dot(:,2), d_dx_H_dot_2(:,2));
-d_dx_H_full(:,:,1) = dH_dq(:,:,1);
-d_dx_H_full(:,:,2) = dH_dq(:,:,2);
+dHdot_dxd_full_ana = sym(zeros(NB,NB,2*NB));
+dHdot_dxd_full_ana(:,:,1:2) = dH_dq;
 
 temp_term_1 = sym(zeros(NB,1,2*NB));
-temp_term_1(:,:,1) = d_dx_H_dot_full(:,:,1) * xd_s(NB+1:2*NB);
-temp_term_1(:,:,2) = d_dx_H_dot_full(:,:,2) * xd_s(NB+1:2*NB);
-
-temp_term_2 = sym(zeros(NB,1,2*NB));
-temp_term_2(:,:,1) = d_dx_H_full(:,:,1) * xdd_s(NB+1:2*NB);
-temp_term_2(:,:,2) = d_dx_H_full(:,:,2) * xdd_s(NB+1:2*NB);
-
-d_dx_du_dt_sym = jacobian(du_dt, x_s)';
-
-d_dx_du_dt_ana = squeeze(temp_term_1)' + squeeze(temp_term_2)' + dCdot_dx;
-
-simplify(d_dx_du_dt_sym - d_dx_du_dt_ana)
-
-%%
+dxdp2_dxd_ana = sym(zeros(NB,1,2*NB));
+dxdp2_dxd_ana(:,:,3:4) = eye(2);
 
 
+for i = 1:length(x_s)
+    temp_term_1(:,:,i) = dHdot_dxd_full_ana(:,:,i) * xd_s(1+NB:2*NB) + H_dot * dxdp2_dxd_ana(:,:,i);
+end
 
-g_f_sym = subs(u_s(1) - umax_s(1), [x_s; xd_s], [X_t; Xd_t]);
-dg_dt_f_sym = diff(g_f_sym, t);
-dg_dt_sym = subs(dg_dt_f_sym, diff_vars, new_vars);
-term_2 = dg_dxd_sym * 2 * dg_dt_sym * step_fun(u_s(1), umax_s(1));
-d_dx_term_2_sym = jacobian(term_2, x_s);
+d_dxd_du_dt_ana = squeeze(temp_term_1)' + dCdot_dxd;
 
-dg_dt_ana = (1) * du_dt(1);
+d_dxd_du_dt_sym = jacobian(du_dt, xd_s)';
 
-d_dx_term_2_ana = d_dx_dg_dxd_ana * 2 * dg_dt_ana * subs(step_fun_s, tt_diff_s, g_u) + ...
-                  dg_dxd_ana * 2 * (1) * d_dx_du_dt_ana(:,1)' * subs(step_fun_s, tt_diff_s, g_u) + ...
-                  dg_dxd_ana * 2 * dg_dt_ana * dS_dx_ana';
-              
-simplify(d_dx_term_2_sym - d_dx_term_2_ana)
+simplify(d_dxd_du_dt_sym - d_dxd_du_dt_ana)
 
 %%
 
-d_dx_dS_dg_sym = jacobian(subs(dS_dg, tt_diff_s, u_s(1) - umax_s(1)), x_s)';
+term_2 = dg_dxd_sym * 2 * (-1) * du_dt(1) * subs(step_fun_s, tt_diff_s, g_u);
+d_dxd_term_2_sym = jacobian(term_2, xd_s);
 
-ddS_ddg_ana = (-1) * k_step.^2 * (tanh(k_step * g_u) - tanh(k_step * g_u)^3);
-d_dx_dS_dg_ana = dg_dx_ana * ddS_ddg_ana;
-
-
-simplify(d_dx_dS_dg_sym - d_dx_dS_dg_ana)
+d_dxd_term_2_ana = dg_dxd_ana * 2 * (-1) * d_dxd_du_dt_ana(:,1)' * subs(step_fun_s, tt_diff_s, g_u) + ...
+                   dg_dxd_ana * 2 * (-1) * du_dt(1) * dS_dxd_ana';
+               
+simplify(d_dxd_term_2_sym - d_dxd_term_2_ana)
 
 %%
-S_sym_f = subs(step_fun(u_s(1), umax_s(1)), [x_s; xd_s], [X_t; Xd_t]);
+S_sym_f = subs(step_fun(-umax_s(1), u_s(1)), [x_s; xd_s], [X_t; Xd_t]);
 dS_dt_sym_f = diff(S_sym_f, t);
 dS_dt_sym = subs(dS_dt_sym_f, diff_vars, new_vars);
-dS_dt_ana = subs(dS_dg, tt_diff_s, g_u) * dg_dt_ana;
+dS_dt_ana = subs(dS_dg, tt_diff_s, g_u) * (-1) * du_dt(1);
 
-d_dx_dS_dt_sym = jacobian(dS_dt_sym, x_s)';
+ddS_ddg_ana = (-1) * k_step.^2 * (tanh(k_step * g_u) - tanh(k_step * g_u)^3);
+d_dxd_dS_dg_ana = ddS_ddg_ana * dg_dxd_ana;
+d_dxd_dS_dg_sym = jacobian(subs(dS_dg, tt_diff_s, g_u), xd_s)';
 
-d_dx_dS_dt_ana = (1) * d_dx_du_dt_ana(:,1) * subs(dS_dg, tt_diff_s, g_u) + d_dx_dS_dg_ana * dg_dt_ana;
-
-simplify(d_dx_dS_dt_sym - d_dx_dS_dt_ana)
-
-%%
+d_dxd_dS_dt_ana = d_dxd_dS_dg_ana * du_dt(1) * (-1) + d_dxd_du_dt_ana(:,1) * (-1) * subs(dS_dg, tt_diff_s, g_u);
+d_dxd_dS_dt_sym = jacobian(dS_dt_sym, xd_s)';
 
 term_3 = dg_dxd_sym * 2 * g_u * dS_dt_sym;
-d_dx_term_3_sym = jacobian(term_3, x_s);
+d_dxd_term_3_sym = jacobian(term_3, xd_s);
 
-d_dx_term_3_ana = d_dx_dg_dxd_ana * 2 * g_u * dS_dt_ana + ...
-                  dg_dxd_ana * 2 * dg_dx_ana' * dS_dt_ana + ...
-                  dg_dxd_ana * 2 * g_u * d_dx_dS_dt_ana';
+d_dxd_term_3_ana = dg_dxd_ana * 2 * dg_dxd_ana' * dS_dt_ana + ...
+                   dg_dxd_ana * 2 * g_u * d_dxd_dS_dt_ana(:,1)';
+               
+               
+simplify(d_dxd_term_3_sym - d_dxd_term_3_ana)
+               
 
-simplify(d_dx_term_3_sym - d_dx_term_3_ana)
 
 %%
-
 
 term_4 = d_dt_dg_dxd_sym * subs(dS_dg, tt_diff_s, g_u) * g_u.^2;
-d_dx_term_4_sym = jacobian(term_4, x_s);
+d_dxd_term_4_sym = jacobian(term_4, xd_s);
 
-d_dx_term_4_ana = d_dx_dt_dg_dxd_ana * subs(dS_dg, tt_diff_s, g_u) * g_u.^2 + ...
-                  d_dt_dg_dxd_ana * d_dx_dS_dg_ana' * g_u.^2 + ...
-                  d_dt_dg_dxd_ana * subs(dS_dg, tt_diff_s, g_u) * dg_dx_ana' * 2 * g_u;
-
-simplify(d_dx_term_4_sym - d_dx_term_4_ana)
+d_dxd_term_4_ana = d_dxd_dt_dg_dxd_ana * subs(dS_dg, tt_diff_s, g_u) * g_u.^2 + ...
+                   d_dt_dg_dxd_ana * d_dxd_dS_dg_ana' * g_u.^2 + ...
+                   d_dt_dg_dxd_ana * subs(dS_dg, tt_diff_s, g_u) * 2 * g_u * dg_dxd_ana';
+               
+simplify(d_dxd_term_4_sym - d_dxd_term_4_ana)
 
 %%
 
-dS_dg_f = subs(dS_dg, tt_diff_s, u_s(1) - umax_s(1));
+dS_dg_f = subs(dS_dg, tt_diff_s, -umax_s(1) - u_s(1));
 dS_dg_f = subs(dS_dg_f, [x_s; xd_s], [X_t; Xd_t]);
 d_dt_dS_dg_f = diff(dS_dg_f, t);
 d_dt_dS_dg_sym = subs(d_dt_dS_dg_f, diff_vars, new_vars);
 
-d_dx_dt_dS_dg_sym = jacobian(d_dt_dS_dg_sym, x_s)';
+d_dxd_dt_dS_dg_sym = jacobian(d_dt_dS_dg_sym, xd_s)';
 
-d_dt_dS_dg_ana = (-1) * k_step * sech(k_step*g_u)^2 * tanh(k_step*g_u) * (1) * k_step * du_dt(1);
-d_dx_dt_dS_dg_ana = 2 * (k_step.^3) * dg_dx_ana * sech(k_step * g_u)^2 * tanh(k_step * g_u)^2 * (1) * du_dt(1) + ...
-                    (-1) * (k_step.^3) * dg_dx_ana * sech(k_step * g_u)^4 * (1) * du_dt(1) + ...
-                    (-1) * (k_step.^2) * sech(k_step * g_u)^2 * tanh(k_step * g_u) * (1) * d_dx_du_dt_ana(:,1);
+d_dt_dS_dg_ana = (-1) * k_step * sech(k_step*g_u)^2 * tanh(k_step*g_u) * (-1) * k_step * du_dt(1);
+d_dxd_dt_dS_dg_ana = 2 * (k_step.^3) * dg_dxd_ana * sech(k_step * g_u)^2 * tanh(k_step * g_u)^2 * (-1) * du_dt(1) + ...
+                    (-1) * (k_step.^3) * dg_dxd_ana * sech(k_step * g_u)^4 * (-1) * du_dt(1) + ...
+                    (-1) * (k_step.^2) * sech(k_step * g_u)^2 * tanh(k_step * g_u) * (-1) * d_dxd_du_dt_ana(:,1);
 
-    
+term_5 = dg_dxd_sym * d_dt_dS_dg_sym * g_u.^2;
+d_dxd_term_5_sym = jacobian(term_5, xd_s);
 
-simplify(d_dx_dt_dS_dg_sym - d_dx_dt_dS_dg_ana)
+d_dxd_term_5_ana = dg_dxd_ana * d_dxd_dt_dS_dg_ana' * g_u.^2 + ...
+                   dg_dxd_ana * d_dt_dS_dg_ana * 2 * g_u * dg_dxd_ana';
+               
+simplify(d_dxd_term_5_sym - d_dxd_term_5_ana)
+
+%%
+
+term_6 = dg_dxd_sym * subs(dS_dg, tt_diff_s, g_u) * 2 * g_u * (-1) * du_dt(1);
+
+d_dxd_term_6_sym = jacobian(term_6, xd_s);
+
+d_dxd_term_6_ana = dg_dxd_ana * d_dxd_dS_dg_ana' * 2 * g_u * (-1) * du_dt(1) + ...
+                   dg_dxd_ana * subs(dS_dg, tt_diff_s, g_u) * 2 * dg_dxd_ana' * (-1) * du_dt(1) + ...
+                   dg_dxd_ana * subs(dS_dg, tt_diff_s, g_u) * 2 * g_u * (-1) * d_dxd_du_dt_ana(:,1)';
+               
+simplify(d_dxd_term_6_sym - d_dxd_term_6_ana)
+
+%%
+
+d_dxd_du_dx = sym(zeros(2*NB,NB,2*NB));
+
+for ii = 1:length(x_s(1:NB))
+    d_dxd_du_dx(:,ii,:) = jacobian(du_dx(:,ii), xd_s);
+end
+
+d_dxd_dg_dx_ana = (-1) * squeeze(d_dxd_du_dx(:,1,:));
+
+term_7 = (-1) * du_dx(:,1) * 2 * g_u * subs(step_fun_s, tt_diff_s, g_u);
+
+d_dxd_term_7_sym = jacobian(term_7, xd_s);
+
+d_dxd_dg_dx_sym = jacobian(du_dx(:,1), xd_s);
+dS_dxd_sym = jacobian(subs(step_fun_s, tt_diff_s, g_u), xd_s)';
+
+d_dxd_term_7_ana = d_dxd_dg_dx_ana * 2 * g_u * subs(step_fun_s, tt_diff_s, g_u) + ...
+                   (-1) * du_dx(:,1) * 2 * (-1) * du_dxd(:,1)' * subs(step_fun_s, tt_diff_s, g_u) + ...
+                   (-1) * du_dx(:,1) * 2 * g_u * dS_dxd_ana';
+               
+simplify(d_dxd_term_7_sym - d_dxd_term_7_ana)
+
+%%
+
+term_8 = (-1) * du_dx(:,1) * subs(dS_dg, tt_diff_s, g_u) * g_u.^2;
+
+d_dxd_term_8_sym = jacobian(term_8, xd_s);
+
+d_dxd_term_8_ana = d_dxd_dg_dx_ana * subs(dS_dg, tt_diff_s, g_u) * g_u.^2 + ...
+                   (-1) * du_dx(:,1) * d_dxd_dS_dg_ana' * g_u.^2 + ...
+                   (-1) * du_dx(:,1) * subs(dS_dg, tt_diff_s, g_u) * 2 * g_u * dg_dxd_ana';
+               
+simplify(d_dxd_term_8_sym - d_dxd_term_8_ana)
+
+%%
+b_temp = b_up(u_s(1), umax_s(1));
+
+db_dxd_sym = jacobian(b_temp, xd_s).';
+db_dxd_sym_f = subs(db_dxd_sym, [x_s; xd_s], [X_t; Xd_t]);
+d_dt_db_dxd_sym_f = diff(db_dxd_sym_f, t);
+d_dt_db_dxd_sym = subs(d_dt_db_dxd_sym_f, diff_vars, new_vars);
+
+db_dx_sym = jacobian(b_temp, x_s).';
+
+% d_dxd_db_dx_sym = jacobian(db_dx_sym, xd_s);
+% d_dxd_db_dx_ana = k_cons * (d_dxd_term_7_ana + d_dxd_term_8_ana);
+% 
+% simplify(d_dxd_db_dx_sym - d_dxd_db_dx_ana)
+
+% d_dxd_dt_db_dxd_sym = jacobian(d_dt_db_dxd_sym, xd_s);
+% d_dxd_dt_db_dxd_ana = k_cons * (d_dxd_term_1_ana + d_dxd_term_2_ana + d_dxd_term_3_ana + d_dxd_term_4_ana + d_dxd_term_5_ana + d_dxd_term_6_ana);
+% 
+% simplify(d_dxd_dt_db_dxd_sym - d_dxd_dt_db_dxd_ana)
+
+barrier_contribution = d_dt_db_dxd_sym - db_dx_sym;
+d_dx_barrier_contribution_sym = jacobian(barrier_contribution, xd_s);
+
+d_dx_barrier_contribution_ana = k_cons * ((d_dxd_term_1_ana + d_dxd_term_2_ana + d_dxd_term_3_ana + d_dxd_term_4_ana + d_dxd_term_5_ana + d_dxd_term_6_ana) - (d_dxd_term_7_ana + d_dxd_term_8_ana));
+
+
+simplify(d_dx_barrier_contribution_sym - d_dx_barrier_contribution_ana)
+
+%%
+
+% d_dx_dg_dxd_sym = jacobian(dg_dxd_sym, x_s);
+% 
+% d_dx_dg_dxd_ana = sym(zeros(2*NB,2*NB));
+% d_dx_H = horzcat(dH_dq(:,1,1), dH_dq(:,1,2));
+% d_dx_dg_dxd_ana(3:4,1:2) = (1) * d_dx_H;
+% 
+% simplify(d_dx_dg_dxd_sym - d_dx_dg_dxd_ana)
+
+
+%%
+% du_dt = H_dot * xd_s(NB+1:2*NB) + H_s * xdd_s(NB+1:2*NB) + C_dot;
+% 
+% d_dx_H_dot_full = sym(zeros(NB,NB,2*NB));
+% d_dx_H_full = sym(zeros(NB,NB,2*NB));
+% 
+% d_dx_H_dot_full(:,:,1) = horzcat(d_dx_H_dot(:,1), d_dx_H_dot_2(:,1));
+% d_dx_H_dot_full(:,:,2) = horzcat(d_dx_H_dot(:,2), d_dx_H_dot_2(:,2));
+% d_dx_H_full(:,:,1) = dH_dq(:,:,1);
+% d_dx_H_full(:,:,2) = dH_dq(:,:,2);
+% 
+% temp_term_1 = sym(zeros(NB,1,2*NB));
+% temp_term_1(:,:,1) = d_dx_H_dot_full(:,:,1) * xd_s(NB+1:2*NB);
+% temp_term_1(:,:,2) = d_dx_H_dot_full(:,:,2) * xd_s(NB+1:2*NB);
+% 
+% temp_term_2 = sym(zeros(NB,1,2*NB));
+% temp_term_2(:,:,1) = d_dx_H_full(:,:,1) * xdd_s(NB+1:2*NB);
+% temp_term_2(:,:,2) = d_dx_H_full(:,:,2) * xdd_s(NB+1:2*NB);
+% 
+% d_dx_du_dt_sym = jacobian(du_dt, x_s)';
+% 
+% d_dx_du_dt_ana = squeeze(temp_term_1)' + squeeze(temp_term_2)' + dCdot_dx;
+% 
+% simplify(d_dx_du_dt_sym - d_dx_du_dt_ana)
+
+%%
+
+
+
+% g_f_sym = subs(u_s(1) - umax_s(1), [x_s; xd_s], [X_t; Xd_t]);
+% dg_dt_f_sym = diff(g_f_sym, t);
+% dg_dt_sym = subs(dg_dt_f_sym, diff_vars, new_vars);
+% term_2 = dg_dxd_sym * 2 * dg_dt_sym * step_fun(u_s(1), umax_s(1));
+% d_dx_term_2_sym = jacobian(term_2, x_s);
+% 
+% dg_dt_ana = (1) * du_dt(1);
+% 
+% d_dx_term_2_ana = d_dx_dg_dxd_ana * 2 * dg_dt_ana * subs(step_fun_s, tt_diff_s, g_u) + ...
+%                   dg_dxd_ana * 2 * (1) * d_dx_du_dt_ana(:,1)' * subs(step_fun_s, tt_diff_s, g_u) + ...
+%                   dg_dxd_ana * 2 * dg_dt_ana * dS_dx_ana';
+%               
+% simplify(d_dx_term_2_sym - d_dx_term_2_ana)
+
+%%
+
+% d_dx_dS_dg_sym = jacobian(subs(dS_dg, tt_diff_s, u_s(1) - umax_s(1)), x_s)';
+% 
+% ddS_ddg_ana = (-1) * k_step.^2 * (tanh(k_step * g_u) - tanh(k_step * g_u)^3);
+% d_dx_dS_dg_ana = dg_dx_ana * ddS_ddg_ana;
+% 
+% 
+% simplify(d_dx_dS_dg_sym - d_dx_dS_dg_ana)
+
+%%
+% S_sym_f = subs(step_fun(u_s(1), umax_s(1)), [x_s; xd_s], [X_t; Xd_t]);
+% dS_dt_sym_f = diff(S_sym_f, t);
+% dS_dt_sym = subs(dS_dt_sym_f, diff_vars, new_vars);
+% dS_dt_ana = subs(dS_dg, tt_diff_s, g_u) * dg_dt_ana;
+% 
+% d_dx_dS_dt_sym = jacobian(dS_dt_sym, x_s)';
+% 
+% d_dx_dS_dt_ana = (1) * d_dx_du_dt_ana(:,1) * subs(dS_dg, tt_diff_s, g_u) + d_dx_dS_dg_ana * dg_dt_ana;
+% 
+% simplify(d_dx_dS_dt_sym - d_dx_dS_dt_ana)
+
+%%
+
+% term_3 = dg_dxd_sym * 2 * g_u * dS_dt_sym;
+% d_dx_term_3_sym = jacobian(term_3, x_s);
+% 
+% d_dx_term_3_ana = d_dx_dg_dxd_ana * 2 * g_u * dS_dt_ana + ...
+%                   dg_dxd_ana * 2 * dg_dx_ana' * dS_dt_ana + ...
+%                   dg_dxd_ana * 2 * g_u * d_dx_dS_dt_ana';
+% 
+% simplify(d_dx_term_3_sym - d_dx_term_3_ana)
+
+%%
+
+
+% term_4 = d_dt_dg_dxd_sym * subs(dS_dg, tt_diff_s, g_u) * g_u.^2;
+% d_dx_term_4_sym = jacobian(term_4, x_s);
+% 
+% d_dx_term_4_ana = d_dx_dt_dg_dxd_ana * subs(dS_dg, tt_diff_s, g_u) * g_u.^2 + ...
+%                   d_dt_dg_dxd_ana * d_dx_dS_dg_ana' * g_u.^2 + ...
+%                   d_dt_dg_dxd_ana * subs(dS_dg, tt_diff_s, g_u) * dg_dx_ana' * 2 * g_u;
+% 
+% simplify(d_dx_term_4_sym - d_dx_term_4_ana)
+
+%%
+
+% dS_dg_f = subs(dS_dg, tt_diff_s, u_s(1) - umax_s(1));
+% dS_dg_f = subs(dS_dg_f, [x_s; xd_s], [X_t; Xd_t]);
+% d_dt_dS_dg_f = diff(dS_dg_f, t);
+% d_dt_dS_dg_sym = subs(d_dt_dS_dg_f, diff_vars, new_vars);
+% 
+% d_dx_dt_dS_dg_sym = jacobian(d_dt_dS_dg_sym, x_s)';
+% 
+% d_dt_dS_dg_ana = (-1) * k_step * sech(k_step*g_u)^2 * tanh(k_step*g_u) * (1) * k_step * du_dt(1);
+% d_dx_dt_dS_dg_ana = 2 * (k_step.^3) * dg_dx_ana * sech(k_step * g_u)^2 * tanh(k_step * g_u)^2 * (1) * du_dt(1) + ...
+%                     (-1) * (k_step.^3) * dg_dx_ana * sech(k_step * g_u)^4 * (1) * du_dt(1) + ...
+%                     (-1) * (k_step.^2) * sech(k_step * g_u)^2 * tanh(k_step * g_u) * (1) * d_dx_du_dt_ana(:,1);
+% 
+%     
+% 
+% simplify(d_dx_dt_dS_dg_sym - d_dx_dt_dS_dg_ana)
 
 %%
 
@@ -602,12 +923,12 @@ simplify(d_dx_db_dx_sym - d_dx_db_dx_ana)
 
 %% final check
 
-barrier_contribution = d_dt_db_dxd_sym - db_dx_sym;
-d_dx_barrier_contribution_sym = jacobian(barrier_contribution, x_s);
-
-d_dx_barrier_contribution_ana = d_dx_dt_db_dxd_ana - d_dx_db_dx_ana;
-
-simplify(d_dx_barrier_contribution_sym - d_dx_barrier_contribution_ana)
+% barrier_contribution = d_dt_db_dxd_sym - db_dx_sym;
+% d_dx_barrier_contribution_sym = jacobian(barrier_contribution, x_s);
+% 
+% d_dx_barrier_contribution_ana = d_dx_dt_db_dxd_ana - d_dx_db_dx_ana;
+% 
+% simplify(d_dx_barrier_contribution_sym - d_dx_barrier_contribution_ana)
 %% Building analytical d_dt_db_dxd
 
 cons_idx = [1];
