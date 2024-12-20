@@ -52,7 +52,7 @@ ActivatedSphereAvoidancePenalty::ActivatedSphereAvoidancePenalty(
   // << obstacleRadii << std::endl;
 }
 
-double ActivatedSphereAvoidancePenalty::compute_value(const VecX& x)
+double ActivatedSphereAvoidancePenalty::compute_value(const VecX& x, const VecX& xd)
 {
   const VecX& q = x.head(model.nv);
 
@@ -94,8 +94,8 @@ double ActivatedSphereAvoidancePenalty::compute_value(const VecX& x)
 }
 
 // VecX
-Eigen::VectorXd ActivatedSphereAvoidancePenalty::compute_derivative(
-    const VecX& x)
+std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedSphereAvoidancePenalty::compute_derivatives(
+  const VecX& x, const VecX& xd, const VecX& xdd, const MatX& D, const MatX& D_dot, const VecX& C_dot)
 {
   const VecX& q = x.head(model.nv);
   pino::computeJointJacobians(model, data, q);
@@ -166,11 +166,11 @@ Eigen::VectorXd ActivatedSphereAvoidancePenalty::compute_derivative(
     }
   }
 
-  return total_penalty_derivative;
+  return std::make_pair(total_penalty_derivative, VecX::Zero(x.size()));
 }
 
 std::pair<ActivatedPenalty::VecX, ActivatedPenalty::MatX>
-ActivatedSphereAvoidancePenalty::compute_hessian(const VecX& x)
+ActivatedSphereAvoidancePenalty::compute_hessian(const VecX& x, const VecX& xd)
 {
   // std::cout << "Start of the sphere penalty function" << std::endl;
   const VecX& q = x.head(model.nv);

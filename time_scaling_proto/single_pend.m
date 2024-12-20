@@ -3,8 +3,8 @@
 % 1. with time horizon = 2 and time scaling = 1
 % 2. with time horizon = 1 and time scaling = 2
 % These two solutions should match.
-
-close all;
+addpath("../ps_aghf/matlab/double_pendulum_ps_and_ds/cheb_helper_functions/");
+% close all;
 clear all;
 clc;
 
@@ -25,7 +25,7 @@ sym_lagr_gen_cm_NON_augmented(NB, folder_sym, mass_fn, cor_fn, gravity_fn);
 
 % Common to both
 k = 10000;
-s_max = 1;
+s_max = 1e2;
 t_grids = 1e2;
 s_grids = 1e3;
 abs_tol = 1e-13;
@@ -87,3 +87,34 @@ plot(t_stack_1, sol_1(:, 2), 'Color', 'blue');
 hold on;
 plot(t_stack_1, sol_2(:, 2), 'Color', 'red'); 
 legend(l1, l2);
+
+%% Store the parameters required to solve the same AGHF problem in python/cpp and compare the solutions
+% tests/matlab_files/data_aghf_single_pendulum_timescaling.mat
+fp_data = "../ps_aghf/tests/matlab_files/data_aghf_single_pendulum_timescaling.mat";
+
+% parameters copied from dp_state_constraints_gen_param.m
+% N-1 is the number of chebyshev collocation nodes that are being solved for
+% during the optimization
+N = 7; 
+s_span = [0, s_max];
+K = k; %% this is the penalty term to ensure that x and xdot are related to one another
+c_cons = 1000.0;
+chebnodes = (cos( pi * (0:N)/N))'; %% note this is how our state vector is organized so the time 1 is the first point and time -1 is the last point
+D = chebdiff(chebnodes,N); %% this is used to compute the first derivative
+D2 = D^2; %% use this to compute the second derivative
+k_cons = k;
+x_max = [50; 1.0];
+aps = x0;
+% init_aps(:)
+% init_ps_values = init_aps(:);
+q1_t = sol_1(:, 1);
+q2_t = sol_2(:, 1);
+q1d_t = sol_1(:, 2);
+q2d_t = sol_2(:, 2);
+dt = t_stack_1(2) - t_stack_1(1);
+t = t_stack_1;
+init_ps_values = sol_1(1, :)';
+
+save(fp_data, "NB", "N", "x0", "xf", "s_span", "K", "c_cons", "chebnodes", ...
+"D", "D2", "k_cons", "x_max", "aps", "q1_t", "q2_t", "q1d_t", "q2d_t", ...
+"dt", "t", "abs_tol", "rel_tol", "init_ps_values");   

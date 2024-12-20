@@ -11,12 +11,13 @@ AghfPybindWrapper::AghfPybindWrapper(double k_val, int N_val)
 
 AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
                                      double k_val,
-                                     const Eigen::Ref<VecX> j_type_val)
+                                     const Eigen::Ref<VecX> j_type_val,
+                                     double scaling_val)
 {
   // Initialization
   k = k_val;
   j_type = j_type_val;
-
+  scaling = scaling_val;
   pino::urdf::buildModel(urdf_filename, model);
 
   data = pino::Data(model);
@@ -119,11 +120,12 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
                                      double k_val,
                                      const Eigen::Ref<VecX> j_type_val,
                                      Eigen::Ref<MatX> D_ps,
-                                     Eigen::Ref<MatX> D2_ps)
-    : AghfPybindWrapper(urdf_filename, k_val, j_type_val)
+                                     Eigen::Ref<MatX> D2_ps,
+                                     double scaling_val)
+    : AghfPybindWrapper(urdf_filename, k_val, j_type_val, scaling_val)
 {
   num_ps_nodes = D_ps.rows();
-
+  scaling = scaling_val;
   // Add other model properties to compute dH/dq and ddH/ddq
   dXupdq.resize(model.nv);
   ddXupddq.resize(model.nv);
@@ -494,6 +496,32 @@ void AghfPybindWrapper::set_activated_state_limits(
       stateLimitsUpper_inp(i)));
   }
   //TODO
+}
+
+void AghfPybindWrapper::set_activated_input_limits(
+  const Eigen::Ref<VecX> inputLimitsLower_inp,
+  const Eigen::Ref<VecX> inputLimitsUpper_inp,
+  const double c_cons_inp,
+  const double k_cons_inp)
+{
+
+    if (inputLimitsLower_inp.size() != model.nv || inputLimitsUpper_inp.size() != model.nv) {
+        throw std::invalid_argument("Lower input limits or upper input limits has wrong dimensions.");
+    }
+
+    if (c_cons_inp <= 0) {
+        throw std::invalid_argument("c_cons_inp must be positive!");
+    }
+
+    if (k_cons_inp <= 0) {
+        throw std::invalid_argument("k_cons_inp must be positive!");
+    }
+
+    activated_penalty_vec.push_back(std::make_unique<ActivatedInputLimitsPenalty>(
+      model, data, inputLimitsLower_inp, c_cons_inp, k_cons_inp));
+
+    activated_penalty_vec.push_back(std::make_unique<ActivatedInputLimitsPenalty>(
+      model, data, inputLimitsUpper_inp, c_cons_inp, k_cons_inp));
 }
 
 void AghfPybindWrapper::CRBA_D(const Eigen::Ref<VecX> xp1,
@@ -1117,7 +1145,442 @@ void AghfPybindWrapper::get_Cdot_D(Eigen::Ref<VecX> xdp1,
                TensorVectorMult_3Dwith1D(xdp2, ddC_ddv, 1);
 }
 
+
 void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
+                                         const Eigen::Ref<MatX> xd,
+                                         const Eigen::Ref<MatX> xdd,
+                                         const int num_samples,
+                                         Eigen::Ref<MatX> AGHF_RHS)
+{
+  if (x.rows() != num_samples || x.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  if (xd.rows() != num_samples || xd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+  if (xdd.rows() != num_samples || xdd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xdd has wrong dimensions!");
+  }
+  if (AGHF_RHS.rows() != num_samples || AGHF_RHS.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("AGHF_RHS has wrong dimensions!");
+  }
+  // std::cout << "K value: " << k << std::endl;
+  // std::cout << "Scaling factor: " << scaling << std::endl;
+  for (size_t i = 0; i < num_samples; i++)
+  {
+    // get x information at each sample
+    xp1 = x.row(i).head(model.nv);
+    xp2 = x.row(i).tail(model.nv);
+    xdp1 = xd.row(i).head(model.nv);
+    xdp2 = xd.row(i).tail(model.nv);
+    xddp1 = xdd.row(i).head(model.nv);
+    xddp2 = xdd.row(i).tail(model.nv);
+
+    // compute inertia matrix related terms (H and H_dot)
+    CRBA_D(xp1, xdp1);
+
+    // compute the grouped Coriolis and gravity term C.
+    // nonLinearEffects(xp1, xp2) is the same as RNEA(xp1, xp2, 0) = C
+    nonLinearEffects(model, data, xp1, xp2);
+    C = data.nle;
+
+    // compute derivatives of the grouped Coriolis and gravity term
+    pino::computeRNEADerivatives(
+        model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
+    C_dot = dC_dq * xdp1 + dC_dv * xdp2;
+
+    // Compute the first derivatives of the forward dynamics with u=0
+    pino::computeABADerivatives(
+        model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
+
+    // Also get the forward dynamics with u = 0 computed during
+    // computeABADerivatives
+    FD_0 = data.ddq;
+
+    VecX Fd(2 * model.nv);
+    Fd << xp2, FD_0;
+
+    // compute Omega_1
+    HTH = H.transpose() * H;
+    HinvTHinv = H_inv.transpose() * H_inv;
+    G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
+
+    Omega_1.head(model.nv) = 2 * (xddp1 - xdp2 * scaling);
+    Omega_1.tail(model.nv) =
+        2 * HinvTHinv *
+        (H_dot * H * xdp2 + H.transpose() * H_dot * xdp2 +
+         HTH * xddp2 +
+         (scaling) * (H_dot * C + H.transpose() * C_dot));
+
+    Omega_2.head(model.nv) =
+        -2 * k_inv_diag * dFD_dq.transpose() * (H * C + (1/scaling) * HTH * xdp2);
+    Omega_2.tail(model.nv) =
+        -2 * (pow(scaling, 2)) * HinvTHinv * dFD_dv.transpose() * (H * C + (1/scaling) * HTH * xdp2);
+
+    Omega_3.tail(model.nv) = 2 * k * (pow(scaling, 4)) * HinvTHinv * ((1/scaling) * xdp1 - xp2);
+
+    model.gravity.setZero();  // temporarily set gravity to zero
+
+    pino::computeRNEADerivatives(
+        model, data, xp1, zero_vec, (1/scaling) * xdp2 - FD_0, dID_dq, dID_dv, dID_da);
+
+    Omega_4.head(model.nv) =
+        k_inv_diag * (2 * dID_dq.transpose() * (H * ((1/scaling) * xdp2 - FD_0)));
+
+    model.gravity.linear()(2) = -9.81;  // set the gravity back to normal
+
+    // compute penalties
+    d_penalty_dx = VecX::Zero(2 * model.nv);
+    d_dt_d_penalty_dx = VecX::Zero(2 * model.nv);
+
+    for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
+    {
+      std::pair<VecX, VecX> derivatives = activated_penalty_vec[bid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot);
+      d_penalty_dx += derivatives.first;
+      d_dt_d_penalty_dx += derivatives.second;
+      // std::cout << "bid: " << bid << std::endl;
+      // std::cout << "d_barrier_dx: " << std::endl;
+      // std::cout << d_penalty_dx << std::endl;
+    }
+
+    // std::cout << "Ginv * d_barrier_dx: " << std::endl;
+    // std::cout << G_inv * d_penalty_dx << std::endl;
+
+    // std::cout << "Ginv_d_dt_dL_dxd - Ginv_dL_dx: " << std::endl;
+    // std::cout << Omega_1 - (Omega_2 - Omega_3 + Omega_4) << std::endl;
+
+    // compute AGHF_RHS
+    AGHF_RHS.row(i) =
+        Omega_1 + G_inv * d_dt_d_penalty_dx - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
+  }
+}
+
+void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
+                                           const Eigen::Ref<MatX> xd,
+                                           const Eigen::Ref<MatX> xdd,
+                                           const int num_samples,
+                                           Eigen::Ref<MatX> AGHF_jac)
+{
+  // Corresponds to the formulation where the lagrangian is augmented by
+  // multiplying it by a penalty function
+
+  // std::cout << "inside jacobian function" << std::endl;
+  if (x.rows() != num_samples || x.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  // std::cout << "past first check" << std::endl;
+  if (xd.rows() != num_samples || xd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+  // std::cout << "past 2nd check" << std::endl;
+  if (xdd.rows() != num_samples || xdd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xdd has wrong dimensions!");
+  }
+  // std::cout << "past 3rd check" << std::endl;
+  if (AGHF_jac.rows() != 2 * model.nv * num_ps_nodes ||
+      AGHF_jac.cols() != 2 * model.nv * num_ps_nodes)
+  {
+    throw std::invalid_argument("AGHF jacobian has wrong dimensions!");
+  }
+
+  for (size_t i = 0; i < num_samples; i++)
+  {
+    // get x information at each ps nodes
+    xp1 = x.row(i).head(model.nv);
+    xp2 = x.row(i).tail(model.nv);
+    xdp1 = xd.row(i).head(model.nv);
+    xdp2 = xd.row(i).tail(model.nv);
+    xddp1 = xdd.row(i).head(model.nv);
+    xddp2 = xdd.row(i).tail(model.nv);
+
+    CRBA_2D(xp1, xdp1, H, H_dot, dH_dq, ddH_ddq);
+
+    // compute generalized forces related terms (Coriolis, centrifugal, gravity)
+    pino::computeABADerivatives(
+        model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
+
+    // Compute C
+    nonLinearEffects(model, data, xp1, xp2);
+    C = data.nle;
+
+    FD_0 = data.ddq;
+
+    // compute derivatives of grouped Coriolis-Gravity Terms
+    pino::computeRNEADerivatives(
+        model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
+    C_dot = dC_dq * xdp1 + dC_dv * xdp2;
+
+    // Define the contraction mapping.
+    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {
+        Eigen::IndexPair<int>(1, 0)};
+
+    // Compute dHdot_dq and ddH_ddq*(xp2 - FD_0)
+    xdp2_p_FD = (1/scaling) * xdp2 - FD_0;
+    get_Hdot_D(
+        xdp1, ddH_ddq, xdp2_p_FD, contract_dims, dHdot_dq, ddH_ddxp1_xdp2_p_FD);
+
+    // Use RNEA2D to compute double derivatives of grouped Coriolis-Gravity Term
+    pino::ComputeRNEASecondOrderDerivatives(
+        model, data, xp1, xp2, zero_vec, ddC_ddq, ddC_ddv, ddC_dqdv, du_dadq);
+
+    // Define the permuation dimensions
+    Eigen::array<int, 3> shuffle_dims = {0, 2, 1};
+    ddC_dvdq = ddC_dqdv.shuffle(shuffle_dims);
+
+    // Compute dHinv_dq
+    Eigen::TensorMap<Eigen::Tensor<double, 2>> Hinv_tensor(
+        H_inv.data(), model.nv, model.nv);
+    Eigen::Tensor<double, 3> dHinv_dq_perm = -Hinv_tensor.contract(
+        dH_dq.contract(Hinv_tensor, contract_dims), contract_dims);
+
+    // permute dimesnions to get the tensor arranged in the right order
+    dHinv_dq = dHinv_dq_perm.shuffle(shuffle_dims);
+
+    // Use RNEA2D to compute double derivatives of ID
+    // Note: Need to use FD_0 as the acceleration because you need the
+    // acceleration that corresponds to FD with tau = 0, in order to get the
+    // corresponding ID s.t. ID(FD) = I
+    pino::ComputeRNEASecondOrderDerivatives(
+        model, data, xp1, xp2, FD_0, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
+
+    // Compute double derivatives of Forward dynamics using ID second
+    // derivatives
+    ABA_2D(dFD_dq, dFD_dv, H_inv, ddID_ddq, ddID_ddv, ddID_dqdv, dH_dq,
+           ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dudq);
+    ddFD_dvdq = ddFD_dqdv.shuffle(shuffle_dims);
+
+    get_HTH_terms(H, H_inv, dHinv_dq, HTH, HinvTHinv, HinvTHinv_dxp1);
+
+    G.bottomRightCorner(model.nv, model.nv) = HTH;
+    G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
+
+    // Compute gamma
+    // gamma = H_dot * (H * xdp2 + C) + H * (H_dot * xdp2 + H * xddp2 + C_dot);
+    gamma = H_dot * (H * xdp2 + scaling * C) + H * (H_dot * xdp2 + H * xddp2 + scaling * C_dot);
+
+    // Compute dCdot_dxp1 and dCdot_dxp2
+    get_Cdot_D(xdp1, xdp2, ddC_ddq, ddC_ddv, ddC_dqdv, ddC_dvdq, dCdot_dxp1,
+               dCdot_dxp2);
+
+    // compute dgamma_dxp1
+    // H_xdp2_p_C = H * xdp2 + C;
+    // Hdot_xdp2_p_H_xddp2_p_Cdot = H_dot * xdp2 + H * xddp2 + C_dot;
+    H_xdp2_p_C = H * xdp2 + scaling * C;
+    Hdot_xdp2_p_H_xddp2_p_Cdot = H_dot * xdp2 + H * xddp2 + scaling * C_dot;
+
+    dH_dxp1_m_xdp2 = TensorVectorMult_3Dwith1D(xdp2, dH_dq, 1);
+    dgamma_dxp1 =
+        TensorVectorMult_3Dwith1D(H_xdp2_p_C, dHdot_dq, 1) +
+        H_dot * (dH_dxp1_m_xdp2 + scaling * dC_dq) +
+        TensorVectorMult_3Dwith1D(Hdot_xdp2_p_H_xddp2_p_Cdot, dH_dq, 1) +
+        H * (TensorVectorMult_3Dwith1D(xdp2, dHdot_dq, 1) +
+             TensorVectorMult_3Dwith1D(xddp2, dH_dq, 1) + scaling * dCdot_dxp1);
+
+    // Compute the partials of Omega_1
+    dOmega1_dxp1.block(model.nv, 0, model.nv, model.nv) =
+        2 * (TensorVectorMult_3Dwith1D(gamma, HinvTHinv_dxp1, 1) +
+             HinvTHinv * dgamma_dxp1);
+
+    dOmega1_dxp2.block(model.nv, 0, model.nv, model.nv) =
+        2 * HinvTHinv *
+        scaling * (H_dot * dC_dv + H * dCdot_dxp2);  // 2 * HinvTHinv * dgamma_dxp2
+
+    // twoC_p_2H_xdp2 = 2 * (C + H * xdp2);
+    twoC_p_2H_xdp2 = 2 * (C + (1/scaling) * H * xdp2);
+    H_2C_p_2H_xdp2 = H * twoC_p_2H_xdp2;
+
+    // Compute alpha terms
+    neg_dFD_dq_T = -dFD_dq.transpose();
+    neg_dFD_dv_T = -dFD_dv.transpose();
+
+    alpha1 = neg_dFD_dq_T * H_2C_p_2H_xdp2;
+    // alpha2 = neg_dFD_dv_T * H_2C_p_2H_xdp2;
+    alpha2 = pow(scaling, 2) * neg_dFD_dv_T * H_2C_p_2H_xdp2;
+
+    // Negate and transpose FD double derivatives for ease of subsequent
+    // multiplication
+    Eigen::array<int, 3> tensor_transpose_dims = {
+        1, 0, 2};  // Define the tensor tranpose dimensions
+    neg_ddFD_ddq_T = -ddFD_ddq.shuffle(tensor_transpose_dims);
+    neg_ddFD_dqdv_T = -ddFD_dqdv.shuffle(tensor_transpose_dims);
+    neg_ddFD_ddv_T = -ddFD_ddv.shuffle(tensor_transpose_dims);
+    neg_ddFD_dvdq_T = -ddFD_dvdq.shuffle(tensor_transpose_dims);
+
+    neg_dFD_dq = -dFD_dq;
+    neg_dFD_dv = -dFD_dv;
+
+    // Compute derivatives of alpha1
+    dalpha_b_block = TensorVectorMult_3Dwith1D(twoC_p_2H_xdp2, dH_dq, 1) +
+                     2 * H * (dC_dq + (1/scaling) * dH_dxp1_m_xdp2);
+
+    two_H_dC_dxp2 = 2 * H * dC_dv;
+
+    d_alpha1_dxp1 =
+        TensorVectorMult_3Dwith1D(H_2C_p_2H_xdp2, neg_ddFD_ddq_T, 1) +
+        neg_dFD_dq_T * dalpha_b_block;
+
+    d_alpha1_dxp2 =
+        TensorVectorMult_3Dwith1D(H_2C_p_2H_xdp2, neg_ddFD_dqdv_T, 1) +
+        neg_dFD_dq_T * two_H_dC_dxp2;
+
+    // Compute derivatives of alpha2
+    d_alpha2_dxp1 =
+        pow(scaling, 2) * (TensorVectorMult_3Dwith1D(H_2C_p_2H_xdp2, neg_ddFD_dvdq_T, 1) +
+        neg_dFD_dv_T * dalpha_b_block);
+
+    d_alpha2_dxp2 =
+        pow(scaling, 2) * (TensorVectorMult_3Dwith1D(H_2C_p_2H_xdp2, neg_ddFD_ddv_T, 1) +
+        neg_dFD_dv_T * two_H_dC_dxp2);
+
+    // Compute GAMMA
+    dH_dxp1_xp2_p_FD = TensorVectorMult_3Dwith1D(xdp2_p_FD, dH_dq, 1);
+    H_xdp2_p_FD = H * xdp2_p_FD;
+
+    GAMMA = 2 * k_inv_diag * dH_dxp1_xp2_p_FD.transpose() * H_xdp2_p_FD;
+
+    // Compute dGAMMA_dxp1
+    Eigen::array<int, 3> GAMMA_shuffle_dims = {
+        2, 0, 1};  // Define the permuation dimensions
+    d_GAMMA_block_temp = TensorMatrixMult_3Dwith2D(neg_dFD_dq, dH_dq, 1, 0) +
+                         ddH_ddxp1_xdp2_p_FD;
+    d_GAMMA_block = d_GAMMA_block_temp.shuffle(GAMMA_shuffle_dims);
+
+    dGAMMA_dxp1 =
+        TensorVectorMult_3Dwith1D(H_xdp2_p_FD, d_GAMMA_block, 1) +
+        dH_dxp1_xp2_p_FD.transpose() * (dH_dxp1_xp2_p_FD + H * neg_dFD_dq);
+
+    // Compute dGAMMA_dxp2
+    dH_dxp1_dFD_xp2_temp = TensorMatrixMult_3Dwith2D(neg_dFD_dv, dH_dq, 1, 0);
+    dH_dxp1_dFD_xp2 = dH_dxp1_dFD_xp2_temp.shuffle(GAMMA_shuffle_dims);
+    dGAMMA_dxp2 = TensorVectorMult_3Dwith1D(H_xdp2_p_FD, dH_dxp1_dFD_xp2, 1) +
+                  dH_dxp1_xp2_p_FD.transpose() * H * neg_dFD_dv;
+
+    xdp1_m_xp2 = (1/scaling) * xdp1 - xp2;
+    // xdp1_m_xp2 = xdp1 - xp2;
+
+    // Compute the partials of (Omega_2 - Omega_3 + Omega_4) wrt xp1 as
+    // dOmega234_dxp1
+    dOmega234_dxp1.block(0, 0, model.nv, model.nv) =
+        k_inv_diag * d_alpha1_dxp1 +   // from dOmega2_dxp1
+        2 * k_inv_diag * dGAMMA_dxp1;  // from dOmega4_dxp1
+
+    dOmega234_dxp1.block(model.nv, 0, model.nv, model.nv) =
+        TensorVectorMult_3Dwith1D(
+            alpha2, HinvTHinv_dxp1, 1) +  // from dOmega2_dxp1
+        HinvTHinv * d_alpha2_dxp1 +       // from dOmega2_dxp1
+        -2 * k * pow(scaling, 4) *
+            TensorVectorMult_3Dwith1D(xdp1_m_xp2, HinvTHinv_dxp1,
+                                      1);  // from dOmega3_dxp1
+
+    // Compute the partials of (Omega_2 - Omega_3 + Omega_4) wrt xp2 as
+    // dOmega234_dxp2
+    dOmega234_dxp2.block(0, 0, model.nv, model.nv) =
+        k_inv_diag * (d_alpha1_dxp2 +    // from dOmega2_dxp2
+                      2 * dGAMMA_dxp2);  // from dOmega4_dxp2
+
+    dOmega234_dxp2.block(model.nv, 0, model.nv, model.nv) =
+        HinvTHinv * (d_alpha2_dxp2   // from dOmega2_dxp2
+                     + 2 * k_diag * pow(scaling, 4));  // from dOmega3_dxp2
+
+    dOmega_dxp1 = dOmega1_dxp1 - dOmega234_dxp1;
+    dOmega_dxp2 = dOmega1_dxp2 - dOmega234_dxp2;
+
+    // Compute dgamma_dxdp1
+    dgamma_dxdp1 =
+        TensorVectorMult_3Dwith1D(H_xdp2_p_C, dH_dq, 1) +  // dH_dq_H_xdp2_p_C
+        H * (dH_dxp1_m_xdp2 + scaling * dC_dq);
+
+    // Compute dgamma_dxdp2
+    dgamma_dxdp2 = H_dot * H + H * (H_dot + scaling * dC_dv);
+
+    // Compute dOmega_dxdp1
+    dOmega_dxdp1.block(model.nv, 0, model.nv, model.nv) =
+        2 * HinvTHinv * (dgamma_dxdp1 + pow(scaling, 3) * k_diag);  // from dOmega1_dxdp1 
+
+    // Compute dGAMMA_dxdp2
+    dH_dxp1_I_temp = TensorMatrixMult_3Dwith2D(eye_modelnv, dH_dq, 1, 0);
+    dH_dxp1_I = dH_dxp1_I_temp.shuffle(GAMMA_shuffle_dims);
+
+    dGAMMA_dxdp2 = (1/scaling) * (TensorVectorMult_3Dwith1D(H_xdp2_p_FD, dH_dxp1_I, 1) +
+                   dH_dxp1_xp2_p_FD.transpose() * H);
+
+    dOmega_dxdp2.block(0, 0, model.nv, model.nv) =
+        -2 * scaling * eye_modelnv +  // from dOmega1_dxdp1
+        -2 * k_inv_diag *
+            ((1/scaling) * neg_dFD_dq_T * HTH +  // from dOmega2_dxdp2 (dalpha1_dxdp2 term)
+             dGAMMA_dxdp2);        // from dOmega4_dxdp2
+
+    dOmega_dxdp2.block(model.nv, 0, model.nv, model.nv) =
+        2 * HinvTHinv *
+        (dgamma_dxdp2 +         // from dOmega1_dxdp2
+         -scaling * neg_dFD_dv_T * HTH);  // from dOmega2_dxdp2 (dalpha2_dxdp2 term)
+
+    dOmega_dxddp1.block(0, 0, model.nv, model.nv) = 2 * eye_modelnv;
+
+    dOmega_dxddp2.block(model.nv, 0, model.nv, model.nv) = 2 * eye_modelnv;
+
+    // Compute dGinv_dx
+    Eigen::array<Eigen::Index, 3> offsets = {model.nv, model.nv, 0};
+    Eigen::array<Eigen::Index, 3> extents = {model.nv, model.nv, model.nv};
+    dGinv_dx.slice(offsets, extents) = HinvTHinv_dxp1;
+
+    // Reset everything back to 0
+    double penalty_val = 0;
+    d_penalty_dx.setZero();
+    dd_penalty_ddx.setZero();
+
+    // compute penalties
+    for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
+    {
+      // std::cout << "x: " << x.row(i) << std::endl;
+      double penalty_val_i =
+          activated_penalty_vec[bid]->compute_value(x.row(i), xd.row(i));
+      penalty_deriv_and_hessian =
+          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i));
+      penalty_val += penalty_val_i;
+      d_penalty_dx += penalty_deriv_and_hessian.first;
+      dd_penalty_ddx += penalty_deriv_and_hessian.second;
+    }
+
+    /* Build full jacobian matrices*/
+    dOmega_dx_temp << dOmega_dxp1, dOmega_dxp2;
+    dOmega_dxd << dOmega_dxdp1, dOmega_dxdp2;
+    dOmega_dxdd << dOmega_dxddp1, dOmega_dxddp2;
+
+    // Need last chain rule term. Do multiplication tensor with dGinv_dx
+    dOmega_dx = dOmega_dx_temp - G_inv * dd_penalty_ddx -
+                TensorVectorMult_3Dwith1D(d_penalty_dx, dGinv_dx, 1);
+
+    // Build large matrices that have the jacobian at each of the ps nodes for
+    // better vectorized computation
+    for (int AGHF_RHS_idx = 0; AGHF_RHS_idx < 2 * model.nv; AGHF_RHS_idx++)
+    {
+      int jac_idx = AGHF_RHS_idx * num_ps_nodes + i;
+
+      AGHF_jac_x.row(jac_idx) =
+          Eigen::kroneckerProduct(dOmega_dx.row(AGHF_RHS_idx), kron_ones);
+      AGHF_jac_xd.row(jac_idx) =
+          Eigen::kroneckerProduct(dOmega_dxd.row(AGHF_RHS_idx), kron_ones);
+      AGHF_jac_xdd.row(jac_idx) =
+          Eigen::kroneckerProduct(dOmega_dxdd.row(AGHF_RHS_idx), kron_ones);
+    }
+  }
+
+  // Compute the full jacobian using chain rule to account for mixing ps terms
+  AGHF_jac = AGHF_jac_x.array() * jac_aps.array() +
+             AGHF_jac_xd.array() * jac_daps.array() +
+             AGHF_jac_xdd.array() * jac_ddaps.array();
+}
+
+// These function calculate RHS and fullsolve without timescaling factor. They are used to compare and debug.
+void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x,
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
                                          const int num_samples,
@@ -1215,10 +1678,15 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
     //std::cout << "Omega4 computed" << std::endl;
 
     // compute penalties
+
     d_penalty_dx = VecX::Zero(2 * model.nv);
+    d_dt_d_penalty_dx = VecX::Zero(2 * model.nv);
+
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
-      d_penalty_dx += activated_penalty_vec[bid]->compute_derivative(x.row(i));
+      std::pair<VecX, VecX> derivatives = activated_penalty_vec[bid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot);
+      d_penalty_dx += derivatives.first;
+      d_dt_d_penalty_dx += derivatives.second;
       // std::cout << "bid: " << bid << std::endl;
       // std::cout << "d_barrier_dx: " << std::endl;
       // std::cout << d_penalty_dx << std::endl;
@@ -1234,7 +1702,7 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
 
     // compute AGHF_RHS
     AGHF_RHS.row(i) =
-        Omega_1 - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
+        Omega_1 + G_inv * d_dt_d_penalty_dx - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
   }
 }
 
@@ -1303,7 +1771,8 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
   }
 }
 
-void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
+
+void AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX> x,
                                            const Eigen::Ref<MatX> xd,
                                            const Eigen::Ref<MatX> xdd,
                                            const int num_samples,
@@ -1579,9 +2048,9 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
     {
       // std::cout << "x: " << x.row(i) << std::endl;
       double penalty_val_i =
-          activated_penalty_vec[bid]->compute_value(x.row(i));
+          activated_penalty_vec[bid]->compute_value(x.row(i), xd.row(i));
       penalty_deriv_and_hessian =
-          activated_penalty_vec[bid]->compute_hessian(x.row(i));
+          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i));
       penalty_val += penalty_val_i;
       d_penalty_dx += penalty_deriv_and_hessian.first;
       dd_penalty_ddx += penalty_deriv_and_hessian.second;

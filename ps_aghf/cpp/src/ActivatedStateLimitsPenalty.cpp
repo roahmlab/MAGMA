@@ -27,7 +27,7 @@ ActivatedStateLimitsPenalty::ActivatedStateLimitsPenalty(
   }
 }
 
-double ActivatedStateLimitsPenalty::compute_value(const VecX& x)
+double ActivatedStateLimitsPenalty::compute_value(const VecX& x, const VecX& xd)
 {
   if (x.size() != stateLimits.size())
   {
@@ -47,7 +47,8 @@ double ActivatedStateLimitsPenalty::compute_value(const VecX& x)
 }
 
 // VecX
-Eigen::VectorXd ActivatedStateLimitsPenalty::compute_derivative(const VecX& x)
+std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedStateLimitsPenalty::compute_derivatives(
+  const VecX& x, const VecX& xd, const VecX& xdd, const MatX& D, const MatX& D_dot, const VecX& C_dot)
 {
   if (x.size() != stateLimits.size())
   {
@@ -80,11 +81,11 @@ Eigen::VectorXd ActivatedStateLimitsPenalty::compute_derivative(const VecX& x)
     // penalty_derivative(ii) = k_cons * ( curr_g * dg_dx * ( 2.0 * curr_S +
     // (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
   }
-  return penalty_derivative;
+  return std::make_pair(penalty_derivative, VecX::Zero(x.size()));
 }
 
 std::pair<ActivatedPenalty::VecX, ActivatedPenalty::MatX>
-ActivatedStateLimitsPenalty::compute_hessian(const VecX& x)
+ActivatedStateLimitsPenalty::compute_hessian(const VecX& x, const VecX& xd)
 {
   if (x.size() != stateLimits.size())
   {

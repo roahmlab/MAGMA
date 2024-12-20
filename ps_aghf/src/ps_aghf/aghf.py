@@ -2,6 +2,7 @@ from .cheb import Cheb
 from .parameter_set import ParameterSetBase
 from .parameter_set import ParameterSetActivatedState
 from .parameter_set import ParameterSetActivatedSimpleSphere
+from .parameter_set import ParameterSetActivatedInput
 from .parameter_set import ParameterSetState
 from .utils import load_from_pickle
 import aghf_pybind
@@ -18,7 +19,7 @@ import scipy.integrate as integrate
 
 class Aghf(Cheb):
     def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, 
-                 rel_tol_lagr=1e-10, mode="general", use_jacobian=True):
+                 rel_tol_lagr=1e-10, mode="general", use_jacobian=True, scaling=1.0):
         """
         Args:
             - pset (ParameterSetBase): instance of ParameterSetBase
@@ -28,6 +29,7 @@ class Aghf(Cheb):
             - rel_tol_lagr (float): relative tolerance in the integration of the lagrangian
             - mode (str): "general" or in ["doubleint", "doubleint_vel_cons"]
             - use_jacobian (bool): whether to use the jacobian in the computation of the rhs_pde
+            - scaling: double: scaling factor for time
         """
 
         super().__init__(p=pset.p, N=pset.N, X0=pset.X0, Xf=pset.Xf)
@@ -41,6 +43,7 @@ class Aghf(Cheb):
         self.fp_urdf = pset.fp_urdf
         self.j_type = pset.j_type
         self.mode = mode
+        self.scaling= scaling
 
         if hasattr(pset, 'k_cons'):
             # This is the code that will be used with the new formulation of the barrier function
@@ -51,9 +54,9 @@ class Aghf(Cheb):
             # This mode is used when solving the OCP for a .urdf
             if use_jacobian:
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, 
-                                                                  self.D_ps, self.D2_ps)
+                                                                  self.D_ps, self.D2_ps, self.scaling)
             else:
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.scaling)
         elif mode in ["spiral", "doubleint", "doubleint_vel_cons"]:
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
         else:
@@ -76,12 +79,14 @@ class Aghf(Cheb):
             self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
         elif isinstance(pset, ParameterSetState):
             self.aghf_wrapper.set_state_limits(pset.x_lower, pset.x_upper, pset.obs_tau)
+        elif isinstance(pset, ParameterSetActivatedInput):
+            self.aghf_wrapper.set_activated_input_limits(pset.u_lower, pset.u_upper, pset.c_cons, pset.k_cons)
 
         
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
         """
-        This function is called by the scikits ODE solver to compute the right hand side of the 
-        PDE.
+        This function is intended to be called to debug, specially to compare between the timescaled version with factor one and the un-scaled version.
+        This function is called by the scikits ODE solver to compute the right hand side of the PDE.
         Args:
             - s (float): value of how far along we are in the deformation
             - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
@@ -105,6 +110,7 @@ class Aghf(Cheb):
 
     def rhs_pde(self, s, ps_values):
         """
+        This function is intended to be called to debug, specially to compare between the timescaled version with factor one and the un-scaled version.
         Args:
             - s (float): value of how far along we are in the deformation
             - ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
@@ -115,9 +121,79 @@ class Aghf(Cheb):
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
 
         if self.mode == "general":
-            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_no_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         # modified here, added a phase1 mode
         elif self.mode == "phase1":
+            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            # This is the code that will be used with the new formulation of the barrier function
+            # Update with the new compute_AGHF_RHS, with scaling factor invovled
+            
+            # import pdb; pdb.set_trace()
+        elif self.mode == "spiral":
+            self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
+        elif self.mode == "doubleint":
+            self.aghf_wrapper.compute_AGHF_RHS_doubleint(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
+        elif self.mode == "doubleint_vel_cons":
+            self.aghf_wrapper.compute_AGHF_RHS_doubleint_vel_cons(Xi_e, dXi_e, ddXi_e, self.p - 1, 
+                                                            self.dXi_e_ds)
+
+        d_ps_values_ds = self.decode_evol(self.dXi_e_ds)
+
+        if self.print_debug:
+            Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values)
+            action_functional = self.get_action_functional(Xi, dXi)
+            
+            log_string = "s_value value: %f norm(dxds): %f Actional: %f" % \
+                (s, np.linalg.norm(d_ps_values_ds), action_functional)
+            print(log_string)
+            with open(self.log_fn, 'a') as log_file:
+                print(log_string, file=log_file)
+
+        return d_ps_values_ds
+
+    def rhs_pde_scikits_timescaling(self, s, ps_values, d_ps_values_ds_sk):
+        """
+        This function is called by the scikits ODE solver to compute the right hand side of the 
+        PDE.
+        Args:
+            s: float: value of how far along we are in the deformation
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            d_ps_values_ds_sk: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+        Modified in-place:
+            d_ps_values_ds_sk: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+        
+        """
+        
+        # TODO: Remove this check from the release version, this is only here because for certain 
+        # s_max cv_ode
+        # fails to integrate and instead of raising an error it returns nans as ps_values. 
+        # Thus, we stop it before 
+        # sending that nan ps_values to c++ and producting a core dump.
+        # if np.isnan(ps_values[0]):
+            # This will allow us to get the results so far.
+            # return -1
+
+        d_ps_values_ds = self.rhs_pde_timescaling(s, ps_values)
+        d_ps_values_ds_sk[:] = d_ps_values_ds.flatten()
+        return 0
+
+    def rhs_pde_timescaling(self, s, ps_values):
+        """
+        Args:
+            s: float: value of how far along we are in the deformation
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+        Retuns:
+            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary
+                conditions
+        """
+        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+
+        if self.mode == "general":
+            # This is the code that will be used with the new formulation of the barrier function
+            # Update with the new compute_AGHF_RHS, with scaling factor invovled
+            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            # import pdb; pdb.set_trace()
+        elif self.mode == "phase1": # need to scale this phase1 
             self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         elif self.mode == "spiral":
             self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
@@ -130,9 +206,12 @@ class Aghf(Cheb):
         d_ps_values_ds = self.decode_evol(self.dXi_e_ds)
 
         if self.print_debug:
+            # ipdb.set_trace()
             # means we compute the lagrangian and print stuff for all attempted steps
-            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
-            action_functional = self.get_action_functional(Xi_e, dXi_e)
+            # Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values)
+            action_functional = self.get_action_functional(Xi, dXi)
+            
             log_string = "s_value value: %f norm(dxds): %f Actional: %f" % \
                 (s, np.linalg.norm(d_ps_values_ds), action_functional)
             print(log_string)
@@ -178,6 +257,21 @@ class Aghf(Cheb):
             - d_ps_values_ds (np.ndarray): (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
         Modified in-place:
             - J (np.ndarray): (2 * N * (p-1), 2 * N * (p-1)): jacobian matrix that will be modified in place
+        """
+
+        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+        self.aghf_wrapper.compute_PSAGHF_jac_no_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+        J[:, :] = self.J_rhs[:, :]
+        return 0
+    
+    def jac_rhs_pde_scikits_timescaling(self, s, ps_values, d_ps_values_ds, J):
+        """
+        Args:
+            s: float: value of how far along we are in the deformation
+            ps_values: np.ndarray: ( (p-1) * 2*N , 1 )
+            d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary conditions
+        Modified in-place:
+            J: np.ndarray: (2 * N * (p-1), 2 * N * (p-1)): jacobian matrix that will be modified in place
         """
 
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)

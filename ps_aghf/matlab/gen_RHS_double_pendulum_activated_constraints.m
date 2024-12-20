@@ -226,6 +226,11 @@ matlabFunction(NMT_sym.', "Vars", {k, k_cons, x_s(1), x_s(2), x_s(3), x_s(4), xd
     xd_s(2), xd_s(3), xd_s(4),...
     xdd_s(1),xdd_s(2),xdd_s(3),xdd_s(4), xmax_s}, "File", fp_nmt_single_vel_cons);
 
+for ii = 1 : num_tests
+    RHS_eval = AGHF_RHS_func(test_k(ii), test_X(:, ii), test_Xd(:, ii), test_Xdd(:, ii));
+    AGHF_RHS_res(:, ii) = RHS_eval;
+end
+
 
 
 
