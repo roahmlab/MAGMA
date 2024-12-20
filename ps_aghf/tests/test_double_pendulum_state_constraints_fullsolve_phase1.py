@@ -24,10 +24,12 @@ import os
 import unittest
 
 from ps_aghf.aghf import PostAghf
-from ps_aghf.parameter_set import generate_parameter_sets
-from ps_aghf.parameter_set import ParameterSetActivatedState
 from ps_aghf.experiment import Experiment
-from ps_aghf.utils import cleanup_folder
+
+## newly imported:
+from ps_aghf.parameter_set import ParameterSetActivatedState
+from ps_aghf.parameter_set import ParameterSetActivatedSimpleSphere
+from ps_aghf.parameter_set import ParameterSetState
 
 
 class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
@@ -82,15 +84,20 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
 
     def test_run(self):
         print("####### Running test_double_pendulum_state_constraints_fullsolve")
+        self.k = 1000
         pset = ParameterSetActivatedState(self.p, self.N, self.X0, self.Xf, "test", self.s_span[-1], 
                                     self.k, self.abs_tol, self.rel_tol, self.method_name, 
                                     self.max_steps, self.ns_points, self.j_type, self.fp_urdf,
                                     self.c_cons, self.k_cons, -self.x_max, self.x_max)
+        pset.init_ps_values = self.init_ps_values
         # Override init_ps_values with the values used in matlab. This functionality should be moved
         # to ParameterSetBase soon.
-        pset.init_ps_values = self.init_ps_values
+
         
-        # breakpoint()
+
+        
+        
+        breakpoint()
         res = Experiment.run_single_static(pset, self.timeout, mode="phase1", use_jacobian=False)
         print("Time solve: ", res.t_solve)
         post_aghf = PostAghf(res)
@@ -113,32 +120,32 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
         plt.xlabel("Time")
         axs[0, 0].plot(t, q_fin[:, 0], label="python/c++")
-        axs[0, 0].plot(self.t, self.q1_t, label="matlab")
+        # axs[0, 0].plot(self.t, self.q1_t, label="matlab")
         axs[0, 0].legend()
         axs[0, 0].grid()
         axs[0, 0].set_ylabel("q1")
 
         axs[0, 1].plot(t, q_fin[:, 1], label="python/c++")
-        axs[0, 1].plot(self.t, self.q2_t, label="matlab")
+        # axs[0, 1].plot(self.t, self.q2_t, label="matlab")
         axs[0, 1].legend()
         axs[0, 1].grid()
         axs[0, 1].set_ylabel("q2")
 
         axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
-        axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
+        # axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
         axs[1, 0].legend()
         axs[1, 0].grid()
         axs[1, 0].set_ylabel("q1 dot")
 
 
         axs[1, 1].plot(t, qd_fin[:, 1])
-        axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
+        # axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
         axs[1, 1].legend()
         axs[1, 1].grid()
         axs[1, 1].set_ylabel("q2 dot")
 
 
         plt.legend()
-        plt.savefig("test_double_pendulum_state_constraints_fullsolve_phase1.png")
+        plt.savefig("test_double_pendulum_state_constraints_fullsolve_pre_solving_phase1.png")
 if __name__ == "__main__":
     unittest.main()

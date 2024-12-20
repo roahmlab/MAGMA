@@ -1185,14 +1185,19 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
         (H_dot * H * xdp2 + H_dot * C + H.transpose() * H_dot * xdp2 +
          HTH * xddp2 + H.transpose() * C_dot);
 
+    //std::cout << "Omega1 computed" << std::endl;
+
     // compute Omega_2
     Omega_2.head(model.nv) =
         -2 * k_inv_diag * dFD_dq.transpose() * (H * C + HTH * xdp2);
     Omega_2.tail(model.nv) =
         -2 * HinvTHinv * dFD_dv.transpose() * (H * C + HTH * xdp2);
 
+    //std::cout << "Omega2 computed" << std::endl;
     // compute Omega_3
     Omega_3.tail(model.nv) = 2 * k * HinvTHinv * (xdp1 - xp2);
+
+    //std::cout << "Omega3 computed" << std::endl;
 
     // compute Omega_4
     model.gravity.setZero();  // temporarily set gravity to zero
@@ -1207,6 +1212,8 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
 
     model.gravity.linear()(2) = -9.81;  // set the gravity back to normal
 
+    //std::cout << "Omega4 computed" << std::endl;
+
     // compute penalties
     d_penalty_dx = VecX::Zero(2 * model.nv);
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
@@ -1216,6 +1223,8 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
       // std::cout << "d_barrier_dx: " << std::endl;
       // std::cout << d_penalty_dx << std::endl;
     }
+
+    //std::cout << "Barrier computed" << std::endl;
 
     // std::cout << "Ginv * d_barrier_dx: " << std::endl;
     // std::cout << G_inv * d_penalty_dx << std::endl;
@@ -1259,6 +1268,7 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
     xdp1 = xd.row(i).head(model.nv);
     xdp2 = xd.row(i).tail(model.nv);
     xddp1 = xdd.row(i).head(model.nv);
+    //MatX AGHF_RHS_no_barrier(num_samples, 2 * model.nv);
 
     // need further discussion, we have this extra k because we are ignoring the G_inv, maybe we need to get rid of this k
     Omega_1.head(model.nv) = 2 * k * (xddp1 - xdp2); 
@@ -1273,14 +1283,23 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
 
     // compute penalties
     d_penalty_dx = VecX::Zero(2 * model.nv);
+    //double penalty = 0;
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
       d_penalty_dx += activated_penalty_vec[bid]->compute_derivative(x.row(i));
+      //penalty += activated_penalty_vec[bid]->compute_value(x.row(i));
     }
 
     // compute AGHF_RHS
+    //AGHF_RHS_no_barrier.row(i) =
+       // Omega_1 - (Omega_2 - Omega_3 + Omega_4);
     AGHF_RHS.row(i) =
         Omega_1 - (Omega_2 - Omega_3 + Omega_4) - d_penalty_dx;
+
+    // std::cout << "for node " << i << ":\n, the computed penalty = " << penalty << "." << std::endl;
+    // std::cout << "AGHF_RHS_no_barrier:\n" << AGHF_RHS_no_barrier.row(i) << std::endl;
+    // std::cout << "AGHF_RHS:\n" << AGHF_RHS.row(i) << std::endl;
+    
   }
 }
 

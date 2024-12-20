@@ -112,6 +112,31 @@ class Experiment:
             - result (ResultBase): An object containing the solution, time taken to solve, timeout value, result type, and parameter set.
         """
         # TODO: This function and `run_single` should be merged.
+        transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf) # only using the encoder and decoder
+        X_init = transformer.encode(pset.init_ps_values)
+
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
+
+        if isinstance(pset, ParameterSetActivatedState):
+            # print("Setting activated state constraints")
+            aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, 
+                                                         pset.k_cons)
+        elif isinstance(pset, ParameterSetActivatedSimpleSphere):
+            # print("Setting activated obstacle constraints")
+            aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
+        elif isinstance(pset, ParameterSetState):
+            aghf_wrapper.set_state_limits(pset.x_lower, pset.x_upper, pset.obs_tau)
+
+        flag = aghf_wrapper.constraints_checker(X_init, X_init) # the second X_init is dummy
+        g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
+        for i, node in enumerate(g_value_for_upper_and_lower):
+            print(f"\nfor {i}th node:")
+            print(node)
+        if (flag):
+            print("All clear, no node is vilolating the state limits.\n")
+        else:
+            print("State limits violated.\n")
+
         aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian)
 
         try:
@@ -136,6 +161,21 @@ class Experiment:
             t_solve = timeout
             type_result = ResultType.CVODE_ERROR
         
+
+        X_post_phase1 = transformer.encode(sol[-1])
+        flag_post_phase1 = aghf_wrapper.constraints_checker(X_post_phase1, X_post_phase1)
+        g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
+        for i, node in enumerate(g_value_for_upper_and_lower):
+            print(f"\nfor {i}th node:")
+            print(node)
+        if (flag):
+            print("All clear, no node is vilolating the state limits.\n")
+        else:
+            print("State limits violated.\n")
+
+        if flag_post_phase1:
+            print("checked")
+
         result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
                             pset=pset)
         return result        
@@ -269,6 +309,14 @@ class Experiment:
 
         
         flag = aghf_wrapper.constraints_checker(X_init, X_init) # the second X_init is dummy
+        # g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
+        # for i, node in enumerate(g_value_for_upper_and_lower):
+        #     print(f"\nfor {i}th node:")
+        #     print(node)
+        # if (flag):
+        #     print("All clear, no node is vilolating the state limits.\n")
+        # else:
+        #     print("State limits violated.\n")
         
         if not flag: # when the initial guess violate the constraints, do phase1
             aghf = Aghf(pset=pset, mode="phase1", print_debug=print_debug, use_jacobian=use_jacobian)
@@ -287,6 +335,14 @@ class Experiment:
                 sol = res.values.y
                 X_post_phase1 = transformer.encode(sol[-1])
                 flag_post_phase1 = aghf_wrapper.constraints_checker(X_post_phase1, X_post_phase1) # the second X_init is dummy
+                # g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
+                # for i, node in enumerate(g_value_for_upper_and_lower):
+                #     print(f"\nfor {i}th node:")
+                #     print(node)
+                # if (flag):
+                #     print("All clear, no node is vilolating the state limits.\n")
+                # else:
+                #     print("State limits violated.\n")
                 
                 """ g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
 
@@ -315,26 +371,22 @@ class Experiment:
         else:
             print("Initial guess is feasible. Phase1 skipped!")
             X_post_phase1 = X_init
-
-       
-        
+            
         aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian)
-
         X_post_phase1 = transformer.decode(X_post_phase1).reshape(-1)
         try:
             t_ini = time.time()
             if use_jacobian:
                 res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
-                            y0=X_post_phase1.reshape(-1), # because of scikits.odes
+                            y0=X_post_phase1, # because of scikits.odes
                                 method=pset.method_name, max_steps=pset.max_steps, 
                                 atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False, 
                                 jacfn=aghf.jac_rhs_pde_scikits)
             else:
-                #breakpoint()
                 res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
-                            y0=X_post_phase1.reshape(-1), # because of scikits.odes
+                            y0=X_post_phase1, # because of scikits.odes
                                 method=pset.method_name, max_steps=pset.max_steps, 
-                                atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)                
+                                atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)             
             t_solve = time.time() - t_ini
             sol = res.values.y
             type_result = ResultType.SUCCESS
