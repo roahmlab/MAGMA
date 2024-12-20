@@ -105,6 +105,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   // penalty stuff
   barriers_vec.clear();
   activated_penalty_vec.clear();
+  penalty_vec.clear();
   penalty_value = 1;
   d_penalty_dx = VecX::Zero(2 * model.nv);
 
@@ -495,6 +496,23 @@ void AghfPybindWrapper::set_activated_input_limits(
 
     activated_penalty_vec.push_back(std::make_unique<ActivatedInputLimitsPenalty>(
       model, data, inputLimitsUpper_inp, c_cons_inp, k_cons_inp));
+}
+
+void AghfPybindWrapper::set_q_trajectory_penalty(
+  const Eigen::Ref<MatX> q_traj_inp,
+  int num_samples,
+  double k_cons_inp) 
+{
+  if ( q_traj_inp.rows() != num_samples || q_traj_inp.cols() != model.nv  ) {
+    throw std::invalid_argument("q_traj_inp has wrong dimensions!");
+  }
+
+  if (k_cons_inp <= 0) {
+      throw std::invalid_argument("k_cons_inp must be positive!");
+  }
+
+  penalty_vec.push_back(std::make_unique<TrajectoryTrackingPenalty>(model, q_traj_inp, 
+    k_cons_inp));
 }
 
 void AghfPybindWrapper::CRBA_D(const Eigen::Ref<VecX> xp1,
@@ -1218,6 +1236,13 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
       // std::cout << "bid: " << bid << std::endl;
       // std::cout << "d_barrier_dx: " << std::endl;
       // std::cout << d_penalty_dx << std::endl;
+    }
+
+    for (size_t pid = 0; pid < penalty_vec.size(); pid++)
+    {
+      std::pair<VecX, VecX> derivatives = penalty_vec[pid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot, i);
+      d_penalty_dx += derivatives.first;
+      d_dt_d_penalty_dx += derivatives.second;
     }
 
     // std::cout << "Ginv * d_barrier_dx: " << std::endl;

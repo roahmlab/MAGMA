@@ -12,6 +12,8 @@
 #include "SphereObstacleAvoidanceBarrier.h"
 #include "StateLimitsBarrier.h"
 #include "tensor_utils.hpp"
+#include "Penalty.h"
+#include "TrajectoryTrackingPenalty.h"
 
 // #include "ID_FO_AZA.hpp"
 #include <chrono>
@@ -64,6 +66,7 @@ class AghfPybindWrapper
 
   std::vector<std::unique_ptr<Barriers>> barriers_vec;
   std::vector<std::unique_ptr<ActivatedPenalty>> activated_penalty_vec;
+  std::vector<std::unique_ptr<Penalty>> penalty_vec;
   double penalty_value;
   VecX d_penalty_dx;
   VecX d_dt_d_penalty_dx;
@@ -397,6 +400,10 @@ class AghfPybindWrapper
                                   const Eigen::Ref<VecX> inputLimitsUpper_inp,
                                   const double c_cons_inp,
                                   const double k_cons_inp);
+
+    void set_q_trajectory_penalty(const Eigen::Ref<MatX> q_traj_inp,
+                                  int num_samples,
+                                  double k_cons_inp);
 
   /**
    * @brief Computes and updates the values of the mass matrix H and its

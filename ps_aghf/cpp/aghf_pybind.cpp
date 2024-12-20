@@ -45,5 +45,7 @@ PYBIND11_MODULE(aghf_pybind, m)
       .def("set_activated_input_limits",
            &AghfPybindWrapper::set_activated_input_limits)
       .def("set_activated_obstacles",
-           &AghfPybindWrapper::set_activated_obstacles);
+           &AghfPybindWrapper::set_activated_obstacles)
+     .def("set_q_trajectory_penalty",
+          &AghfPybindWrapper::set_q_trajectory_penalty);
 }
