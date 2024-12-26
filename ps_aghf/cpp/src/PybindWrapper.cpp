@@ -300,6 +300,7 @@ Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_3Dwith2D(
   return Outputtensor3D;
 }
 
+
 Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_2Dwith3D(
     Eigen::Ref<MatX> mat2D,
     Eigen::Tensor<double, 3> &tensor3D,
@@ -556,21 +557,27 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
                                 Eigen::Tensor<double, 4> &ddH_ddq)
 {
   Matrix6 XJ, dXJdq, ddXJddq;  // Derivatives of joint transforms
+
+  // std::cout << "infunc1\n";
   for (size_t j = 0; j < model.nv; j++)
   {
     d_jcalc(XJ, dXJdq, ddXJddq, S(j), j_type(j), xp1(j));
+    // std::cout << "infunc1a\n";
     Xup(j) = XJ * Xtree(j);
+    // std::cout << "infunc1b\n";
     dXupdq(j) = dXJdq * Xtree(j);
+    // std::cout << "infunc1c\n";
     ddXupddq(j) = ddXJddq * Xtree(j);
+    // std::cout << "infunc1d\n";
   }
-
+  // std::cout << "infunc2\n";
   // Set composite interia to be urdf inertia
   IC = I;
 
   // Resize the dICdq and ddICddq Arrays to have 'model.nv' elements
   dICdq.resize(model.nv);
   ddICddq.resize(model.nv);
-
+  // std::cout << "infunc3\n";
   for (size_t j = 0; j < model.nv; j++)
   {
     dICdq(j) = Eigen::Tensor<double, 3>(6, 6, model.nv);
@@ -578,7 +585,7 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
     dICdq(j).setZero();
     ddICddq(j).setZero();
   }
-
+  // std::cout << "infunc4\n";
   // Initialize temporary matrices and tensors that will be overwritten during
   // recursion
   Eigen::Tensor<double, 2> dICdq_ii_jj_tens(6, 6);
@@ -586,6 +593,7 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
   Eigen::Tensor<double, 2> ddICddq_ii_k1_k2_tens(6, 6);
   Eigen::MatrixXd ddICddq_parent_ii_k1_k2 = Eigen::MatrixXd::Zero(6, 6);
 
+  // std::cout << "infunc5\n";
   // Calculate composite inertia and its derivatives recursively
   for (int ii = model.nv - 1; ii >= 0; ii--)
   {
@@ -737,6 +745,8 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
       }
     }
   }
+
+  // std::cout << "infunc6\n";
 
   // Initialize matrices and tensors to be used in the next stage
   Eigen::MatrixXd dfhdq = Eigen::MatrixXd::Zero(6, model.nv);
@@ -1231,6 +1241,130 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
     AGHF_RHS.row(i) =
         Omega_1 + G_inv * d_dt_d_penalty_dx - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
   }
+}
+
+void AghfPybindWrapper::jacobian_test(const Eigen::Ref<VecX> x,
+                                      const Eigen::Ref<VecX> xd,
+                                      const Eigen::Ref<VecX> xdd,
+                                      Eigen::Ref<MatX> dHdot_dx_1,
+                                      Eigen::Ref<MatX> dHdot_dx_2,
+                                      Eigen::Ref<MatX> dHdot_dx_3,
+                                      Eigen::Ref<MatX> dHdot_dx_4) {
+
+  // std::cout << "here1\n";
+  // get x information at each ps nodes
+    xp1 = x.head(model.nv);
+    xp2 = x.tail(model.nv);
+    xdp1 = xd.head(model.nv);
+    xdp2 = xd.tail(model.nv);
+    xddp1 = xdd.head(model.nv);
+    xddp2 = xdd.tail(model.nv);
+
+    // std::cout << "here2\n";
+    CRBA_2D(xp1, xdp1, H, H_dot, dH_dq, ddH_ddq);
+
+    // std::cout << "here3\n";
+    // compute generalized forces related terms (Coriolis, centrifugal, gravity)
+    pino::computeABADerivatives(
+        model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
+
+    // std::cout << "here4\n";
+    // Compute C
+    nonLinearEffects(model, data, xp1, xp2);
+    C = data.nle;
+    // std::cout << "here5\n";
+    FD_0 = data.ddq;
+
+    // compute derivatives of grouped Coriolis-Gravity Terms
+    pino::computeRNEADerivatives(
+        model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
+    C_dot = dC_dq * xdp1 + dC_dv * xdp2;
+    // std::cout << "here6\n";
+    // Define the contraction mapping.
+    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {
+        Eigen::IndexPair<int>(1, 0)};
+    // std::cout << "here7\n";
+    // Compute dHdot_dq and ddH_ddq*(xp2 - FD_0)
+    xdp2_p_FD = xdp2 - FD_0;
+    get_Hdot_D(xdp1, ddH_ddq, xdp2_p_FD, contract_dims, dHdot_dq, ddH_ddxp1_xdp2_p_FD);
+    // std::cout << "here8\n";
+    
+    // Use RNEA2D to compute double derivatives of grouped Coriolis-Gravity Term
+    pino::ComputeRNEASecondOrderDerivatives(
+        model, data, xp1, xp2, zero_vec, ddC_ddq, ddC_ddv, ddC_dqdv, du_dadq);
+
+    // Define the permuation dimensions
+    Eigen::array<int, 3> shuffle_dims = {0, 2, 1};
+    ddC_dvdq = ddC_dqdv.shuffle(shuffle_dims);
+
+    // Compute dHinv_dq
+    Eigen::TensorMap<Eigen::Tensor<double, 2>> Hinv_tensor(
+        H_inv.data(), model.nv, model.nv);
+    Eigen::Tensor<double, 3> dHinv_dq_perm = -Hinv_tensor.contract(
+        dH_dq.contract(Hinv_tensor, contract_dims), contract_dims);
+
+    // permute dimesnions to get the tensor arranged in the right order
+    dHinv_dq = dHinv_dq_perm.shuffle(shuffle_dims);
+
+    // Use RNEA2D to compute double derivatives of ID
+    // Note: Need to use FD_0 as the acceleration because you need the
+    // acceleration that corresponds to FD with tau = 0, in order to get the
+    // corresponding ID s.t. ID(FD) = I
+    pino::ComputeRNEASecondOrderDerivatives(
+        model, data, xp1, xp2, FD_0, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
+
+    // Compute double derivatives of Forward dynamics using ID second
+    // derivatives
+    ABA_2D(dFD_dq, dFD_dv, H_inv, ddID_ddq, ddID_ddv, ddID_dqdv, dH_dq,
+           ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dudq);
+    ddFD_dvdq = ddFD_dqdv.shuffle(shuffle_dims);
+
+    get_HTH_terms(H, H_inv, dHinv_dq, HTH, HinvTHinv, HinvTHinv_dxp1);
+
+    G.bottomRightCorner(model.nv, model.nv) = HTH;
+    G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
+
+    // Compute gamma
+    gamma = H_dot * (H * xdp2 + C) + H * (H_dot * xdp2 + H * xddp2 + C_dot);
+
+    // Compute dCdot_dxp1 and dCdot_dxp2
+    get_Cdot_D(xdp1, xdp2, ddC_ddq, ddC_ddv, ddC_dqdv, ddC_dvdq, dCdot_dxp1,
+               dCdot_dxp2);
+
+    // std::cout << "here9\n";
+    Eigen::Tensor<double, 3> ddu_ddq = dynamic_cast<ActivatedInputLimitsPenalty*>(activated_penalty_vec[0].get())->jacobian(x, xd, xdd, H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, dC_dq, dC_dv);
+
+    // MatX d_dxd_sum = MatX::Zero(2 * model.nv, 2 * model.nv);
+    // for (int bid = 0; bid < activated_penalty_vec.size(); bid++) {
+    //   MatX d_dxd = dynamic_cast<ActivatedInputLimitsPenalty*>(activated_penalty_vec[bid].get())->jacobian(x, xd, xdd, H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, dC_dq, dC_dv);
+    //   d_dxd_sum += d_dxd;
+    // }
+    
+    // std::cout << "here10\n";
+
+// Eigen::Map<Eigen::MatrixXd> ddICddq_ii_k1_k2(
+//               ddICddq_ii_k1_k2_tens.data(), 6, 6);
+
+
+    Eigen::Tensor<double, 2> dHdot_dx_1_temp = ddu_ddq.chip<2>(0);
+    Eigen::Tensor<double, 2> dHdot_dx_2_temp = ddu_ddq.chip<2>(1);
+    // Eigen::Tensor<double, 2> dHdot_dx_3_temp = ddu_ddq.chip<2>(2);
+    // Eigen::Tensor<double, 2> dHdot_dx_4_temp = ddu_ddq.chip<2>(3);
+
+    // dHdot_dx_1 = jac_term_6_sum;
+    // Eigen::Tensor<double, 2> dHdot_dx_2_temp = dHdot_dx.chip<2>(1);
+    // Eigen::Tensor<double, 2> dHdot_dx_3_temp = dHdot_dx.chip<2>(2);
+    // Eigen::Tensor<double, 2> dHdot_dx_4_temp = dHdot_dx.chip<2>(3);
+
+    // std::cout << "here11\n";
+
+    dHdot_dx_1 = Eigen::Map<Eigen::MatrixXd>(dHdot_dx_1_temp.data(), 2, 2);
+    dHdot_dx_2 = Eigen::Map<Eigen::MatrixXd>(dHdot_dx_2_temp.data(), 2, 2);
+    // dHdot_dx_3 = Eigen::Map<Eigen::MatrixXd>(dHdot_dx_3_temp.data(), 4, 2);
+    // dHdot_dx_4 = Eigen::Map<Eigen::MatrixXd>(dHdot_dx_4_temp.data(), 4, 2);
+
+    // dHdot_dx_1 = d_dxd_sum;
+    //std::cout << "here12\n";
 }
 
 void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,

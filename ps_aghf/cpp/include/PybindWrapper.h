@@ -527,6 +527,15 @@ class AghfPybindWrapper
                   Eigen::Ref<MatX> dCdot_dxp1,
                   Eigen::Ref<MatX> dCdot_dxp2);
 
+
+    void jacobian_test(const Eigen::Ref<VecX> x,
+                       const Eigen::Ref<VecX> xd,
+                       const Eigen::Ref<VecX> xdd,
+                       Eigen::Ref<MatX> dHdot_dx_1,
+                       Eigen::Ref<MatX> dHdot_dx_2,
+                       Eigen::Ref<MatX> dHdot_dx_3,
+                       Eigen::Ref<MatX> dHdot_dx_4);
+
   /**
    * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
    * trajectory points
