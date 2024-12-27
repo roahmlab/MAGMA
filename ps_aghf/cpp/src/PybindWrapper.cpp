@@ -396,7 +396,13 @@ void AghfPybindWrapper::set_activated_obstacles(
   {
     throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
   }
+
+  // std::cout << obstaclesInfo << std::endl;
   for (int i = 0; i < num_obstacles; i++) {
+    
+    // std::cout << "at " << i << "th obs, the radius is: " << obstaclesInfo(i, 3) << std::endl;
+    // std::cout << "at " << i << "th obs, the original center is \n" << obstaclesInfo.block(i, 0, 1, 3) << std::endl;
+    // std::cout << "at " << i << "th obs, the correct center should be \n" << obstaclesInfo.block(i, 0, 1, 2) << std::endl;
     sphere_ineq_cons_vec.push_back(
       std::make_unique<SphereInequalityConstraint>(
         model, obstaclesInfo(i, 3), obstaclesInfo.block(i, 0, 1, 3).transpose() //model, radius, obs_center, refer to ActivatedSphereAvoidancePenalty.cpp line 39
@@ -1751,18 +1757,23 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
 
     // compute penalties
     d_penalty_dx = VecX::Zero(2 * model.nv);
-    //double penalty = 0;
+    d_dt_d_penalty_dx = VecX::Zero(2 * model.nv);
+
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
-      d_penalty_dx += activated_penalty_vec[bid]->compute_derivative(x.row(i));
-      //penalty += activated_penalty_vec[bid]->compute_value(x.row(i));
+      std::pair<VecX, VecX> derivatives = activated_penalty_vec[bid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot);
+      d_penalty_dx += derivatives.first;
+      d_dt_d_penalty_dx += derivatives.second;
+      // std::cout << "bid: " << bid << std::endl;
+      // std::cout << "d_barrier_dx: " << std::endl;
+      // std::cout << d_penalty_dx << std::endl;
     }
 
     // compute AGHF_RHS
     //AGHF_RHS_no_barrier.row(i) =
        // Omega_1 - (Omega_2 - Omega_3 + Omega_4);
     AGHF_RHS.row(i) =
-        Omega_1 - (Omega_2 - Omega_3 + Omega_4) - d_penalty_dx;
+        Omega_1 + d_dt_d_penalty_dx - (Omega_2 - Omega_3 + Omega_4) - d_penalty_dx;
 
     // std::cout << "for node " << i << ":\n, the computed penalty = " << penalty << "." << std::endl;
     // std::cout << "AGHF_RHS_no_barrier:\n" << AGHF_RHS_no_barrier.row(i) << std::endl;
@@ -2230,11 +2241,20 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
           {
             auto joint_id = j;
             const VecX frame_position = data.oMi[joint_id].translation();
+
+            
             
 
             for (int k = 0; k < sphere_ineq_cons_vec.size(); k++) // num_obstacles == sphere_ineq_cons_vec.size()
             {
               curr_g = sphere_ineq_cons_vec[k]->compute_value(frame_position);
+
+              // if (k == 2) {
+              //   std::cout << "frame[" << j << "]'s location is:\n " << frame_position << std::endl;
+              //   std::cout << "radius: " << sphere_ineq_cons_vec[k]->obsRadius << std::endl;
+              //   std::cout << "center: " << sphere_ineq_cons_vec[k]->obsCenter << std::endl;
+              //   std::cout << "\n at obs[" << k << "], curr_g = " << curr_g << std::endl;
+              // }
 
               joint_obs(j, k) = curr_g; //store curr_g into the matrix
 

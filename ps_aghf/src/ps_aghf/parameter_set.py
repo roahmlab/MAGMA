@@ -260,6 +260,59 @@ class ParameterSetActivatedSimpleSphere(ParameterSetBase):
     
     def __str__(self):
         return "ParameterSetActivatedSimpleSphere"
+    
+
+class ParameterSetActivated(ParameterSetBase):
+    def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
+                 ns_points, j_type, fp_urdf, 
+                 c_cons_obs, k_cons_obs, obs_mat, scenario_name,
+                 c_cons_state, k_cons_state, x_lower_state, x_upper_state,
+                 c_cons_input, k_cons_input, u_lower_input, u_upper_input, q_traj=None):
+        """
+        Initializes the ParameterSetActivatedSimpleSphere class for trajectory generation problems with sphere obstacle avoidance constraints.
+
+        Args:
+            - p (int): Degree of the polynomial.
+            - N (int): Number of bodies.
+            - X0 (np.ndarray): Initial state vector (2*N, 1).
+            - Xf (np.ndarray): Final state vector (2*N, 1).
+            - name (str): Name of the parameter set.
+            - s_max (float): Maximum arc length.
+            - k (int): Penalty parameter.
+            - abs_tol (float): Absolute tolerance for the ODE solver.
+            - rel_tol (float): Relative tolerance for the ODE solver.
+            - method_name (str): Name of the ODE solver method.
+            - max_steps (int): Maximum number of steps for the ODE solver.
+            - ns_points (int): Number of sample points.
+            - j_type (np.ndarray): Joint type array (2*N, 1).
+            - fp_urdf (str): File path to the URDF file.
+            - c_cons (float): Constraint activation function coefficient controlling how sharply the penalty activates upon constraint violation.
+            - k_cons (float): Constraint penalty parameter.
+            - obs_mat (np.ndarray): Obstacle matrix (num_obstacles, 4) where each row is [x, y, z, r] (center and radius of the sphere).
+            - scenario_name (str): Name of the scenario.
+            - q_traj (np.ndarray, optional): Trajectory matrix. Default is None.
+
+        Returns:
+            - None
+        """
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
+                         max_steps, ns_points, j_type, fp_urdf, q_traj=q_traj)
+        self.c_cons_obs = c_cons_obs
+        self.k_cons_obs = k_cons_obs
+        self.obs_mat = obs_mat
+        self.scenario_name = scenario_name
+        self.c_cons_state = c_cons_state
+        self.k_cons_state = k_cons_state
+        self.x_lower_state = x_lower_state
+        self.x_upper_state = x_upper_state
+        self.c_cons_input = c_cons_input
+        self.k_cons_input = k_cons_input
+        self.u_lower_input = u_lower_input
+        self.u_upper_input = u_upper_input
+    
+    def __str__(self):
+        return "ParameterSetActivated"
+
 
 def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, method_name, 
                             max_steps, ns_points, N, j_type, fp_urdf, X0, Xf, 
