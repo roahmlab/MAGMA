@@ -74,6 +74,11 @@ FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
 # Load the scenario data and obstacle data
 data_scenario = loadmat(FP_SCENARIO_IDX)
 obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T
+# obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double).T
+
+# sphere = np.array([-0.2974, -0.1361, 0.5690, 0.09]).reshape(1, -1)
+sphere = np.array([-0.3432, -0.0619, 0.5208, 0.09]).reshape(1, -1)
+obs_mat[3, :] = sphere
 
 # Setup the initial and final states
 q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
@@ -85,11 +90,14 @@ X0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
 Xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
 # print("obs_mat: ", obs_mat)
+
 pset = ParameterSetActivatedSimpleSphere(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
                                          max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat,
                                          scenario_name=SCENARIO_NAME, q_traj=q_traj)
+pset.obs_mat = pset.obs_mat.T.reshape(5,4)
+# pset.c_cons = 100
 
-result = Experiment.run_single_static(pset=pset, timeout=timeout, use_jacobian=False, print_debug=False)
+result = Experiment.run_single_static(pset=pset, mode="phase1", timeout=timeout, use_jacobian=False, print_debug=False)
 
 
 print(f"Finished solving in: {result.t_solve} seconds.")
@@ -98,18 +106,26 @@ print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result)
 
+print("Time solve: ", result.t_solve)
+
 #### checking the initial traj
 ps_values_ini = sol[0, :]
 ps_values_fin = sol[-1, :]
 t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
 
+
 #breakpoint()
+
+X_cheb_ini = pset.encode(ps_values_ini)
+X_cheb_fin = pset.encode(ps_values_fin)
 
 # Compute u_sq of the aghf solution
 q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t_interp)
 q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t_interp)
 
 aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
+
+#pset.obs_mat = pset.obs_mat.T.reshape(5,4)
 aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
 
 
@@ -119,49 +135,99 @@ x_fin = np.array(np.concatenate((q_fin, qd_fin), axis=1), order='F')
 xd_fin = np.array(np.concatenate((qd_fin, qdd_fin), axis=1), order='F')
 #breakpoint()
 print("\n**checking initial guess:\n")
-flag = aghf_wrapper.constraints_checker(x_ini, xd_ini)
+# x_ini = np.array(x_ini[0, :].reshape(1, -1), order='F')
+# xd_ini = np.array(xd_ini[0, :].reshape(1, -1), order='F')
 
-g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
+
+flag = aghf_wrapper.constraints_checker(X_cheb_ini, X_cheb_fin)
+
+if not flag:
+    print("initial guess violate the obstacles!")
+else:
+    print("initial guess is obstacle free!")
+
+flag = aghf_wrapper.constraints_checker(X_cheb_fin, X_cheb_fin)
+
+if not flag:
+    print("final trajectory violate the obstacles!")
+else:
+    print("final trajectory is obstacle free!")
+
+# Store in a mat file so we can check obstacle collision
+data_mat = {
+    "q_traj": x_ini.T[0:N, :],
+    "obs_mat_values": obs_mat.T
+}
 
 # breakpoint()
 
-print(g_value_for_sphere_obs[0][3][2])
+fp_mat = os.path.join(os.getcwd(), "test_obstacle_violation_kinova_ini.mat")
+savemat(fp_mat, data_mat)
 
-# breakpoint()
-# print("\ncomputed g_value_for_sphere_obs matrix:\n")
-# for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
-#     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
-
-# if (flag):
-#     print("\nAll clear, no node is violating the obstacles.\n")
-# else:
-#     print("\ncheck finished.\n")
-
-
-print("\n**checking finial traj:\n")
-flag = aghf_wrapper.constraints_checker(x_fin, xd_fin)
-
-g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
-print(g_value_for_sphere_obs[0][3][2])
-# print("\ncomputed g_value_for_sphere_obs matrix:\n")
-# for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
-#     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
-
-# if (flag):
-#     print("\nAll clear, no node is violating the obstacles.\n")
-# else:
-#     print("\ncheck finished.\n")
-
-
-#breakpoint()
-
-# # Store in a mat file so we can check obstacle collision
 data_mat = {
     "q_traj": x_fin.T[0:N, :],
     "obs_mat_values": obs_mat.T
 }
 
-fp_mat = os.path.join(os.getcwd(), "test_constraint_checker_kinova.mat")
-savemat(fp_mat, data_mat)
+# breakpoint()
 
-plt.savefig("example_kinova")
+fp_mat = os.path.join(os.getcwd(), "test_obstacle_violation_kinova_fin.mat")
+# savemat(fp_mat, data_mat)
+
+
+
+# g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
+
+# # breakpoint()
+
+# curr_node = g_value_for_sphere_obs[0]
+
+# for i in range(8):
+#     for j in range(5):
+#         print(f"{curr_node[i][j]}\t", end="")
+#     print()
+
+# breakpoint()
+
+
+# breakpoint()
+# print("\ncomputed g_value_for_sphere_obs matrix:\n")
+# for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
+#     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
+
+# if (flag):
+#     print("\nAll clear, no node is violating the obstacles.\n")
+# else:
+#     print("\ncheck finished.\n")
+
+
+
+
+#######uncomment here to check final trajectory
+# print("\n**checking finial traj:\n")
+# flag = aghf_wrapper.constraints_checker(x_fin, xd_fin)
+
+# g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
+# print(g_value_for_sphere_obs[0][3][2])
+# # print("\ncomputed g_value_for_sphere_obs matrix:\n")
+# # for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
+# #     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
+
+# # if (flag):
+# #     print("\nAll clear, no node is violating the obstacles.\n")
+# # else:
+# #     print("\ncheck finished.\n")
+
+
+# #breakpoint()
+
+# # # Store in a mat file so we can check obstacle collision
+# data_mat = {
+#     "q_traj": x_ini.T[0:N, :],
+#     "obs_mat_values": obs_mat.T
+# }
+
+# breakpoint()
+
+# fp_mat = os.path.join(os.getcwd(), "test_constraint_checker_kinova_initial_traj.mat")
+# savemat(fp_mat, data_mat)
