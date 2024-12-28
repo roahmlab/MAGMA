@@ -41,6 +41,7 @@ PYBIND11_MODULE(aghf_pybind, m)
            &AghfPybindWrapper::compute_AGHF_RHS_doubleint_vel_cons)
       .def("compute_AGHF_RHS", &AghfPybindWrapper::compute_AGHF_RHS)
       .def("compute_AGHF_RHS_PHASE1", &AghfPybindWrapper::compute_AGHF_RHS_PHASE1)
+      .def("compute_AGHF_RHS_PHASE1", &AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling)
       .def("compute_AGHF_RHS_no_timescaling", &AghfPybindWrapper::compute_AGHF_RHS_no_timescaling)
       .def("set_activated_state_limits",
            &AghfPybindWrapper::set_activated_state_limits)

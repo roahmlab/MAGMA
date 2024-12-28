@@ -74,7 +74,8 @@ class AghfPybindWrapper
   std::vector<std::unique_ptr<SphereInequalityConstraint>> sphere_ineq_cons_vec;
   std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_ineq_cons_vec;
   std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_ineq_cons_vec;
-
+  std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_input_ineq_cons_vec;
+  std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_input_ineq_cons_vec;
   //vectors to store g values:
   std::vector<MatX> g_value_for_sphere_obs; // 3d, first dimension correpsond to ith node, second dimension correspond to jth joint, the third dimension correspond to kth obstacle
   std::vector<MatX> g_value_for_upper_and_lower;// 3d, first dimension correspond to ith node, second dimension correspond to jth state, for the third dimension, col 0 is upper, col 1 is lower  
@@ -615,6 +616,22 @@ class AghfPybindWrapper
                                 const Eigen::Ref<MatX> xdd,
                                 const int num_samples,
                                 Eigen::Ref<MatX> AGHF_RHS);
+
+/**
+   * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
+   * trajectory points during phase 1
+   * @param[in] x 2N vector of states.
+   * @param[in] xd First derivatives of the states.
+   * @param[in] xdd Second derivatives of the states.
+   * @param[in] num_samples Number of trajectory points to evaluate the  at.
+   * @param[out] AGHF_RHS Matrix storing the RHS of the AGHF, with dimensions
+   * (num_samples, 2 * N).
+   */
+  void AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling(const Eigen::Ref<MatX> x,
+                                         const Eigen::Ref<MatX> xd,
+                                         const Eigen::Ref<MatX> xdd,
+                                         const int num_samples,
+                                         Eigen::Ref<MatX> AGHF_RHS)
   /**
    * @brief Computes the Jacobian of the right-hand side (RHS) of the AGHF at
    * all the pseudospectral nodes to pass to the ODE solver
