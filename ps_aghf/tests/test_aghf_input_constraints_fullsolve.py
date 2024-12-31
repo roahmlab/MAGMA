@@ -17,9 +17,9 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
 
     def setUp(self):
         self.p = 7
-        self.k = 100
+        self.k = 100000
         self.c_cons = 50
-        self.k_cons = 100000
+        self.k_cons = 100
         self.s_max = 1.0
 
         self.abs_tol = 1e-4

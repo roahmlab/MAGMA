@@ -106,6 +106,8 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   activated_penalty_vec.clear();
   penalty_value = 1;
   d_penalty_dx = VecX::Zero(2 * model.nv);
+  d_dt_d_penalty_dx = VecX::Zero(2 * model.nv);
+
 
   // Initialize Mass matrix related terms
   H = MatX::Zero(model.nv, model.nv);
@@ -130,7 +132,9 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
 
   // penalty stuff
   dd_penalty_ddx = MatX::Zero(2 * model.nv, 2 * model.nv);
-  penalty_deriv_and_hessian = std::make_pair(zero_vec, zero_mat);
+  d_dxd_d_penalty_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
+  d_dxdd_d_penalty_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
+  penalty_deriv_and_hessian = std::make_pair(std::make_pair(zero_vec, zero_vec), std::make_tuple(zero_mat, zero_mat, zero_mat));
 
   zero_mat = Eigen::MatrixXd::Zero(model.nv, model.nv);
 
@@ -235,9 +239,12 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   dOmega_dxddp2 = MatX::Zero(2 * model.nv, model.nv);
 
   dOmega_dx_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
+  dOmega_dxd_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
+  dOmega_dxdd_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
   dOmega_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
   dOmega_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
   dOmega_dxdd = MatX::Zero(2 * model.nv, 2 * model.nv);
+  barrier_contribution = VecX::Zero(2 * model.nv);
 
   dgamma_dxdp1 = MatX::Zero(model.nv, model.nv);
   dgamma_dxdp2 = MatX::Zero(model.nv, model.nv);
@@ -1168,11 +1175,20 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
     C = data.nle;
 
     // compute derivatives of the grouped Coriolis and gravity term
+    // TODO: are these set zeroes necessary? or are they done elsewhere
+    dC_dq.setZero();
+    dC_dv.setZero();
+    dC_da.setZero();
+
     pino::computeRNEADerivatives(
         model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
     C_dot = dC_dq * xdp1 + dC_dv * xdp2;
 
     // Compute the first derivatives of the forward dynamics with u=0
+    dFD_dq.setZero();
+    dFD_dv.setZero();
+    H_inv.setZero();
+
     pino::computeABADerivatives(
         model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
 
@@ -1208,6 +1224,10 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
 
     // Use computeRNEADerivatives to compute dID_dq which now stores d H*(xdp2 -
     // FD_0) dq
+    dID_dq.setZero();
+    dID_dv.setZero();
+    dID_da.setZero();
+
     pino::computeRNEADerivatives(
         model, data, xp1, zero_vec, xdp2 - FD_0, dID_dq, dID_dv, dID_da);
 
@@ -1243,129 +1263,6 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
   }
 }
 
-void AghfPybindWrapper::jacobian_test(const Eigen::Ref<VecX> x,
-                                      const Eigen::Ref<VecX> xd,
-                                      const Eigen::Ref<VecX> xdd,
-                                      Eigen::Ref<MatX> dHdot_dx_1,
-                                      Eigen::Ref<MatX> dHdot_dx_2,
-                                      Eigen::Ref<MatX> dHdot_dx_3,
-                                      Eigen::Ref<MatX> dHdot_dx_4) {
-
-  // std::cout << "here1\n";
-  // get x information at each ps nodes
-    xp1 = x.head(model.nv);
-    xp2 = x.tail(model.nv);
-    xdp1 = xd.head(model.nv);
-    xdp2 = xd.tail(model.nv);
-    xddp1 = xdd.head(model.nv);
-    xddp2 = xdd.tail(model.nv);
-
-    // std::cout << "here2\n";
-    CRBA_2D(xp1, xdp1, H, H_dot, dH_dq, ddH_ddq);
-
-    // std::cout << "here3\n";
-    // compute generalized forces related terms (Coriolis, centrifugal, gravity)
-    pino::computeABADerivatives(
-        model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
-
-    // std::cout << "here4\n";
-    // Compute C
-    nonLinearEffects(model, data, xp1, xp2);
-    C = data.nle;
-    // std::cout << "here5\n";
-    FD_0 = data.ddq;
-
-    // compute derivatives of grouped Coriolis-Gravity Terms
-    pino::computeRNEADerivatives(
-        model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
-    C_dot = dC_dq * xdp1 + dC_dv * xdp2;
-    // std::cout << "here6\n";
-    // Define the contraction mapping.
-    Eigen::array<Eigen::IndexPair<int>, 1> contract_dims = {
-        Eigen::IndexPair<int>(1, 0)};
-    // std::cout << "here7\n";
-    // Compute dHdot_dq and ddH_ddq*(xp2 - FD_0)
-    xdp2_p_FD = xdp2 - FD_0;
-    get_Hdot_D(xdp1, ddH_ddq, xdp2_p_FD, contract_dims, dHdot_dq, ddH_ddxp1_xdp2_p_FD);
-    // std::cout << "here8\n";
-    
-    // Use RNEA2D to compute double derivatives of grouped Coriolis-Gravity Term
-    pino::ComputeRNEASecondOrderDerivatives(
-        model, data, xp1, xp2, zero_vec, ddC_ddq, ddC_ddv, ddC_dqdv, du_dadq);
-
-    // Define the permuation dimensions
-    Eigen::array<int, 3> shuffle_dims = {0, 2, 1};
-    ddC_dvdq = ddC_dqdv.shuffle(shuffle_dims);
-
-    // Compute dHinv_dq
-    Eigen::TensorMap<Eigen::Tensor<double, 2>> Hinv_tensor(
-        H_inv.data(), model.nv, model.nv);
-    Eigen::Tensor<double, 3> dHinv_dq_perm = -Hinv_tensor.contract(
-        dH_dq.contract(Hinv_tensor, contract_dims), contract_dims);
-
-    // permute dimesnions to get the tensor arranged in the right order
-    dHinv_dq = dHinv_dq_perm.shuffle(shuffle_dims);
-
-    // Use RNEA2D to compute double derivatives of ID
-    // Note: Need to use FD_0 as the acceleration because you need the
-    // acceleration that corresponds to FD with tau = 0, in order to get the
-    // corresponding ID s.t. ID(FD) = I
-    pino::ComputeRNEASecondOrderDerivatives(
-        model, data, xp1, xp2, FD_0, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
-
-    // Compute double derivatives of Forward dynamics using ID second
-    // derivatives
-    ABA_2D(dFD_dq, dFD_dv, H_inv, ddID_ddq, ddID_ddv, ddID_dqdv, dH_dq,
-           ddFD_ddq, ddFD_ddv, ddFD_dqdv, ddFD_dudq);
-    ddFD_dvdq = ddFD_dqdv.shuffle(shuffle_dims);
-
-    get_HTH_terms(H, H_inv, dHinv_dq, HTH, HinvTHinv, HinvTHinv_dxp1);
-
-    G.bottomRightCorner(model.nv, model.nv) = HTH;
-    G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
-
-    // Compute gamma
-    gamma = H_dot * (H * xdp2 + C) + H * (H_dot * xdp2 + H * xddp2 + C_dot);
-
-    // Compute dCdot_dxp1 and dCdot_dxp2
-    get_Cdot_D(xdp1, xdp2, ddC_ddq, ddC_ddv, ddC_dqdv, ddC_dvdq, dCdot_dxp1,
-               dCdot_dxp2);
-
-    // std::cout << "here9\n";
-    Eigen::Tensor<double, 3> ddu_ddq = dynamic_cast<ActivatedInputLimitsPenalty*>(activated_penalty_vec[0].get())->jacobian(x, xd, xdd, H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, dC_dq, dC_dv);
-
-    // MatX d_dxd_sum = MatX::Zero(2 * model.nv, 2 * model.nv);
-    // for (int bid = 0; bid < activated_penalty_vec.size(); bid++) {
-    //   MatX d_dxd = dynamic_cast<ActivatedInputLimitsPenalty*>(activated_penalty_vec[bid].get())->jacobian(x, xd, xdd, H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, dC_dq, dC_dv);
-    //   d_dxd_sum += d_dxd;
-    // }
-    
-    // std::cout << "here10\n";
-
-// Eigen::Map<Eigen::MatrixXd> ddICddq_ii_k1_k2(
-//               ddICddq_ii_k1_k2_tens.data(), 6, 6);
-
-
-    Eigen::Tensor<double, 2> dHdot_dx_1_temp = ddu_ddq.chip<2>(0);
-    Eigen::Tensor<double, 2> dHdot_dx_2_temp = ddu_ddq.chip<2>(1);
-    // Eigen::Tensor<double, 2> dHdot_dx_3_temp = ddu_ddq.chip<2>(2);
-    // Eigen::Tensor<double, 2> dHdot_dx_4_temp = ddu_ddq.chip<2>(3);
-
-    // dHdot_dx_1 = jac_term_6_sum;
-    // Eigen::Tensor<double, 2> dHdot_dx_2_temp = dHdot_dx.chip<2>(1);
-    // Eigen::Tensor<double, 2> dHdot_dx_3_temp = dHdot_dx.chip<2>(2);
-    // Eigen::Tensor<double, 2> dHdot_dx_4_temp = dHdot_dx.chip<2>(3);
-
-    // std::cout << "here11\n";
-
-    dHdot_dx_1 = Eigen::Map<Eigen::MatrixXd>(dHdot_dx_1_temp.data(), 2, 2);
-    dHdot_dx_2 = Eigen::Map<Eigen::MatrixXd>(dHdot_dx_2_temp.data(), 2, 2);
-    // dHdot_dx_3 = Eigen::Map<Eigen::MatrixXd>(dHdot_dx_3_temp.data(), 4, 2);
-    // dHdot_dx_4 = Eigen::Map<Eigen::MatrixXd>(dHdot_dx_4_temp.data(), 4, 2);
-
-    // dHdot_dx_1 = d_dxd_sum;
-    //std::cout << "here12\n";
-}
 
 void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
                                            const Eigen::Ref<MatX> xd,
@@ -1635,30 +1532,52 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
 
     // Reset everything back to 0
     double penalty_val = 0;
+
     d_penalty_dx.setZero();
+    d_dt_d_penalty_dx.setZero();
+
     dd_penalty_ddx.setZero();
+    d_dxd_d_penalty_dx.setZero();
+    d_dxdd_d_penalty_dx.setZero();
+
+    // TODO: how to go about checking if there are input limits, would need to recompute ddID second derivatives in that case
+    // compute ID second order derivatives again but with xdp2 for input constraints
+    ddID_ddq.setZero();
+    ddID_ddv.setZero();
+    ddID_dqdv.setZero();
+    ddID_dadq.setZero();
+
+    pino::ComputeRNEASecondOrderDerivatives(model, data, xp1, xp2, xdp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
 
     // compute penalties
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
       // std::cout << "x: " << x.row(i) << std::endl;
+      
       double penalty_val_i =
           activated_penalty_vec[bid]->compute_value(x.row(i), xd.row(i));
       penalty_deriv_and_hessian =
-          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i));
+          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
+      
       penalty_val += penalty_val_i;
-      d_penalty_dx += penalty_deriv_and_hessian.first;
-      dd_penalty_ddx += penalty_deriv_and_hessian.second;
+      d_penalty_dx += penalty_deriv_and_hessian.first.first;
+      d_dt_d_penalty_dx += penalty_deriv_and_hessian.first.second;
+      dd_penalty_ddx += std::get<0>(penalty_deriv_and_hessian.second);
+      d_dxd_d_penalty_dx += std::get<1>(penalty_deriv_and_hessian.second);
+      d_dxdd_d_penalty_dx += std::get<2>(penalty_deriv_and_hessian.second);
     }
 
     /* Build full jacobian matrices*/
     dOmega_dx_temp << dOmega_dxp1, dOmega_dxp2;
-    dOmega_dxd << dOmega_dxdp1, dOmega_dxdp2;
-    dOmega_dxdd << dOmega_dxddp1, dOmega_dxddp2;
+    dOmega_dxd_temp << dOmega_dxdp1, dOmega_dxdp2;
+    dOmega_dxdd_temp << dOmega_dxddp1, dOmega_dxddp2;
+    
+    barrier_contribution = d_dt_d_penalty_dx - d_penalty_dx;
 
-    // Need last chain rule term. Do multiplication tensor with dGinv_dx
-    dOmega_dx = dOmega_dx_temp - G_inv * dd_penalty_ddx -
-                TensorVectorMult_3Dwith1D(d_penalty_dx, dGinv_dx, 1);
+    // Product rule
+    dOmega_dx = dOmega_dx_temp + (G_inv * dd_penalty_ddx) + (TensorVectorMult_3Dwith1D(barrier_contribution, dGinv_dx, 1));
+    dOmega_dxd = dOmega_dxd_temp + (G_inv * d_dxd_d_penalty_dx);
+    dOmega_dxdd = dOmega_dxdd_temp + (G_inv * d_dxdd_d_penalty_dx);
 
     // Build large matrices that have the jacobian at each of the ps nodes for
     // better vectorized computation

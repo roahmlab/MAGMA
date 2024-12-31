@@ -131,15 +131,10 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsPe
 
 }
 
-std::pair<ActivatedPenalty::VecX, ActivatedPenalty::MatX> ActivatedInputLimitsPenalty::compute_hessian(const VecX& x, const VecX& xd) {
-    // TODO: temp, so compiler doesn't yell
-    return std::make_pair(VecX::Zero(x.size()), MatX::Zero(x.size(), x.size()));
-}
-
-Eigen::Tensor<double, 3> ActivatedInputLimitsPenalty::jacobian(
+std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>> ActivatedInputLimitsPenalty::compute_hessian(
     const VecX& x, const VecX& xd, const VecX& xdd, const MatX& H, const MatX& H_dot, const VecX& C_dot,
     const Eigen::Tensor<double, 3>& dHdot_dq, const Eigen::Tensor<double, 3>& dH_dq, const MatX& dCdot_dxp1, const MatX& dCdot_dxp2,
-    const Eigen::Tensor<double, 3>& ddID_ddq_ins, const Eigen::Tensor<double, 3>& ddID_ddv_ins, const Eigen::Tensor<double, 3>& ddID_dqdv_ins,
+    const Eigen::Tensor<double, 3>& ddID_ddq_ins, const Eigen::Tensor<double, 3>& ddID_ddv_ins, const Eigen::Tensor<double, 3>& ddID_dqdv_ins, const Eigen::Tensor<double, 3>& ddID_dadq_ins,
     const MatX& dC_dq, const MatX& dC_dv) {
 
     if (inputLimits.size() != x.size() / 2) {
@@ -193,10 +188,12 @@ Eigen::Tensor<double, 3> ActivatedInputLimitsPenalty::jacobian(
     Eigen::Tensor<double, 3> dHdot_dxd(model.nv, model.nv, 2 * model.nv);
     Eigen::Tensor<double, 3> dH_dx(model.nv, model.nv, 2 * model.nv);
     Eigen::Tensor<double, 3> ddu_ddx(2 * model.nv, model.nv, 2 * model.nv);
+    Eigen::Tensor<double, 3> d_dxd_du_dx(2 * model.nv, model.nv, 2 * model.nv);
     dHdot_dx.setZero();
     dHdot_dxd.setZero();
     dH_dx.setZero();
     ddu_ddx.setZero();
+    d_dxd_du_dx.setZero();
 
     // filling in terms
 
@@ -223,33 +220,40 @@ Eigen::Tensor<double, 3> ActivatedInputLimitsPenalty::jacobian(
 
     Eigen::array<int, 3> shuffle_dims_2_1 = {0, 2, 1};
     Eigen::Tensor<double, 3> ddID_dvdq_ins = ddID_dqdv_ins.shuffle(shuffle_dims_2_1);
+    Eigen::Tensor<double, 3> ddID_dqda_ins = ddID_dadq_ins.shuffle(shuffle_dims_2_1);
 
     // put all tensors into regular format
-    Eigen::array<int, 3> shuffle_dims_1_0 = {2, 1, 0};
-    // Eigen::Tensor<double, 3> ddID_ddq = ddID_ddq_ins.shuffle(shuffle_dims_1_0);
-    // Eigen::Tensor<double, 3> ddID_ddv = ddID_ddv_ins.shuffle(shuffle_dims_1_0);
-    // Eigen::Tensor<double, 3> ddID_dqdv = ddID_dqdv_ins.shuffle(shuffle_dims_1_0);
-    // Eigen::Tensor<double, 3> ddID_dvdq = ddID_dvdq_ins.shuffle(shuffle_dims_1_0);
+    Eigen::array<int, 3> shuffle_dims_1_0 = {1, 0, 2};
+    Eigen::Tensor<double, 3> ddID_ddq = ddID_ddq_ins.shuffle(shuffle_dims_1_0);
+    Eigen::Tensor<double, 3> ddID_ddv = ddID_ddv_ins.shuffle(shuffle_dims_1_0);
+    Eigen::Tensor<double, 3> ddID_dqdv = ddID_dqdv_ins.shuffle(shuffle_dims_1_0);
+    Eigen::Tensor<double, 3> ddID_dvdq = ddID_dvdq_ins.shuffle(shuffle_dims_1_0);
+    Eigen::Tensor<double, 3> ddID_dqda = ddID_dqda_ins.shuffle(shuffle_dims_1_0);
     
     ddu_ddx.slice(
         Eigen::array<Eigen::Index, 3>{0, 0, 0},
         Eigen::array<Eigen::Index, 3>{model.nv, model.nv, model.nv}
-    ) = ddID_ddq_ins;
+    ) = ddID_ddq;
 
     ddu_ddx.slice(
         Eigen::array<Eigen::Index, 3>{0, 0, model.nv},
         Eigen::array<Eigen::Index, 3>{model.nv, model.nv, model.nv}
-    ) = ddID_dqdv_ins;
+    ) = ddID_dqdv;
 
     ddu_ddx.slice(
         Eigen::array<Eigen::Index, 3>{model.nv, 0, 0},
         Eigen::array<Eigen::Index, 3>{model.nv, model.nv, model.nv}
-    ) = ddID_dvdq_ins;
+    ) = ddID_dvdq;
 
     ddu_ddx.slice(
         Eigen::array<Eigen::Index, 3>{model.nv, 0, model.nv},
         Eigen::array<Eigen::Index, 3>{model.nv, model.nv, model.nv}
-    ) = ddID_ddv_ins;
+    ) = ddID_ddv;
+
+    d_dxd_du_dx.slice(
+        Eigen::array<Eigen::Index, 3>{0, 0, model.nv},
+        Eigen::array<Eigen::Index, 3>{model.nv, model.nv, model.nv}
+    ) = ddID_dqda;
 
     MatX d_dx_du_dt_term_1 = MatX::Zero(model.nv, 2 * model.nv);
     MatX d_dx_du_dt_term_2 = MatX::Zero(model.nv, 2 * model.nv);
@@ -302,8 +306,6 @@ Eigen::Tensor<double, 3> ActivatedInputLimitsPenalty::jacobian(
                                  (d_dt_dg_dxd * dS_dg * pow(g, 2) + dg_dxd * d_dt_dS_dg * pow(g, 2) + dg_dxd * dS_dg * 2 * g * dg_dt));
         
     }
-
-    // MatX d_dx_dg_dxd_final = MatX::Zero(2 * model.nv, 2 * model.nv);
 
     MatX jac_term_1_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
     MatX jac_term_2_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
@@ -384,7 +386,17 @@ Eigen::Tensor<double, 3> ActivatedInputLimitsPenalty::jacobian(
         MatX d_dx_dg_dxd_lower_part = Eigen::Map<Eigen::MatrixXd>(dH_dx_ii_tensor.data(), model.nv, 2 * model.nv);
         d_dx_dg_dxd << d_dx_dg_dxd_upper_part, ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * d_dx_dg_dxd_lower_part;
 
-        // d_dx_dg_dxd_final += d_dx_dg_dxd;
+        MatX d_dx_dg_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
+        Eigen::Tensor<double, 2> ddu_ddx_ii_tensor = ddu_ddx.chip<1>(ii);
+        MatX ddu_ddx_ii = Eigen::Map<Eigen::MatrixXd>(ddu_ddx_ii_tensor.data(), 2 * model.nv, 2 * model.nv);
+        d_dx_dg_dx = ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * ddu_ddx_ii;
+
+        MatX d_dxd_dg_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
+        Eigen::Tensor<double, 2> d_dxd_du_dx_ii_tensor = d_dxd_du_dx.chip<1>(ii);
+        MatX d_dxd_du_dx_ii = Eigen::Map<Eigen::MatrixXd>(d_dxd_du_dx_ii_tensor.data(), 2 * model.nv, 2 * model.nv);
+        d_dxd_dg_dx = ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * d_dxd_du_dx_ii;
+
+
         jac_term_1_dx = jac_term_1_dx + ((d_dx_dt_dg_dxd * 2 * g * S_g) + (d_dt_dg_dxd * 2 * dg_dx.transpose() * S_g) + (d_dt_dg_dxd * 2 * g * dS_dx.transpose()));
 
         jac_term_2_dx = jac_term_2_dx + ((d_dx_dg_dxd * 2 * dg_dt * S_g) + (dg_dxd * 2 * d_dx_dg_dt.transpose() * S_g) + (dg_dxd * 2 * dg_dt * dS_dx.transpose()));
@@ -396,6 +408,10 @@ Eigen::Tensor<double, 3> ActivatedInputLimitsPenalty::jacobian(
         jac_term_5_dx = jac_term_5_dx + ((d_dx_dg_dxd * d_dt_dS_dg * pow(g, 2)) + (dg_dxd * d_dx_dt_dS_dg.transpose() * pow(g, 2)) + (dg_dxd * d_dt_dS_dg * 2 * g * dg_dx.transpose()));
 
         jac_term_6_dx = jac_term_6_dx + ((d_dx_dg_dxd * dS_dg * 2 * g * dg_dt) + (dg_dxd * d_dx_dS_dg.transpose() * 2 * g * dg_dt) + (dg_dxd * dS_dg * 2 * dg_dx.transpose() * dg_dt) + (dg_dxd * dS_dg * 2 * g * d_dx_dg_dt.transpose()));
+
+        jac_term_7_dx = jac_term_7_dx + ((d_dx_dg_dx * 2 * g * S_g) + (dg_dx * 2 * dg_dx.transpose() * S_g) + (dg_dx * 2 * g * dS_dx.transpose()));
+
+        jac_term_8_dx = jac_term_8_dx + ((d_dx_dg_dx * dS_dg * pow(g, 2)) + (dg_dx * d_dx_dS_dg.transpose() * pow(g, 2)) + (dg_dx * dS_dg * 2 * g * dg_dx.transpose()));
 
 
         jac_term_1_dxd = jac_term_1_dxd + ((d_dxd_dt_dg_dxd * 2 * g * S_g) + (d_dt_dg_dxd * 2 * dg_dxd.transpose() * S_g) + (d_dt_dg_dxd * 2 * g * dS_dxd.transpose()));
@@ -410,7 +426,11 @@ Eigen::Tensor<double, 3> ActivatedInputLimitsPenalty::jacobian(
 
         jac_term_6_dxd = jac_term_6_dxd + ((dg_dxd * d_dxd_dS_dg.transpose() * 2 * g * dg_dt) + (dg_dxd * dS_dg * 2 * dg_dxd.transpose() * dg_dt) + (dg_dxd * dS_dg * 2 * g * d_dxd_dg_dt.transpose()));
 
+        jac_term_7_dxd = jac_term_7_dxd + ((d_dxd_dg_dx * 2 * g * S_g) + (dg_dx * 2 * dg_dxd.transpose() * S_g) + (dg_dx * 2 * g * dS_dxd.transpose()));
 
+        jac_term_8_dxd = jac_term_8_dxd + ((d_dxd_dg_dx * dS_dg * pow(g, 2)) + (dg_dx * d_dxd_dS_dg.transpose() * pow(g, 2)) + (dg_dx * dS_dg * 2 * g * dg_dxd.transpose()));
+
+        
         jac_term_2_dxdd = jac_term_2_dxdd + (dg_dxd * 2 * d_dxdd_dg_dt.transpose() * S_g);
 
         jac_term_3_dxdd = jac_term_3_dxdd + (dg_dxd * 2 * g * d_dxdd_dS_dt.transpose());
@@ -425,9 +445,7 @@ Eigen::Tensor<double, 3> ActivatedInputLimitsPenalty::jacobian(
     MatX d_barrier_contribution_dxd = k_cons * ((jac_term_1_dxd + jac_term_2_dxd + jac_term_3_dxd + jac_term_4_dxd + jac_term_5_dxd + jac_term_6_dxd) - (jac_term_7_dxd + jac_term_8_dxd));
     MatX d_barrier_contribution_dxdd = k_cons * ((jac_term_1_dxdd + jac_term_2_dxdd + jac_term_3_dxdd + jac_term_4_dxdd + jac_term_5_dxdd + jac_term_6_dxdd) - (jac_term_7_dxdd + jac_term_8_dxdd));
 
-    return ddID_ddq_ins;
-
-
+    return std::make_pair(std::make_pair(db_dx, d_dt_db_dxd), std::make_tuple(d_barrier_contribution_dx, d_barrier_contribution_dxd, d_barrier_contribution_dxdd));
     
 }
 

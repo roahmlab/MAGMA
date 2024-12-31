@@ -22,6 +22,7 @@
 #include <unsupported/Eigen/CXX11/Tensor>
 #include <unsupported/Eigen/KroneckerProduct>
 #include <vector>
+#include <tuple>
 
 #include "pinocchio/algorithm/aba-derivatives.hpp"
 #include "pinocchio/algorithm/crba.hpp"
@@ -65,10 +66,12 @@ class AghfPybindWrapper
   VecX d_penalty_dx;
   VecX d_dt_d_penalty_dx;
   MatX dd_penalty_ddx;
+  MatX d_dxd_d_penalty_dx;
+  MatX d_dxdd_d_penalty_dx;
 
   Eigen::VectorXd zero_vec;
   Eigen::MatrixXd zero_mat;
-  std::pair<VecX, MatX> penalty_deriv_and_hessian;
+  std::pair<std::pair<VecX, VecX>, std::tuple<MatX, MatX, MatX>> penalty_deriv_and_hessian;
 
   Eigen::Array<Matrix6, 1, Eigen::Dynamic> Xtree;
   Eigen::Array<Matrix6, 1, Eigen::Dynamic> I;
@@ -211,9 +214,12 @@ class AghfPybindWrapper
   MatX dOmega_dxddp2;
 
   MatX dOmega_dx_temp;
+  MatX dOmega_dxd_temp;
+  MatX dOmega_dxdd_temp;
   MatX dOmega_dx;
   MatX dOmega_dxd;
   MatX dOmega_dxdd;
+  VecX barrier_contribution;
 
   MatX dgamma_dxdp1;
   MatX dgamma_dxdp2;
@@ -527,14 +533,6 @@ class AghfPybindWrapper
                   Eigen::Ref<MatX> dCdot_dxp1,
                   Eigen::Ref<MatX> dCdot_dxp2);
 
-
-    void jacobian_test(const Eigen::Ref<VecX> x,
-                       const Eigen::Ref<VecX> xd,
-                       const Eigen::Ref<VecX> xdd,
-                       Eigen::Ref<MatX> dHdot_dx_1,
-                       Eigen::Ref<MatX> dHdot_dx_2,
-                       Eigen::Ref<MatX> dHdot_dx_3,
-                       Eigen::Ref<MatX> dHdot_dx_4);
 
   /**
    * @brief Computes the right-hand side (RHS) of the AGHF at num_samples

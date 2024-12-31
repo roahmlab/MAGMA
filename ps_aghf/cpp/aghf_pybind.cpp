@@ -32,7 +32,6 @@ PYBIND11_MODULE(aghf_pybind, m)
            &AghfPybindWrapper::set_activated_state_limits)
       .def("set_activated_input_limits",
            &AghfPybindWrapper::set_activated_input_limits)
-      .def("jacobian_test", &AghfPybindWrapper::jacobian_test)
       .def("set_activated_obstacles",
            &AghfPybindWrapper::set_activated_obstacles);
 }
