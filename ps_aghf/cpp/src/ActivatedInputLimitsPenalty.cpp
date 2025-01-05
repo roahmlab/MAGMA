@@ -104,8 +104,8 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsPe
     d_dt_du_dxd << MatX::Zero(x.size() / 2, x.size() / 2), H_dot;
     du_dt = H_dot * xd.tail(model.nv) + H * xdd.tail(model.nv) + C_dot;
 
-    VecX db_dx = VecX::Zero(x.size());
-    VecX d_dt_db_dxd = VecX::Zero(x.size());
+    VecX d_penalty_dx = VecX::Zero(x.size());
+    VecX d_dt_d_penalty_dxd = VecX::Zero(x.size());
 
     // iterate through joints
     for (int ii = 0; ii < u.size(); ii++) {
@@ -121,13 +121,13 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsPe
         VecX dg_dxd = ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * du_dxd.col(ii);
         VecX d_dt_dg_dxd = ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * d_dt_du_dxd.col(ii);
 
-        db_dx += k_cons * (dg_dx * 2 * g * S_g + dg_dx * dS_dg * pow(g, 2));
-        d_dt_db_dxd += k_cons * ((d_dt_dg_dxd * 2 * g * S_g + dg_dxd * 2 * dg_dt * S_g + dg_dxd * 2 * g * dS_dt) + 
+        d_penalty_dx += k_cons * (dg_dx * 2 * g * S_g + dg_dx * dS_dg * pow(g, 2));
+        d_dt_d_penalty_dxd += k_cons * ((d_dt_dg_dxd * 2 * g * S_g + dg_dxd * 2 * dg_dt * S_g + dg_dxd * 2 * g * dS_dt) + 
                                  (d_dt_dg_dxd * dS_dg * pow(g, 2) + dg_dxd * d_dt_dS_dg * pow(g, 2) + dg_dxd * dS_dg * 2 * g * dg_dt));
         
     }
 
-    return std::make_pair(db_dx, d_dt_db_dxd);
+    return std::make_pair(d_penalty_dx, d_dt_d_penalty_dxd);
 
 }
 
@@ -284,10 +284,10 @@ std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<
     d_dx_du_dt = d_dx_du_dt_term_1.transpose() + d_dx_du_dt_term_2.transpose() + dCdot_dx;
     d_dxd_du_dt = d_dxd_du_dt_term_1.transpose() + dCdot_dxd;
 
-    VecX db_dx = VecX::Zero(2 * model.nv);
-    VecX d_dt_db_dxd = VecX::Zero(2 * model.nv);
+    VecX d_penalty_dx = VecX::Zero(2 * model.nv);
+    VecX d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
 
-    // iterate through joints, building db_dx and d_dt_db_dxd
+    // iterate through joints, building d_penalty_dx and d_dt_d_penalty_dxd
     for (int ii = 0; ii < u.size(); ii++) {
 
         double g = ineq_cons_ins->compute_value(u(ii), inputLimits(ii));
@@ -301,8 +301,8 @@ std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<
         VecX dg_dxd = ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * du_dxd.col(ii);
         VecX d_dt_dg_dxd = ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * d_dt_du_dxd.col(ii);
 
-        db_dx += k_cons * (dg_dx * 2 * g * S_g + dg_dx * dS_dg * pow(g, 2));
-        d_dt_db_dxd += k_cons * ((d_dt_dg_dxd * 2 * g * S_g + dg_dxd * 2 * dg_dt * S_g + dg_dxd * 2 * g * dS_dt) + 
+        d_penalty_dx += k_cons * (dg_dx * 2 * g * S_g + dg_dx * dS_dg * pow(g, 2));
+        d_dt_d_penalty_dxd += k_cons * ((d_dt_dg_dxd * 2 * g * S_g + dg_dxd * 2 * dg_dt * S_g + dg_dxd * 2 * g * dS_dt) + 
                                  (d_dt_dg_dxd * dS_dg * pow(g, 2) + dg_dxd * d_dt_dS_dg * pow(g, 2) + dg_dxd * dS_dg * 2 * g * dg_dt));
         
     }
@@ -441,13 +441,13 @@ std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<
 
     }
 
-    MatX d_barrier_contribution_dx = k_cons * ((jac_term_1_dx + jac_term_2_dx + jac_term_3_dx + jac_term_4_dx + jac_term_5_dx + jac_term_6_dx) - (jac_term_7_dx + jac_term_8_dx));
-    MatX d_barrier_contribution_dxd = k_cons * ((jac_term_1_dxd + jac_term_2_dxd + jac_term_3_dxd + jac_term_4_dxd + jac_term_5_dxd + jac_term_6_dxd) - (jac_term_7_dxd + jac_term_8_dxd));
-    MatX d_barrier_contribution_dxdd = k_cons * ((jac_term_1_dxdd + jac_term_2_dxdd + jac_term_3_dxdd + jac_term_4_dxdd + jac_term_5_dxdd + jac_term_6_dxdd) - (jac_term_7_dxdd + jac_term_8_dxdd));
+    MatX d_penalty_contribution_dx = k_cons * ((jac_term_1_dx + jac_term_2_dx + jac_term_3_dx + jac_term_4_dx + jac_term_5_dx + jac_term_6_dx) - (jac_term_7_dx + jac_term_8_dx));
+    MatX d_penalty_contribution_dxd = k_cons * ((jac_term_1_dxd + jac_term_2_dxd + jac_term_3_dxd + jac_term_4_dxd + jac_term_5_dxd + jac_term_6_dxd) - (jac_term_7_dxd + jac_term_8_dxd));
+    MatX d_penalty_contribution_dxdd = k_cons * ((jac_term_1_dxdd + jac_term_2_dxdd + jac_term_3_dxdd + jac_term_4_dxdd + jac_term_5_dxdd + jac_term_6_dxdd) - (jac_term_7_dxdd + jac_term_8_dxdd));
 
-    return std::make_pair(std::make_pair(db_dx, d_dt_db_dxd), std::make_tuple(d_barrier_contribution_dx, d_barrier_contribution_dxd, d_barrier_contribution_dxdd));
+    return std::make_pair(std::make_pair(d_penalty_dx, d_dt_d_penalty_dxd), std::make_tuple(d_penalty_contribution_dx, d_penalty_contribution_dxd, d_penalty_contribution_dxdd));
     
 }
 
 
-#endif // ACTIVATED_INPUT_LIMITS_BARRIER_CPP
+#endif // ACTIVATED_INPUT_LIMITS_PENALTY_CPP

@@ -64,10 +64,11 @@ class AghfPybindWrapper
   std::vector<std::unique_ptr<ActivatedPenalty>> activated_penalty_vec;
   double penalty_value;
   VecX d_penalty_dx;
-  VecX d_dt_d_penalty_dx;
-  MatX dd_penalty_ddx;
-  MatX d_dxd_d_penalty_dx;
-  MatX d_dxdd_d_penalty_dx;
+  VecX d_dt_d_penalty_dxd;
+  MatX d_penalty_contribution_dx;
+  MatX d_penalty_contribution_dxd;
+  MatX d_penalty_contribution_dxdd;
+  bool recompute_ID_2D;
 
   Eigen::VectorXd zero_vec;
   Eigen::MatrixXd zero_mat;
@@ -219,7 +220,7 @@ class AghfPybindWrapper
   MatX dOmega_dx;
   MatX dOmega_dxd;
   MatX dOmega_dxdd;
-  VecX barrier_contribution;
+  VecX penalty_contribution;
 
   MatX dgamma_dxdp1;
   MatX dgamma_dxdp2;
