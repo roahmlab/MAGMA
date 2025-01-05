@@ -105,7 +105,7 @@ diff_vars = [diff_vars; X_t; Xd_t; Xdd_t];
 new_vars = [xd_s; xdd_s; x_s; xd_s; xdd_s];
 
 syms k_s real
-G_diag = blkdiag(diag(k_s*ones(NB,1)),diag(ones(NB,1)));
+G_diag = blkdiag(diag(k_s*ones(NB,1)),diag(zeros(NB,1)));
 
 % Use matlab symbolic toolbox to get symbolic versions of the dynamics
 H_s = D_2link_Ac_cm(1, 1, x_s(1:NB));
@@ -115,15 +115,15 @@ C_s = Ce_s * x_s(NB+1:2*NB) + g_s;
 
 % Use time scaling factor a_s to derive F and F_d
 syms a_s real
-Fd = simplify([(1/a_s) .* x_s((NB+1):end); (1/a_s) .* (H_s\(-C_s))]);
+Fd = simplify([(a_s) .* x_s((NB+1):end); (a_s) .* (H_s\(-C_s))]);
 
-F_bar_inv = blkdiag(eye(NB), a_s .* H_s);
+F_bar_inv = blkdiag(eye(NB), (1/a_s) .* H_s);
 
 % compute G
 G = F_bar_inv' * G_diag * F_bar_inv;
 
 % compute L
-G_inv = inv(G);
+G_inv = eye(2*NB);
 L = (xd_s-Fd).'*G*(xd_s-Fd);
 
 % Compute G^{-1} * dL/dx
@@ -139,7 +139,7 @@ d_dt_dL_dxd  = subs(d_dt_dL_dxd_t, diff_vars, new_vars);
 Ginv_d_dt_dL_dxd = G_inv * d_dt_dL_dxd;
 
 % Compute whole AGHF RHS
-AGHF_RHS = Ginv_d_dt_dL_dxd - Ginv_pL_px;
+AGHF_RHS = Ginv_d_dt_dL_dxd - Ginv_pL_px
 
 % generate function that you can evaluate at various points
 % AGHF_RHS_func = matlabFunction(AGHF_RHS, "Vars", {k_s, x_s, xd_s, xdd_s});
