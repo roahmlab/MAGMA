@@ -285,7 +285,7 @@ class Experiment:
         return task_done
     
     @staticmethod
-    def run_single_static_phase1_phase2(pset, timeout, mode="general", print_debug=False, use_jacobian=True):
+    def run_single_static_phase1_phase2(pset, timeout, mode="general", print_debug=False, use_jacobian=True, scaling=1.0):
         print("Executing run_single_static_phase1_phase2.")
         transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf) # only using the encoder and decoder
         X_init = transformer.encode(pset.init_ps_values)
@@ -326,16 +326,16 @@ class Experiment:
         
         if not flag: # when the initial guess violate the constraints, do phase1
             print("Initial trajectory violate constraints, proceed to phase1.")
-            aghf = Aghf(pset=pset, mode="phase1", print_debug=print_debug, use_jacobian=use_jacobian)
+            aghf = Aghf(pset=pset, mode="phase1", print_debug=print_debug, use_jacobian=use_jacobian, scaling=scaling)
             try:
                 if use_jacobian:
-                    res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                    res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
                                 y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
                                     method=pset.method_name, max_steps=pset.max_steps, 
                                     atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False, 
-                                    jacfn=aghf.jac_rhs_pde_scikits)
+                                    jacfn=aghf.jac_rhs_pde_scikits_timescaling)
                 else:
-                    res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                    res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
                                 y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
                                     method=pset.method_name, max_steps=pset.max_steps, 
                                     atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)                
@@ -380,18 +380,18 @@ class Experiment:
             X_post_phase1 = X_init
         
         print("Proceed to Phase2.")
-        aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian)
+        aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian, scaling=scaling)
         X_post_phase1 = transformer.decode(X_post_phase1).reshape(-1)
         try:
             t_ini = time.time()
             if use_jacobian:
-                res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
                             y0=X_post_phase1, # because of scikits.odes
                                 method=pset.method_name, max_steps=pset.max_steps, 
                                 atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False, 
-                                jacfn=aghf.jac_rhs_pde_scikits)
+                                jacfn=aghf.jac_rhs_pde_scikits_timescaling)
             else:
-                res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
                             y0=X_post_phase1, # because of scikits.odes
                                 method=pset.method_name, max_steps=pset.max_steps, 
                                 atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)             
