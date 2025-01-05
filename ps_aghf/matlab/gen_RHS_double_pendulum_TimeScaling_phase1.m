@@ -171,7 +171,7 @@ AGHF_RHS_res = zeros(2*NB, num_tests);
 for ii = 1 : num_tests
     % RHS_eval = AGHF_RHS_func(test_k(ii), test_a(ii), test_X(:, ii), test_Xd(:, ii), test_Xdd(:, ii));
     % test_a_reverse=1/test_a(ii);
-    RHS_eval = timescaling_aghf_rhs_2link_arm_cm(test_X(:, ii), test_Xd(:, ii), test_Xdd(:, ii),test_k(ii), test_a(ii));
+    RHS_eval = AGHF_RHS_func(test_k(ii), test_a(ii), test_X(:, ii), test_Xd(:, ii), test_Xdd(:, ii));
     AGHF_RHS_res(:, ii) = RHS_eval;
 end
 
