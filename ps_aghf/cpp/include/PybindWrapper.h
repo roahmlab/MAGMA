@@ -22,6 +22,7 @@
 #include <unsupported/Eigen/CXX11/Tensor>
 #include <unsupported/Eigen/KroneckerProduct>
 #include <vector>
+#include <cmath>
 
 #include "pinocchio/algorithm/aba-derivatives.hpp"
 #include "pinocchio/algorithm/crba.hpp"
@@ -45,6 +46,8 @@ class AghfPybindWrapper
   pino::Data data;
   double k = 1;
   int N = 1;
+  // Initializing time scale factor
+  double scaling = 1;
   Eigen::VectorXd j_type;
 
   int num_ps_nodes = 1;
@@ -256,10 +259,12 @@ class AghfPybindWrapper
    * @param[in] urdf_filename Path to the URDF file.
    * @param[in] k_val Penalty parameter.
    * @param[in] j_type_val Joint type values.
+   * @param[in] scaling_val Scaling factor.
    */
   AghfPybindWrapper(const std::string& urdf_filename,
                     double k_val,
-                    const Eigen::Ref<VecX> j_type_val);
+                    const Eigen::Ref<VecX> j_type_val,
+                    double scaling_val=1);
 
   /**
    * @brief Constructor with URDF model, tuning parameter, and matrices.
@@ -268,12 +273,14 @@ class AghfPybindWrapper
    * @param[in] j_type_val Joint type values.
    * @param[in] D_ps Pseudospectral First derivative matrix.
    * @param[in] D2_ps Pseudospectral Second derivative matrix.
+   * @param[in] scaling_val Scaling factor.
    */
   AghfPybindWrapper(const std::string& urdf_filename,
                     double k_val,
                     const Eigen::Ref<VecX> j_type_val,
                     Eigen::Ref<MatX> D_ps,
-                    Eigen::Ref<MatX> D2_ps);
+                    Eigen::Ref<MatX> D2_ps,
+                    double scaling_val=1);
 
   /**
    * @brief Multiplies a 3D tensor with a 2D matrix.
@@ -526,6 +533,41 @@ class AghfPybindWrapper
                   Eigen::Tensor<double, 3>& ddC_dvdq,
                   Eigen::Ref<MatX> dCdot_dxp1,
                   Eigen::Ref<MatX> dCdot_dxp2);
+
+/**
+   * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
+   * trajectory points. This function is for debugging when comparing
+   * timescaled version with factor one and unscaled version.
+   * @param[in] x 2N vector of states.
+   * @param[in] xd First derivatives of the states.
+   * @param[in] xdd Second derivatives of the states.
+   * @param[in] num_samples Number of trajectory points to evaluate the  at.
+   * @param[out] AGHF_RHS Matrix storing the RHS of the AGHF, with dimensions
+   * (num_samples, 2 * N).
+   */
+  void compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x,
+                        const Eigen::Ref<MatX> xd,
+                        const Eigen::Ref<MatX> xdd,
+                        const int num_samples,
+                        Eigen::Ref<MatX> AGHF_RHS);
+
+  /**
+   * @brief Computes the Jacobian of the right-hand side (RHS) of the AGHF at
+   * all the pseudospectral nodes to pass to the ODE solver. This function is for
+   * debugging when comparing timescaled version with factor one and unscaled version.
+   * @param[in] x 2N vector of states.
+   * @param[in] xd First derivatives of the states.
+   * @param[in] xdd Second derivatives of the states.
+   * @param[in] num_samples Number of trajectory points to evaluate the AGHF RHS
+   * @param[out] AGHF_jac Matrix storing the Jacobian of RHS of the AGHF at all
+   * the pseudospectral nodes to be passed to the ODE solver, with dimensions
+   * (2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes).
+   */
+  void compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX> x,
+                          const Eigen::Ref<MatX> xd,
+                          const Eigen::Ref<MatX> xdd,
+                          const int num_samples,
+                          Eigen::Ref<MatX> AGHF_jac);
 
   /**
    * @brief Computes the right-hand side (RHS) of the AGHF at num_samples

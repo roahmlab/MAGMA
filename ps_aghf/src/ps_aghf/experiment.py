@@ -88,7 +88,7 @@ class Experiment:
                 self.process_result(result, fp_file)
 
     @staticmethod
-    def run_single_static(pset, timeout, mode="general", print_debug=False, use_jacobian=True):
+    def run_single_static(pset, timeout, mode="general", print_debug=False, use_jacobian=True, scaling=1.0):
         """
         Solves the AGHF.
 
@@ -103,10 +103,43 @@ class Experiment:
             - result (ResultBase): An object containing the solution, time taken to solve, timeout value, result type, and parameter set.
         """
         # TODO: This function and `run_single` should be merged.
+        aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian, scaling=scaling)
+
+        try:
+            t_ini = time.time()
+            # import pdb; pdb.set_trace()
+            if use_jacobian:
+                res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
+                            y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                                method=pset.method_name, max_steps=pset.max_steps, 
+                                atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False, 
+                                jacfn=aghf.jac_rhs_pde_scikits_timescaling)
+            else:
+                res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
+                            y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                                method=pset.method_name, max_steps=pset.max_steps, 
+                                atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)                
+            t_solve = time.time() - t_ini
+            sol = res.values.y
+            type_result = ResultType.SUCCESS
+        except Exception as err:
+            print("exception: ", err)
+            sol = []
+            t_solve = timeout
+            type_result = ResultType.CVODE_ERROR
+        
+        result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
+                            pset=pset)
+        return result        
+
+    @staticmethod
+    def run_single_static_no_timescaling(pset, timeout, mode="general", print_debug=False, use_jacobian=True):
+        # TODO: This function and `run_single` should be merged.
         aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian)
 
         try:
             t_ini = time.time()
+            # import pdb; pdb.set_trace()
             if use_jacobian:
                 res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
                             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
@@ -129,7 +162,7 @@ class Experiment:
         
         result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
                             pset=pset)
-        return result        
+        return result
 
     def run_single(self, pset, mode="general", use_jacobian=True):
         """
