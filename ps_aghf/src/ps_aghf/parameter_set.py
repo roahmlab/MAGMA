@@ -264,10 +264,10 @@ class ParameterSetActivatedSimpleSphere(ParameterSetBase):
 
 class ParameterSetActivated(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
-                 ns_points, j_type, fp_urdf, 
-                 c_cons_obs, k_cons_obs, obs_mat, scenario_name,
-                 c_cons_state, k_cons_state, x_lower_state, x_upper_state,
-                 c_cons_input, k_cons_input, u_lower_input, u_upper_input, q_traj=None):
+                 ns_points, j_type, fp_urdf, cons_flag, scenario_name,
+                 c_cons_obs=None, k_cons_obs=None, obs_mat=None, 
+                 c_cons_state=None, k_cons_state=None, x_lower_state=None, x_upper_state=None,
+                 c_cons_input=None, k_cons_input=None, u_lower_input=None, u_upper_input=None, q_traj=None):
         """
         Initializes the ParameterSetActivatedSimpleSphere class for trajectory generation problems with sphere obstacle avoidance constraints.
 
@@ -286,6 +286,7 @@ class ParameterSetActivated(ParameterSetBase):
             - ns_points (int): Number of sample points.
             - j_type (np.ndarray): Joint type array (2*N, 1).
             - fp_urdf (str): File path to the URDF file.
+            - cons_flag (np.ndarray): an array of shape (3,) that contain 0s and 1s, to indicate the type of constraints that is taking into consideration, 1 = True, 0 = False. [obs, state_limit, input]
             - c_cons (float): Constraint activation function coefficient controlling how sharply the penalty activates upon constraint violation.
             - k_cons (float): Constraint penalty parameter.
             - obs_mat (np.ndarray): Obstacle matrix (num_obstacles, 4) where each row is [x, y, z, r] (center and radius of the sphere).
@@ -297,6 +298,10 @@ class ParameterSetActivated(ParameterSetBase):
         """
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
                          max_steps, ns_points, j_type, fp_urdf, q_traj=q_traj)
+        if len(cons_flag) != 3:
+            print(f"cons_flag has wrong size = {len(cons_flag)}.")
+            exit(1)
+        self.cons_flag = cons_flag
         self.c_cons_obs = c_cons_obs
         self.k_cons_obs = k_cons_obs
         self.obs_mat = obs_mat

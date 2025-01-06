@@ -302,14 +302,15 @@ class Experiment:
         elif isinstance(pset, ParameterSetState):
             aghf_wrapper.set_state_limits(pset.x_lower, pset.x_upper, pset.obs_tau)
         elif isinstance(pset, ParameterSetActivated):
-            print("Setting activated obstacle constraints")
-            aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
-            
-            print("Setting activated state constraints")
-            aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
-            
-            print("Setting activated input constraints")
-            aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+            if pset.cons_flag[0]:
+                print("Setting activated obstacle constraints")
+                aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
+            if pset.cons_flag[1]:
+                print("Setting activated state constraints")
+                aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
+            if pset.cons_flag[2]:
+                print("Setting activated input constraints")
+                aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
 
 
 
