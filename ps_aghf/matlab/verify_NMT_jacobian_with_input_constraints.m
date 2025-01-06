@@ -810,7 +810,6 @@ for ii = 1:length(cons_idx)
     jac_term_2 = jac_term_2 + dg_dxd_low * 2 * d_dxd_dg_dt_low' * subs(step_fun_s, tt_diff_s, g_u_low) + ...
                               dg_dxd_low * 2 * dg_dt_low * dS_dxd_low';
                           
-                          
     jac_term_3 = jac_term_3 + dg_dxd_high * 2 * dg_dxd_high' * dS_dt_high + ...
                               dg_dxd_high * 2 * g_u_high * d_dxd_dS_dt_high';
                           
