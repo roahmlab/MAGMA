@@ -511,8 +511,11 @@ void AghfPybindWrapper::set_q_trajectory_penalty(
       throw std::invalid_argument("k_cons_inp must be positive!");
   }
 
+  std::cout << "About to pushback q traj penalty" << std::endl;
   penalty_vec.push_back(std::make_unique<TrajectoryTrackingPenalty>(model, q_traj_inp, 
     k_cons_inp));
+
+  std::cout << "After pushback to penalty vec" << std::endl;
 }
 
 void AghfPybindWrapper::CRBA_D(const Eigen::Ref<VecX> xp1,
@@ -1240,9 +1243,13 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
 
     for (size_t pid = 0; pid < penalty_vec.size(); pid++)
     {
+      // std::cout << " About to compute derivatives " << std::endl;
       std::pair<VecX, VecX> derivatives = penalty_vec[pid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot, i);
+      // std::cout<< "After compute derivatives" << std::endl;
       d_penalty_dx += derivatives.first;
+      // std::cout << "after derivatives.first" << std::endl;
       d_dt_d_penalty_dx += derivatives.second;
+      // std::cout << "after derivatives.second" << std::endl;
     }
 
     // std::cout << "Ginv * d_barrier_dx: " << std::endl;
