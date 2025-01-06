@@ -29,7 +29,7 @@ from scipy.io import savemat, loadmat
 
 # Parameter for ParameterSetBase
 p = 9  # Number of Chebyshev nodes
-k = 1e6  # Penalty parameter
+k = 1e4  # Penalty parameter
 s_max = 10  # Maximum value of s
 
 # ode solver settings
@@ -52,7 +52,7 @@ fp_urdf = os.path.abspath(os.path.join(base_dir, "urdfs/kinova-gen3/kinova.urdf"
 
 # Set up constraint hyper-parameters
 k_cons = 1e6
-c_cons = 50
+c_cons = 100
 
 # Parameters for Experiment
 do_plot = True # choose whether to plot the results 
@@ -95,11 +95,6 @@ pset = ParameterSetActivatedSimpleSphere(p=p, N=N, X0=X0, Xf=Xf, name=run_name, 
                                          max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat,
                                          scenario_name=SCENARIO_NAME, q_traj=q_traj)
 pset.obs_mat = pset.obs_mat.T.reshape(5,4)
-pset.c_cons = 100
-
-pset.k = 10000 ### k is updated here, we have to set k smaller than k_cons so that in phase2 the trajectory would remain inside feasible domain
-
-print(f"k = {pset.k}")
 
 result = Experiment.run_single_static_phase1_phase2(pset=pset, timeout=timeout, use_jacobian=False, print_debug=False)
 
@@ -167,7 +162,7 @@ data_mat = {
 # breakpoint()
 
 fp_mat = os.path.join(os.getcwd(), "obs_kinova_phase1phase2_ini_cons_100.mat")
-savemat(fp_mat, data_mat)
+# savemat(fp_mat, data_mat)
 
 data_mat = {
     "q_traj": x_ini.T[0:N, :],
@@ -177,7 +172,7 @@ data_mat = {
 # breakpoint()
 
 fp_mat = os.path.join(os.getcwd(), "obs_kinova_phase1phase2_post_phase1_cons_100.mat")
-savemat(fp_mat, data_mat)
+# savemat(fp_mat, data_mat)
 
 data_mat = {
     "q_traj": x_fin.T[0:N, :],
@@ -187,7 +182,7 @@ data_mat = {
 # breakpoint()
 
 fp_mat = os.path.join(os.getcwd(), "obs_kinova_phase1phase2_post_phase2_cons_100.mat")
-savemat(fp_mat, data_mat)
+# savemat(fp_mat, data_mat)
 
 
 
