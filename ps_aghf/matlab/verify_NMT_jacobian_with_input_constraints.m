@@ -214,7 +214,7 @@ for ii = 1:length(x_s(1:NB))
     
 end
 
-for ii = 1:length(x_s)
+for ii = 1:length(x_s(1:NB))
     
     d_dq_du_dq(:,:,ii) = diff(du_dq_temp, x_s(ii));
 end
@@ -268,6 +268,17 @@ end
 
 fp_d_dx_dg_dxd = "sym_generated/get_d_dx_dg_dxd.m";
 d_dx_dg_dxd_test_func = matlabFunction(d_dx_dg_dxd_test, "Vars", {x_s}, "File", fp_d_dx_dg_dxd);
+%%
+d_dxd_dg_dx_test = sym(zeros(2*NB,2*NB));
+
+for i = 1:length(cons_idx)
+    d_dxd_dg_dx_test = d_dxd_dg_dx_test + (1) * squeeze(d_dxd_du_dx(:,i,:));
+end
+
+fp_d_dxd_dg_dx = "sym_generated/get_d_dxd_dg_dx.m";
+d_dxd_dg_dx_test_func = matlabFunction(d_dxd_dg_dx_test, "Vars", {x_s}, "File", fp_d_dxd_dg_dx);
+
+
 %%
 fp_d_dx_du_dt = "sym_generated/get_d_dx_du_dt.m";
 d_dx_du_dt_func = matlabFunction(d_dx_du_dt, "Vars", {x_s, xd_s, xdd_s}, "File", fp_d_dx_du_dt);
@@ -355,10 +366,27 @@ fp_d_dxdd = "sym_generated/get_d_dxdd.m";
 d_dxdd_func = matlabFunction(d_dxdd_barrier_contribution_sym, "Vars", {k_cons, umax_s, x_s, xd_s}, "File", fp_d_dxdd);
 %%
 fp_d_dx = "sym_generated/get_d_dx.m";
-d_dx_func = matlabFunction(d_dx_dt_db_dxd_sym, "Vars", {k_cons, umax_s, x_s, xd_s, xdd_s}, "File", fp_d_dx);
+d_dx_func = matlabFunction(d_dx_barrier_contribution_sym, "Vars", {k_cons, umax_s, x_s, xd_s, xdd_s}, "File", fp_d_dx);
 %%
 fp_d_dxd = "sym_generated/get_d_dxd.m";
-d_dxd_func = matlabFunction(d_dxd_dt_db_dxd_sym, "Vars", {k_cons, umax_s, x_s, xd_s, xdd_s}, "File", fp_d_dxd);
+d_dxd_func = matlabFunction(d_dxd_barrier_contribution_sym, "Vars", {k_cons, umax_s, x_s, xd_s, xdd_s}, "File", fp_d_dxd);
+%%
+fp_jac_term_7 = "sym_generated/get_jac_term_7.m";
+jac_term_7_func = matlabFunction(jac_term_7, "Vars", {umax_s, x_s, xd_s}, "File", fp_jac_term_7);
+%%
+fp_jac_term_8 = "sym_generated/get_jac_term_8.m";
+jac_term_8_func = matlabFunction(jac_term_8, "Vars", {umax_s, x_s, xd_s}, "File", fp_jac_term_8);
+%%
+fp_d_dxd_du_dx = "sym_generated/get_d_dxd_du_dx.m";
+d_dxd_du_dx_func = matlabFunction(d_dxd_du_dx, "Vars", {x_s}, "File", fp_d_dxd_du_dx);
+%%
+
+fp_jac_term_7_dxd = "sym_generated/get_jac_term_7_dxd.m";
+jac_term_7_dxd_func = matlabFunction(jac_term_7, "Vars", {umax_s, x_s, xd_s}, "File", fp_jac_term_7_dxd);
+%%
+fp_jac_term_8_dxd = "sym_generated/get_jac_term_8_dxd.m";
+jac_term_8_dxd_func = matlabFunction(jac_term_8, "Vars", {umax_s, x_s, xd_s}, "File", fp_jac_term_8_dxd);
+
 %%
 
 num_tests = 1000;
@@ -394,6 +422,8 @@ jac_term_3_dxd_res = zeros(2*NB,2*NB, num_tests);
 jac_term_4_dxd_res = zeros(2*NB,2*NB,num_tests);
 jac_term_5_dxd_res = zeros(2*NB,2*NB,num_tests);
 jac_term_6_dxd_res = zeros(2*NB,2*NB,num_tests);
+jac_term_7_dxd_res = zeros(2*NB,2*NB,num_tests);
+jac_term_8_dxd_res = zeros(2*NB,2*NB,num_tests);
 jac_term_2_dxdd_res = zeros(2*NB,2*NB,num_tests);
 jac_term_3_dxdd_res = zeros(2*NB,2*NB,num_tests);
 jac_term_5_dxdd_res = zeros(2*NB,2*NB,num_tests);
@@ -401,6 +431,10 @@ jac_term_6_dxdd_res = zeros(2*NB,2*NB,num_tests);
 d_dxdd_res = zeros(2*NB,2*NB,num_tests);
 d_dx_res = zeros(2*NB,2*NB,num_tests);
 d_dxd_res = zeros(2*NB,2*NB,num_tests);
+jac_term_7_res = zeros(2*NB,2*NB,num_tests);
+jac_term_8_res = zeros(2*NB,2*NB,num_tests);
+d_dxd_du_dx_res = zeros(2*NB,NB,2*NB, num_tests);
+d_dxd_dg_dx_res = zeros(2*NB,2*NB,num_tests);
 
 for ii = 1:num_tests
 %     dHdot_dx_res(:,:,:,ii) = dHdot_dx_func(test_X(:,ii), test_Xd(:,ii));
@@ -415,7 +449,7 @@ for ii = 1:num_tests
 %     jac_term_4_res(:,:,ii) = jac_term_4_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
 %     jac_term_5_res(:,:,ii) = jac_term_5_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii));
 %     jac_term_6_res(:,:,ii) = jac_term_6_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii));
-%     ddu_ddx_res(:,:,:,ii) = ddu_ddx_func(test_X(:,ii), test_Xd(:,ii));
+%       ddu_ddx_res(:,:,:,ii) = ddu_ddx_func(test_X(:,ii), test_Xd(:,ii));
 %     ddu_ddq_res(:,:,:,ii) = ddu_ddq_func(test_X(:,ii), test_Xd(:,ii));
 %     du_dq_res(:,:,ii) = du_dq_func(test_X(:,ii), test_Xd(:,ii));
 %     jac_term_1_dxd_res(:,:,ii) = jac_term_1_dxd_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
@@ -425,21 +459,28 @@ for ii = 1:num_tests
 %     jac_term_4_dxd_res(:,:,ii) = jac_term_4_dxd_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
 %     jac_term_5_dxd_res(:,:,ii) = jac_term_5_dxd_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii));
 %     jac_term_6_dxd_res(:,:,ii) = jac_term_6_dxd_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii));
-%     jac_term_2_dxdd_res(:,:,ii) = jac_term_2_dxdd_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
+    jac_term_2_dxdd_res(:,:,ii) = jac_term_2_dxdd_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
 %     jac_term_3_dxdd_res(:,:,ii) = jac_term_3_dxdd_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
 %     jac_term_5_dxdd_res(:,:,ii) = jac_term_5_dxdd_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
 %     jac_term_6_dxdd_res(:,:,ii) = jac_term_6_dxdd_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
 %     d_dxdd_res(:,:,ii) = d_dxdd_func(test_k_cons, test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
-      d_dx_res(:,:,ii) = d_dx_func(test_k_cons, test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii));
-      d_dxd_res(:,:,ii) = d_dxd_func(test_k_cons, test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii));
+      %d_dx_res(:,:,ii) = d_dx_func(test_k_cons, test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii));
+%       d_dxd_res(:,:,ii) = d_dxd_func(test_k_cons, test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii), test_Xdd(:,ii));
+      %ddu_ddq_res(:,:,:,ii) = ddu_ddq_func(test_X(:,ii), test_Xd(:,ii));
+      %jac_term_7_res(:,:,ii) = jac_term_7_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
+      %jac_term_8_res(:,:,ii) = jac_term_8_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
+      %d_dxd_du_dx_res(:,:,:,ii) = d_dxd_du_dx_func(test_X(:,ii));
+      %jac_term_7_dxd_res(:,:,ii) = jac_term_7_dxd_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
+%       jac_term_8_dxd_res(:,:,ii) = jac_term_8_dxd_func(test_Umax(:,ii), test_X(:,ii), test_Xd(:,ii));
+      %d_dxd_dg_dx_res(:,:,ii) = d_dxd_dg_dx_test_func(test_X(:,ii));
 end
 
 %%
 
-fp_data_dHdot_dx = "../tests/matlab_files/data_aghf_jacobian_dHdot_dx.mat"
+fp_data_dHdot_dx = "../tests/matlab_files/data_aghf_jacobian_dHdot_dx.mat";
 save(fp_data_dHdot_dx, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "dHdot_dx_res");
 
-fp_data_ddH_ddq = "../tests/matlab_files/data_aghf_jacobian_ddH_ddq.mat"
+fp_data_ddH_ddq = "../tests/matlab_files/data_aghf_jacobian_ddH_ddq.mat";
 save(fp_data_ddH_ddq, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "ddH_ddq_res");
 
 fp_data_d_dx_dt_dg_dxd = "../tests/matlab_files/data_aghf_jacobian_d_dx_dt_dg_dxd.mat";
@@ -471,13 +512,13 @@ save(fp_data_jac_term_5, "num_tests", "test_k", "test_k_cons", "test_Umax", "tes
 
 fp_data_jac_term_6 = "../tests/matlab_files/data_aghf_jacobian_jac_term_6.mat";
 save(fp_data_jac_term_6, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "jac_term_6_res");
-
+%%
 fp_data_ddu_ddx = "../tests/matlab_files/data_aghf_jacobian_ddu_ddx.mat";
 save(fp_data_ddu_ddx, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "ddu_ddx_res");
-
+%%
 fp_data_ddu_ddq = "../tests/matlab_files/data_aghf_jacobian_ddu_ddq.mat";
 save(fp_data_ddu_ddq, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "ddu_ddq_res");
-
+%%
 fp_data_du_dq = "../tests/matlab_files/data_aghf_jacobian_du_dq.mat";
 save(fp_data_du_dq, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "du_dq_res");
 
@@ -526,6 +567,24 @@ save(fp_data_d_dx, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", 
 %%
 fp_data_d_dxd = "../tests/matlab_files/data_aghf_jacobian_d_dxd.mat";
 save(fp_data_d_dxd, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "d_dxd_res");
+%%
+fp_data_jac_term_7 = "../tests/matlab_files/data_aghf_jacobian_jac_term_7.mat";
+save(fp_data_jac_term_7, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "jac_term_7_res");
+%%
+fp_data_jac_term_8 = "../tests/matlab_files/data_aghf_jacobian_jac_term_8.mat";
+save(fp_data_jac_term_8, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "jac_term_8_res");
+%%
+fp_data_d_dxd_du_dx = "../tests/matlab_files/data_aghf_jacobian_d_dxd_du_dx.mat";
+save(fp_data_d_dxd_du_dx, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "d_dxd_du_dx_res");
+%%
+fp_data_jac_term_7_dxd = "../tests/matlab_files/data_aghf_jacobian_jac_term_7_dxd.mat";
+save(fp_data_jac_term_7_dxd, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "jac_term_7_dxd_res");
+%%
+fp_data_d_dxd_dg_dx = "../tests/matlab_files/data_aghf_jacobian_d_dxd_dg_dx.mat";
+save(fp_data_d_dxd_dg_dx, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "d_dxd_dg_dx_res");
+%%
+fp_data_jac_term_8_dxd = "../tests/matlab_files/data_aghf_jacobian_jac_term_8_dxd.mat";
+save(fp_data_jac_term_8_dxd, "num_tests", "test_k", "test_k_cons", "test_Umax", "test_X", "test_Xd", "test_Xdd", "jac_term_8_dxd_res");
 %% Building analytical jacobian (dx)
 
 dS_dg = diff(step_fun_s, tt_diff_s);
@@ -787,6 +846,12 @@ for ii = 1:length(cons_idx)
     jac_term_7 = jac_term_7 + d_dxd_dg_dx_low * 2 * g_u_low * subs(step_fun_s, tt_diff_s, g_u_low) + ...
                               dg_dx_low * 2 * dg_dxd_low' * subs(step_fun_s, tt_diff_s, g_u_low) + ...
                               dg_dx_low * 2 * g_u_low * dS_dxd_low';
+
+%     jac_term_7 = jac_term_7 + d_dxd_dg_dx_high * 2 * g_u_high * subs(step_fun_s, tt_diff_s, g_u_high) + ...
+%                         dg_dx_high * 2 * dg_dxd_high' * subs(step_fun_s, tt_diff_s, g_u_high);
+%                           
+%     jac_term_7 = jac_term_7 + d_dxd_dg_dx_low * 2 * g_u_low * subs(step_fun_s, tt_diff_s, g_u_low) + ...
+%                         dg_dx_low * 2 * dg_dxd_low' * subs(step_fun_s, tt_diff_s, g_u_low);
                           
     jac_term_8 = jac_term_8 + d_dxd_dg_dx_high * subs(dS_dg, tt_diff_s, g_u_high) * g_u_high.^2 + ...
                               dg_dx_high * d_dxd_dS_dg_high' * g_u_high.^2 + ...
@@ -843,6 +908,9 @@ jac_term_6 = sym(zeros(2*NB,2*NB));
 jac_term_7 = sym(zeros(2*NB,2*NB));
 jac_term_8 = sym(zeros(2*NB,2*NB));
 
+cons_idx = [1, 2];
+
+
 for ii = 1:length(cons_idx)
     
     g_u_low = -umax_s(cons_idx(ii)) - u_s(cons_idx(ii));
@@ -858,7 +926,18 @@ for ii = 1:length(cons_idx)
     jac_term_2 = jac_term_2 + dg_dxd_low * 2 * d_dxdd_dg_dt_low' * subs(step_fun_s, tt_diff_s, g_u_low);
     
     jac_term_2 = jac_term_2 + dg_dxd_high * 2 * d_dxdd_dg_dt_high' * subs(step_fun_s, tt_diff_s, g_u_high);
+
+    temp_numerical_part = subs(step_fun_s, tt_diff_s, g_u_low);
+    scalar_part = subs(temp_numerical_part, [umax_s; x_s; xd_s], [test_Umax(:,467); test_X(:,467); test_Xd(:,467)]);
+    mat_part = subs(dg_dxd_low * 2 * d_dxdd_dg_dt_low', [umax_s; x_s; xd_s], [test_Umax(:,467); test_X(:,467); test_Xd(:,467)]);
+    disp(double(scalar_part));
+    disp(double(mat_part));
+    disp(double(scalar_part * mat_part));
     
+%     temp_numerical_part = (-1) * (k_step.^2) * sech(k_step * g_u_high)^2 * tanh(k_step * g_u_high);
+%     disp(double(subs(temp_numerical_part, [umax_s; x_s; xd_s], [test_Umax(:,28); test_X(:,28); test_Xd(:,28)])));
+%     disp(double(subs(d_dxdd_dg_dt_low, x_s, test_X(:,28))));
+
     jac_term_3 = jac_term_3 + dg_dxd_low * 2 * g_u_low * d_dxdd_dg_dt_low' * subs(dS_dg, tt_diff_s, g_u_low);
    
     jac_term_3 = jac_term_3 + dg_dxd_high * 2 * g_u_high * d_dxdd_dg_dt_high' * subs(dS_dg, tt_diff_s, g_u_high);
@@ -873,6 +952,8 @@ for ii = 1:length(cons_idx)
     
     
 end
+
+% disp(double(subs(jac_term_5, [umax_s; x_s; xd_s], [test_Umax(:,28); test_X(:,28); test_Xd(:,28)])));
 
 %% Verify terms (dxdd)
 
