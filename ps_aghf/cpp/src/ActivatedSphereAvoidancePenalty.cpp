@@ -169,7 +169,7 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedSphereAvoidan
   return std::make_pair(total_penalty_derivative, VecX::Zero(x.size()));
 }
 
-std::pair<ActivatedPenalty::VecX, ActivatedPenalty::MatX>
+std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>>
 ActivatedSphereAvoidancePenalty::compute_hessian(const VecX& x, const VecX& xd)
 {
   // std::cout << "Start of the sphere penalty function" << std::endl;
@@ -316,7 +316,7 @@ ActivatedSphereAvoidancePenalty::compute_hessian(const VecX& x, const VecX& xd)
     }
   }
 
-  return std::make_pair(total_penalty_derivative, total_penalty_hessian);
+  return std::make_pair(std::make_pair(total_penalty_derivative, VecX::Zero(x.size())), std::make_tuple(MatX::Zero(2 * model.nv, 2 * model.nv) - total_penalty_hessian, MatX::Zero(2 * model.nv, 2 * model.nv), MatX::Zero(2 * model.nv, 2 * model.nv)));
   // return total_penalty_hessian;
 }
 

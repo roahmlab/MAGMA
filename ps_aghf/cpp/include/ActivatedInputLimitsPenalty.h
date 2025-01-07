@@ -39,7 +39,9 @@ public:
                                               const MatX& D_dot,
                                               const VecX& C_dot) override;
                                              
-    std::pair<VecX, MatX> compute_hessian(const VecX& x, const VecX& xd) override;
+    std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>> compute_hessian(const VecX& x, const VecX& xd) override;
+
+    
 
     Model model;
     Data data;

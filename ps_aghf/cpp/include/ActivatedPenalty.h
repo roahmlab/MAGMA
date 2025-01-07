@@ -29,8 +29,7 @@ class ActivatedPenalty
                                                     const MatX& D_dot, 
                                                     const VecX& C_dot) = 0;
 
-  virtual std::pair<VecX, MatX> compute_hessian(const VecX& x, const VecX& xd) = 0;
-
+  virtual std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>> compute_hessian(const VecX& x, const VecX& xd) = 0;
 
   // private:
   //     Activation activation_ins;

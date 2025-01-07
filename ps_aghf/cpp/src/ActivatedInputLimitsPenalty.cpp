@@ -56,7 +56,7 @@ double ActivatedInputLimitsPenalty::compute_value(const VecX& x, const VecX& xd)
 
 
 std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsPenalty::compute_derivatives(
-    const VecX& x, const VecX& xd, const VecX& xdd, const MatX& D, const MatX& D_dot, const VecX& C_dot) 
+    const VecX& x, const VecX& xd, const VecX& xdd, const MatX& H, const MatX& H_dot, const VecX& C_dot) 
 {
     if (inputLimits.size() != x.size() / 2) {
         throw std::invalid_argument("x has wrong dimensions or input limits not initialized!");
@@ -64,6 +64,22 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsPe
 
     if (x.size() != xd.size()) {
         throw std::invalid_argument("xd must have the same number of columns as x.");
+    }
+
+    if (x.size() != xdd.size()) {
+        throw std::invalid_argument("xdd must have the same number of columns as x.");
+    }
+
+    if (H.rows() != x.size() / 2 || H.cols() != x.size() / 2) {
+        throw std::invalid_argument("H has wrong dimensions.");
+    }
+
+    if (H_dot.rows() != x.size() / 2 || H_dot.cols() != x.size() / 2) {
+        throw std::invalid_argument("H_dot has wrong dimensions.");
+    }
+
+    if (C_dot.size() != x.size() / 2) {
+        throw std::invalid_argument("C_dot has wrong dimensions.");
     }
 
     // form needed components
@@ -84,12 +100,12 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsPe
     VecX du_dt = VecX::Zero(x.size() / 2); // 2 x 1 for double pendulum
 
     du_dx << du_dq.transpose(), du_dv.transpose();
-    du_dxd << MatX::Zero(x.size() / 2, x.size() / 2), D;
-    d_dt_du_dxd << MatX::Zero(x.size() / 2, x.size() / 2), D_dot;
-    du_dt = D_dot * xd.tail(model.nv) + D * xdd.tail(model.nv) + C_dot;
+    du_dxd << MatX::Zero(x.size() / 2, x.size() / 2), H;
+    d_dt_du_dxd << MatX::Zero(x.size() / 2, x.size() / 2), H_dot;
+    du_dt = H_dot * xd.tail(model.nv) + H * xdd.tail(model.nv) + C_dot;
 
-    VecX db_dx = VecX::Zero(x.size());
-    VecX d_dt_db_dxd = VecX::Zero(x.size());
+    VecX d_penalty_dx = VecX::Zero(x.size());
+    VecX d_dt_d_penalty_dxd = VecX::Zero(x.size());
 
     // iterate through joints
     for (int ii = 0; ii < u.size(); ii++) {
@@ -105,19 +121,20 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsPe
         VecX dg_dxd = ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * du_dxd.col(ii);
         VecX d_dt_dg_dxd = ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * d_dt_du_dxd.col(ii);
 
-        db_dx += k_cons * (dg_dx * 2 * g * S_g + dg_dx * dS_dg * pow(g, 2));
-        d_dt_db_dxd += k_cons * ((d_dt_dg_dxd * 2 * g * S_g + dg_dxd * 2 * dg_dt * S_g + dg_dxd * 2 * g * dS_dt) + 
+        d_penalty_dx += k_cons * (dg_dx * 2 * g * S_g + dg_dx * dS_dg * pow(g, 2));
+        d_dt_d_penalty_dxd += k_cons * ((d_dt_dg_dxd * 2 * g * S_g + dg_dxd * 2 * dg_dt * S_g + dg_dxd * 2 * g * dS_dt) + 
                                  (d_dt_dg_dxd * dS_dg * pow(g, 2) + dg_dxd * d_dt_dS_dg * pow(g, 2) + dg_dxd * dS_dg * 2 * g * dg_dt));
         
     }
 
-    return std::make_pair(db_dx, d_dt_db_dxd);
+    return std::make_pair(d_penalty_dx, d_dt_d_penalty_dxd);
 
 }
 
-std::pair<ActivatedPenalty::VecX, ActivatedPenalty::MatX> ActivatedInputLimitsPenalty::compute_hessian(const VecX& x, const VecX& xd) {
+
+std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>> ActivatedInputLimitsPenalty::compute_hessian(const VecX& x, const VecX& xd) {
     // TODO: temp, so compiler doesn't yell
-    return std::make_pair(VecX::Zero(x.size()), MatX::Zero(x.size(), x.size()));
+    return std::make_pair(std::make_pair(VecX::Zero(2 * model.nv), VecX::Zero(2 * model.nv)), std::make_tuple(MatX::Zero(2 * model.nv, 2 * model.nv), MatX::Zero(2 * model.nv, 2 * model.nv), MatX::Zero(2 * model.nv, 2 * model.nv)));
 }
 
 

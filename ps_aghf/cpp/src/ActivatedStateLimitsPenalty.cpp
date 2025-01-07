@@ -84,7 +84,7 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedStateLimitsPe
   return std::make_pair(penalty_derivative, VecX::Zero(x.size()));
 }
 
-std::pair<ActivatedPenalty::VecX, ActivatedPenalty::MatX>
+std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>>
 ActivatedStateLimitsPenalty::compute_hessian(const VecX& x, const VecX& xd)
 {
   if (x.size() != stateLimits.size())
@@ -154,7 +154,7 @@ ActivatedStateLimitsPenalty::compute_hessian(const VecX& x, const VecX& xd)
   // std::cout << "penalty_derivative: " << std::endl;
   // std::cout << penalty_derivative << std::endl;
 
-  return std::make_pair(penalty_derivative, total_penalty_hessian);
+  return std::make_pair(std::make_pair(penalty_derivative, VecX::Zero(x.size())), std::make_tuple(MatX::Zero(x.size(), x.size()) - total_penalty_hessian, MatX::Zero(x.size(), x.size()), MatX::Zero(x.size(), x.size())));
   // return total_penalty_hessian;
 }
 
