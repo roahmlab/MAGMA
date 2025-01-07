@@ -39,9 +39,10 @@ from ps_aghf.utils import cleanup_folder
 
 class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
     def setUp(self):
-        fp_data = os.path.join(os.getcwd(), "matlab_files/data_double_pendulum_obs_fullsolve_phase1.mat")
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        fp_data = os.path.join(base_dir, "tests/matlab_files/data_double_pendulum_obs_fullsolve_phase1.mat")
         self.data = loadmat(fp_data)
-        self.fp_urdf = os.path.abspath("../../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.fp_urdf = os.path.abspath( os.path.join(base_dir,"urdfs/pendulums/pen-2.urdf"))
         self.model = pin.buildModelFromUrdf(self.fp_urdf)
         self.data_m = self.model.createData()
         self.N = int(self.data['NB'][0][0])

@@ -28,6 +28,7 @@
 #include <unsupported/Eigen/KroneckerProduct>
 #include <vector>
 #include <cmath>
+#include <tuple>
 
 #include "pinocchio/algorithm/aba-derivatives.hpp"
 #include "pinocchio/algorithm/crba.hpp"
@@ -82,12 +83,15 @@ class AghfPybindWrapper
 
   double penalty_value;
   VecX d_penalty_dx;
-  VecX d_dt_d_penalty_dx;
-  MatX dd_penalty_ddx;
+  VecX d_dt_d_penalty_dxd;
+  MatX d_penalty_contribution_dx;
+  MatX d_penalty_contribution_dxd;
+  MatX d_penalty_contribution_dxdd;
+  bool recompute_ID_2D;
 
   Eigen::VectorXd zero_vec;
   Eigen::MatrixXd zero_mat;
-  std::pair<VecX, MatX> penalty_deriv_and_hessian;
+  std::pair<std::pair<VecX, VecX>, std::tuple<MatX, MatX, MatX>> penalty_deriv_and_hessian;
 
   Eigen::Array<Matrix6, 1, Eigen::Dynamic> Xtree;
   Eigen::Array<Matrix6, 1, Eigen::Dynamic> I;
@@ -230,9 +234,12 @@ class AghfPybindWrapper
   MatX dOmega_dxddp2;
 
   MatX dOmega_dx_temp;
+  MatX dOmega_dxd_temp;
+  MatX dOmega_dxdd_temp;
   MatX dOmega_dx;
   MatX dOmega_dxd;
   MatX dOmega_dxdd;
+  VecX penalty_contribution;
 
   MatX dgamma_dxdp1;
   MatX dgamma_dxdp2;

@@ -35,7 +35,7 @@ from ps_aghf.parameter_set import ParameterSetState
 class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
     def setUp(self):
         base_dir = os.path.join(os.path.dirname(__file__), "..")
-        fp_data = os.path.join(os.getcwd(), "matlab_files/data_dp_state_constraint_fullsolve_phase1.mat")
+        fp_data = os.path.join(base_dir, "tests/matlab_files/data_dp_state_constraint_fullsolve_phase1.mat")
         self.data = loadmat(fp_data)
         self.fp_urdf = os.path.abspath( os.path.join(base_dir,"urdfs/pendulums/pen-2.urdf"))
         self.N = int(self.data['NB'][0][0])

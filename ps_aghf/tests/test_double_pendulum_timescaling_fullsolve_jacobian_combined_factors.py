@@ -34,7 +34,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         self.max_steps = 1e5
         self.ns_points = int(1e2)
         self.folder_store = "temp_store"
-        self.fp_folder_store = os.path.join(os.getcwd(), "tests", self.folder_store)
+        self.fp_folder_store = os.path.join(base_dir, "tests/tests", self.folder_store)
         cleanup_folder(self.fp_folder_store)
 
     def load_data(self, data_file):
