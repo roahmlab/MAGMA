@@ -139,6 +139,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         print("\n**checking initial guess:\n")
         x_ini = np.array(np.concatenate((q_ini_cheb, qd_ini_cheb), axis=1), order='F')
         xd_ini = np.array(np.concatenate((qd_ini_cheb, qdd_ini_cheb), axis=1), order='F')
+        #breakpoint()
         flag = aghf_wrapper.constraints_checker(x_ini, xd_ini)
 
         g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()

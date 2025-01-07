@@ -58,7 +58,7 @@ k_cons = 1e6
 c_cons = 100
 
 # Parameters for Experiment
-do_plot = True # choose whether to plot the results 
+do_plot = False # choose whether to plot the results 
 timeout = 200 
 print_debug = False
 
@@ -143,6 +143,8 @@ X0 = post_aghf.X0
 t_simul = [t_interp[0], t_interp[-1]]
 solution = solve_ivp(lam_ode, t_simul, X0.squeeze(), method=method_name_int, t_eval=t_interp)
 
+
+breakpoint()
 # Get actual u
 U_actual = np.zeros(shape=(t_interp.shape[0], post_aghf.N))
 
@@ -225,4 +227,4 @@ print("Inf norm vel: ", inf_norm_vel)
 # fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_hard.mat")
 # savemat(fp_mat, data_mat)
 
-plt.savefig("kinova_forward_simu.png")
+# plt.savefig("kinova_forward_simu.png")
