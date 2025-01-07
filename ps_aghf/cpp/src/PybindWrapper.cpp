@@ -135,6 +135,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   d_penalty_contribution_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
   d_penalty_contribution_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
   d_penalty_contribution_dxdd = MatX::Zero(2 * model.nv, 2 * model.nv);
+  recompute_ID_2D = false;
   penalty_deriv_and_hessian = std::make_pair(std::make_pair(zero_vec, zero_vec), std::make_tuple(zero_mat, zero_mat, zero_mat));
 
   zero_mat = Eigen::MatrixXd::Zero(model.nv, model.nv);
@@ -307,6 +308,7 @@ Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_3Dwith2D(
 
   return Outputtensor3D;
 }
+
 
 Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_2Dwith3D(
     Eigen::Ref<MatX> mat2D,
@@ -501,6 +503,9 @@ void AghfPybindWrapper::set_activated_input_limits(
 
     activated_penalty_vec.push_back(std::make_unique<ActivatedInputLimitsPenalty>(
       model, data, inputLimitsUpper_inp, c_cons_inp, k_cons_inp));
+
+    // set flag to recompute inverse dynamics second derivatives when constructing AGHF jacobian
+    recompute_ID_2D = true;
 }
 
 void AghfPybindWrapper::CRBA_D(const Eigen::Ref<VecX> xp1,
@@ -564,21 +569,27 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
                                 Eigen::Tensor<double, 4> &ddH_ddq)
 {
   Matrix6 XJ, dXJdq, ddXJddq;  // Derivatives of joint transforms
+
+  // std::cout << "infunc1\n";
   for (size_t j = 0; j < model.nv; j++)
   {
     d_jcalc(XJ, dXJdq, ddXJddq, S(j), j_type(j), xp1(j));
+    // std::cout << "infunc1a\n";
     Xup(j) = XJ * Xtree(j);
+    // std::cout << "infunc1b\n";
     dXupdq(j) = dXJdq * Xtree(j);
+    // std::cout << "infunc1c\n";
     ddXupddq(j) = ddXJddq * Xtree(j);
+    // std::cout << "infunc1d\n";
   }
-
+  // std::cout << "infunc2\n";
   // Set composite interia to be urdf inertia
   IC = I;
 
   // Resize the dICdq and ddICddq Arrays to have 'model.nv' elements
   dICdq.resize(model.nv);
   ddICddq.resize(model.nv);
-
+  // std::cout << "infunc3\n";
   for (size_t j = 0; j < model.nv; j++)
   {
     dICdq(j) = Eigen::Tensor<double, 3>(6, 6, model.nv);
@@ -586,7 +597,7 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
     dICdq(j).setZero();
     ddICddq(j).setZero();
   }
-
+  // std::cout << "infunc4\n";
   // Initialize temporary matrices and tensors that will be overwritten during
   // recursion
   Eigen::Tensor<double, 2> dICdq_ii_jj_tens(6, 6);
@@ -594,6 +605,7 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
   Eigen::Tensor<double, 2> ddICddq_ii_k1_k2_tens(6, 6);
   Eigen::MatrixXd ddICddq_parent_ii_k1_k2 = Eigen::MatrixXd::Zero(6, 6);
 
+  // std::cout << "infunc5\n";
   // Calculate composite inertia and its derivatives recursively
   for (int ii = model.nv - 1; ii >= 0; ii--)
   {
@@ -745,6 +757,8 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
       }
     }
   }
+
+  // std::cout << "infunc6\n";
 
   // Initialize matrices and tensors to be used in the next stage
   Eigen::MatrixXd dfhdq = Eigen::MatrixXd::Zero(6, model.nv);
@@ -1518,6 +1532,17 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
     d_penalty_contribution_dxd.setZero();
     d_penalty_contribution_dxdd.setZero();
 
+    // compute ID second order derivatives again but with xdp2 only for input constraints
+    if (recompute_ID_2D) {
+
+      ddID_ddq.setZero();
+      ddID_ddv.setZero();
+      ddID_dqdv.setZero();
+      ddID_dadq.setZero();
+
+      pino::ComputeRNEASecondOrderDerivatives(model, data, xp1, xp2, xdp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
+    }
+
     // compute penalties
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
@@ -1525,7 +1550,7 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
       double penalty_val_i =
           activated_penalty_vec[bid]->compute_value(x.row(i), xd.row(i));
       penalty_deriv_and_hessian =
-          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i));
+          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
 
       penalty_val += penalty_val_i;
       d_penalty_dx += penalty_deriv_and_hessian.first.first;
@@ -1960,15 +1985,27 @@ void AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX>
     d_penalty_contribution_dxd.setZero();
     d_penalty_contribution_dxdd.setZero();
 
+    // compute ID second order derivatives again but with xdp2 only for input constraints
+    if (recompute_ID_2D) {
+
+      ddID_ddq.setZero();
+      ddID_ddv.setZero();
+      ddID_dqdv.setZero();
+      ddID_dadq.setZero();
+
+      pino::ComputeRNEASecondOrderDerivatives(model, data, xp1, xp2, xdp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
+    }
+
     // compute penalties
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
       // std::cout << "x: " << x.row(i) << std::endl;
+      
       double penalty_val_i =
           activated_penalty_vec[bid]->compute_value(x.row(i), xd.row(i));
       penalty_deriv_and_hessian =
-          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i));
-
+          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
+      
       penalty_val += penalty_val_i;
       d_penalty_dx += penalty_deriv_and_hessian.first.first;
       d_dt_d_penalty_dxd += penalty_deriv_and_hessian.first.second;

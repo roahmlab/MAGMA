@@ -169,8 +169,11 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedSphereAvoidan
   return std::make_pair(total_penalty_derivative, VecX::Zero(x.size()));
 }
 
-std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>>
-ActivatedSphereAvoidancePenalty::compute_hessian(const VecX& x, const VecX& xd)
+std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>> ActivatedSphereAvoidancePenalty::compute_hessian(
+    const VecX& x, const VecX& xd, const VecX& xdd, const MatX& H, const MatX& H_dot, const VecX& C_dot,
+    const Eigen::Tensor<double, 3>& dHdot_dq, const Eigen::Tensor<double, 3>& dH_dq, const MatX& dCdot_dxp1, const MatX& dCdot_dxp2,
+    const Eigen::Tensor<double, 3>& ddID_ddq_ins, const Eigen::Tensor<double, 3>& ddID_ddv_ins, const Eigen::Tensor<double, 3>& ddID_dqdv_ins, const Eigen::Tensor<double, 3>& ddID_dadq_ins,
+    const MatX& dC_dq, const MatX& dC_dv)
 {
   // std::cout << "Start of the sphere penalty function" << std::endl;
   const VecX& q = x.head(model.nv);

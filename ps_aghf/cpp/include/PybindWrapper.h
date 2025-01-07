@@ -71,6 +71,7 @@ class AghfPybindWrapper
   MatX d_penalty_contribution_dx;
   MatX d_penalty_contribution_dxd;
   MatX d_penalty_contribution_dxdd;
+  bool recompute_ID_2D;
 
   Eigen::VectorXd zero_vec;
   Eigen::MatrixXd zero_mat;
