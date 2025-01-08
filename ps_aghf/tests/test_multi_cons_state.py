@@ -132,8 +132,11 @@ t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
 #breakpoint()
 
 X_cheb_ini = pset.encode(ps_values_ini)
+Xd_cheb_ini = np.dot(pset.D, X_cheb_ini).astype(dtype=np.double, order='F')
 X_cheb_post_p1 = pset.encode(ps_values_post_p1)
+Xd_cheb_post_p1 = np.dot(pset.D, X_cheb_post_p1).astype(dtype=np.double, order='F')
 X_cheb_fin = pset.encode(ps_values_fin)
+Xd_cheb_fin = np.dot(pset.D, X_cheb_fin).astype(dtype=np.double, order='F')
 
 # Compute u_sq of the aghf solution
 q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t_interp)
@@ -157,21 +160,21 @@ xd_fin = np.array(np.concatenate((qd_fin, qdd_fin), axis=1), order='F')
 
 
 print("\n***checking initial guess:")
-flag = aghf_wrapper.constraints_checker(X_cheb_ini, X_cheb_ini)
+flag = aghf_wrapper.constraints_checker(X_cheb_ini, Xd_cheb_ini)
 if not flag:
     print("initial guess violate the obstacles!")
 else:
     print("initial guess is obstacle free!")
 
 print("\n***checking post phase1:")
-flag = aghf_wrapper.constraints_checker(X_cheb_post_p1, X_cheb_post_p1)
+flag = aghf_wrapper.constraints_checker(X_cheb_post_p1, Xd_cheb_post_p1)
 if not flag:
     print("post phase1 violate the obstacles!")
 else:
     print("post phase1 is obstacle free!")
 
 print("\n***checking final trajectory:")
-flag = aghf_wrapper.constraints_checker(X_cheb_fin, X_cheb_fin)
+flag = aghf_wrapper.constraints_checker(X_cheb_fin, Xd_cheb_fin)
 if not flag:
     print("final trajectory violate the obstacles!")
 else:

@@ -96,9 +96,11 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, 
                                                          pset.k_cons)
         transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf) # only using the encoder and decoder
-        X_init = transformer.encode(pset.init_ps_values)
+        X_init = transformer.encode(pset.init_ps_values)  
+        Xd_init = np.dot(pset.D, X_init).astype(dtype=np.double, order='F')
 
-        flag = aghf_wrapper.constraints_checker(X_init, X_init)
+
+        flag = aghf_wrapper.constraints_checker(X_init, Xd_init)
 
         g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
         for i, node in enumerate(g_value_for_upper_and_lower):
