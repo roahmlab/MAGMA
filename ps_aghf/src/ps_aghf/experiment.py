@@ -19,6 +19,7 @@ from .parameter_set import ParameterSetActivated
 from concurrent.futures import TimeoutError
 import ipdb
 import os
+import numpy as np
 from pebble import ProcessPool
 from scikits.odes.odeint import odeint
 from scipy.io import savemat
@@ -289,6 +290,7 @@ class Experiment:
         print("Executing run_single_static_phase1_phase2.")
         transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf) # only using the encoder and decoder
         X_init = transformer.encode(pset.init_ps_values)
+        Xd_init = np.dot(pset.D, X_init).astype(dtype=np.double, order='F')
 
         aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
 
@@ -315,7 +317,7 @@ class Experiment:
 
 
         print("Checking initial trajectory.")
-        flag = aghf_wrapper.constraints_checker(X_init, X_init) # the second X_init is dummy
+        flag = aghf_wrapper.constraints_checker(X_init, Xd_init)
         # g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
         # for i, node in enumerate(g_value_for_upper_and_lower):
         #     print(f"\nfor {i}th node:")
@@ -342,7 +344,8 @@ class Experiment:
                                     atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)                
                 sol = res.values.y
                 X_post_phase1 = transformer.encode(sol[-1])
-                flag_post_phase1 = aghf_wrapper.constraints_checker(X_post_phase1, X_post_phase1) # the second X_init is dummy
+                Xd_post_phase1 = dXi = np.dot(pset.D, X_post_phase1).astype(dtype=np.double, order='F')
+                flag_post_phase1 = aghf_wrapper.constraints_checker(X_post_phase1, Xd_post_phase1)
                 # g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
                 # for i, node in enumerate(g_value_for_upper_and_lower):
                 #     print(f"\nfor {i}th node:")

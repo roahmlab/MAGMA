@@ -2361,10 +2361,12 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
 {
     g_value_for_sphere_obs.clear();
     g_value_for_upper_and_lower.clear();
+    g_value_for_input_upper_and_lower.clear();
     bool flag = true;
     double curr_g = 0;
     for (size_t i = 0; i < x.rows(); i++) { //x.rows() == num_samples
         const VecX& x_i = x.row(i);
+        const VecX& xd_i = xd.row(i);
         //first we deal with sphere inequality constraint
         if (!sphere_ineq_cons_vec.empty()) {
           
@@ -2437,6 +2439,37 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
           }
           g_value_for_upper_and_lower.push_back(state_upperlower);
         }
+
+        // lastly we deal with input constraints
+        if (!upper_diff_input_ineq_cons_vec.empty()) {
+          if (upper_diff_input_ineq_cons_vec.size() != lower_diff_input_ineq_cons_vec.size()) {
+            throw std::invalid_argument("upper_diff_input_ineq_cons_vec and lower_diff_input_ineq_cons_vec have different size!");
+          }
+
+          MatX input_upperlower(upper_diff_input_ineq_cons_vec.size(), 2);
+
+          VecX q = x_i.head(model.nv);
+          VecX v = x_i.tail(model.nv);
+          VecX a = xd_i.tail(model.nv);
+          VecX u = pino::rnea(model, data, q, v, a);
+
+          for (size_t j = 0; j < upper_diff_input_ineq_cons_vec.size(); j++) {
+            double u_j = u(j);
+            curr_g = upper_diff_input_ineq_cons_vec[j]->compute_value(u_j);
+            input_upperlower(j, 0) = curr_g;
+            if (curr_g > 0) {
+              flag = false;
+              std::cout << "Upper input limit violated: at node [" << i << "], input limit[" << j << "] violated." << std::endl;
+            }
+            curr_g = lower_diff_input_ineq_cons_vec[j]->compute_value(u_j);
+            input_upperlower(j, 1) = curr_g;
+            if (curr_g > 0) {
+              flag = false;
+              std::cout << "Lower input limit violated: at node [" << i << "], input limit[" << j << "] violated." << std::endl;
+            }
+          }
+          g_value_for_input_upper_and_lower.push_back(input_upperlower);
+        }
         
     }
     return flag;
@@ -2448,6 +2481,10 @@ std::vector<Eigen::MatrixXd> AghfPybindWrapper::get_g_value_for_sphere_obs() {
 
 std::vector<Eigen::MatrixXd> AghfPybindWrapper::get_g_value_for_upper_and_lower() {
   return g_value_for_upper_and_lower;
+}
+
+std::vector<Eigen::MatrixXd> AghfPybindWrapper::get_g_value_for_input_upper_and_lower() {
+  return g_value_for_input_upper_and_lower;
 }
 
 #endif  // PYBIND_WRAPPER_CPP
