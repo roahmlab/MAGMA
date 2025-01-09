@@ -288,7 +288,10 @@ class Aghf(Cheb):
         """
 
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
-        self.aghf_wrapper.compute_PSAGHF_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+        if self.mode == "phase1":
+            self.aghf_wrapper.compute_PSAGHF_jac_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+        else:
+            self.aghf_wrapper.compute_PSAGHF_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
         J[:, :] = self.J_rhs[:, :]
         return 0
 

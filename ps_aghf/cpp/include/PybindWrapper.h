@@ -640,6 +640,12 @@ class AghfPybindWrapper
                                          const Eigen::Ref<MatX> xdd,
                                          const int num_samples,
                                          Eigen::Ref<MatX> AGHF_RHS);
+  
+  void compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
+                                         const Eigen::Ref<MatX> xd,
+                                         const Eigen::Ref<MatX> xdd,
+                                         const int num_samples,
+                                         Eigen::Ref<MatX> AGHF_jac);
   /**
    * @brief Computes the Jacobian of the right-hand side (RHS) of the AGHF at
    * all the pseudospectral nodes to pass to the ODE solver
