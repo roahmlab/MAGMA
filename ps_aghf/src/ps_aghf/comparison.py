@@ -17,6 +17,7 @@ from ps_aghf.aghf import PostAghf
 from ps_aghf.parameter_set import generate_parameter_sets
 from ps_aghf.parameter_set import ParameterSetBase
 from ps_aghf.parameter_set import ParameterSetActivatedSimpleSphere
+from ps_aghf.parameter_set import ParameterSetActivated
 from ps_aghf.experiment import Experiment
 from ps_aghf.utils import cleanup_folder
 from ps_aghf.post_processing import PostProcessing
@@ -420,6 +421,38 @@ def get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N):
 
     return x0, xf, q_traj
 
+def get_constraints_info(data_scenario):
+    cons_flag = np.array([0, 0, 0])
+
+    obs_mat = data_scenario.get("obs_mat_info")
+    if obs_mat is not None:
+        obs_mat = obs_mat.astype(dtype=np.double, order='F').T
+        cons_flag[0] = 1
+    
+    x_max_upper = data_scenario.get("x_max")
+    if x_max_upper is not None:
+        x_max_upper = x_max_upper.astype(dtype=np.double, order='F')
+        cons_flag[1] = 1
+        x_max_lower = data_scenario.get("x_min")
+        if x_max_lower is not None:
+            x_max_lower = x_max_lower.astype(dtype=np.double, order='F')
+        else:
+            x_max_lower = - x_max_upper
+    
+    u_max_upper = data_scenario.get("u_max")
+    if u_max_upper is not None:
+        u_max_upper = u_max_upper.astype(dtype=np.double, order='F')
+        cons_flag[2] = 1
+        u_max_lower = data_scenario.get("u_min")
+        if u_max_lower is not None:
+            u_max_lower = u_max_lower.astype(dtype=np.double, order='F')
+        else:
+            u_max_lower = - u_max_upper
+    
+    return cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower
+        
+
+
 
 def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total, 
                     ns_points, method_name, max_steps, timeout, method_int, fp_folder_base, 
@@ -453,11 +486,11 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
         # get obs_mat
         fp_scenario = os.path.join(fp_folder_scenarios, scenario_name + ".mat")
         data_scenario = loadmat(fp_scenario)
-        obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T
-
+        cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower = get_constraints_info(data_scenario)
+        # modified here directly, initialially only obstacles
         parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], [rel_tol], "run_name", method_name, max_steps,
-            ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetActivatedSimpleSphere,
-            k_cons_v=k_cons_v, c_cons_v=c_cons_v, obs_mat=obs_mat)
+            ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetActivated,
+            k_cons_v=k_cons_v, c_cons_v=c_cons_v, obs_mat=obs_mat, x_max_upper=x_max_upper, x_max_lower=x_max_lower, u_max_upper=u_max_upper, u_max_lower=u_max_lower)
     else:
         parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], [rel_tol], "run_name", method_name, max_steps,
             ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetBase)

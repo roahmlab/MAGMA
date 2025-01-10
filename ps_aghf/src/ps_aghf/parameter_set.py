@@ -322,7 +322,7 @@ class ParameterSetActivated(ParameterSetBase):
 def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, method_name, 
                             max_steps, ns_points, N, j_type, fp_urdf, X0, Xf, 
                             class_cons=ParameterSetBase, IC_type = None, x_max_lower=None, 
-                            x_max_upper=None, c_cons_v=None, k_cons_v=None, obs_mat=None, 
+                            x_max_upper=None, u_max_lower=None, u_max_upper=None, c_cons_v=None, k_cons_v=None, obs_mat=None, 
                             q_traj=None, scenario_name=None):
     
     """
@@ -389,6 +389,39 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                                                 ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, 
                                                 c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat, 
                                                 q_traj=q_traj, scenario_name=scenario_name)
+                parameter_sets.append(curr_param_set)
+    elif class_cons == ParameterSetActivated:
+        if (type(k_cons_v) == list) and (type(c_cons_v) == list):
+
+            cons_flag = np.array([0, 0, 0])
+            if obs_mat is not None:
+                cons_flag[0] = 1
+            if (x_max_lower is not None) and (x_max_upper is not None):
+                cons_flag[1] = 1
+            if (u_max_lower is not None) and (u_max_upper is not None):
+                cons_flag[2] = 1
+            
+            for p, s_max, k, abs_tol, rel_tol, k_cons, c_cons in product(p_v, s_max_v, k_v, # here k_cons and c_cons should be list of size 3, 
+                                                                         abs_tol_v, rel_tol_v, # [k_cons_obs, k_cons_state, k_cons_input], [c_cons_obs, c_cons_state, c_cons_input]
+                                                                         k_cons_v, c_cons_v):
+                if k_cons is None:
+                    k_cons = [k, k, k]
+                '''
+                def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
+                 ns_points, j_type, fp_urdf, cons_flag, scenario_name,
+                 c_cons_obs=None, k_cons_obs=None, obs_mat=None, 
+                 c_cons_state=None, k_cons_state=None, x_lower_state=None, x_upper_state=None,
+                 c_cons_input=None, k_cons_input=None, u_lower_input=None, u_upper_input=None, q_traj=None):
+                '''
+                
+                curr_param_set = class_cons(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, 
+                                            k=k, abs_tol=abs_tol, rel_tol=rel_tol, 
+                                            method_name=method_name, max_steps=max_steps,
+                                            ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=cons_flag, scenario_name=scenario_name, 
+                                            c_cons_obs=c_cons[0], k_cons_obs=k_cons[0], obs_mat=obs_mat, 
+                                            c_cons_state=c_cons[1], k_cons_state=k_cons[1], x_lower_state=x_max_lower, x_upper_state=x_max_upper,
+                                            c_cons_input=c_cons[2], k_cons_input=k_cons[2], u_lower_input=u_max_lower, u_upper_input=u_max_upper, q_traj=q_traj)
+                                            
                 parameter_sets.append(curr_param_set)
     else:
         raise("Class: ", class_cons, " is not supported")

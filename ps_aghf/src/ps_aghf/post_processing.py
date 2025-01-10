@@ -24,6 +24,9 @@ from scipy.io import loadmat
 from scipy.io import savemat
 import math
 from .constants import ResultType
+import aghf_pybind
+from .cheb import Cheb
+from .comparison import get_constraints_info
 
 VALID_STOPPING_CRITERIA = ["u_sq", "acc_diff"]
 
@@ -604,7 +607,22 @@ class PostProcessingFwdSuccess():
                         savemat(fp_fwd_mat, data_mat)
         
 
+                    # need to add a constraint checker here
+                    cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower = get_constraints_info(pre_data_mat)
+                    transformer = Cheb(row_dict["p"], row_dict["N"], row_dict["x0"], row_dict["xf"]) # only using the encoder and decoder
+                    X = transformer.encode(solution.y[:, -1]) # maybe need to transpose this solution
+                    Xd = np.dot(transformer.D, X).astype(dtype=np.double, order='F') 
 
+                    aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type)
+                    if cons_flag[0]:
+                        aghf_wrapper.set_activated_obstacles(obs_mat, 100, 100)
+                    if cons_flag[1]:
+                        aghf_wrapper.set_activated_state_limits(x_max_lower, x_max_upper, 100, 100)
+                    if cons_flag[2]:
+                        aghf_wrapper.set_activated_input_limits(u_max_lower, u_max_upper, 100, 100)
+
+                    flag = aghf_wrapper.constraints_checker(X, Xd)
+                    
                     q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
                     qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])
                     inf_norm = np.linalg.norm(xf_des.squeeze() - solution.y[:, -1], ord=np.inf)
