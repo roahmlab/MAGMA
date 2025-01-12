@@ -29,6 +29,7 @@
 #include <vector>
 #include <cmath>
 #include <tuple>
+#include <optional>
 
 #include "pinocchio/algorithm/aba-derivatives.hpp"
 #include "pinocchio/algorithm/crba.hpp"
@@ -730,6 +731,8 @@ class AghfPybindWrapper
     * for the third dimension, the first column correspond to the g_value for upper limit, the second column correspond to the g_value for lower limit;
     */
     bool constraints_checker(const Eigen::Ref<MatX> & x, const Eigen::Ref<MatX> & xd);
+
+    bool constraints_checker_beta(const Eigen::Ref<MatX> & q, const Eigen::Ref<MatX> & qd, const Eigen::Ref<MatX> & u, const Eigen::Ref<MatX> & qdd);
 
      /**
     * @brief return g_value_for_sphere_obs as a list of np.matrix in python.

@@ -405,7 +405,7 @@ void AghfPybindWrapper::set_activated_obstacles(
     throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
   }
 
-  // std::cout << obstaclesInfo << std::endl;
+  std::cout << obstaclesInfo << std::endl;
   for (int i = 0; i < num_obstacles; i++) {
     
     // std::cout << "at " << i << "th obs, the radius is: " << obstaclesInfo(i, 3) << std::endl;
@@ -2550,14 +2550,14 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
               state_upperlower(j, 0) = curr_g;
               if (curr_g > 0) {
                 flag = false;
-                std::cout << "Upper State Limit Violated: at node[" << i << "], state limit[" << j << "] violated" << std::endl;
+                std::cout << "Upper State Limit Violated: at node[" << i << "], state limit[" << j << "] violated. Actual x = " << x_ij << ", x_upper_limit = " << upper_diff_ineq_cons_vec[j]->upper_limit << std::endl;
               }
 
               curr_g = lower_diff_ineq_cons_vec[j]->compute_value(x_ij);
               state_upperlower(j, 1) = curr_g;
               if (curr_g > 0) {
                 flag = false;
-                std::cout << "Lower State Limit Violated: at node[" << i << "], state limit[" << j << "] violated" << std::endl;
+                std::cout << "Lower State Limit Violated: at node[" << i << "], state limit[" << j << "] violated. Actual x = " << x_ij << ", x_lower_limit = " << lower_diff_ineq_cons_vec[j]->lower_limit << std::endl;
               }
           }
           g_value_for_upper_and_lower.push_back(state_upperlower);
@@ -2582,13 +2582,131 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Ei
             input_upperlower(j, 0) = curr_g;
             if (curr_g > 0) {
               flag = false;
-              std::cout << "Upper input limit violated: at node [" << i << "], input limit[" << j << "] violated." << std::endl;
+              std::cout << "Upper input limit violated: at node [" << i << "], input limit[" << j << "] violated. Actual u = " << u_j << ", u_upper_limit = " << upper_diff_input_ineq_cons_vec[j]->upper_limit << std::endl;
             }
             curr_g = lower_diff_input_ineq_cons_vec[j]->compute_value(u_j);
             input_upperlower(j, 1) = curr_g;
             if (curr_g > 0) {
               flag = false;
-              std::cout << "Lower input limit violated: at node [" << i << "], input limit[" << j << "] violated." << std::endl;
+              std::cout << "Lower input limit violated: at node [" << i << "], input limit[" << j << "] violated. Actual u = " << u_j << ", u_lower_limit = " << lower_diff_input_ineq_cons_vec[j]->lower_limit << std::endl;
+            }
+          }
+          g_value_for_input_upper_and_lower.push_back(input_upperlower);
+        }
+        
+    }
+    return flag;
+}
+
+bool AghfPybindWrapper::constraints_checker_beta(const Eigen::Ref<MatX> & q, const Eigen::Ref<MatX> & qd, const Eigen::Ref<MatX> & u, const Eigen::Ref<MatX> & qdd)
+{
+    g_value_for_sphere_obs.clear();
+    g_value_for_upper_and_lower.clear();
+    g_value_for_input_upper_and_lower.clear();
+    bool flag = true;
+    double curr_g = 0;
+
+    MatX x = MatX(q.rows(), q.cols() + qd.cols());
+    x << q , qd;
+
+    for (size_t i = 0; i < x.rows(); i++) { //x.rows() == num_samples
+        const VecX& x_i = x.row(i);
+        //first we deal with sphere inequality constraint
+        if (!sphere_ineq_cons_vec.empty()) {
+          
+          MatX joint_obs(model.joints.size(), sphere_ineq_cons_vec.size()); // initialize the matrix for ith node， jth row correspond to jth joint, kth column correpsond to kth obstacle
+
+          const VecX& q = x_i.head(model.nv);
+          pino::forwardKinematics(model, data, q);
+          pino::updateFramePlacements(model, data);
+
+          for (int j = 1; j < model.joints.size(); j++) // should this start from 0 or 1?
+          {
+            auto joint_id = j;
+            const VecX frame_position = data.oMi[joint_id].translation();
+
+            
+            
+
+            for (int k = 0; k < sphere_ineq_cons_vec.size(); k++) // num_obstacles == sphere_ineq_cons_vec.size()
+            {
+              curr_g = sphere_ineq_cons_vec[k]->compute_value(frame_position);
+
+              // if (k == 2) {
+              //   std::cout << "frame[" << j << "]'s location is:\n " << frame_position << std::endl;
+              //   std::cout << "radius: " << sphere_ineq_cons_vec[k]->obsRadius << std::endl;
+              //   std::cout << "center: " << sphere_ineq_cons_vec[k]->obsCenter << std::endl;
+              //   std::cout << "\n at obs[" << k << "], curr_g = " << curr_g << std::endl;
+              // }
+
+              joint_obs(j, k) = curr_g; //store curr_g into the matrix
+
+              if(curr_g > 0) {
+                flag = false;
+                std::cout << "Obstacle Violated: at node[" << i << "], frame[" << j << "] violate obstacle[" << k << "]." << std::endl;
+              }
+            }
+          }
+          //push the matrix into the vector that store g value for sphere obs
+          g_value_for_sphere_obs.push_back(joint_obs);
+        }
+
+
+        // then we deal with lower_diff and upper_diff
+        // first we need to make sure that the vectors are non empty
+
+        if (!upper_diff_ineq_cons_vec.empty()) {
+
+          if (upper_diff_ineq_cons_vec.size() != lower_diff_ineq_cons_vec.size() || upper_diff_ineq_cons_vec.size() != x_i.size()) {
+          throw std::invalid_argument("upper_diff_ineq_cons_vec and lower_diff_ineq_cons_vec have different size!");
+          }
+          
+          MatX state_upperlower(x_i.size(), 2);
+
+          for (size_t j = 0; j < upper_diff_ineq_cons_vec.size(); j++) { // x_i size == upper_diff_ineq_cons_vec
+              // for each element x_ij in matrix x, iterate through first row then column, check whether x_ij violate any constraints
+              double x_ij = x_i(j);
+              // first deal with upper
+              curr_g = upper_diff_ineq_cons_vec[j]->compute_value(x_ij);
+              state_upperlower(j, 0) = curr_g;
+              if (curr_g > 0) {
+                flag = false;
+                std::cout << "Upper State Limit Violated: at node[" << i << "], state limit[" << j << "] violated. Actual x = " << x_ij << ", x_upper_limit = " << upper_diff_ineq_cons_vec[j]->upper_limit << std::endl;
+              }
+
+              curr_g = lower_diff_ineq_cons_vec[j]->compute_value(x_ij);
+              state_upperlower(j, 1) = curr_g;
+              if (curr_g > 0) {
+                flag = false;
+                std::cout << "Lower State Limit Violated: at node[" << i << "], state limit[" << j << "] violated. Actual x = " << x_ij << ", x_lower_limit = " << lower_diff_ineq_cons_vec[j]->lower_limit << std::endl;
+              }
+          }
+          g_value_for_upper_and_lower.push_back(state_upperlower);
+        }
+
+        // lastly we deal with input constraints
+        if (!upper_diff_input_ineq_cons_vec.empty()) {
+          if (upper_diff_input_ineq_cons_vec.size() != lower_diff_input_ineq_cons_vec.size()) {
+            throw std::invalid_argument("upper_diff_input_ineq_cons_vec and lower_diff_input_ineq_cons_vec have different size!");
+          }
+
+          MatX input_upperlower(upper_diff_input_ineq_cons_vec.size(), 2);
+
+          VecX u_i = u.row(i);
+
+          for (size_t j = 0; j < upper_diff_input_ineq_cons_vec.size(); j++) {
+            double u_ij = u_i(j);
+            curr_g = upper_diff_input_ineq_cons_vec[j]->compute_value(u_ij);
+            input_upperlower(j, 0) = curr_g;
+            if (curr_g > 0) {
+              flag = false;
+              std::cout << "Upper input limit violated: at node [" << i << "], input limit[" << j << "] violated. Actual u = " << u_ij << ", u_upper_limit = " << upper_diff_input_ineq_cons_vec[j]->upper_limit << std::endl;
+            }
+            curr_g = lower_diff_input_ineq_cons_vec[j]->compute_value(u_ij);
+            input_upperlower(j, 1) = curr_g;
+            if (curr_g > 0) {
+              flag = false;
+              std::cout << "Lower input limit violated: at node [" << i << "], input limit[" << j << "] violated. Actual u = " << u_ij << ", u_lower_limit = " << lower_diff_input_ineq_cons_vec[j]->lower_limit << std::endl;
             }
           }
           g_value_for_input_upper_and_lower.push_back(input_upperlower);
