@@ -161,12 +161,9 @@ def filter_df_th_top_sort(df, th_val, top_k, sort_col, N, max_t_solve, max_u2, k
             curr_df = curr_df[curr_df['k_p'].isin(kp_list)]
             curr_df = curr_df[curr_df['k_v'].isin(kv_list)]
 
-            # ipdb.set_trace()
-
 
         # fix u2 for aligator and croco
         if "u_sq_real" in curr_df:
-            # ipdb.set_trace()
             curr_df["u_sq_real"] = curr_df["u_sq_real"].map(lambda x: str(x)[2:-2] )
             curr_df = curr_df[curr_df['u_sq_real'] != '']
             curr_df['u_sq_real'] = curr_df['u_sq_real'].astype(float)
@@ -190,7 +187,63 @@ def filter_df_th_top_sort(df, th_val, top_k, sort_col, N, max_t_solve, max_u2, k
         if top_k is not None:
             curr_df = curr_df.head(top_k)
 
-        # ipdb.set_trace()
+        return curr_df
+    else:
+        return None
+
+def filter_df_th_top_sort_rss(df, th_val, top_k, sort_col, N, max_t_solve, max_u2, kp_list, kv_list, 
+                          filter_constraints, scenario_name=None):
+    # Does not modify the input
+
+    if df is not None:
+        curr_df = df.copy()
+        
+        # NOt the best way to handle this
+        if 'inf_norm' not in curr_df:
+            return None
+
+        if scenario_name is not None:
+            curr_df = curr_df[curr_df['scenario_name'] == scenario_name]
+        
+
+        curr_df = curr_df[curr_df['inf_norm'] != '']
+        curr_df['t_solve'] = curr_df['t_solve'].astype(float)
+
+        if filter_constraints:
+            curr_df = curr_df[curr_df['constraint_checker'] == '1']
+
+        if 'k_p' in curr_df:
+            curr_df['k_p'] = curr_df['k_p'].astype(float)
+            curr_df['k_v'] = curr_df['k_v'].astype(float)
+
+            curr_df = curr_df[curr_df['k_p'].isin(kp_list)]
+            curr_df = curr_df[curr_df['k_v'].isin(kv_list)]
+
+
+        # fix u2 for aligator and croco
+        if "u_sq_real" in curr_df:
+            curr_df["u_sq_real"] = curr_df["u_sq_real"].map(lambda x: str(x)[2:-2] )
+            curr_df = curr_df[curr_df['u_sq_real'] != '']
+            curr_df['u_sq_real'] = curr_df['u_sq_real'].astype(float)
+        else:
+            curr_df['best_u_sq_real'] = curr_df['best_u_sq_real'].astype(float)
+
+        curr_df = curr_df[curr_df["N"] == N]
+        curr_df = curr_df[curr_df['inf_norm'] < th_val]
+
+        u2_col_name = get_u2_col(curr_df)
+
+        curr_df = curr_df[curr_df['t_solve'] < max_t_solve]
+        curr_df = curr_df[curr_df[u2_col_name].astype(float) < max_u2]
+
+
+        if sort_col == "t_solve":
+            curr_df = curr_df.sort_values(by=sort_col, ascending=True)
+        elif sort_col == "u2":
+            curr_df = curr_df.sort_values(by=u2_col_name, ascending=True)
+
+        if top_k is not None:
+            curr_df = curr_df.head(top_k)
 
         return curr_df
     else:
@@ -585,6 +638,84 @@ def get_param_across_scenarios(df, param_names, col_sort, u2_col):
     
     return res
 
+def get_avg_best_param_rss(fps_aghf, fps_aligator, fps_croco, th_val, sort_col, N,
+                       max_t_solve, max_u2, kp_list, kv_list, scenario_names, 
+                       filter_constraints=False):
+    df_aghf = pre_process_fps(fps_aghf)
+    # remove trivial results
+    df_aghf = df_aghf[df_aghf['best_s'] != 0]
+
+    df_croco = pre_process_fps(fps_croco)
+    df_alig = pre_process_fps(fps_aligator)
+    
+    # if 'obs_check' in df_aghf:
+    #     if df_aghf is not None:
+    #         df_aghf['obs_check'] = df_aghf['obs_check'].astype(str)
+    #         df_aghf = df_aghf[ df_aghf['scenario_name'].isin(scenario_names) ]
+    #     if df_croco is not None:
+    #         df_croco['obs_check'] = df_croco['obs_check'].astype(str)
+    #     if df_alig is not None:
+    #         df_alig['obs_check'] = df_alig['obs_check'].astype(str)
+    if 'constraint_checker' in df_aghf:
+        if df_aghf is not None:
+            df_aghf['constraint_checker'] = df_aghf['constraint_checker'].astype(str)
+            df_aghf = df_aghf[ df_aghf['scenario_name'].isin(scenario_names) ]
+        if df_croco is not None:
+            df_croco['constraint_checker'] = df_croco['constraint_checker'].astype(str)
+        if df_alig is not None:
+            df_alig['constraint_checker'] = df_alig['constraint_checker'].astype(str)
+
+
+
+    top_aghf = filter_df_th_top_sort_rss(df_aghf, th_val, None, sort_col, N, max_t_solve, max_u2,
+                                     kp_list, kv_list, filter_constraints)
+    top_croco = filter_df_th_top_sort_rss(df_croco, th_val, None, sort_col, N, max_t_solve, max_u2,
+                                      kp_list, kv_list, filter_constraints)
+    top_alig = filter_df_th_top_sort_rss(df_alig, th_val, None, sort_col, N, max_t_solve, max_u2,
+                                     kp_list, kv_list, filter_constraints)
+    
+    # ipdb.set_trace()
+    
+    # MAYBE MOVE THIS ELSEWHERE
+    param_aghf_unc = ['p', 'N', 's_max', 'k'] + ['k_p', 'k_v']
+    # param_aghf_con = param_aghf_unc[:] + ['k_cons', 'c_cons']
+    param_aghf_con = param_aghf_unc[:] + ['c_cons_state', 'k_cons_state', 'c_cons_input', 'k_cons_input', 'c_cons_contact', 'k_cons_contact', 'k_cons_traj_tracking']
+    
+    param_croco_unc = ['weight_x', 'weight_u', 'dt_croco', 'weight_xf', 'ic_name']  + ['k_p', 'k_v']
+    param_alig_con = ['weight_x', 'weight_u', 'weight_xf', 'dt_alig', 'ic_name', 'tol', 
+                      'mu_init', 'max_iters']  + ['k_p', 'k_v']
+
+    if 'k_cons_input' in top_aghf.columns:
+        filt_aghf = get_param_across_scenarios(top_aghf, param_aghf_con, sort_col, "best_u_sq_real")
+        best_param_aghf = filt_aghf.iloc[0][param_aghf_con].to_dict()
+    else:
+        filt_aghf = get_param_across_scenarios(top_aghf, param_aghf_unc, sort_col, "best_u_sq_real")
+        best_param_aghf = filt_aghf.iloc[0][param_aghf_unc].to_dict()
+    
+    filt_croco = get_param_across_scenarios(top_croco, param_croco_unc, sort_col, "u_sq_real")
+    filt_alig = get_param_across_scenarios(top_alig, param_alig_con, sort_col, "u_sq_real")
+    
+    # ipdb.set_trace()
+    
+    if filt_croco is not None:
+        if filt_croco.shape[0] > 0:
+            best_param_croco = filt_croco.iloc[0][param_croco_unc].to_dict()
+        else:
+            best_param_croco = None
+    else:
+        best_param_croco = None
+    
+    if (filt_alig is not None):
+        if (filt_alig.shape[0] > 0):
+            best_param_alig = filt_alig.iloc[0][param_alig_con].to_dict()
+        else:
+            best_param_alig = None
+    else:
+        best_param_alig = None
+
+    return best_param_aghf, best_param_croco, best_param_alig
+
+
 def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, sort_col, N,
                        max_t_solve, max_u2, kp_list, kv_list, scenario_names, 
                        filter_collision=False):
@@ -634,7 +765,7 @@ def get_avg_best_param(fps_aghf, fps_aligator, fps_croco, th_val, sort_col, N,
     filt_croco = get_param_across_scenarios(top_croco, param_croco_unc, sort_col, "u_sq_real")
     filt_alig = get_param_across_scenarios(top_alig, param_alig_con, sort_col, "u_sq_real")
     
-    ipdb.set_trace()
+    # ipdb.set_trace()
     
     if filt_croco is not None:
         if filt_croco.shape[0] > 0:

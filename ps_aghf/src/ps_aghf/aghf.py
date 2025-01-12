@@ -93,6 +93,10 @@ class Aghf(Cheb):
             if pset.cons_flag[2]:
                 print("Setting activated input constraints")
                 self.aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+            if pset.cons_flag[3]:
+                print("TBD: Implement contact constraints")
+            if pset.cons_flag[4]:
+                print("TBD: Implement tracking constraints")
 
 
         

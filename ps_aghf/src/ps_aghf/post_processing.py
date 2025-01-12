@@ -84,8 +84,12 @@ class PostProcessing:
         ic_type = post_aghf.pset.IC_type
         scenario_name = post_aghf.pset.scenario_name
 
-        k_cons = getattr(post_aghf.pset, "k_cons", None)
-        c_cons = getattr(post_aghf.pset, "c_cons", None)
+        #
+        # k_cons = getattr(post_aghf.pset, "k_cons", None)
+        # c_cons = getattr(post_aghf.pset, "c_cons", None)
+        
+
+        
         
         # cout_ini, cout_fin, action_function_ini, action_function_fin
         # dif_velocities_ini, dif_velocities_end
@@ -189,11 +193,20 @@ class PostProcessing:
             data_dict['Qd_mat'] = Qd_mat
             data_dict['Qdd_mat'] = Qdd_mat
             data_dict['U_mat'] = U_mat
+            
+            # If it is None it means that the constraint wasn't set
+            data_dict["c_cons_state"] = getattr(post_aghf.pset, "c_cons_state", None)
+            data_dict["k_cons_state"] = getattr(post_aghf.pset, "k_cons_state", None)
+            data_dict["c_cons_input"] = getattr(post_aghf.pset, "c_cons_input", None)
+            data_dict["k_cons_input"] = getattr(post_aghf.pset, "k_cons_input", None)
+            data_dict["c_cons_contact"] = getattr(post_aghf.pset, "c_cons_contact", None)
+            data_dict["k_cons_contact"] = getattr(post_aghf.pset, "k_cons_contact", None)
+            data_dict["k_cons_traj_tracking"] = getattr(post_aghf.pset, "k_cons_traj_tracking", None)
 
-        if c_cons is not None:
-            data_dict['c_cons'] = c_cons
-        if k_cons is not None:
-            data_dict['k_cons'] = k_cons
+        # if c_cons is not None:
+        #     data_dict['c_cons'] = c_cons
+        # if k_cons is not None:
+        #     data_dict['k_cons'] = k_cons
 
         return data_dict
     
@@ -231,15 +244,23 @@ class PostProcessing:
             # create dictionary with the keys that are in r but not in rows_np_arrays
             r_csv = {k: r[k] for k in r if k not in rows_np_arrays}
 
-            if 'c_cons' in r:
-                r_csv['c_cons'] = r['c_cons']
+            # if 'c_cons' in r:
+            #     r_csv['c_cons'] = r['c_cons']
             
-            if 'k_cons' in r:
-                r_csv['k_cons'] = r['k_cons']
+            # if 'k_cons' in r:
+            #     r_csv['k_cons'] = r['k_cons']
+            
+            r_csv["c_cons_state"] = r["c_cons_state"]
+            r_csv["k_cons_state"] = r["k_cons_state"]
+            r_csv["c_cons_input"] = r["c_cons_input"]
+            r_csv["k_cons_input"] = r["k_cons_input"]
+            r_csv["c_cons_contact"] = r["c_cons_contact"]
+            r_csv["k_cons_contact"] = r["k_cons_contact"]
+            r_csv["k_cons_traj_tracking"] = r["k_cons_traj_tracking"]
 
             results_csv.append(r_csv)
 
-        # create a dataframe that has no information along the way, this is easier to look at
+        # create a dataframe that has NO information along the way, this is easier to look at
         df = pd.DataFrame(results_csv)
         df.to_csv(os.path.join(self.fp_folder_output, fn_table) )
 
@@ -620,8 +641,18 @@ class PostProcessingFwdSuccess():
                         aghf_wrapper.set_activated_state_limits(x_max_lower, x_max_upper, 100, 100)
                     if cons_flag[2]:
                         aghf_wrapper.set_activated_input_limits(u_max_lower, u_max_upper, 100, 100)
+                    # Missing implementation for contact contraints index 3, traj tracking index 4
 
-                    flag = aghf_wrapper.constraints_checker(X, Xd)
+                    q = solution.y[:N, :].astype(dtype=np.double, order='F') 
+                    qd = solution.y[N:, :].astype(dtype=np.double, order='F')
+                    qdd_fake = qd * 0.0
+                    
+                    
+                    flag = aghf_wrapper.constraints_checker_beta(q, qd, 
+                                                                 U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                    res_dict['constraint_checker'] = flag
+                    
+                    # When the flag is stored, make sure it is a 0 or 1, not a 'true' or 'false'
                     
                     q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
                     qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])

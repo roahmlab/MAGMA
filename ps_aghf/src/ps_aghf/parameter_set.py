@@ -267,7 +267,11 @@ class ParameterSetActivated(ParameterSetBase):
                  ns_points, j_type, fp_urdf, cons_flag, scenario_name,
                  c_cons_obs=None, k_cons_obs=None, obs_mat=None, 
                  c_cons_state=None, k_cons_state=None, x_lower_state=None, x_upper_state=None,
-                 c_cons_input=None, k_cons_input=None, u_lower_input=None, u_upper_input=None, q_traj=None):
+                 c_cons_input=None, k_cons_input=None, u_lower_input=None, u_upper_input=None, 
+                 c_cons_contact=None, k_cons_contact=None, 
+                 k_cons_traj_tracking=None,
+                 time_scaling_factor=None,
+                 q_traj=None):
         """
         Initializes the ParameterSetActivatedSimpleSphere class for trajectory generation problems with sphere obstacle avoidance constraints.
 
@@ -286,7 +290,9 @@ class ParameterSetActivated(ParameterSetBase):
             - ns_points (int): Number of sample points.
             - j_type (np.ndarray): Joint type array (2*N, 1).
             - fp_urdf (str): File path to the URDF file.
-            - cons_flag (np.ndarray): an array of shape (3,) that contain 0s and 1s, to indicate the type of constraints that is taking into consideration, 1 = True, 0 = False. [obs, state_limit, input]
+            - cons_flag (np.ndarray): an array of shape (5,) that contain 0s and 1s, to 
+                indicate the type of constraints that is taking into consideration, 1 = 
+                True, 0 = False. [obs, state_limit, input, contact, trajectory_tracking]
             - c_cons (float): Constraint activation function coefficient controlling how sharply the penalty activates upon constraint violation.
             - k_cons (float): Constraint penalty parameter.
             - obs_mat (np.ndarray): Obstacle matrix (num_obstacles, 4) where each row is [x, y, z, r] (center and radius of the sphere).
@@ -298,7 +304,7 @@ class ParameterSetActivated(ParameterSetBase):
         """
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
                          max_steps, ns_points, j_type, fp_urdf, q_traj=q_traj)
-        if len(cons_flag) != 3:
+        if len(cons_flag) != 5:
             print(f"cons_flag has wrong size = {len(cons_flag)}.")
             exit(1)
         self.cons_flag = cons_flag
@@ -314,6 +320,10 @@ class ParameterSetActivated(ParameterSetBase):
         self.k_cons_input = k_cons_input
         self.u_lower_input = u_lower_input
         self.u_upper_input = u_upper_input
+        self.c_cons_contact = c_cons_contact
+        self.k_cons_contact = k_cons_contact
+        self.k_cons_traj_tracking = k_cons_traj_tracking
+        self.time_scaling_factor = time_scaling_factor
     
     def __str__(self):
         return "ParameterSetActivated"
@@ -323,7 +333,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                             max_steps, ns_points, N, j_type, fp_urdf, X0, Xf, 
                             class_cons=ParameterSetBase, IC_type = None, x_max_lower=None, 
                             x_max_upper=None, u_max_lower=None, u_max_upper=None, c_cons_v=None, k_cons_v=None, obs_mat=None, 
-                            q_traj=None, scenario_name=None):
+                            q_traj=None, scenario_name=None, time_scaling_factor_v=None):
     
     """
     Generates a list of parameter sets for trajectory generation problems, including those with state constraints and sphere obstacle avoidance constraints.
@@ -401,11 +411,11 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
             if (u_max_lower is not None) and (u_max_upper is not None):
                 cons_flag[2] = 1
             
-            for p, s_max, k, abs_tol, rel_tol, k_cons, c_cons in product(p_v, s_max_v, k_v, # here k_cons and c_cons should be list of size 3, 
+            for p, s_max, k, abs_tol, rel_tol, k_cons, c_cons, t_scaling_factor in product(p_v, s_max_v, k_v, # here k_cons should be list of size 5, c_cons a list of size 4 
                                                                          abs_tol_v, rel_tol_v, # [k_cons_obs, k_cons_state, k_cons_input], [c_cons_obs, c_cons_state, c_cons_input]
-                                                                         k_cons_v, c_cons_v):
+                                                                         k_cons_v, c_cons_v, time_scaling_factor_v):
                 if k_cons is None:
-                    k_cons = [k, k, k]
+                    k_cons = [k, k, k, k, k]
                 '''
                 def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, cons_flag, scenario_name,
@@ -420,7 +430,10 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                                             ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=cons_flag, scenario_name=scenario_name, 
                                             c_cons_obs=c_cons[0], k_cons_obs=k_cons[0], obs_mat=obs_mat, 
                                             c_cons_state=c_cons[1], k_cons_state=k_cons[1], x_lower_state=x_max_lower, x_upper_state=x_max_upper,
-                                            c_cons_input=c_cons[2], k_cons_input=k_cons[2], u_lower_input=u_max_lower, u_upper_input=u_max_upper, q_traj=q_traj)
+                                            c_cons_input=c_cons[2], k_cons_input=k_cons[2], u_lower_input=u_max_lower, u_upper_input=u_max_upper,
+                                            c_cons_contact=c_cons[3], k_cons_contact=k_cons[3], 
+                                            k_cons_traj_tracking=k_cons[4],                                            
+                                            q_traj=q_traj, time_scaling_factor=t_scaling_factor)
                                             
                 parameter_sets.append(curr_param_set)
     else:

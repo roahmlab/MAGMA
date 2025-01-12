@@ -187,18 +187,34 @@ class Experiment:
         Returns:
             - result (ResultBase): An object containing the solution, time taken to solve, timeout value, result type, and parameter set.
         """
-        aghf = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian)
+        
+        if hasattr(pset, 'time_scaling_factor'):
+            aghf = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian, scaling=pset.time_scaling_factor)
+            aghf_rhs = aghf.rhs_pde_scikits_timescaling
+        else:
+            aghf = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian)
+            aghf_rhs = aghf.rhs_pde_scikits,
 
         try:
             t_ini = time.time()
             if use_jacobian:
-                res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                # res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                #             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                #                 method=pset.method_name, max_steps=pset.max_steps, 
+                #                 atol=pset.abs_tol,
+                #                 rtol=pset.rel_tol, old_api=False, jacfn=aghf.jac_rhs_pde_scikits)
+                res = odeint(rhsfun=aghf_rhs, tout=pset.s_span, 
                             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
                                 method=pset.method_name, max_steps=pset.max_steps, 
                                 atol=pset.abs_tol,
                                 rtol=pset.rel_tol, old_api=False, jacfn=aghf.jac_rhs_pde_scikits)
             else:
-                res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                # res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
+                #             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                #                 method=pset.method_name, max_steps=pset.max_steps, 
+                #                 atol=pset.abs_tol,
+                #                 rtol=pset.rel_tol, old_api=False)
+                res = odeint(rhsfun=aghf_rhs, tout=pset.s_span, 
                             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
                                 method=pset.method_name, max_steps=pset.max_steps, 
                                 atol=pset.abs_tol,
