@@ -26,8 +26,8 @@ class Cheb:
         self.X0 = X0
         self.Xf = Xf
         self.cheb_t = self._compute_cheb_t() # NOTE: the time vector is [1, ... , -1]
-        self.D = self._compute_D()
-        self.D2 = np.linalg.matrix_power(self.D, 2)
+        self.D = self._compute_D().astype(dtype=np.double, order='F')
+        self.D2 = np.linalg.matrix_power(self.D, 2).astype(dtype=np.double, order='F')
         self.D_ps = self.D[1 : -1, 1 : -1].astype(dtype=np.double, order='F')
         self.D2_ps = self.D2[1 : -1, 1 : -1].astype(dtype=np.double, order='F')
 

@@ -55,7 +55,7 @@ class Aghf(Cheb):
             # This mode is used when solving the OCP for a .urdf
             if use_jacobian:
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, 
-                                                                  self.D_ps, self.D2_ps, self.scaling)
+                                                                  self.D, self.D2, self.scaling)
             else:
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.scaling)
         elif mode in ["spiral", "doubleint", "doubleint_vel_cons"]:

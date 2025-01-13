@@ -120,13 +120,19 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
 AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
                                      double k_val,
                                      const Eigen::Ref<VecX> j_type_val,
-                                     Eigen::Ref<MatX> D_ps,
-                                     Eigen::Ref<MatX> D2_ps,
+                                     Eigen::Ref<MatX> D_val,
+                                     Eigen::Ref<MatX> D2_val,
                                      double scaling_val)
     : AghfPybindWrapper(urdf_filename, k_val, j_type_val, scaling_val)
 {
-  num_ps_nodes = D_ps.rows();
-  scaling = scaling_val;
+  D = D_val;
+  D2 = D2_val;
+
+  num_ps_nodes = D.rows() - 2;
+
+  D_ps = D.block(1, 1, num_ps_nodes, num_ps_nodes);
+  D2_ps = D2.block(1, 1, num_ps_nodes, num_ps_nodes);
+
   // Add other model properties to compute dH/dq and ddH/ddq
   dXupdq.resize(model.nv);
   ddXupddq.resize(model.nv);

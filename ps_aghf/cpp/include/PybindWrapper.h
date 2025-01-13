@@ -250,6 +250,8 @@ class AghfPybindWrapper
   MatX eye_modelnv;
   MatX eye_num_ps;
 
+  MatX D; // entire differentiation matrix
+  MatX D2; // entire differentiation matrix squared
   MatX D_ps;   // small part of the differentiation matrix
   MatX D2_ps;  // small part of the differentiation matrix squared
 
@@ -295,15 +297,15 @@ class AghfPybindWrapper
    * @param[in] urdf_filename Path to the URDF file.
    * @param[in] k_val  Penalty parameter.
    * @param[in] j_type_val Joint type values.
-   * @param[in] D_ps Pseudospectral First derivative matrix.
-   * @param[in] D2_ps Pseudospectral Second derivative matrix.
+   * @param[in] D_val Full Pseudospectral First derivative matrix.
+   * @param[in] D2_val Full Pseudospectral Second derivative matrix.
    * @param[in] scaling_val Scaling factor.
    */
   AghfPybindWrapper(const std::string& urdf_filename,
                     double k_val,
                     const Eigen::Ref<VecX> j_type_val,
-                    Eigen::Ref<MatX> D_ps,
-                    Eigen::Ref<MatX> D2_ps,
+                    Eigen::Ref<MatX> D_val,
+                    Eigen::Ref<MatX> D2_val,
                     double scaling_val=1);
 
   /**
