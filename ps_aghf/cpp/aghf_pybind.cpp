@@ -52,7 +52,7 @@ PYBIND11_MODULE(aghf_pybind, m)
            &AghfPybindWrapper::set_activated_obstacles)
       .def("constraints_checker",
            &AghfPybindWrapper::constraints_checker)
-      .def("constraint_checker_beta",
+      .def("constraints_checker_beta",
            &AghfPybindWrapper::constraints_checker_beta)
       .def("get_g_value_for_sphere_obs",
            &AghfPybindWrapper::get_g_value_for_sphere_obs)

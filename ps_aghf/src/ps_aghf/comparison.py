@@ -484,21 +484,21 @@ def get_constraints_info(data_scenario):
     
     x_max_upper = data_scenario.get("x_max")
     if x_max_upper is not None:
-        x_max_upper = x_max_upper.astype(dtype=np.double, order='F')
+        x_max_upper = x_max_upper.reshape(-1).astype(dtype=np.double, order='F')
         cons_flag[1] = 1
         x_max_lower = data_scenario.get("x_min")
         if x_max_lower is not None:
-            x_max_lower = x_max_lower.astype(dtype=np.double, order='F')
+            x_max_lower = x_max_lower.reshape(-1).astype(dtype=np.double, order='F')
         else:
             x_max_lower = - x_max_upper
     
     u_max_upper = data_scenario.get("u_max")
     if u_max_upper is not None:
-        u_max_upper = u_max_upper.astype(dtype=np.double, order='F')
+        u_max_upper = u_max_upper.reshape(-1).astype(dtype=np.double, order='F')
         cons_flag[2] = 1
         u_max_lower = data_scenario.get("u_min")
         if u_max_lower is not None:
-            u_max_lower = u_max_lower.astype(dtype=np.double, order='F')
+            u_max_lower = u_max_lower.reshape(-1).astype(dtype=np.double, order='F')
         else:
             u_max_lower = - u_max_upper
     

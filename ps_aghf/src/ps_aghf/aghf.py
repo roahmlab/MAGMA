@@ -89,6 +89,7 @@ class Aghf(Cheb):
                 self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
             if pset.cons_flag[1]:
                 print("Setting activated state constraints")
+                # ipdb.set_trace()
                 self.aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
             if pset.cons_flag[2]:
                 print("Setting activated input constraints")
@@ -417,7 +418,8 @@ class PostAghf(Aghf):
                 self.pset.c_cons = temp_result[0].c_cons
                 self.pset.k_cons = temp_result[0].k_cons            
         else:
-            self.pset = ParameterSetBase.create_instance_from_result(temp_result)
+            # self.pset = ParameterSetBase.create_instance_from_result(temp_result)
+            self.pset = temp_result.pset
             self.first_result = temp_result
             self.s_span = temp_result.s_span
             if hasattr(temp_result, "k_cons"):

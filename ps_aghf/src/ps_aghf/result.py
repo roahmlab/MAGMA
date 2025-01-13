@@ -1,8 +1,9 @@
 import os
-import hashlib
-
+import time
+import uuid
 
 from .parameter_set import ParameterSetBase
+from .utils import encode_name
 
 class ResultBase:
     def __init__(self, sol, t_solve, timeout, type_result, pset: ParameterSetBase):
@@ -44,6 +45,7 @@ class ResultBase:
         self.D = pset.D
         self.D2 = pset.D2
         self.s_span = pset.s_span
+        self.pset = pset
 
         if hasattr(pset, "fp_world"):
             self.fp_world = pset.fp_world
@@ -82,53 +84,75 @@ class ResultBase:
             if hasattr(pset, constraint_param_name):
                 value = getattr(pset, constraint_param_name)
                 setattr(self, constraint_param_name, value)
+                
+    # def generate_uniquename(self):
+    #     """
+    #     Generates a unique name for the result based on its attributes.
 
+    #     This function creates a unique name string by concatenating the values of specific attributes of the result object.
+    #     Args:
+    #         - self (ResultBase): The instance of the ResultBase class.
+
+    #     Returns:
+    #         - str: A unique name string generated from the result's attributes.
+    #     """
+
+    #     data_include_base = ["name", "p", "s_max", "k", "abs_tol", "rel_tol", "method_name", "N",
+    #                          "t_solve"]
+    #     # data_include_extra = ["fp_urdf"]
+    #     # data_include_obs = ["fp_world", "num_obstacles", "obs_tau"]
+
+    #     elems = []
+    #     for attr_name in data_include_base:
+    #         if attr_name == "t_solve":
+    #             str_val = f"{attr_name}={round(getattr(self, attr_name), 3) }"
+    #             elems.append(str_val)
+    #         else:
+    #             str_val = f"{attr_name}={getattr(self, attr_name) }"
+    #             elems.append(str_val)                
+        
+    #     fn_urdf = os.path.basename(self.fp_urdf)
+    #     elems.append(f"fn_urdf={fn_urdf}")
+
+    #     if hasattr(self, "fp_world"):
+    #         fn_world = os.path.basename(self.fp_world)
+    #         elems.append(f"fn_world={fn_world}")
+    #         elems.append(f"num_obstacles={self.num_obstacles}")
+    #         elems.append(f"obs_tau={self.obs_tau}")
+        
+    #     if hasattr(self, "c_cons"):
+    #         elems.append(f"c_cons={self.c_cons}")
+    #         elems.append(f"k_cons={self.k_cons}")
+
+    #     if hasattr(self, "scenario_name"):
+    #         elems.append(f"scenario_name={self.scenario_name}")
+            
+    #     for constraint_param_name in self.constraint_parameter_names:
+    #         if hasattr(self, constraint_param_name):
+    #             elems.append(f"{constraint_param_name}={getattr(self, constraint_param_name)}")
+
+    #     uniquename = encode_name( "-".join(elems) )
+
+    #     return uniquename
+    
     def generate_uniquename(self):
         """
-        Generates a unique name for the result based on its attributes.
+        Generates a unique name based on the current time.
+        Implemented to ensure no name conflicts, even when running in parallel.
 
-        This function creates a unique name string by concatenating the values of specific attributes of the result object.
         Args:
             - self (ResultBase): The instance of the ResultBase class.
 
         Returns:
-            - str: A unique name string generated from the result's attributes.
+            - str: A unique name string generated.
         """
-
-        data_include_base = ["name", "p", "s_max", "k", "abs_tol", "rel_tol", "method_name", "N",
-                             "t_solve"]
-        # data_include_extra = ["fp_urdf"]
-        # data_include_obs = ["fp_world", "num_obstacles", "obs_tau"]
-
-        elems = []
-        for attr_name in data_include_base:
-            if attr_name == "t_solve":
-                str_val = f"{attr_name}={round(getattr(self, attr_name), 3) }"
-                elems.append(str_val)
-            else:
-                str_val = f"{attr_name}={getattr(self, attr_name) }"
-                elems.append(str_val)                
+        # Use the current time in nanoseconds for high precision
+        timestamp = int(time.time() * 1e9)
         
-        fn_urdf = os.path.basename(self.fp_urdf)
-        elems.append(f"fn_urdf={fn_urdf}")
-
-        if hasattr(self, "fp_world"):
-            fn_world = os.path.basename(self.fp_world)
-            elems.append(f"fn_world={fn_world}")
-            elems.append(f"num_obstacles={self.num_obstacles}")
-            elems.append(f"obs_tau={self.obs_tau}")
+        # Combine with a UUID for guaranteed uniqueness
+        unique_id = uuid.uuid4()
         
-        if hasattr(self, "c_cons"):
-            elems.append(f"c_cons={self.c_cons}")
-            elems.append(f"k_cons={self.k_cons}")
-
-        if hasattr(self, "scenario_name"):
-            elems.append(f"scenario_name={self.scenario_name}")
-            
-        for constraint_param_name in self.constraint_parameter_names:
-            if hasattr(self, constraint_param_name):
-                elems.append(f"{constraint_param_name}={getattr(self, constraint_param_name)}")
-
-        uniquename = "-".join(elems)
-
-        return uniquename            
+        # Create the unique name
+        unique_name = f"name={timestamp}_{unique_id}"
+        
+        return unique_name

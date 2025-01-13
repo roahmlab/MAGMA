@@ -16,7 +16,7 @@ from ps_aghf.post_processing import PostProcessingFwdSuccess
 from ps_aghf.parameter_set import generate_parameter_sets
 
 FOLDER_SCENARIOS = os.path.abspath( os.path.join( os.getcwd(), "..", "AGHF_comparisons/RSS_PHLAME2_scenarios" ) )
-N = 7
+# N = 7
 
 # Parameters common to all runs
 PRINT_DEBUG = False
@@ -43,12 +43,12 @@ STOPPING_CRITERIA = "u_sq"
 # K_VEC = [1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
 # P_VEC = [5, 6, 7, 8]
 
-S_MAX_VEC = [1e-4]
+S_MAX_VEC = [10]
 TIME_SCALING_FACTOR_VEC = [1.0]
-K_VEC = [1e9]
-P_VEC = [5]
+K_VEC = [5e4]
+P_VEC = [12]
 
-TIMEOUT = 10 # time in seconds
+TIMEOUT = 30 # time in seconds
 MAX_WORKERS_SOLVE = mp.cpu_count()
 MAX_WORKERS_FWD = mp.cpu_count()
 
@@ -58,12 +58,12 @@ C_CONS_VEC = [
 ]
 
 K_CONS_VEC = [
-    [None, 1e5, 1e5, None, None],
+    [None, 1e3, 1e3, None, None],
     [None, 1e8, 1e4, None, None],
 ]
 
 # N_links = [1, 2, 3, 4,  5]
-N_links = [1]
+N_links = [4]
 N_to_scenario_name = {ii: f"scenario_pendulum_swingup_n_links={ii}" for ii in range(1, 6)}
 # N_to_fp_urdf = {ii: os.path.join(os.getcwd(), f"../../AGHF_comparisons/urdfs/pendulums/pen-{int(ii)}.urdf") \
 #                 for ii in range(1, 6)}
@@ -133,7 +133,16 @@ def main():
         
     print("number of cases: ", len(all_psets))
     experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, FP_FOLDER_STORE)
-    experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE), debug=True)
+    experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE), debug=True, skip_ph1=False)
+    
+    # pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
+    # _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS_FWD)
+    # print("finished postprocessing")
+    
+    # pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
+    #                                 fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS, method_int=METHOD_INT)
+    # pp_fwd.run(MAX_WORKERS_FWD, debug=False)
+    # print("finished forward simulating")    
 
 if __name__ == "__main__":
     main()

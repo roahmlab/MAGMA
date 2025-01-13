@@ -602,7 +602,8 @@ class PostProcessingFwdSuccess():
                         pre_data_mat = loadmat(fp_scenario_mat)
 
                         # Store fwd simulation solution
-                        fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
+                        # ipdb.set_trace()
+                        fn_old = extract_substring_after(row_dict["fp"], "name=")[:-4]
                         fn_fwd_mat = fn_old + f"-k_p={k_p}-k_v={k_v}.mat"
                         fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
 
@@ -634,24 +635,34 @@ class PostProcessingFwdSuccess():
 
                     # need to add a constraint checker here
                     cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower = get_constraints_info(pre_data_mat)
-                    transformer = Cheb(row_dict["p"], row_dict["N"], row_dict["x0"], row_dict["xf"]) # only using the encoder and decoder
-                    X = transformer.encode(solution.y[:, -1]) # maybe need to transpose this solution
-                    Xd = np.dot(transformer.D, X).astype(dtype=np.double, order='F') 
+                    
+                    #################################################################################################################
+                    # transformer = Cheb(row_dict["p"], row_dict["N"], row_dict["x0"], row_dict["xf"]) # only using the encoder and decoder
+                    # X = transformer.encode(solution.y[:, -1]) # maybe need to transpose this solution
+                    # Xd = np.dot(transformer.D, X).astype(dtype=np.double, order='F') 
+                    # # Missing implementation for contact contraints index 3, traj tracking index 4
+                    #################################################################################################################
+                    
 
                     aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type)
                     if cons_flag[0]:
                         aghf_wrapper.set_activated_obstacles(obs_mat, 100, 100)
                     if cons_flag[1]:
+                        # x_max_lower = x_max_lower.reshape(-1).astype(dtype=np.double, order='F')
+                        # x_max_upper = x_max_upper.reshape(-1).astype(dtype=np.double, order='F')
+                        # ipdb.set_trace()
                         aghf_wrapper.set_activated_state_limits(x_max_lower, x_max_upper, 100, 100)
                     if cons_flag[2]:
+                        # u_max_lower = u_max_lower.reshape(-1).astype(dtype=np.double, order='F')
+                        # u_max_upper = u_max_upper.reshape(-1).astype(dtype=np.double, order='F')
                         aghf_wrapper.set_activated_input_limits(u_max_lower, u_max_upper, 100, 100)
-                    # Missing implementation for contact contraints index 3, traj tracking index 4
-
-                    q = solution.y[:N, :].astype(dtype=np.double, order='F') 
-                    qd = solution.y[N:, :].astype(dtype=np.double, order='F')
+                    # TO be implemented cons_flag[3], cons_flag[4]        
+                
+                    
+                    q = solution.y[:N, :].astype(dtype=np.double, order='F').T
+                    qd = solution.y[N:, :].astype(dtype=np.double, order='F').T
                     qdd_fake = qd * 0.0
-                    
-                    
+                    # ipdb.set_trace()
                     flag = aghf_wrapper.constraints_checker_beta(q, qd, 
                                                                  U_actual.astype(dtype=np.double, order='F'), qdd_fake)
                     res_dict['constraint_checker'] = int(flag)
