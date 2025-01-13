@@ -24,6 +24,13 @@ from scipy.io import loadmat
 from scipy.io import savemat
 import math
 from .constants import ResultType
+import aghf_pybind
+from .cheb import Cheb
+
+# import importlib
+# To avoid circular imports
+# from .comparison import get_constraints_info
+# get_constrainst_info = importlib.import_module('comparison').get_constraints_info
 
 VALID_STOPPING_CRITERIA = ["u_sq", "acc_diff"]
 
@@ -81,8 +88,12 @@ class PostProcessing:
         ic_type = post_aghf.pset.IC_type
         scenario_name = post_aghf.pset.scenario_name
 
-        k_cons = getattr(post_aghf.pset, "k_cons", None)
-        c_cons = getattr(post_aghf.pset, "c_cons", None)
+        #
+        # k_cons = getattr(post_aghf.pset, "k_cons", None)
+        # c_cons = getattr(post_aghf.pset, "c_cons", None)
+        
+
+        
         
         # cout_ini, cout_fin, action_function_ini, action_function_fin
         # dif_velocities_ini, dif_velocities_end
@@ -186,11 +197,20 @@ class PostProcessing:
             data_dict['Qd_mat'] = Qd_mat
             data_dict['Qdd_mat'] = Qdd_mat
             data_dict['U_mat'] = U_mat
+            
+            # If it is None it means that the constraint wasn't set
+            data_dict["c_cons_state"] = getattr(post_aghf.pset, "c_cons_state", None)
+            data_dict["k_cons_state"] = getattr(post_aghf.pset, "k_cons_state", None)
+            data_dict["c_cons_input"] = getattr(post_aghf.pset, "c_cons_input", None)
+            data_dict["k_cons_input"] = getattr(post_aghf.pset, "k_cons_input", None)
+            data_dict["c_cons_contact"] = getattr(post_aghf.pset, "c_cons_contact", None)
+            data_dict["k_cons_contact"] = getattr(post_aghf.pset, "k_cons_contact", None)
+            data_dict["k_cons_traj_tracking"] = getattr(post_aghf.pset, "k_cons_traj_tracking", None)
 
-        if c_cons is not None:
-            data_dict['c_cons'] = c_cons
-        if k_cons is not None:
-            data_dict['k_cons'] = k_cons
+        # if c_cons is not None:
+        #     data_dict['c_cons'] = c_cons
+        # if k_cons is not None:
+        #     data_dict['k_cons'] = k_cons
 
         return data_dict
     
@@ -228,15 +248,23 @@ class PostProcessing:
             # create dictionary with the keys that are in r but not in rows_np_arrays
             r_csv = {k: r[k] for k in r if k not in rows_np_arrays}
 
-            if 'c_cons' in r:
-                r_csv['c_cons'] = r['c_cons']
+            # if 'c_cons' in r:
+            #     r_csv['c_cons'] = r['c_cons']
             
-            if 'k_cons' in r:
-                r_csv['k_cons'] = r['k_cons']
+            # if 'k_cons' in r:
+            #     r_csv['k_cons'] = r['k_cons']
+            
+            r_csv["c_cons_state"] = r["c_cons_state"]
+            r_csv["k_cons_state"] = r["k_cons_state"]
+            r_csv["c_cons_input"] = r["c_cons_input"]
+            r_csv["k_cons_input"] = r["k_cons_input"]
+            r_csv["c_cons_contact"] = r["c_cons_contact"]
+            r_csv["k_cons_contact"] = r["k_cons_contact"]
+            r_csv["k_cons_traj_tracking"] = r["k_cons_traj_tracking"]
 
             results_csv.append(r_csv)
 
-        # create a dataframe that has no information along the way, this is easier to look at
+        # create a dataframe that has NO information along the way, this is easier to look at
         df = pd.DataFrame(results_csv)
         df.to_csv(os.path.join(self.fp_folder_output, fn_table) )
 
@@ -495,7 +523,7 @@ class PostProcessingFwdSuccess():
                 - fp_fwd_mat: File path to the forward simulation results.
                 - pct_decrease_act_func: Percentage decrease in the action functional.
         """
-
+        from .comparison import get_constraints_info
         res_dict = {}
 
         Xf_str = row_dict["xf"]
@@ -574,7 +602,8 @@ class PostProcessingFwdSuccess():
                         pre_data_mat = loadmat(fp_scenario_mat)
 
                         # Store fwd simulation solution
-                        fn_old = extract_substring_after(row_dict["fp"], "name=")[:-3]
+                        # ipdb.set_trace()
+                        fn_old = extract_substring_after(row_dict["fp"], "name=")[:-4]
                         fn_fwd_mat = fn_old + f"-k_p={k_p}-k_v={k_v}.mat"
                         fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
 
@@ -604,7 +633,42 @@ class PostProcessingFwdSuccess():
                         savemat(fp_fwd_mat, data_mat)
         
 
+                    # need to add a constraint checker here
+                    cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower = get_constraints_info(pre_data_mat)
+                    
+                    #################################################################################################################
+                    # transformer = Cheb(row_dict["p"], row_dict["N"], row_dict["x0"], row_dict["xf"]) # only using the encoder and decoder
+                    # X = transformer.encode(solution.y[:, -1]) # maybe need to transpose this solution
+                    # Xd = np.dot(transformer.D, X).astype(dtype=np.double, order='F') 
+                    # # Missing implementation for contact contraints index 3, traj tracking index 4
+                    #################################################################################################################
+                    
 
+                    aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type)
+                    if cons_flag[0]:
+                        aghf_wrapper.set_activated_obstacles(obs_mat, 100, 100)
+                    if cons_flag[1]:
+                        # x_max_lower = x_max_lower.reshape(-1).astype(dtype=np.double, order='F')
+                        # x_max_upper = x_max_upper.reshape(-1).astype(dtype=np.double, order='F')
+                        # ipdb.set_trace()
+                        aghf_wrapper.set_activated_state_limits(x_max_lower, x_max_upper, 100, 100)
+                    if cons_flag[2]:
+                        # u_max_lower = u_max_lower.reshape(-1).astype(dtype=np.double, order='F')
+                        # u_max_upper = u_max_upper.reshape(-1).astype(dtype=np.double, order='F')
+                        aghf_wrapper.set_activated_input_limits(u_max_lower, u_max_upper, 100, 100)
+                    # TO be implemented cons_flag[3], cons_flag[4]        
+                
+                    
+                    q = solution.y[:N, :].astype(dtype=np.double, order='F').T
+                    qd = solution.y[N:, :].astype(dtype=np.double, order='F').T
+                    qdd_fake = qd * 0.0
+                    # ipdb.set_trace()
+                    flag = aghf_wrapper.constraints_checker_beta(q, qd, 
+                                                                 U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                    res_dict['constraint_checker'] = int(flag)
+                    
+                    # When the flag is stored, make sure it is a 0 or 1, not a 'true' or 'false'
+                    
                     q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
                     qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])
                     inf_norm = np.linalg.norm(xf_des.squeeze() - solution.y[:, -1], ord=np.inf)

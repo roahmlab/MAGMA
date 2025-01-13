@@ -1,17 +1,17 @@
 function make_video_kinova(fp_mat, fp_urdf, fp_video, t_total, width_video, height_video)
     % Load data
     data = load(fp_mat);
-    obstacles = data.obstacles;
-    q_traj = data.q_traj_fwd;
+    obstacles = data.obs_mat_values;
+    q_traj = data.q_traj;
     model = create_model_from_urdf(fp_urdf);
     robot = importrobot(fp_urdf, "DataFormat", "col");
     
     % Create collision spheres for obstacles
-    n_obstacles = size(obstacles, 1);
+    n_obstacles = size(obstacles, 2);
     collision_spheres = cell(1, n_obstacles);
     for ii = 1 : n_obstacles
-        obs_center = obstacles(ii,  1 : 3).';
-        obs_radius = obstacles(ii, 4).';
+        obs_center = obstacles(1 : 3, ii).';
+        obs_radius = obstacles(4, ii).';
         obs_pose = eye(4);
         obs_pose(1 : 3, 4) = obs_center;
         collision_spheres{ii} = collisionSphere(obs_radius);

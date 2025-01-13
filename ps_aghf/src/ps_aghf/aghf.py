@@ -5,6 +5,7 @@ from .parameter_set import ParameterSetActivatedSimpleSphere
 from .parameter_set import ParameterSetActivatedInput
 from .parameter_set import ParameterSetState
 from .parameter_set import ParameterSetPositionTracking
+from .parameter_set import ParameterSetActivated
 from .utils import load_from_pickle
 import aghf_pybind
 from .result import ResultBase
@@ -51,7 +52,7 @@ class Aghf(Cheb):
             # b_i(x) = k_cons * g_i(x)^2 * S( g_i( x ) )
             self.k_cons = pset.k_cons
 
-        if mode == "general":
+        if mode in ["general", "phase1"]:
             # This mode is used when solving the OCP for a .urdf
             if use_jacobian:
                 self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, 
@@ -84,6 +85,23 @@ class Aghf(Cheb):
             self.aghf_wrapper.set_activated_input_limits(pset.u_lower, pset.u_upper, pset.c_cons, pset.k_cons)
         elif isinstance(pset, ParameterSetPositionTracking):
             self.aghf_wrapper.set_q_trajectory_penalty(pset.q_traj_ref, self.p-1, pset.k_cons)
+        elif isinstance(pset, ParameterSetActivated):
+            print("Setting activated constraints:")
+            if pset.cons_flag[0]:
+                print("Setting activated obstacle constraints")
+                self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
+            if pset.cons_flag[1]:
+                print("Setting activated state constraints")
+                # ipdb.set_trace()
+                self.aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
+            if pset.cons_flag[2]:
+                print("Setting activated input constraints")
+                self.aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+            if pset.cons_flag[3]:
+                print("TBD: Implement contact constraints")
+            if pset.cons_flag[4]:
+                print("TBD: Implement tracking constraints")
+
 
         
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
@@ -124,9 +142,13 @@ class Aghf(Cheb):
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
 
         if self.mode == "general":
+            self.aghf_wrapper.compute_AGHF_RHS_no_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+        # modified here, added a phase1 mode
+        elif self.mode == "phase1":
+            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
             # This is the code that will be used with the new formulation of the barrier function
             # Update with the new compute_AGHF_RHS, with scaling factor invovled
-            self.aghf_wrapper.compute_AGHF_RHS_no_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            
             # import pdb; pdb.set_trace()
         elif self.mode == "spiral":
             self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
@@ -192,6 +214,8 @@ class Aghf(Cheb):
             # Update with the new compute_AGHF_RHS, with scaling factor invovled
             self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
             # import pdb; pdb.set_trace()
+        elif self.mode == "phase1": # need to scale this phase1 
+            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         elif self.mode == "spiral":
             self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
         elif self.mode == "doubleint":
@@ -272,7 +296,10 @@ class Aghf(Cheb):
         """
 
         Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
-        self.aghf_wrapper.compute_PSAGHF_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+        if self.mode == "phase1":
+            self.aghf_wrapper.compute_PSAGHF_jac_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+        else:
+            self.aghf_wrapper.compute_PSAGHF_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
         J[:, :] = self.J_rhs[:, :]
         return 0
 
@@ -394,7 +421,8 @@ class PostAghf(Aghf):
                 self.pset.c_cons = temp_result[0].c_cons
                 self.pset.k_cons = temp_result[0].k_cons            
         else:
-            self.pset = ParameterSetBase.create_instance_from_result(temp_result)
+            # self.pset = ParameterSetBase.create_instance_from_result(temp_result)
+            self.pset = temp_result.pset
             self.first_result = temp_result
             self.s_span = temp_result.s_span
             if hasattr(temp_result, "k_cons"):
@@ -430,6 +458,8 @@ class PostAghf(Aghf):
         elif self.mode == "doubleint_vel_cons":
             self.aghf_wrapper.compute_AGHF_RHS_doubleint_vel_cons(Xi_e, dXi_e, ddXi_e, self.p - 1 , 
                                                             self.dXi_e_ds)
+        elif self.mode == "phase1":
+            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         else:
             raise ValueError('''mode has to be "general" or in ["spiral", "doubleint", 
                              "doubleint_vel_cons"].''')

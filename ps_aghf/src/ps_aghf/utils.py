@@ -2,7 +2,13 @@ import numbers
 import numpy as np
 import os
 import pickle
+import base64
+import zlib
+import ipdb
 
+CUSTOM_ALPHABET = b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+BASE64_TRANSLATION = bytes.maketrans(b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
+                                     CUSTOM_ALPHABET)
 
 def is_scalar(value):
     return isinstance(value, numbers.Number)
@@ -159,3 +165,39 @@ def extract_substring_after(main_string, substring):
     else:
         # Handle the case when the substring is not found
         return None
+
+def encode_name(input_str):
+    """
+    Creates a compact encoded version of the string, decodable with `decode_name`.
+    Ensures the encoded string is at most 100 characters.
+    """
+    # Compress the input string
+    compressed = zlib.compress(input_str.encode('utf-8'))
+    
+    # Encode using Base64 and translate to the custom alphabet
+    encoded = base64.b64encode(compressed).translate(BASE64_TRANSLATION).decode('utf-8')
+    
+    # Strip padding for additional space savings
+    encoded = encoded.rstrip('=')
+    
+    # Ensure the result is within the 100-character limit
+    ipdb.set_trace()
+    # if len(encoded) > 100:
+        # raise ValueError("Encoded string exceeds the 100-character limit.")
+    
+    return encoded
+
+def decode_name(encoded_str):
+    """
+    Decodes a string created by `encode_name` to recover the original input string.
+    """
+    # Restore padding if removed
+    padding = '=' * (-len(encoded_str) % 4)
+    encoded_str = (encoded_str + padding).encode('utf-8')
+    
+    # Translate back to standard Base64
+    standard_encoded = encoded_str.translate(bytes.maketrans(CUSTOM_ALPHABET, b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'))
+    
+    # Decode and decompress
+    compressed = base64.b64decode(standard_encoded)
+    return zlib.decompress(compressed).decode('utf-8')

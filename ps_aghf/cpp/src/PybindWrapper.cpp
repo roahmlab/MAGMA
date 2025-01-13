@@ -108,6 +108,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   penalty_vec.clear();
   penalty_value = 1;
   d_penalty_dx = VecX::Zero(2 * model.nv);
+  d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
 
   // Initialize Mass matrix related terms
   H = MatX::Zero(model.nv, model.nv);
@@ -132,8 +133,11 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   ddXupddq.resize(model.nv);
 
   // penalty stuff
-  dd_penalty_ddx = MatX::Zero(2 * model.nv, 2 * model.nv);
-  penalty_deriv_and_hessian = std::make_pair(zero_vec, zero_mat);
+  d_penalty_contribution_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
+  d_penalty_contribution_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
+  d_penalty_contribution_dxdd = MatX::Zero(2 * model.nv, 2 * model.nv);
+  recompute_ID_2D = false;
+  penalty_deriv_and_hessian = std::make_pair(std::make_pair(zero_vec, zero_vec), std::make_tuple(zero_mat, zero_mat, zero_mat));
 
   zero_mat = Eigen::MatrixXd::Zero(model.nv, model.nv);
 
@@ -238,9 +242,12 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   dOmega_dxddp2 = MatX::Zero(2 * model.nv, model.nv);
 
   dOmega_dx_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
+  dOmega_dxd_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
+  dOmega_dxdd_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
   dOmega_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
   dOmega_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
   dOmega_dxdd = MatX::Zero(2 * model.nv, 2 * model.nv);
+  penalty_contribution = VecX::Zero(2 * model.nv);
 
   dgamma_dxdp1 = MatX::Zero(model.nv, model.nv);
   dgamma_dxdp2 = MatX::Zero(model.nv, model.nv);
@@ -302,6 +309,7 @@ Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_3Dwith2D(
 
   return Outputtensor3D;
 }
+
 
 Eigen::Tensor<double, 3> AghfPybindWrapper::TensorMatrixMult_2Dwith3D(
     Eigen::Ref<MatX> mat2D,
@@ -390,6 +398,26 @@ void AghfPybindWrapper::set_activated_obstacles(
   activated_penalty_vec.push_back(
       std::make_unique<ActivatedSphereAvoidancePenalty>(
           model, data, k_cons_inp, c_cons_inp, obstaclesInfo));
+  // activate_penalty will have only one component that contain all obstacle information, need to discuss the format here
+  // TODO::code modified from here
+  int num_obstacles = obstaclesInfo.rows();
+  if (obstaclesInfo.cols() != 4)
+  {
+    throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
+  }
+
+  std::cout << obstaclesInfo << std::endl;
+  for (int i = 0; i < num_obstacles; i++) {
+    
+    // std::cout << "at " << i << "th obs, the radius is: " << obstaclesInfo(i, 3) << std::endl;
+    // std::cout << "at " << i << "th obs, the original center is \n" << obstaclesInfo.block(i, 0, 1, 3) << std::endl;
+    // std::cout << "at " << i << "th obs, the correct center should be \n" << obstaclesInfo.block(i, 0, 1, 2) << std::endl;
+    sphere_ineq_cons_vec.push_back(
+      std::make_unique<SphereInequalityConstraint>(
+        model, obstaclesInfo(i, 3), obstaclesInfo.block(i, 0, 1, 3).transpose() //model, radius, obs_center, refer to ActivatedSphereAvoidancePenalty.cpp line 39
+    ));
+  }
+  // TODO
 }
 
 void AghfPybindWrapper::set_obstacles(
@@ -465,11 +493,24 @@ void AghfPybindWrapper::set_activated_state_limits(
 
   // lower limit on the state
   activated_penalty_vec.push_back(std::make_unique<ActivatedStateLimitsPenalty>(
-      stateLimitsLower_inp, c_cons_inp, k_cons_inp));
+      stateLimitsLower_inp, c_cons_inp, k_cons_inp)); // if everthing is only pushed once, why use a vector instead of a single pointer?
+  // TODO::
+  for (int i = 0; i < stateLimitsLower_inp.size(); i++) {
+    lower_diff_ineq_cons_vec.push_back(std::make_unique<LowerDifferenceInequalityConstraint>(
+      stateLimitsLower_inp(i)));
+  }
+  //TODO
 
   // upper limit on the state
   activated_penalty_vec.push_back(std::make_unique<ActivatedStateLimitsPenalty>(
       stateLimitsUpper_inp, c_cons_inp, k_cons_inp));
+
+  //TODO::
+  for (int i = 0; i < stateLimitsUpper_inp.size(); i++) {
+    upper_diff_ineq_cons_vec.push_back(std::make_unique<UpperDifferenceInequalityConstraint>(
+      stateLimitsUpper_inp(i)));
+  }
+  //TODO
 }
 
 void AghfPybindWrapper::set_activated_input_limits(
@@ -493,9 +534,21 @@ void AghfPybindWrapper::set_activated_input_limits(
 
     activated_penalty_vec.push_back(std::make_unique<ActivatedInputLimitsPenalty>(
       model, data, inputLimitsLower_inp, c_cons_inp, k_cons_inp));
+    
+    for (int i = 0; i < inputLimitsLower_inp.size(); i++) {
+    lower_diff_input_ineq_cons_vec.push_back(std::make_unique<LowerDifferenceInequalityConstraint>(
+      inputLimitsLower_inp(i)));
+    }
 
     activated_penalty_vec.push_back(std::make_unique<ActivatedInputLimitsPenalty>(
       model, data, inputLimitsUpper_inp, c_cons_inp, k_cons_inp));
+
+    for (int i = 0; i < inputLimitsUpper_inp.size(); i++) {
+    upper_diff_input_ineq_cons_vec.push_back(std::make_unique<UpperDifferenceInequalityConstraint>(
+      inputLimitsUpper_inp(i)));
+    }
+    // set flag to recompute inverse dynamics second derivatives when constructing AGHF jacobian
+    recompute_ID_2D = true;
 }
 
 void AghfPybindWrapper::set_q_trajectory_penalty(
@@ -579,21 +632,27 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
                                 Eigen::Tensor<double, 4> &ddH_ddq)
 {
   Matrix6 XJ, dXJdq, ddXJddq;  // Derivatives of joint transforms
+
+  // std::cout << "infunc1\n";
   for (size_t j = 0; j < model.nv; j++)
   {
     d_jcalc(XJ, dXJdq, ddXJddq, S(j), j_type(j), xp1(j));
+    // std::cout << "infunc1a\n";
     Xup(j) = XJ * Xtree(j);
+    // std::cout << "infunc1b\n";
     dXupdq(j) = dXJdq * Xtree(j);
+    // std::cout << "infunc1c\n";
     ddXupddq(j) = ddXJddq * Xtree(j);
+    // std::cout << "infunc1d\n";
   }
-
+  // std::cout << "infunc2\n";
   // Set composite interia to be urdf inertia
   IC = I;
 
   // Resize the dICdq and ddICddq Arrays to have 'model.nv' elements
   dICdq.resize(model.nv);
   ddICddq.resize(model.nv);
-
+  // std::cout << "infunc3\n";
   for (size_t j = 0; j < model.nv; j++)
   {
     dICdq(j) = Eigen::Tensor<double, 3>(6, 6, model.nv);
@@ -601,7 +660,7 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
     dICdq(j).setZero();
     ddICddq(j).setZero();
   }
-
+  // std::cout << "infunc4\n";
   // Initialize temporary matrices and tensors that will be overwritten during
   // recursion
   Eigen::Tensor<double, 2> dICdq_ii_jj_tens(6, 6);
@@ -609,6 +668,7 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
   Eigen::Tensor<double, 2> ddICddq_ii_k1_k2_tens(6, 6);
   Eigen::MatrixXd ddICddq_parent_ii_k1_k2 = Eigen::MatrixXd::Zero(6, 6);
 
+  // std::cout << "infunc5\n";
   // Calculate composite inertia and its derivatives recursively
   for (int ii = model.nv - 1; ii >= 0; ii--)
   {
@@ -760,6 +820,8 @@ void AghfPybindWrapper::CRBA_2D(const Eigen::Ref<VecX> xp1,
       }
     }
   }
+
+  // std::cout << "infunc6\n";
 
   // Initialize matrices and tensors to be used in the next stage
   Eigen::MatrixXd dfhdq = Eigen::MatrixXd::Zero(6, model.nv);
@@ -1229,13 +1291,13 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
 
     // compute penalties
     d_penalty_dx = VecX::Zero(2 * model.nv);
-    d_dt_d_penalty_dx = VecX::Zero(2 * model.nv);
+    d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
 
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
       std::pair<VecX, VecX> derivatives = activated_penalty_vec[bid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot);
       d_penalty_dx += derivatives.first;
-      d_dt_d_penalty_dx += derivatives.second;
+      d_dt_d_penalty_dxd += derivatives.second;
       // std::cout << "bid: " << bid << std::endl;
       // std::cout << "d_barrier_dx: " << std::endl;
       // std::cout << d_penalty_dx << std::endl;
@@ -1260,8 +1322,131 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
 
     // compute AGHF_RHS
     AGHF_RHS.row(i) =
-        Omega_1 + G_inv * d_dt_d_penalty_dx - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
+        Omega_1 + G_inv * d_dt_d_penalty_dxd - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
   }
+}
+
+void AghfPybindWrapper::compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
+                                           const Eigen::Ref<MatX> xd,
+                                           const Eigen::Ref<MatX> xdd,
+                                           const int num_samples,
+                                           Eigen::Ref<MatX> AGHF_jac)
+{
+  // Corresponds to the formulation where the lagrangian is augmented by
+  // multiplying it by a penalty function
+
+  // std::cout << "inside jacobian function" << std::endl;
+  if (x.rows() != num_samples || x.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  // std::cout << "past first check" << std::endl;
+  if (xd.rows() != num_samples || xd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+  // std::cout << "past 2nd check" << std::endl;
+  if (xdd.rows() != num_samples || xdd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xdd has wrong dimensions!");
+  }
+  // std::cout << "past 3rd check" << std::endl;
+  if (AGHF_jac.rows() != 2 * model.nv * num_ps_nodes ||
+      AGHF_jac.cols() != 2 * model.nv * num_ps_nodes)
+  {
+    throw std::invalid_argument("AGHF jacobian has wrong dimensions!");
+  }
+
+  for (size_t i = 0; i < num_samples; i++)
+  {
+    // get x information at each ps nodes
+    xp1 = x.row(i).head(model.nv);
+    xp2 = x.row(i).tail(model.nv);
+    xdp1 = xd.row(i).head(model.nv);
+    xdp2 = xd.row(i).tail(model.nv);
+    xddp1 = xdd.row(i).head(model.nv);
+    xddp2 = xdd.row(i).tail(model.nv);
+
+    // Compute dOmega_dx
+
+    dOmega_dxp2.block(model.nv, 0, model.nv, model.nv) = - 2 * pow(scaling, 2) * k_diag;
+
+    // Compute dOmega_dxd
+    dOmega_dxdp1.block(model.nv, 0, model.nv, model.nv) = 2 * scaling * k_diag;  // from dOmega1_dxdp1 
+
+    dOmega_dxdp2.block(0, 0, model.nv, model.nv) = - 2 * scaling * k_diag;
+
+    // Compute dOmega_dxdd
+
+    dOmega_dxddp1.block(0, 0, model.nv, model.nv) = 2 * k_diag;
+
+    // Reset everything back to 0
+    double penalty_val = 0;
+    d_penalty_dx.setZero();
+    d_dt_d_penalty_dxd.setZero();
+    d_penalty_contribution_dx.setZero();
+    d_penalty_contribution_dxd.setZero();
+    d_penalty_contribution_dxdd.setZero();
+
+    // compute ID second order derivatives again but with xdp2 only for input constraints
+    if (recompute_ID_2D) {
+
+      ddID_ddq.setZero();
+      ddID_ddv.setZero();
+      ddID_dqdv.setZero();
+      ddID_dadq.setZero();
+
+      pino::ComputeRNEASecondOrderDerivatives(model, data, xp1, xp2, xdp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
+    }
+
+    // compute penalties
+    for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
+    {
+      // std::cout << "x: " << x.row(i) << std::endl;
+      double penalty_val_i =
+          activated_penalty_vec[bid]->compute_value(x.row(i), xd.row(i));
+      penalty_deriv_and_hessian =
+          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
+
+      penalty_val += penalty_val_i;
+      d_penalty_dx += penalty_deriv_and_hessian.first.first;
+      d_dt_d_penalty_dxd += penalty_deriv_and_hessian.first.second;
+      d_penalty_contribution_dx += std::get<0>(penalty_deriv_and_hessian.second);
+      d_penalty_contribution_dxd += std::get<1>(penalty_deriv_and_hessian.second);
+      d_penalty_contribution_dxdd += std::get<2>(penalty_deriv_and_hessian.second);
+    }
+
+    /* Build full jacobian matrices*/
+    dOmega_dx_temp << dOmega_dxp1, dOmega_dxp2;
+    dOmega_dxd_temp << dOmega_dxdp1, dOmega_dxdp2;
+    dOmega_dxdd_temp << dOmega_dxddp1, dOmega_dxddp2;
+
+    penalty_contribution = d_dt_d_penalty_dxd - d_penalty_dx;
+
+    // Need last chain rule term. Do multiplication tensor with dGinv_dx
+    dOmega_dx = dOmega_dx_temp + (d_penalty_contribution_dx);
+    dOmega_dxd = dOmega_dxd_temp + (d_penalty_contribution_dxd);
+    dOmega_dxdd = dOmega_dxdd_temp + (d_penalty_contribution_dxdd);
+
+    // Build large matrices that have the jacobian at each of the ps nodes for
+    // better vectorized computation
+    for (int AGHF_RHS_idx = 0; AGHF_RHS_idx < 2 * model.nv; AGHF_RHS_idx++)
+    {
+      int jac_idx = AGHF_RHS_idx * num_ps_nodes + i;
+
+      AGHF_jac_x.row(jac_idx) =
+          Eigen::kroneckerProduct(dOmega_dx.row(AGHF_RHS_idx), kron_ones);
+      AGHF_jac_xd.row(jac_idx) =
+          Eigen::kroneckerProduct(dOmega_dxd.row(AGHF_RHS_idx), kron_ones);
+      AGHF_jac_xdd.row(jac_idx) =
+          Eigen::kroneckerProduct(dOmega_dxdd.row(AGHF_RHS_idx), kron_ones);
+    }
+  }
+
+  // Compute the full jacobian using chain rule to account for mixing ps terms
+  AGHF_jac = AGHF_jac_x.array() * jac_aps.array() +
+             AGHF_jac_xd.array() * jac_daps.array() +
+             AGHF_jac_xdd.array() * jac_ddaps.array();
 }
 
 void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
@@ -1539,7 +1724,21 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
     // Reset everything back to 0
     double penalty_val = 0;
     d_penalty_dx.setZero();
-    dd_penalty_ddx.setZero();
+    d_dt_d_penalty_dxd.setZero();
+    d_penalty_contribution_dx.setZero();
+    d_penalty_contribution_dxd.setZero();
+    d_penalty_contribution_dxdd.setZero();
+
+    // compute ID second order derivatives again but with xdp2 only for input constraints
+    if (recompute_ID_2D) {
+
+      ddID_ddq.setZero();
+      ddID_ddv.setZero();
+      ddID_dqdv.setZero();
+      ddID_dadq.setZero();
+
+      pino::ComputeRNEASecondOrderDerivatives(model, data, xp1, xp2, xdp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
+    }
 
     // compute penalties
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
@@ -1548,20 +1747,27 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
       double penalty_val_i =
           activated_penalty_vec[bid]->compute_value(x.row(i), xd.row(i));
       penalty_deriv_and_hessian =
-          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i));
+          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
+
       penalty_val += penalty_val_i;
-      d_penalty_dx += penalty_deriv_and_hessian.first;
-      dd_penalty_ddx += penalty_deriv_and_hessian.second;
+      d_penalty_dx += penalty_deriv_and_hessian.first.first;
+      d_dt_d_penalty_dxd += penalty_deriv_and_hessian.first.second;
+      d_penalty_contribution_dx += std::get<0>(penalty_deriv_and_hessian.second);
+      d_penalty_contribution_dxd += std::get<1>(penalty_deriv_and_hessian.second);
+      d_penalty_contribution_dxdd += std::get<2>(penalty_deriv_and_hessian.second);
     }
 
     /* Build full jacobian matrices*/
     dOmega_dx_temp << dOmega_dxp1, dOmega_dxp2;
-    dOmega_dxd << dOmega_dxdp1, dOmega_dxdp2;
-    dOmega_dxdd << dOmega_dxddp1, dOmega_dxddp2;
+    dOmega_dxd_temp << dOmega_dxdp1, dOmega_dxdp2;
+    dOmega_dxdd_temp << dOmega_dxddp1, dOmega_dxddp2;
+
+    penalty_contribution = d_dt_d_penalty_dxd - d_penalty_dx;
 
     // Need last chain rule term. Do multiplication tensor with dGinv_dx
-    dOmega_dx = dOmega_dx_temp - G_inv * dd_penalty_ddx -
-                TensorVectorMult_3Dwith1D(d_penalty_dx, dGinv_dx, 1);
+    dOmega_dx = dOmega_dx_temp + (G_inv * d_penalty_contribution_dx) + TensorVectorMult_3Dwith1D(penalty_contribution, dGinv_dx, 1);
+    dOmega_dxd = dOmega_dxd_temp + (G_inv * d_penalty_contribution_dxd);
+    dOmega_dxdd = dOmega_dxdd_temp + (G_inv * d_penalty_contribution_dxdd);
 
     // Build large matrices that have the jacobian at each of the ps nodes for
     // better vectorized computation
@@ -1653,14 +1859,19 @@ void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x
         (H_dot * H * xdp2 + H_dot * C + H.transpose() * H_dot * xdp2 +
          HTH * xddp2 + H.transpose() * C_dot);
 
+    //std::cout << "Omega1 computed" << std::endl;
+
     // compute Omega_2
     Omega_2.head(model.nv) =
         -2 * k_inv_diag * dFD_dq.transpose() * (H * C + HTH * xdp2);
     Omega_2.tail(model.nv) =
         -2 * HinvTHinv * dFD_dv.transpose() * (H * C + HTH * xdp2);
 
+    //std::cout << "Omega2 computed" << std::endl;
     // compute Omega_3
     Omega_3.tail(model.nv) = 2 * k * HinvTHinv * (xdp1 - xp2);
+
+    //std::cout << "Omega3 computed" << std::endl;
 
     // compute Omega_4
     model.gravity.setZero();  // temporarily set gravity to zero
@@ -1675,20 +1886,24 @@ void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x
 
     model.gravity.linear()(2) = -9.81;  // set the gravity back to normal
 
+    //std::cout << "Omega4 computed" << std::endl;
+
     // compute penalties
 
     d_penalty_dx = VecX::Zero(2 * model.nv);
-    d_dt_d_penalty_dx = VecX::Zero(2 * model.nv);
+    d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
 
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
       std::pair<VecX, VecX> derivatives = activated_penalty_vec[bid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot);
       d_penalty_dx += derivatives.first;
-      d_dt_d_penalty_dx += derivatives.second;
+      d_dt_d_penalty_dxd += derivatives.second;
       // std::cout << "bid: " << bid << std::endl;
       // std::cout << "d_barrier_dx: " << std::endl;
       // std::cout << d_penalty_dx << std::endl;
     }
+
+    //std::cout << "Barrier computed" << std::endl;
 
     // std::cout << "Ginv * d_barrier_dx: " << std::endl;
     // std::cout << G_inv * d_penalty_dx << std::endl;
@@ -1698,9 +1913,145 @@ void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x
 
     // compute AGHF_RHS
     AGHF_RHS.row(i) =
-        Omega_1 + G_inv * d_dt_d_penalty_dx - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
+        Omega_1 + G_inv * d_dt_d_penalty_dxd - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
   }
 }
+
+void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
+                                         const Eigen::Ref<MatX> xd,
+                                         const Eigen::Ref<MatX> xdd,
+                                         const int num_samples,
+                                         Eigen::Ref<MatX> AGHF_RHS)
+{
+  if (x.rows() != num_samples || x.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  if (xd.rows() != num_samples || xd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+  if (xdd.rows() != num_samples || xdd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xdd has wrong dimensions!");
+  }
+  if (AGHF_RHS.rows() != num_samples || AGHF_RHS.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("AGHF_RHS has wrong dimensions!");
+  }
+
+  for (size_t i = 0; i < num_samples; i++)
+  {
+    // get x information at each sample
+    xp2 = x.row(i).tail(model.nv);
+    xdp1 = xd.row(i).head(model.nv);
+    xdp2 = xd.row(i).tail(model.nv);
+    xddp1 = xdd.row(i).head(model.nv);
+
+    // need further discussion, we have this extra k because we are ignoring the G_inv, maybe we need to get rid of this k
+    Omega_1.head(model.nv) = 2 * k * (xddp1 - scaling * xdp2); 
+    Omega_1.tail(model.nv) = VecX::Zero(model.nv);
+
+    Omega_2 = VecX::Zero(2 * model.nv);
+
+    Omega_3.head(model.nv) = VecX::Zero(model.nv);
+    // here is a bug, the sign is wro
+    Omega_3.tail(model.nv) = 2 * k * (scaling * xdp1 - pow(scaling, 2) * xp2);
+
+    Omega_4 = VecX::Zero(2 * model.nv);
+
+    d_penalty_dx = VecX::Zero(2 * model.nv);
+    d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
+
+    for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
+    {
+      std::pair<VecX, VecX> derivatives = activated_penalty_vec[bid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot);
+      d_penalty_dx += derivatives.first;
+      d_dt_d_penalty_dxd += derivatives.second;
+      // std::cout << "bid: " << bid << std::endl;
+      // std::cout << "d_barrier_dx: " << std::endl;
+      // std::cout << d_penalty_dx << std::endl;
+    }
+
+    // compute AGHF_RHS
+    //AGHF_RHS_no_barrier.row(i) =
+       // Omega_1 - (Omega_2 - Omega_3 + Omega_4);
+    AGHF_RHS.row(i) =
+        Omega_1 + d_dt_d_penalty_dxd - (Omega_2 - Omega_3 + Omega_4) - d_penalty_dx;
+
+  }
+}
+
+void AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling(const Eigen::Ref<MatX> x,
+                                         const Eigen::Ref<MatX> xd,
+                                         const Eigen::Ref<MatX> xdd,
+                                         const int num_samples,
+                                         Eigen::Ref<MatX> AGHF_RHS)
+{
+  if (x.rows() != num_samples || x.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  if (xd.rows() != num_samples || xd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+  if (xdd.rows() != num_samples || xdd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xdd has wrong dimensions!");
+  }
+  if (AGHF_RHS.rows() != num_samples || AGHF_RHS.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("AGHF_RHS has wrong dimensions!");
+  }
+
+  for (size_t i = 0; i < num_samples; i++)
+  {
+    // get x information at each sample
+    xp2 = x.row(i).tail(model.nv);
+    xdp1 = xd.row(i).head(model.nv);
+    xdp2 = xd.row(i).tail(model.nv);
+    xddp1 = xdd.row(i).head(model.nv);
+    //MatX AGHF_RHS_no_barrier(num_samples, 2 * model.nv);
+
+    // need further discussion, we have this extra k because we are ignoring the G_inv, maybe we need to get rid of this k
+    Omega_1.head(model.nv) = 2 * k * (xddp1 - xdp2); 
+    Omega_1.tail(model.nv) = VecX::Zero(model.nv);
+
+    Omega_2 = VecX::Zero(2 * model.nv);
+
+    Omega_3.head(model.nv) = VecX::Zero(model.nv);
+    Omega_3.tail(model.nv) = 2 * k * (xdp1 - xp2);
+
+    Omega_4 = VecX::Zero(2 * model.nv);
+
+    // compute penalties
+    d_penalty_dx = VecX::Zero(2 * model.nv);
+    d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
+
+    for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
+    {
+      std::pair<VecX, VecX> derivatives = activated_penalty_vec[bid]->compute_derivatives(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot);
+      d_penalty_dx += derivatives.first;
+      d_dt_d_penalty_dxd += derivatives.second;
+      // std::cout << "bid: " << bid << std::endl;
+      // std::cout << "d_barrier_dx: " << std::endl;
+      // std::cout << d_penalty_dx << std::endl;
+    }
+
+    // compute AGHF_RHS
+    //AGHF_RHS_no_barrier.row(i) =
+       // Omega_1 - (Omega_2 - Omega_3 + Omega_4);
+    AGHF_RHS.row(i) =
+        Omega_1 + d_dt_d_penalty_dxd - (Omega_2 - Omega_3 + Omega_4) - d_penalty_dx;
+
+    // std::cout << "for node " << i << ":\n, the computed penalty = " << penalty << "." << std::endl;
+    // std::cout << "AGHF_RHS_no_barrier:\n" << AGHF_RHS_no_barrier.row(i) << std::endl;
+    // std::cout << "AGHF_RHS:\n" << AGHF_RHS.row(i) << std::endl;
+    
+  }
+}
+
 
 void AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX> x,
                                            const Eigen::Ref<MatX> xd,
@@ -1971,29 +2322,51 @@ void AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX>
     // Reset everything back to 0
     double penalty_val = 0;
     d_penalty_dx.setZero();
-    dd_penalty_ddx.setZero();
+    d_dt_d_penalty_dxd.setZero();
+    d_penalty_contribution_dx.setZero();
+    d_penalty_contribution_dxd.setZero();
+    d_penalty_contribution_dxdd.setZero();
+
+    // compute ID second order derivatives again but with xdp2 only for input constraints
+    if (recompute_ID_2D) {
+
+      ddID_ddq.setZero();
+      ddID_ddv.setZero();
+      ddID_dqdv.setZero();
+      ddID_dadq.setZero();
+
+      pino::ComputeRNEASecondOrderDerivatives(model, data, xp1, xp2, xdp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq);
+    }
 
     // compute penalties
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
       // std::cout << "x: " << x.row(i) << std::endl;
+      
       double penalty_val_i =
           activated_penalty_vec[bid]->compute_value(x.row(i), xd.row(i));
       penalty_deriv_and_hessian =
-          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i));
+          activated_penalty_vec[bid]->compute_hessian(x.row(i), xd.row(i), xdd.row(i), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
+      
       penalty_val += penalty_val_i;
-      d_penalty_dx += penalty_deriv_and_hessian.first;
-      dd_penalty_ddx += penalty_deriv_and_hessian.second;
+      d_penalty_dx += penalty_deriv_and_hessian.first.first;
+      d_dt_d_penalty_dxd += penalty_deriv_and_hessian.first.second;
+      d_penalty_contribution_dx += std::get<0>(penalty_deriv_and_hessian.second);
+      d_penalty_contribution_dxd += std::get<1>(penalty_deriv_and_hessian.second);
+      d_penalty_contribution_dxdd += std::get<2>(penalty_deriv_and_hessian.second);
     }
 
     /* Build full jacobian matrices*/
     dOmega_dx_temp << dOmega_dxp1, dOmega_dxp2;
-    dOmega_dxd << dOmega_dxdp1, dOmega_dxdp2;
-    dOmega_dxdd << dOmega_dxddp1, dOmega_dxddp2;
+    dOmega_dxd_temp << dOmega_dxdp1, dOmega_dxdp2;
+    dOmega_dxdd_temp << dOmega_dxddp1, dOmega_dxddp2;
+
+    penalty_contribution = d_dt_d_penalty_dxd - d_penalty_dx;
 
     // Need last chain rule term. Do multiplication tensor with dGinv_dx
-    dOmega_dx = dOmega_dx_temp - G_inv * dd_penalty_ddx -
-                TensorVectorMult_3Dwith1D(d_penalty_dx, dGinv_dx, 1);
+    dOmega_dx = dOmega_dx_temp + (G_inv * d_penalty_contribution_dx) + TensorVectorMult_3Dwith1D(penalty_contribution, dGinv_dx, 1);
+    dOmega_dxd = dOmega_dxd_temp + (G_inv * d_penalty_contribution_dxd);
+    dOmega_dxdd = dOmega_dxdd_temp + (G_inv * d_penalty_contribution_dxdd);
 
     // Build large matrices that have the jacobian at each of the ps nodes for
     // better vectorized computation
@@ -2137,6 +2510,254 @@ void AghfPybindWrapper::compute_AGHF_RHS_spiral(const Eigen::Ref<MatX> x,
     // Concatenate t6 and t7 into a single row of AGHF_RHS
     AGHF_RHS.row(i) << t6.transpose(), t7.transpose();
   }
+}
+
+bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> & x, const Eigen::Ref<MatX> & xd)
+{
+    g_value_for_sphere_obs.clear();
+    g_value_for_upper_and_lower.clear();
+    g_value_for_input_upper_and_lower.clear();
+    bool flag = true;
+    double curr_g = 0;
+    for (size_t i = 0; i < x.rows(); i++) { //x.rows() == num_samples
+        const VecX& x_i = x.row(i);
+        const VecX& xd_i = xd.row(i);
+        //first we deal with sphere inequality constraint
+        if (!sphere_ineq_cons_vec.empty()) {
+          
+          MatX joint_obs(model.joints.size(), sphere_ineq_cons_vec.size()); // initialize the matrix for ith node， jth row correspond to jth joint, kth column correpsond to kth obstacle
+
+          const VecX& q = x_i.head(model.nv);
+          pino::forwardKinematics(model, data, q);
+          pino::updateFramePlacements(model, data);
+
+          for (int j = 1; j < model.joints.size(); j++) // should this start from 0 or 1?
+          {
+            auto joint_id = j;
+            const VecX frame_position = data.oMi[joint_id].translation();
+
+            
+            
+
+            for (int k = 0; k < sphere_ineq_cons_vec.size(); k++) // num_obstacles == sphere_ineq_cons_vec.size()
+            {
+              curr_g = sphere_ineq_cons_vec[k]->compute_value(frame_position);
+
+              // if (k == 2) {
+              //   std::cout << "frame[" << j << "]'s location is:\n " << frame_position << std::endl;
+              //   std::cout << "radius: " << sphere_ineq_cons_vec[k]->obsRadius << std::endl;
+              //   std::cout << "center: " << sphere_ineq_cons_vec[k]->obsCenter << std::endl;
+              //   std::cout << "\n at obs[" << k << "], curr_g = " << curr_g << std::endl;
+              // }
+
+              joint_obs(j, k) = curr_g; //store curr_g into the matrix
+
+              if(curr_g > 0) {
+                flag = false;
+                std::cout << "Obstacle Violated: at node[" << i << "], frame[" << j << "] violate obstacle[" << k << "]." << std::endl;
+              }
+            }
+          }
+          //push the matrix into the vector that store g value for sphere obs
+          g_value_for_sphere_obs.push_back(joint_obs);
+        }
+
+
+        // then we deal with lower_diff and upper_diff
+        // first we need to make sure that the vectors are non empty
+
+        if (!upper_diff_ineq_cons_vec.empty()) {
+
+          if (upper_diff_ineq_cons_vec.size() != lower_diff_ineq_cons_vec.size() || upper_diff_ineq_cons_vec.size() != x_i.size()) {
+          throw std::invalid_argument("upper_diff_ineq_cons_vec and lower_diff_ineq_cons_vec have different size!");
+          }
+          
+          MatX state_upperlower(x_i.size(), 2);
+
+          for (size_t j = 0; j < upper_diff_ineq_cons_vec.size(); j++) { // x_i size == upper_diff_ineq_cons_vec
+              // for each element x_ij in matrix x, iterate through first row then column, check whether x_ij violate any constraints
+              double x_ij = x_i(j);
+              // first deal with upper
+              curr_g = upper_diff_ineq_cons_vec[j]->compute_value(x_ij);
+              state_upperlower(j, 0) = curr_g;
+              if (curr_g > 0) {
+                flag = false;
+                std::cout << "Upper State Limit Violated: at node[" << i << "], state limit[" << j << "] violated. Actual x = " << x_ij << ", x_upper_limit = " << upper_diff_ineq_cons_vec[j]->upper_limit << std::endl;
+              }
+
+              curr_g = lower_diff_ineq_cons_vec[j]->compute_value(x_ij);
+              state_upperlower(j, 1) = curr_g;
+              if (curr_g > 0) {
+                flag = false;
+                std::cout << "Lower State Limit Violated: at node[" << i << "], state limit[" << j << "] violated. Actual x = " << x_ij << ", x_lower_limit = " << lower_diff_ineq_cons_vec[j]->lower_limit << std::endl;
+              }
+          }
+          g_value_for_upper_and_lower.push_back(state_upperlower);
+        }
+
+        // lastly we deal with input constraints
+        if (!upper_diff_input_ineq_cons_vec.empty()) {
+          if (upper_diff_input_ineq_cons_vec.size() != lower_diff_input_ineq_cons_vec.size()) {
+            throw std::invalid_argument("upper_diff_input_ineq_cons_vec and lower_diff_input_ineq_cons_vec have different size!");
+          }
+
+          MatX input_upperlower(upper_diff_input_ineq_cons_vec.size(), 2);
+
+          VecX q = x_i.head(model.nv);
+          VecX v = x_i.tail(model.nv);
+          VecX a = xd_i.tail(model.nv);
+          VecX u = pino::rnea(model, data, q, v, a);
+
+          for (size_t j = 0; j < upper_diff_input_ineq_cons_vec.size(); j++) {
+            double u_j = u(j);
+            curr_g = upper_diff_input_ineq_cons_vec[j]->compute_value(u_j);
+            input_upperlower(j, 0) = curr_g;
+            if (curr_g > 0) {
+              flag = false;
+              std::cout << "Upper input limit violated: at node [" << i << "], input limit[" << j << "] violated. Actual u = " << u_j << ", u_upper_limit = " << upper_diff_input_ineq_cons_vec[j]->upper_limit << std::endl;
+            }
+            curr_g = lower_diff_input_ineq_cons_vec[j]->compute_value(u_j);
+            input_upperlower(j, 1) = curr_g;
+            if (curr_g > 0) {
+              flag = false;
+              std::cout << "Lower input limit violated: at node [" << i << "], input limit[" << j << "] violated. Actual u = " << u_j << ", u_lower_limit = " << lower_diff_input_ineq_cons_vec[j]->lower_limit << std::endl;
+            }
+          }
+          g_value_for_input_upper_and_lower.push_back(input_upperlower);
+        }
+        
+    }
+    return flag;
+}
+
+bool AghfPybindWrapper::constraints_checker_beta(const Eigen::Ref<MatX> & q, const Eigen::Ref<MatX> & qd, const Eigen::Ref<MatX> & u, const Eigen::Ref<MatX> & qdd)
+{
+    g_value_for_sphere_obs.clear();
+    g_value_for_upper_and_lower.clear();
+    g_value_for_input_upper_and_lower.clear();
+    bool flag = true;
+    double curr_g = 0;
+
+    MatX x = MatX(q.rows(), q.cols() + qd.cols());
+    x << q , qd;
+
+    for (size_t i = 0; i < x.rows(); i++) { //x.rows() == num_samples
+        const VecX& x_i = x.row(i);
+        //first we deal with sphere inequality constraint
+        if (!sphere_ineq_cons_vec.empty()) {
+          
+          MatX joint_obs(model.joints.size(), sphere_ineq_cons_vec.size()); // initialize the matrix for ith node， jth row correspond to jth joint, kth column correpsond to kth obstacle
+
+          const VecX& q = x_i.head(model.nv);
+          pino::forwardKinematics(model, data, q);
+          pino::updateFramePlacements(model, data);
+
+          for (int j = 1; j < model.joints.size(); j++) // should this start from 0 or 1?
+          {
+            auto joint_id = j;
+            const VecX frame_position = data.oMi[joint_id].translation();
+
+            
+            
+
+            for (int k = 0; k < sphere_ineq_cons_vec.size(); k++) // num_obstacles == sphere_ineq_cons_vec.size()
+            {
+              curr_g = sphere_ineq_cons_vec[k]->compute_value(frame_position);
+
+              // if (k == 2) {
+              //   std::cout << "frame[" << j << "]'s location is:\n " << frame_position << std::endl;
+              //   std::cout << "radius: " << sphere_ineq_cons_vec[k]->obsRadius << std::endl;
+              //   std::cout << "center: " << sphere_ineq_cons_vec[k]->obsCenter << std::endl;
+              //   std::cout << "\n at obs[" << k << "], curr_g = " << curr_g << std::endl;
+              // }
+
+              joint_obs(j, k) = curr_g; //store curr_g into the matrix
+
+              if(curr_g > 0) {
+                flag = false;
+                std::cout << "Obstacle Violated: at node[" << i << "], frame[" << j << "] violate obstacle[" << k << "]." << std::endl;
+              }
+            }
+          }
+          //push the matrix into the vector that store g value for sphere obs
+          g_value_for_sphere_obs.push_back(joint_obs);
+        }
+
+
+        // then we deal with lower_diff and upper_diff
+        // first we need to make sure that the vectors are non empty
+
+        if (!upper_diff_ineq_cons_vec.empty()) {
+
+          if (upper_diff_ineq_cons_vec.size() != lower_diff_ineq_cons_vec.size() || upper_diff_ineq_cons_vec.size() != x_i.size()) {
+          throw std::invalid_argument("upper_diff_ineq_cons_vec and lower_diff_ineq_cons_vec have different size!");
+          }
+          
+          MatX state_upperlower(x_i.size(), 2);
+
+          for (size_t j = 0; j < upper_diff_ineq_cons_vec.size(); j++) { // x_i size == upper_diff_ineq_cons_vec
+              // for each element x_ij in matrix x, iterate through first row then column, check whether x_ij violate any constraints
+              double x_ij = x_i(j);
+              // first deal with upper
+              curr_g = upper_diff_ineq_cons_vec[j]->compute_value(x_ij);
+              state_upperlower(j, 0) = curr_g;
+              if (curr_g > 0) {
+                flag = false;
+                std::cout << "Upper State Limit Violated: at node[" << i << "], state limit[" << j << "] violated. Actual x = " << x_ij << ", x_upper_limit = " << upper_diff_ineq_cons_vec[j]->upper_limit << std::endl;
+              }
+
+              curr_g = lower_diff_ineq_cons_vec[j]->compute_value(x_ij);
+              state_upperlower(j, 1) = curr_g;
+              if (curr_g > 0) {
+                flag = false;
+                std::cout << "Lower State Limit Violated: at node[" << i << "], state limit[" << j << "] violated. Actual x = " << x_ij << ", x_lower_limit = " << lower_diff_ineq_cons_vec[j]->lower_limit << std::endl;
+              }
+          }
+          g_value_for_upper_and_lower.push_back(state_upperlower);
+        }
+
+        // lastly we deal with input constraints
+        if (!upper_diff_input_ineq_cons_vec.empty()) {
+          if (upper_diff_input_ineq_cons_vec.size() != lower_diff_input_ineq_cons_vec.size()) {
+            throw std::invalid_argument("upper_diff_input_ineq_cons_vec and lower_diff_input_ineq_cons_vec have different size!");
+          }
+
+          MatX input_upperlower(upper_diff_input_ineq_cons_vec.size(), 2);
+
+          VecX u_i = u.row(i);
+
+          for (size_t j = 0; j < upper_diff_input_ineq_cons_vec.size(); j++) {
+            double u_ij = u_i(j);
+            curr_g = upper_diff_input_ineq_cons_vec[j]->compute_value(u_ij);
+            input_upperlower(j, 0) = curr_g;
+            if (curr_g > 0) {
+              flag = false;
+              std::cout << "Upper input limit violated: at node [" << i << "], input limit[" << j << "] violated. Actual u = " << u_ij << ", u_upper_limit = " << upper_diff_input_ineq_cons_vec[j]->upper_limit << std::endl;
+            }
+            curr_g = lower_diff_input_ineq_cons_vec[j]->compute_value(u_ij);
+            input_upperlower(j, 1) = curr_g;
+            if (curr_g > 0) {
+              flag = false;
+              std::cout << "Lower input limit violated: at node [" << i << "], input limit[" << j << "] violated. Actual u = " << u_ij << ", u_lower_limit = " << lower_diff_input_ineq_cons_vec[j]->lower_limit << std::endl;
+            }
+          }
+          g_value_for_input_upper_and_lower.push_back(input_upperlower);
+        }
+        
+    }
+    return flag;
+}
+
+std::vector<Eigen::MatrixXd> AghfPybindWrapper::get_g_value_for_sphere_obs() {
+  return g_value_for_sphere_obs;
+}
+
+std::vector<Eigen::MatrixXd> AghfPybindWrapper::get_g_value_for_upper_and_lower() {
+  return g_value_for_upper_and_lower;
+}
+
+std::vector<Eigen::MatrixXd> AghfPybindWrapper::get_g_value_for_input_upper_and_lower() {
+  return g_value_for_input_upper_and_lower;
 }
 
 #endif  // PYBIND_WRAPPER_CPP

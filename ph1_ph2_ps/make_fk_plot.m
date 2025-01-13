@@ -10,12 +10,12 @@ function make_fk_plot(fk_traj, obstacles, title_str)
     hold on;
 
     % Plot the trajectory
-    plot(fk_traj(1, :), fk_traj(2, :), 'b.', 'LineWidth', 2);
+    plot(fk_traj(1, :), fk_traj(3, :), 'b.', 'LineWidth', 2);
 
     % Plot obstacles
     for i = 1:size(obstacles, 1)
         x = obstacles(i, 1);
-        y = obstacles(i, 2);
+        y = obstacles(i, 3);
         r = obstacles(i, 4);
         
         % Create a circle for each obstacle
@@ -27,7 +27,7 @@ function make_fk_plot(fk_traj, obstacles, title_str)
 
     % Set axis labels
     xlabel('X');
-    ylabel('Y');
+    ylabel('Z');
 
     % Set title
     title(title_str);
