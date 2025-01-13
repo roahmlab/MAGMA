@@ -36,7 +36,7 @@ ActivatedSphereAvoidancePenalty::ActivatedSphereAvoidancePenalty(
 
   for (size_t i = 0; i < num_obstacles; i++)
   {
-    obstacleCenters(i) = obstaclesInfo.block(i, 0, 1, 3).transpose();
+    obstacleCenters(i) = obstaclesInfo.block(i, 0, 1, 3).transpose(); // is this code wrong, supposed to be 2 instead of 3?
     obstacleRadii(i) = obstaclesInfo(i, 3);
   }
 

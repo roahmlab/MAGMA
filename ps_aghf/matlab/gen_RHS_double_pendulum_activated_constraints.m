@@ -75,6 +75,7 @@ new_vars = [xd_s; xdd_s; x_s; xd_s; xdd_s];
 
 %% Generate symbolic componenets of the AGHF equation ( G, Lagrangian, etc )
 syms k real
+%TODO need to modify G diag here
 G_diag = blkdiag(diag(k*ones(NB,1)),diag(ones(NB,1)));
 % G = diag([k k 1 1])
 
@@ -148,6 +149,7 @@ dt_pL_cons_pxd_f = simplify(diff(pL_cons_pxd_f,t)); % derivative with respect to
 
 % replace back with the symbols that corresponds to the diff(.)
 dt_pL_cons_pxd = subs(dt_pL_cons_pxd_f, diff_vars, new_vars );
+%TODO modify G_inv to be identity here
 G_inv = inv(G);
 % p1 = simplify(G_inv*dt_pL_barr_pxd,'Steps',100)
 p1_v2 = (G_inv*dt_pL_cons_pxd);

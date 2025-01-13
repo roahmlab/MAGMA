@@ -6,9 +6,20 @@ from .parameter_set import ParameterSetBase
 from .result import ResultBase
 from .utils import save_to_pickle
 
+## newly imported:
+from .cheb import Cheb
+import aghf_pybind
+from .parameter_set import ParameterSetBase
+from .parameter_set import ParameterSetActivatedState
+from .parameter_set import ParameterSetActivatedSimpleSphere
+from .parameter_set import ParameterSetState
+from .parameter_set import ParameterSetActivated
+## end of newly imported
+
 from concurrent.futures import TimeoutError
 import ipdb
 import os
+import numpy as np
 from pebble import ProcessPool
 from scikits.odes.odeint import odeint
 from scipy.io import savemat
@@ -88,7 +99,7 @@ class Experiment:
                 self.process_result(result, fp_file)
 
     @staticmethod
-    def run_single_static(pset, timeout, mode="general", print_debug=False, use_jacobian=True):
+    def run_single_static(pset, timeout, mode="general", print_debug=False, use_jacobian=True, scaling=1.0):
         """
         Solves the AGHF.
 
@@ -103,10 +114,43 @@ class Experiment:
             - result (ResultBase): An object containing the solution, time taken to solve, timeout value, result type, and parameter set.
         """
         # TODO: This function and `run_single` should be merged.
+        aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian, scaling=scaling)
+
+        try:
+            t_ini = time.time()
+            # import pdb; pdb.set_trace()
+            if use_jacobian:
+                res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
+                            y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                                method=pset.method_name, max_steps=pset.max_steps, 
+                                atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False, 
+                                jacfn=aghf.jac_rhs_pde_scikits_timescaling)
+            else:
+                res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
+                            y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                                method=pset.method_name, max_steps=pset.max_steps, 
+                                atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)                
+            t_solve = time.time() - t_ini
+            sol = res.values.y
+            type_result = ResultType.SUCCESS
+        except Exception as err:
+            print("exception: ", err)
+            sol = []
+            t_solve = timeout
+            type_result = ResultType.CVODE_ERROR
+        
+        result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
+                            pset=pset)
+        return result        
+
+    @staticmethod
+    def run_single_static_no_timescaling(pset, timeout, mode="general", print_debug=False, use_jacobian=True):
+        # TODO: This function and `run_single` should be merged.
         aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian)
 
         try:
             t_ini = time.time()
+            # import pdb; pdb.set_trace()
             if use_jacobian:
                 res = odeint(rhsfun=aghf.rhs_pde_scikits, tout=pset.s_span, 
                             y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
@@ -126,10 +170,10 @@ class Experiment:
             sol = []
             t_solve = timeout
             type_result = ResultType.CVODE_ERROR
-        
+
         result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
                             pset=pset)
-        return result        
+        return result
 
     def run_single(self, pset, mode="general", use_jacobian=True):
         """
@@ -240,3 +284,131 @@ class Experiment:
             self.store_experiment(result)
 
         return task_done
+    
+    @staticmethod
+    def run_single_static_phase1_phase2(pset, timeout, mode="general", print_debug=False, use_jacobian=True, scaling=1.0):
+        print("Executing run_single_static_phase1_phase2.")
+        transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf) # only using the encoder and decoder
+        X_init = transformer.encode(pset.init_ps_values)
+        Xd_init = np.dot(pset.D, X_init).astype(dtype=np.double, order='F')
+
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
+
+        if isinstance(pset, ParameterSetActivatedState):
+            # print("Setting activated state constraints")
+            aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, 
+                                                         pset.k_cons)
+        elif isinstance(pset, ParameterSetActivatedSimpleSphere):
+            # print("Setting activated obstacle constraints")
+            aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
+        elif isinstance(pset, ParameterSetState):
+            aghf_wrapper.set_state_limits(pset.x_lower, pset.x_upper, pset.obs_tau)
+        elif isinstance(pset, ParameterSetActivated):
+            if pset.cons_flag[0]:
+                print("Setting activated obstacle constraints")
+                aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
+            if pset.cons_flag[1]:
+                print("Setting activated state constraints")
+                aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
+            if pset.cons_flag[2]:
+                print("Setting activated input constraints")
+                aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+
+
+
+        print("Checking initial trajectory.")
+        flag = aghf_wrapper.constraints_checker(X_init, Xd_init)
+        # g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
+        # for i, node in enumerate(g_value_for_upper_and_lower):
+        #     print(f"\nfor {i}th node:")
+        #     print(node)
+        # if (flag):
+        #     print("All clear, no node is vilolating the state limits.\n")
+        # else:
+        #     print("State limits violated.\n")
+        
+        if not flag: # when the initial guess violate the constraints, do phase1
+            print("Initial trajectory violate constraints, proceed to phase1.")
+            aghf = Aghf(pset=pset, mode="phase1", print_debug=print_debug, use_jacobian=use_jacobian, scaling=scaling)
+            try:
+                if use_jacobian:
+                    res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
+                                y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                                    method=pset.method_name, max_steps=pset.max_steps, 
+                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False, 
+                                    jacfn=aghf.jac_rhs_pde_scikits_timescaling)
+                else:
+                    res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
+                                y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
+                                    method=pset.method_name, max_steps=pset.max_steps, 
+                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)                
+                sol = res.values.y
+                X_post_phase1 = transformer.encode(sol[-1])
+                Xd_post_phase1 = dXi = np.dot(pset.D, X_post_phase1).astype(dtype=np.double, order='F')
+                flag_post_phase1 = aghf_wrapper.constraints_checker(X_post_phase1, Xd_post_phase1)
+                # g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
+                # for i, node in enumerate(g_value_for_upper_and_lower):
+                #     print(f"\nfor {i}th node:")
+                #     print(node)
+                # if (flag):
+                #     print("All clear, no node is vilolating the state limits.\n")
+                # else:
+                #     print("State limits violated.\n")
+                
+                """ g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
+
+                # breakpoint()
+                print("\ncomputed g_value_for_sphere_obs matrix:\n")
+                for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
+                    print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")"""
+                if not flag_post_phase1:
+                    print("Phase1 failed!")
+                    sol = []
+                    t_solve = timeout
+                    type_result = ResultType.CVODE_ERROR
+                    result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
+                                pset=pset)
+                    return result
+                else:
+                    print("Phase1 Success!")
+            except Exception as err:
+                print("exception: ", err)
+                sol = []
+                t_solve = timeout
+                type_result = ResultType.CVODE_ERROR
+                result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
+                            pset=pset)
+                return result
+        else:
+            print("Initial guess is feasible. Phase1 skipped!")
+            X_post_phase1 = X_init
+        
+        print("Proceed to Phase2.")
+        aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian, scaling=scaling)
+        X_post_phase1 = transformer.decode(X_post_phase1).reshape(-1)
+        try:
+            t_ini = time.time()
+            if use_jacobian:
+                res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
+                            y0=X_post_phase1, # because of scikits.odes
+                                method=pset.method_name, max_steps=pset.max_steps, 
+                                atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False, 
+                                jacfn=aghf.jac_rhs_pde_scikits_timescaling)
+            else:
+                res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
+                            y0=X_post_phase1, # because of scikits.odes
+                                method=pset.method_name, max_steps=pset.max_steps, 
+                                atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)             
+            t_solve = time.time() - t_ini
+            sol = res.values.y
+            type_result = ResultType.SUCCESS
+        except Exception as err:
+            print("exception: ", err)
+            sol = []
+            t_solve = timeout
+            type_result = ResultType.CVODE_ERROR
+
+        #breakpoint()
+        result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
+                            pset=pset)
+        return result

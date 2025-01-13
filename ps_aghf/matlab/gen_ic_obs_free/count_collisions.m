@@ -7,12 +7,12 @@ function n_collisions = count_collisions(model, fp_mat_soln)
 
 data = load(fp_mat_soln);
 
-obstacles = data.obstacles;
+obstacles = data.obs_mat_values;
 [n_obstacles, ~] = size(obstacles);
-q_traj_fwd = data.q_traj_fwd;
+q_traj = data.q_traj;
 
 
-q_matrix = get_fk_matrix( q_traj_fwd, model );
+q_matrix = get_fk_matrix( q_traj, model );
 
 n_collisions = 0;
 for ii = 1 : n_obstacles

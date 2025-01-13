@@ -125,3 +125,55 @@ x = [ xf'; aps_helper; x0' ];
 
 fk_end = get_fk_traj(p+1, x.', fk_fn);
 make_fk_plot(fk_end, obstacles, "End soln");
+
+%% Get solution of each joint position and velocity
+
+
+figure; 
+subplot(2,2,1); 
+q1_t = q_mat * chebinterp(x(:,1)); 
+plot( t, q1_t ); 
+hold on; 
+grid on;
+
+subplot(2,2,2); 
+q2_t = q_mat * chebinterp(x(:,2));
+plot( t, q2_t);
+for ii = 1 : length(chebnodes)
+    chebnode = chebnodes(ii);
+    xline(chebnode, 'r--');
+end
+grid on;
+
+subplot(2,2,3);
+q1d_t = q_mat * chebinterp(x(:,3));
+plot( t, q1d_t ); 
+for ii = 1 : length(chebnodes)
+    chebnode = chebnodes(ii);
+    xline(chebnode, 'r--');
+end
+
+grid on;
+
+subplot(2,2,4);
+q2d_t = q_mat * chebinterp(x(:,4));
+plot( t, q2d_t );
+for ii = 1 : length(chebnodes)
+    chebnode = chebnodes(ii);
+    xline(chebnode, 'r--');
+end
+grid on;
+
+
+%% Store the parameters required to solve the same AGHF problem in python/cpp and
+% compare the solutions
+
+% fp_data = "../../psaghf/tests/matlab_files/data_double_pendulum_aghf_soln_sphere_constraints.mat";
+% 
+% 
+c_cons = 50.0;
+init_ps_values = init_aps(:);
+% 
+% save(fp_data, "g_v", "m_v", "NB", "Nact", "x0", "xf", "s_span", "K", "c_cons", "N", ...
+%    "chebnodes", "D", "D2", "k_cons", "obs_mat_values", "aps", "q1_t", "q2_t", "q1d_t", "q2d_t", ...
+%    "dt", "t", "abs_tol", "rel_tol", "init_ps_values");

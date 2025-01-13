@@ -6,8 +6,17 @@
 
 #include "UpperDifferenceInequalityConstraint.h"
 
+UpperDifferenceInequalityConstraint::UpperDifferenceInequalityConstraint(double upper_limit_inp)
+: upper_limit(upper_limit_inp) {
+    
+}
+
 double UpperDifferenceInequalityConstraint::compute_value(double x, double x_max) {
     return x - x_max;
+}
+
+double UpperDifferenceInequalityConstraint::compute_value(double x) {
+    return x - upper_limit;
 }
 
 double UpperDifferenceInequalityConstraint::compute_derivative(double x, double x_max) {

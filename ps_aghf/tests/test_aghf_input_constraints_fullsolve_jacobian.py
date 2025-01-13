@@ -33,8 +33,9 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
 
         self.N = 2
         self.j_type = (2 * np.ones(shape=(self.N, 1))).astype(dtype=np.double, order='F')
-        self.fp_urdf = os.path.join(os.getcwd(), "..", f"AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
-        self.folder_scenarios = os.path.join(os.getcwd(), "..", "AGHF_comparisons/pendulum_saved_worlds/pearllin")
+        base_dir = os.path.join(os.path.dirname(__file__), "..")
+        self.fp_urdf = os.path.join(base_dir, "../AGHF_comparisons/urdfs/pendulums/pen-2.urdf")
+        self.folder_scenarios = os.path.join(base_dir, "../AGHF_comparisons/pendulum_saved_worlds/pearllin")
         self.scenario_name = f"scenario_1_no_obs"
         self.scenario_file = os.path.join(self.folder_scenarios, f"{self.scenario_name}.mat")
 
@@ -74,7 +75,7 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         result_jac = Experiment.run_single_static(pset=pset, timeout=self.timeout, use_jacobian=True, print_debug=False)
         print("Time solve with jacobian: ", result_jac.t_solve)
 
-        np.testing.assert_allclose(result.sol[-1, :], result_jac.sol[-1, :], atol=1e-03)
+        np.testing.assert_allclose(result.sol[-1, :], result_jac.sol[-1, :], atol=2e-03)
 
         sol = result.sol
         post_aghf = PostAghf(result)

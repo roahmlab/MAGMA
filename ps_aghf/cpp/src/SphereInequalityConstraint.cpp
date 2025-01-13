@@ -13,6 +13,9 @@ SphereInequalityConstraint::SphereInequalityConstraint(const Model& model_inp) :
     // std::cout << "SphereIequalityConstraint model.nv: " << model.nv << std::endl;
 }
 
+SphereInequalityConstraint::SphereInequalityConstraint(const Model& model_inp, double obsRadius_inp, const VecX& obsCenter_inp) :
+    model(model_inp), obsRadius(obsRadius_inp), obsCenter(obsCenter_inp) {}
+
 Eigen::MatrixXd SphereInequalityConstraint::TensorVectorMult_3Dwith1D(Eigen::Ref<VecX> vec1D,
                                                              Eigen::Tensor<double, 3>& tensor3D,
                                                              int tensor_mult_dim)
@@ -43,6 +46,13 @@ double SphereInequalityConstraint::compute_value(double R, const VecX& FK, const
     double ineq_val;
     VecX diff = FK - obs_center;
     ineq_val = pow(R, 2) - pow( diff.norm(), 2 );
+    return ineq_val;
+}
+
+double SphereInequalityConstraint::compute_value(const VecX& FK) {
+    double ineq_val;
+    VecX diff = FK - obsCenter;
+    ineq_val = pow(obsRadius, 2) - pow( diff.norm(), 2 );
     return ineq_val;
 }
 
