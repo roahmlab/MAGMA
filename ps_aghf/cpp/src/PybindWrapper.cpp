@@ -1310,7 +1310,7 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
       // std::cout<< "After compute derivatives" << std::endl;
       d_penalty_dx += derivatives.first;
       // std::cout << "after derivatives.first" << std::endl;
-      d_dt_d_penalty_dx += derivatives.second;
+      d_dt_d_penalty_dxd += derivatives.second;
       // std::cout << "after derivatives.second" << std::endl;
     }
 
