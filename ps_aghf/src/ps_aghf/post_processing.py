@@ -26,7 +26,11 @@ import math
 from .constants import ResultType
 import aghf_pybind
 from .cheb import Cheb
-from .comparison import get_constraints_info
+
+# import importlib
+# To avoid circular imports
+# from .comparison import get_constraints_info
+# get_constrainst_info = importlib.import_module('comparison').get_constraints_info
 
 VALID_STOPPING_CRITERIA = ["u_sq", "acc_diff"]
 
@@ -519,7 +523,7 @@ class PostProcessingFwdSuccess():
                 - fp_fwd_mat: File path to the forward simulation results.
                 - pct_decrease_act_func: Percentage decrease in the action functional.
         """
-
+        from .comparison import get_constraints_info
         res_dict = {}
 
         Xf_str = row_dict["xf"]
@@ -650,7 +654,7 @@ class PostProcessingFwdSuccess():
                     
                     flag = aghf_wrapper.constraints_checker_beta(q, qd, 
                                                                  U_actual.astype(dtype=np.double, order='F'), qdd_fake)
-                    res_dict['constraint_checker'] = flag
+                    res_dict['constraint_checker'] = int(flag)
                     
                     # When the flag is stored, make sure it is a 0 or 1, not a 'true' or 'false'
                     

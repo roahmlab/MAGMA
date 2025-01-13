@@ -1,4 +1,6 @@
 import os
+import hashlib
+
 
 from .parameter_set import ParameterSetBase
 
@@ -61,6 +63,25 @@ class ResultBase:
         
         if hasattr(pset, "scenario_name"):
             self.scenario_name = pset.scenario_name
+        
+        self.constraint_parameter_names = [
+            "c_cons_state",
+            "k_cons_state",
+            # "x_lower_state",
+            # "x_upper_state",
+            "c_cons_input",
+            "k_cons_input",
+            # "u_lower_input",
+            # "u_upper_input",
+            "c_cons_contact",
+            "k_cons_contact",
+            "k_cons_traj_tracking",
+            "time_scaling_factor",            
+        ]
+        for constraint_param_name in self.constraint_parameter_names:
+            if hasattr(pset, constraint_param_name):
+                value = getattr(pset, constraint_param_name)
+                setattr(self, constraint_param_name, value)
 
     def generate_uniquename(self):
         """
@@ -103,6 +124,10 @@ class ResultBase:
 
         if hasattr(self, "scenario_name"):
             elems.append(f"scenario_name={self.scenario_name}")
+            
+        for constraint_param_name in self.constraint_parameter_names:
+            if hasattr(self, constraint_param_name):
+                elems.append(f"{constraint_param_name}={getattr(self, constraint_param_name)}")
 
         uniquename = "-".join(elems)
 

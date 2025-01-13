@@ -96,7 +96,7 @@ def main():
 
         fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
         data_scenario = loadmat(fp_scenario)
-        obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T 
+        obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T
         q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
         q_start = q_traj[0, :].reshape(N, 1)
         q_end = q_traj[-1, :].reshape(N, 1)

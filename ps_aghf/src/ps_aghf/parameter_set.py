@@ -403,13 +403,18 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
     elif class_cons == ParameterSetActivated:
         if (type(k_cons_v) == list) and (type(c_cons_v) == list):
 
-            cons_flag = np.array([0, 0, 0])
+            cons_flag = np.array([0, 0, 0, 0, 0])
             if obs_mat is not None:
                 cons_flag[0] = 1
             if (x_max_lower is not None) and (x_max_upper is not None):
                 cons_flag[1] = 1
             if (u_max_lower is not None) and (u_max_upper is not None):
                 cons_flag[2] = 1
+            if (k_cons_v[0][3] is not None):
+                cons_flag[3] = 1
+            if (k_cons_v[0][4] is not None):
+                cons_flag[4] = 1
+            
             
             for p, s_max, k, abs_tol, rel_tol, k_cons, c_cons, t_scaling_factor in product(p_v, s_max_v, k_v, # here k_cons should be list of size 5, c_cons a list of size 4 
                                                                          abs_tol_v, rel_tol_v, # [k_cons_obs, k_cons_state, k_cons_input], [c_cons_obs, c_cons_state, c_cons_input]
@@ -431,8 +436,8 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                                             c_cons_obs=c_cons[0], k_cons_obs=k_cons[0], obs_mat=obs_mat, 
                                             c_cons_state=c_cons[1], k_cons_state=k_cons[1], x_lower_state=x_max_lower, x_upper_state=x_max_upper,
                                             c_cons_input=c_cons[2], k_cons_input=k_cons[2], u_lower_input=u_max_lower, u_upper_input=u_max_upper,
-                                            c_cons_contact=c_cons[3], k_cons_contact=k_cons[3], 
-                                            k_cons_traj_tracking=k_cons[4],                                            
+                                            c_cons_contact=c_cons[3], k_cons_contact=k_cons[3],
+                                            k_cons_traj_tracking=k_cons[4],
                                             q_traj=q_traj, time_scaling_factor=t_scaling_factor)
                                             
                 parameter_sets.append(curr_param_set)

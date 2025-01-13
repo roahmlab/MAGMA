@@ -83,6 +83,7 @@ class Experiment:
         if self.folder_store is None:
             return
         else:
+            
             if isinstance(result, list):
                 unique_name = result[0].generate_uniquename() + ".pkl"
             else:
@@ -90,7 +91,8 @@ class Experiment:
 
             fp_file = os.path.join(self.folder_store, unique_name)
             save_to_pickle(result, fp_file)
-
+            ipdb.set_trace()
+            
             # Store a mat file that stores q_traj, obs_mat, fp_urdf
             # This logic could be incorporated into post_processing.py
             if isinstance(result, list):
@@ -245,6 +247,8 @@ class Experiment:
         if debug:
             for pset in self.parameter_sets:
                 res = self.run_single(pset, use_jacobian=use_jacobian)
+                # ipdb.set_trace()
+                self.store_experiment(res)
         else:
             with ProcessPool(max_workers=max_workers, max_tasks=max_tasks) as pool:
                 for pset in self.parameter_sets:
