@@ -38,6 +38,10 @@ class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
         self.D = np.zeros(shape=(1, 1)).astype(dtype=np.double, order='F')
         self.D2 = np.zeros(shape=(1, 1)).astype(dtype=np.double, order='F')
 
+        # NOTE: placeholder since we are not testing endpoint penalties
+        self.X0_dX0_ddX0 = np.zeros(shape=(self.N * 2, 3)).astype(dtype=np.double, order='F')
+        self.Xf_dXf_ddXf = np.zeros(shape=(self.N * 2, 3)).astype(dtype=np.double, order='F')
+
     def test_update_AGHF_with_state_constraints(self):
         curr_dXi_ds = np.zeros(shape=(1, 4))
         mat_dXi_ds = np.zeros(shape=(4, self.num_tests))
@@ -65,7 +69,7 @@ class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
             # ipdb.set_trace()
             breakpoint()"""
             # breakpoint()
-            aghf_wrapper.compute_AGHF_RHS_PHASE1(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper.compute_AGHF_RHS_PHASE1(X, Xd, Xdd, 1, self.X0_dX0_ddX0, self.Xf_dXf_ddXf, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         
         # ipdb.set_trace()

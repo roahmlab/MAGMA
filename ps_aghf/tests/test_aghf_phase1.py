@@ -28,9 +28,13 @@ class TestAghfDoublePendulum_Phase1(unittest.TestCase):
         self.test_k = self.data['test_k'].reshape(-1)
         self.rhs_res = self.data["AGHF_RHS_res"]
 
-         # NOTE: kind of hacky, but D and D2 are slow to generate with many tests
+        # NOTE: kind of hacky, but D and D2 are slow to generate with many tests
         self.D = np.zeros(shape=(1, 1)).astype(dtype=np.double, order='F')
         self.D2 = np.zeros(shape=(1, 1)).astype(dtype=np.double, order='F')
+
+        # NOTE: placeholder since we are not testing endpoint penalties
+        self.X0_dX0_ddX0 = np.zeros(shape=(self.N * 2, 3)).astype(dtype=np.double, order='F')
+        self.Xf_dXf_ddXf = np.zeros(shape=(self.N * 2, 3)).astype(dtype=np.double, order='F')
 
     
     def test_update_AGHF_Phase1(self):
@@ -42,7 +46,7 @@ class TestAghfDoublePendulum_Phase1(unittest.TestCase):
             Xd = self.test_Xd[:, ii].reshape(1, -1)
             Xdd = self.test_Xdd[:, ii].reshape(1, -1)
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, 1, False)
-            aghf_wrapper.compute_AGHF_RHS_PHASE1(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper.compute_AGHF_RHS_PHASE1(X, Xd, Xdd, 1, self.X0_dX0_ddX0, self.Xf_dXf_ddXf, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
 

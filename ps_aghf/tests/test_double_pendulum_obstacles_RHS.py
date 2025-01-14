@@ -37,6 +37,10 @@ class TestAghfActivatedObstacleContraintsDoublePendulum(unittest.TestCase):
         # NOTE: kind of hacky, but D and D2 are slow to generate with many tests
         self.D = np.zeros(shape=(1, 1)).astype(dtype=np.double, order='F')
         self.D2 = np.zeros(shape=(1, 1)).astype(dtype=np.double, order='F')
+
+        # NOTE: placeholder since we are not testing endpoint penalties
+        self.X0_dX0_ddX0 = np.zeros(shape=(self.N * 2, 3)).astype(dtype=np.double, order='F')
+        self.Xf_dXf_ddXf = np.zeros(shape=(self.N * 2, 3)).astype(dtype=np.double, order='F')
     
     def test_update_AGHF_with_obstacle_constraints(self):
         print("####### Running test_double_pendulum_obstacles_RHS")
@@ -54,7 +58,7 @@ class TestAghfActivatedObstacleContraintsDoublePendulum(unittest.TestCase):
 
             aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, 1, False)
             aghf_wrapper.set_activated_obstacles(obstacles, c_cons, k_cons)
-            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, self.X0_dX0_ddX0, self.Xf_dXf_ddXf, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
 
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)

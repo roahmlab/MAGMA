@@ -153,7 +153,18 @@ class Cheb:
         dXi_e = np.asfortranarray(dXi[ 1 : -1, :])
         ddXi_e = np.asfortranarray(ddXi[ 1 : -1, :])
 
-        return Xi_e, dXi_e, ddXi_e
+        X0 = np.asfortranarray(Xi[-1, :])
+        dX0 = np.asfortranarray(dXi[-1, :])
+        ddX0 = np.asfortranarray(ddXi[-1, :])
+
+        Xf = np.asfortranarray(Xi[0, :])
+        dXf = np.asfortranarray(dXi[0, :])
+        ddXf = np.asfortranarray(ddXi[0, :])
+
+        X0_dX0_ddX0 = np.hstack([X0, dX0, ddX0])
+        Xf_dXf_ddXf = np.hstack([Xf, dXf, ddXf])
+
+        return Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf
     
     def get_Xi_dXi_ddXi(self, ps_values):
         """

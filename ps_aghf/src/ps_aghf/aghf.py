@@ -128,13 +128,13 @@ class Aghf(Cheb):
             - d_ps_values_ds (np.ndarray): (2*N*(p-1)) : flattened dXi/ds not considering the boundary
                 conditions
         """
-        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+        Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values)
 
         if self.mode == "general":
-            self.aghf_wrapper.compute_AGHF_RHS_no_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_no_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
         # modified here, added a phase1 mode
         elif self.mode == "phase1":
-            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
             # This is the code that will be used with the new formulation of the barrier function
             # Update with the new compute_AGHF_RHS, with scaling factor invovled
             
@@ -196,15 +196,14 @@ class Aghf(Cheb):
             d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary
                 conditions
         """
-        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+        Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values)
 
         if self.mode == "general":
             # This is the code that will be used with the new formulation of the barrier function
             # Update with the new compute_AGHF_RHS, with scaling factor invovled
-            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
-            # import pdb; pdb.set_trace()
+            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
         elif self.mode == "phase1": # need to scale this phase1 
-            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
         elif self.mode == "spiral":
             self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
         elif self.mode == "doubleint":
@@ -269,7 +268,7 @@ class Aghf(Cheb):
             - J (np.ndarray): (2 * N * (p-1), 2 * N * (p-1)): jacobian matrix that will be modified in place
         """
 
-        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+        Xi_e, dXi_e, ddXi_e, _, _ = self.get_Xi_dXi_ddXi_evol(ps_values)
         self.aghf_wrapper.compute_PSAGHF_jac_no_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
         J[:, :] = self.J_rhs[:, :]
         return 0
@@ -284,7 +283,7 @@ class Aghf(Cheb):
             J: np.ndarray: (2 * N * (p-1), 2 * N * (p-1)): jacobian matrix that will be modified in place
         """
 
-        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+        Xi_e, dXi_e, ddXi_e, _, _ = self.get_Xi_dXi_ddXi_evol(ps_values)
         if self.mode == "phase1":
             self.aghf_wrapper.compute_PSAGHF_jac_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
         else:
@@ -609,7 +608,7 @@ class PostAghf(Aghf):
             Xi = self.encode(ps_values)
             dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
             ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
-            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            Xi_e, dXi_e, ddXi_e, _, _ = self.get_Xi_dXi_ddXi_evol(ps_values)
 
             # ------------------------------------------------------------ #
             # NOTE: # NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:
@@ -671,7 +670,7 @@ class PostAghf(Aghf):
 
         for ii in range(num_trajectories):
             ps_values = sol[ii, :]
-            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            Xi_e, dXi_e, ddXi_e, _, _ = self.get_Xi_dXi_ddXi_evol(ps_values)
             vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi_e, dXi_e)
             accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi_e, ddXi_e)
             d_ps_values_ds = self.compute_d_ps_values_ds(Xi_e, dXi_e, ddXi_e)
@@ -710,7 +709,7 @@ class PostAghf(Aghf):
 
         for ii in range(num_trajectories):
             ps_values = sol[ii, :]
-            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            Xi_e, dXi_e, ddXi_e, _, _ = self.get_Xi_dXi_ddXi_evol(ps_values)
             vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi_e, dXi_e)
             accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi_e, ddXi_e)
             d_ps_values_ds = self.compute_d_ps_values_ds(Xi_e, dXi_e, ddXi_e)
@@ -765,7 +764,7 @@ class PostAghf(Aghf):
             Xi = self.encode(ps_values)
             dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
             ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')            
-            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            Xi_e, dXi_e, ddXi_e, _, _ = self.get_Xi_dXi_ddXi_evol(ps_values)
 
             action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
             vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi_e, dXi_e)

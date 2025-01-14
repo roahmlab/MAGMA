@@ -70,6 +70,7 @@ class AghfPybindWrapper
 
   std::vector<std::unique_ptr<Barriers>> barriers_vec;
   std::vector<std::unique_ptr<ActivatedPenalty>> activated_penalty_vec;
+  std::vector<std::unique_ptr<ActivatedPenalty>> activated_penalty_at_endpoint_vec;
 
   // vectors for constraint checker
   std::vector<std::unique_ptr<SphereInequalityConstraint>> sphere_ineq_cons_vec;
@@ -84,7 +85,11 @@ class AghfPybindWrapper
 
   double penalty_value;
   VecX d_penalty_dx;
+  VecX d_penalty0_dx;
+  VecX d_penaltyf_dx;
   VecX d_dt_d_penalty_dxd;
+  VecX d_dt_d_penalty0_dxd;
+  VecX d_dt_d_penaltyf_dxd;
   MatX d_penalty_contribution_dx;
   MatX d_penalty_contribution_dxd;
   MatX d_penalty_contribution_dxdd;
@@ -114,6 +119,11 @@ class AghfPybindWrapper
   VecX xdp2;
   VecX xddp1;
   VecX xddp2;
+
+  VecX x0p1;
+  VecX x0dp1;
+  VecX xfp1;
+  VecX xfdp1;
 
   MatX k_diag;
   MatX k_inv_diag;
@@ -564,6 +574,8 @@ class AghfPybindWrapper
                         const Eigen::Ref<MatX> xd,
                         const Eigen::Ref<MatX> xdd,
                         const int num_samples,
+                        const Eigen::Ref<MatX> x0_x0d_x0dd,
+                        const Eigen::Ref<MatX> xf_xfd_xfdd,
                         Eigen::Ref<MatX> AGHF_RHS);
 
   /**
@@ -598,6 +610,8 @@ class AghfPybindWrapper
                         const Eigen::Ref<MatX> xd,
                         const Eigen::Ref<MatX> xdd,
                         const int num_samples,
+                        const Eigen::Ref<MatX> x0_x0d_x0dd,
+                        const Eigen::Ref<MatX> xf_xfd_xfdd,
                         Eigen::Ref<MatX> AGHF_RHS);
 
 /**
@@ -614,6 +628,8 @@ class AghfPybindWrapper
                                 const Eigen::Ref<MatX> xd,
                                 const Eigen::Ref<MatX> xdd,
                                 const int num_samples,
+                                const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                const Eigen::Ref<MatX> xf_xfd_xfdd,
                                 Eigen::Ref<MatX> AGHF_RHS);
 
 /**
@@ -630,6 +646,8 @@ class AghfPybindWrapper
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
                                          const int num_samples,
+                                         const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                         const Eigen::Ref<MatX> xf_xfd_xfdd,
                                          Eigen::Ref<MatX> AGHF_RHS);
   
   void compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,

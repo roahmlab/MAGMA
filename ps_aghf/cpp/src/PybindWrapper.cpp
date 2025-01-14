@@ -26,6 +26,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
 
   D = D_val;
   D2 = D2_val;
+  num_ps_nodes = D.rows() - 2;
 
   data = pino::Data(model);
 
@@ -76,6 +77,11 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   xddp1 = VecX::Zero(model.nv);
   xddp2 = VecX::Zero(model.nv);
 
+  x0p1 = VecX::Zero(model.nv);
+  x0dp1 = VecX::Zero(model.nv);
+  xfp1 = VecX::Zero(model.nv);
+  xfdp1 = VecX::Zero(model.nv);
+
   k_diag = MatX::Identity(model.nv, model.nv) * k;
   k_inv_diag = MatX::Identity(model.nv, model.nv) / k;
 
@@ -115,7 +121,11 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   activated_penalty_vec.clear();
   penalty_value = 1;
   d_penalty_dx = VecX::Zero(2 * model.nv);
+  d_penalty0_dx = VecX::Zero(2 * model.nv);
+  d_penaltyf_dx = VecX::Zero(2 * model.nv);
   d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
+  d_dt_d_penalty0_dxd = VecX::Zero(2 * model.nv);
+  d_dt_d_penaltyf_dxd = VecX::Zero(2 * model.nv);
 
   // Initialize Mass matrix related terms
   H = MatX::Zero(model.nv, model.nv);
@@ -127,8 +137,6 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
 
   /*********** JACOBIAN MATRICES *********/
   if (use_jacobian) {
-
-    num_ps_nodes = D.rows() - 2;
 
     D_ps = D.block(1, 1, num_ps_nodes, num_ps_nodes);
     D2_ps = D2.block(1, 1, num_ps_nodes, num_ps_nodes);
@@ -1194,6 +1202,8 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
                                          const int num_samples,
+                                         const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                         const Eigen::Ref<MatX> xf_xfd_xfdd,
                                          Eigen::Ref<MatX> AGHF_RHS)
 {
   if (x.rows() != num_samples || x.cols() != 2 * model.nv)
@@ -1212,8 +1222,36 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
   {
     throw std::invalid_argument("AGHF_RHS has wrong dimensions!");
   }
+
   // std::cout << "K value: " << k << std::endl;
   // std::cout << "Scaling factor: " << scaling << std::endl;
+
+  // compute endpoint penalties
+  d_penalty0_dx.setZero();
+  d_dt_d_penalty0_dxd.setZero();
+  d_penaltyf_dx.setZero();
+  d_dt_d_penaltyf_dxd.setZero();
+
+  for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
+  {
+    
+    x0p1 = x0_x0d_x0dd.col(0).head(model.nv);
+    x0dp1 = x0_x0d_x0dd.col(1).head(model.nv);
+    CRBA_D(x0p1, x0dp1);
+    std::pair<VecX, VecX> derivatives_x0 = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(x0_x0d_x0dd.col(0), x0_x0d_x0dd.col(1), x0_x0d_x0dd.col(2), H, H_dot, C_dot);
+
+    xfp1 = xf_xfd_xfdd.col(0).head(model.nv);
+    xfdp1 = xf_xfd_xfdd.col(1).head(model.nv);
+    CRBA_D(xfp1, xfdp1);
+    std::pair<VecX, VecX> derivatives_xf = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(xf_xfd_xfdd.col(0), xf_xfd_xfdd.col(1), xf_xfd_xfdd.col(2), H, H_dot, C_dot);
+
+    d_penalty0_dx += derivatives_x0.first;
+    d_penaltyf_dx += derivatives_xf.first;
+    d_dt_d_penalty0_dxd += derivatives_x0.second;
+    d_dt_d_penaltyf_dxd += derivatives_xf.second;
+
+  }
+
   for (size_t i = 0; i < num_samples; i++)
   {
     // get x information at each sample
@@ -1278,8 +1316,8 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
     model.gravity.linear()(2) = -9.81;  // set the gravity back to normal
 
     // compute penalties
-    d_penalty_dx = VecX::Zero(2 * model.nv);
-    d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
+    d_penalty_dx.setZero();
+    d_dt_d_penalty_dxd.setZero();
 
     for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++)
     {
@@ -1299,7 +1337,9 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
 
     // compute AGHF_RHS
     AGHF_RHS.row(i) =
-        Omega_1 + G_inv * d_dt_d_penalty_dxd - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
+        (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) + G_inv * (d_dt_d_penalty_dxd - d_penalty_dx) + 
+        G_inv * (d_dt_d_penalty0_dxd - (D(Eigen::last, num_ps_nodes + 1 - i) * MatX::Identity(2 * model.nv, 2 * model.nv)) * d_penalty0_dx) + 
+        G_inv * (d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes + 1 - i) * MatX::Identity(2 * model.nv, 2 * model.nv)) * d_penaltyf_dx);
   }
 }
 
@@ -1397,8 +1437,6 @@ void AghfPybindWrapper::compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
     dOmega_dx_temp << dOmega_dxp1, dOmega_dxp2;
     dOmega_dxd_temp << dOmega_dxdp1, dOmega_dxdp2;
     dOmega_dxdd_temp << dOmega_dxddp1, dOmega_dxddp2;
-
-    penalty_contribution = d_dt_d_penalty_dxd - d_penalty_dx;
 
     // Need last chain rule term. Do multiplication tensor with dGinv_dx
     dOmega_dx = dOmega_dx_temp + (d_penalty_contribution_dx);
@@ -1772,6 +1810,8 @@ void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
                                          const int num_samples,
+                                         const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                         const Eigen::Ref<MatX> xf_xfd_xfdd,
                                          Eigen::Ref<MatX> AGHF_RHS)
 {
   if (x.rows() != num_samples || x.cols() != 2 * model.nv)
@@ -1789,6 +1829,32 @@ void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x
   if (AGHF_RHS.rows() != num_samples || AGHF_RHS.cols() != 2 * model.nv)
   {
     throw std::invalid_argument("AGHF_RHS has wrong dimensions!");
+  }
+
+  // compute endpoint penalties
+  d_penalty0_dx.setZero();
+  d_dt_d_penalty0_dxd.setZero();
+  d_penaltyf_dx.setZero();
+  d_dt_d_penaltyf_dxd.setZero();
+
+  for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
+  {
+    
+    x0p1 = x0_x0d_x0dd.col(0).head(model.nv);
+    x0dp1 = x0_x0d_x0dd.col(1).head(model.nv);
+    CRBA_D(x0p1, x0dp1);
+    std::pair<VecX, VecX> derivatives_x0 = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(x0_x0d_x0dd.col(0), x0_x0d_x0dd.col(1), x0_x0d_x0dd.col(2), H, H_dot, C_dot);
+
+    xfp1 = xf_xfd_xfdd.col(0).head(model.nv);
+    xfdp1 = xf_xfd_xfdd.col(1).head(model.nv);
+    CRBA_D(xfp1, xfdp1);
+    std::pair<VecX, VecX> derivatives_xf = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(xf_xfd_xfdd.col(0), xf_xfd_xfdd.col(1), xf_xfd_xfdd.col(2), H, H_dot, C_dot);
+
+    d_penalty0_dx += derivatives_x0.first;
+    d_penaltyf_dx += derivatives_xf.first;
+    d_dt_d_penalty0_dxd += derivatives_x0.second;
+    d_dt_d_penaltyf_dxd += derivatives_xf.second;
+
   }
 
   for (size_t i = 0; i < num_samples; i++)
@@ -1890,7 +1956,9 @@ void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x
 
     // compute AGHF_RHS
     AGHF_RHS.row(i) =
-        Omega_1 + G_inv * d_dt_d_penalty_dxd - (Omega_2 - Omega_3 + Omega_4) - G_inv * d_penalty_dx;
+        (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) + G_inv * (d_dt_d_penalty_dxd - d_penalty_dx) + 
+        G_inv * (d_dt_d_penalty0_dxd - (D(Eigen::last, num_ps_nodes + 1 - i) * MatX::Identity(2 * model.nv, 2 * model.nv)) * d_penalty0_dx) + 
+        G_inv * (d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes + 1 - i) * MatX::Identity(2 * model.nv, 2 * model.nv)) * d_penaltyf_dx);
   }
 }
 
@@ -1898,6 +1966,8 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
                                          const int num_samples,
+                                         const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                         const Eigen::Ref<MatX> xf_xfd_xfdd,
                                          Eigen::Ref<MatX> AGHF_RHS)
 {
   if (x.rows() != num_samples || x.cols() != 2 * model.nv)
@@ -1915,6 +1985,32 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
   if (AGHF_RHS.rows() != num_samples || AGHF_RHS.cols() != 2 * model.nv)
   {
     throw std::invalid_argument("AGHF_RHS has wrong dimensions!");
+  }
+
+  // compute endpoint penalties
+  d_penalty0_dx.setZero();
+  d_dt_d_penalty0_dxd.setZero();
+  d_penaltyf_dx.setZero();
+  d_dt_d_penaltyf_dxd.setZero();
+
+  for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
+  {
+    
+    x0p1 = x0_x0d_x0dd.col(0).head(model.nv);
+    x0dp1 = x0_x0d_x0dd.col(1).head(model.nv);
+    CRBA_D(x0p1, x0dp1);
+    std::pair<VecX, VecX> derivatives_x0 = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(x0_x0d_x0dd.col(0), x0_x0d_x0dd.col(1), x0_x0d_x0dd.col(2), H, H_dot, C_dot);
+
+    xfp1 = xf_xfd_xfdd.col(0).head(model.nv);
+    xfdp1 = xf_xfd_xfdd.col(1).head(model.nv);
+    CRBA_D(xfp1, xfdp1);
+    std::pair<VecX, VecX> derivatives_xf = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(xf_xfd_xfdd.col(0), xf_xfd_xfdd.col(1), xf_xfd_xfdd.col(2), H, H_dot, C_dot);
+
+    d_penalty0_dx += derivatives_x0.first;
+    d_penaltyf_dx += derivatives_xf.first;
+    d_dt_d_penalty0_dxd += derivatives_x0.second;
+    d_dt_d_penaltyf_dxd += derivatives_xf.second;
+
   }
 
   for (size_t i = 0; i < num_samples; i++)
@@ -1953,8 +2049,12 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
     // compute AGHF_RHS
     //AGHF_RHS_no_barrier.row(i) =
        // Omega_1 - (Omega_2 - Omega_3 + Omega_4);
+
+    // TODO: check math for G_inv = identity matrix?
     AGHF_RHS.row(i) =
-        Omega_1 + d_dt_d_penalty_dxd - (Omega_2 - Omega_3 + Omega_4) - d_penalty_dx;
+        (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) + (d_dt_d_penalty_dxd - d_penalty_dx) + 
+        (d_dt_d_penalty0_dxd - (D(Eigen::last, num_ps_nodes + 1 - i) * MatX::Identity(2 * model.nv, 2 * model.nv)) * d_penalty0_dx) + 
+        (d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes + 1 - i) * MatX::Identity(2 * model.nv, 2 * model.nv)) * d_penaltyf_dx);
 
   }
 }
@@ -1963,6 +2063,8 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling(const Eigen::Ref<
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
                                          const int num_samples,
+                                         const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                         const Eigen::Ref<MatX> xf_xfd_xfdd,
                                          Eigen::Ref<MatX> AGHF_RHS)
 {
   if (x.rows() != num_samples || x.cols() != 2 * model.nv)
@@ -1980,6 +2082,32 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling(const Eigen::Ref<
   if (AGHF_RHS.rows() != num_samples || AGHF_RHS.cols() != 2 * model.nv)
   {
     throw std::invalid_argument("AGHF_RHS has wrong dimensions!");
+  }
+
+  // compute endpoint penalties
+  d_penalty0_dx.setZero();
+  d_dt_d_penalty0_dxd.setZero();
+  d_penaltyf_dx.setZero();
+  d_dt_d_penaltyf_dxd.setZero();
+
+  for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
+  {
+    
+    x0p1 = x0_x0d_x0dd.col(0).head(model.nv);
+    x0dp1 = x0_x0d_x0dd.col(1).head(model.nv);
+    CRBA_D(x0p1, x0dp1);
+    std::pair<VecX, VecX> derivatives_x0 = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(x0_x0d_x0dd.col(0), x0_x0d_x0dd.col(1), x0_x0d_x0dd.col(2), H, H_dot, C_dot);
+
+    xfp1 = xf_xfd_xfdd.col(0).head(model.nv);
+    xfdp1 = xf_xfd_xfdd.col(1).head(model.nv);
+    CRBA_D(xfp1, xfdp1);
+    std::pair<VecX, VecX> derivatives_xf = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(xf_xfd_xfdd.col(0), xf_xfd_xfdd.col(1), xf_xfd_xfdd.col(2), H, H_dot, C_dot);
+
+    d_penalty0_dx += derivatives_x0.first;
+    d_penaltyf_dx += derivatives_xf.first;
+    d_dt_d_penalty0_dxd += derivatives_x0.second;
+    d_dt_d_penaltyf_dxd += derivatives_xf.second;
+
   }
 
   for (size_t i = 0; i < num_samples; i++)
@@ -2020,7 +2148,9 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling(const Eigen::Ref<
     //AGHF_RHS_no_barrier.row(i) =
        // Omega_1 - (Omega_2 - Omega_3 + Omega_4);
     AGHF_RHS.row(i) =
-        Omega_1 + d_dt_d_penalty_dxd - (Omega_2 - Omega_3 + Omega_4) - d_penalty_dx;
+        (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) + (d_dt_d_penalty_dxd - d_penalty_dx) +
+        (d_dt_d_penalty0_dxd - (D(Eigen::last, num_ps_nodes + 1 - i) * MatX::Identity(2 * model.nv, 2 * model.nv)) * d_penalty0_dx) + 
+        (d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes + 1 - i) * MatX::Identity(2 * model.nv, 2 * model.nv)) * d_penaltyf_dx);
 
     // std::cout << "for node " << i << ":\n, the computed penalty = " << penalty << "." << std::endl;
     // std::cout << "AGHF_RHS_no_barrier:\n" << AGHF_RHS_no_barrier.row(i) << std::endl;

@@ -93,7 +93,7 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsEn
     MatX du_dxd = MatX::Zero(2 * model.nv, model.nv);
     du_dxd << MatX::Zero(model.nv, model.nv), H;
 
-    VecX d_penalty_dxd = VecX::Zero(2 * model.nv);
+    VecX d_penalty_dx = VecX::Zero(2 * model.nv);
 
     // iterate through joints
     for (int ii = 0; ii < u.size(); ii++) {
@@ -103,11 +103,11 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsEn
         double dS_dg = activation_ins->compute_derivative(g);
         VecX dg_dxd = ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * du_dxd.col(ii);
 
-        d_penalty_dxd += k_cons * (dg_dxd * 2 * g * S_g + dg_dxd * dS_dg * pow(g, 2));
+        d_penalty_dx += k_cons * (dg_dxd * 2 * g * S_g + dg_dxd * dS_dg * pow(g, 2));
         
     }
 
-    return std::make_pair(d_penalty_dxd, VecX::Zero(2 * model.nv));
+    return std::make_pair(d_penalty_dx, VecX::Zero(2 * model.nv));
 
 }
 
