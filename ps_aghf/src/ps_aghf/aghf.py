@@ -53,11 +53,8 @@ class Aghf(Cheb):
 
         if mode in ["general", "phase1"]:
             # This mode is used when solving the OCP for a .urdf
-            if use_jacobian:
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, 
-                                                                  self.D, self.D2, self.scaling)
-            else:
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.scaling)
+            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type,
+                                                              self.D, self.D2, self.scaling, use_jacobian)
         elif mode in ["spiral", "doubleint", "doubleint_vel_cons"]:
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
         else:

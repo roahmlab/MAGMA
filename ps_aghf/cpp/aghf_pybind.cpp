@@ -14,19 +14,15 @@ PYBIND11_MODULE(aghf_pybind, m)
 
   py::class_<AghfPybindWrapper>(m, "AghfPybindWrapper")
       .def(py::init<double, int>())
-      .def(py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>, double>(),
-             py::arg("urdf_filename"),
-             py::arg("k_val"),
-             py::arg("j_type_val"),
-             py::arg("scaling_val") = 1)
       .def(py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>,
-                      Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>, double>(),
+                      Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>, double, bool>(),
              py::arg("urdf_filename"),
              py::arg("k_val"),
              py::arg("j_type_val"),
-             py::arg("D_ps"),
-             py::arg("D2_ps"),
-             py::arg("scaling_val") = 1)
+             py::arg("D_val"),
+             py::arg("D2_val"),
+             py::arg("scaling_val") = 1,
+             py::arg("use_jacobian") = true)
       .def("set_obstacles", &AghfPybindWrapper::set_obstacles)
       .def("set_state_limits", &AghfPybindWrapper::set_state_limits)
       .def("CRBA_D", &AghfPybindWrapper::CRBA_D)

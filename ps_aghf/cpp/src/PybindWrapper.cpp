@@ -12,13 +12,20 @@ AghfPybindWrapper::AghfPybindWrapper(double k_val, int N_val)
 AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
                                      double k_val,
                                      const Eigen::Ref<VecX> j_type_val,
-                                     double scaling_val)
+                                     Eigen::Ref<MatX> D_val,
+                                     Eigen::Ref<MatX> D2_val,
+                                     double scaling_val,
+                                     bool use_jacobian)
 {
+
   // Initialization
   k = k_val;
   j_type = j_type_val;
   scaling = scaling_val;
   pino::urdf::buildModel(urdf_filename, model);
+
+  D = D_val;
+  D2 = D2_val;
 
   data = pino::Data(model);
 
@@ -33,6 +40,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   S.resize(model.nv);
   IC.resize(model.nv);
   dICdt.resize(model.nv);
+
   for (size_t i = 0; i < model.nv; i++)
   {
     int pid = i + 1;
@@ -115,166 +123,161 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   H_inv = MatX::Zero(model.nv, model.nv);
   HinvTHinv = MatX::Zero(model.nv, model.nv);
   HTH = MatX::Zero(model.nv, model.nv);
-}
+  
 
-AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
-                                     double k_val,
-                                     const Eigen::Ref<VecX> j_type_val,
-                                     Eigen::Ref<MatX> D_val,
-                                     Eigen::Ref<MatX> D2_val,
-                                     double scaling_val)
-    : AghfPybindWrapper(urdf_filename, k_val, j_type_val, scaling_val)
-{
-  D = D_val;
-  D2 = D2_val;
+  /*********** JACOBIAN MATRICES *********/
+  if (use_jacobian) {
 
-  num_ps_nodes = D.rows() - 2;
+    num_ps_nodes = D.rows() - 2;
 
-  D_ps = D.block(1, 1, num_ps_nodes, num_ps_nodes);
-  D2_ps = D2.block(1, 1, num_ps_nodes, num_ps_nodes);
+    D_ps = D.block(1, 1, num_ps_nodes, num_ps_nodes);
+    D2_ps = D2.block(1, 1, num_ps_nodes, num_ps_nodes);
 
-  // Add other model properties to compute dH/dq and ddH/ddq
-  dXupdq.resize(model.nv);
-  ddXupddq.resize(model.nv);
+    // Add other model properties to compute dH/dq and ddH/ddq
+    dXupdq.resize(model.nv);
+    ddXupddq.resize(model.nv);
 
-  // penalty stuff
-  d_penalty_contribution_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
-  d_penalty_contribution_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
-  d_penalty_contribution_dxdd = MatX::Zero(2 * model.nv, 2 * model.nv);
-  recompute_ID_2D = false;
-  penalty_deriv_and_hessian = std::make_pair(std::make_pair(zero_vec, zero_vec), std::make_tuple(zero_mat, zero_mat, zero_mat));
+    // penalty stuff
+    d_penalty_contribution_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
+    d_penalty_contribution_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
+    d_penalty_contribution_dxdd = MatX::Zero(2 * model.nv, 2 * model.nv);
+    recompute_ID_2D = false;
+    penalty_deriv_and_hessian = std::make_pair(std::make_pair(zero_vec, zero_vec), std::make_tuple(zero_mat, zero_mat, zero_mat));
 
-  zero_mat = Eigen::MatrixXd::Zero(model.nv, model.nv);
+    zero_mat = Eigen::MatrixXd::Zero(model.nv, model.nv);
 
-  // Mass Matrix Derivatives
-  dH_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  ddH_ddq = Eigen::Tensor<double, 4>(model.nv, model.nv, model.nv, model.nv);
-  dHinv_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    // Mass Matrix Derivatives
+    dH_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddH_ddq = Eigen::Tensor<double, 4>(model.nv, model.nv, model.nv, model.nv);
+    dHinv_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-  // Grouped Coriolis-Gravity term Second Derivatives
-  ddC_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  ddC_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  ddC_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  ddC_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  du_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    // Grouped Coriolis-Gravity term Second Derivatives
+    ddC_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddC_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddC_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddC_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    du_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-  // Forward Dynamics Second Derivatives
-  ddFD_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  ddFD_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  ddFD_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  ddFD_dudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  ddFD_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    // Forward Dynamics Second Derivatives
+    ddFD_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddFD_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddFD_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddFD_dudq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddFD_dvdq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-  // Inverse Dynamics Second Derivatives
-  ddID_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  ddID_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  ddID_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  ddID_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    // Inverse Dynamics Second Derivatives
+    ddID_ddq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddID_ddv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddID_dqdv = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    ddID_dadq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-  // Mass matrix inverse derivatives and G inverse derivatives
-  HinvTHinv_dxp1 = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  dGinv_dx = Eigen::Tensor<double, 3>(2 * model.nv, 2 * model.nv, 2 * model.nv);
-  dGinv_dx.setZero();
+    // Mass matrix inverse derivatives and G inverse derivatives
+    HinvTHinv_dxp1 = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    dGinv_dx = Eigen::Tensor<double, 3>(2 * model.nv, 2 * model.nv, 2 * model.nv);
+    dGinv_dx.setZero();
 
-  // First derivatives of the Time derivative Grouped Coriolis-Gravity term
-  dCdot_dxp1 = MatX::Zero(model.nv, model.nv);
-  dCdot_dxp2 = MatX::Zero(model.nv, model.nv);
+    // First derivatives of the Time derivative Grouped Coriolis-Gravity term
+    dCdot_dxp1 = MatX::Zero(model.nv, model.nv);
+    dCdot_dxp2 = MatX::Zero(model.nv, model.nv);
 
-  // Jacobian intermediate variables
-  gamma = VecX::Zero(model.nv);
-  dHdot_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  dgamma_dxp1 = MatX::Zero(model.nv, model.nv);
-  H_xdp2_p_C = VecX::Zero(model.nv);
-  Hdot_xdp2_p_H_xddp2_p_Cdot = VecX::Zero(model.nv);
-  H_2C_p_2H_xdp2 = VecX::Zero(model.nv);
-  twoC_p_2H_xdp2 = VecX::Zero(model.nv);
-  dH_dxp1_m_xdp2 = MatX::Zero(model.nv, model.nv);
+    // Jacobian intermediate variables
+    gamma = VecX::Zero(model.nv);
+    dHdot_dq = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    dgamma_dxp1 = MatX::Zero(model.nv, model.nv);
+    H_xdp2_p_C = VecX::Zero(model.nv);
+    Hdot_xdp2_p_H_xddp2_p_Cdot = VecX::Zero(model.nv);
+    H_2C_p_2H_xdp2 = VecX::Zero(model.nv);
+    twoC_p_2H_xdp2 = VecX::Zero(model.nv);
+    dH_dxp1_m_xdp2 = MatX::Zero(model.nv, model.nv);
 
-  dOmega1_dxp1 =
-      MatX::Zero(2 * model.nv, model.nv);  // d/dxp1 (Ginv*d/dt (dL/dxd) )
-  dOmega1_dxp2 =
-      MatX::Zero(2 * model.nv, model.nv);  // d/dxp2 (Ginv*d/dt (dL/dxd) )
-  dOmega234_dxp1 =
-      MatX::Zero(2 * model.nv, model.nv);  // d/dxp1 (Ginv * (dL/dx) )
-  dOmega234_dxp2 =
-      MatX::Zero(2 * model.nv, model.nv);  // d/dxp2 (Ginv * (dL/dx) )
+    dOmega1_dxp1 =
+        MatX::Zero(2 * model.nv, model.nv);  // d/dxp1 (Ginv*d/dt (dL/dxd) )
+    dOmega1_dxp2 =
+        MatX::Zero(2 * model.nv, model.nv);  // d/dxp2 (Ginv*d/dt (dL/dxd) )
+    dOmega234_dxp1 =
+        MatX::Zero(2 * model.nv, model.nv);  // d/dxp1 (Ginv * (dL/dx) )
+    dOmega234_dxp2 =
+        MatX::Zero(2 * model.nv, model.nv);  // d/dxp2 (Ginv * (dL/dx) )
 
-  neg_dFD_dq_T = MatX::Zero(model.nv, model.nv);
-  neg_dFD_dv_T = MatX::Zero(model.nv, model.nv);
+    neg_dFD_dq_T = MatX::Zero(model.nv, model.nv);
+    neg_dFD_dv_T = MatX::Zero(model.nv, model.nv);
 
-  neg_ddFD_ddq_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  neg_ddFD_dqdv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  neg_ddFD_ddv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  neg_ddFD_dvdq_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    neg_ddFD_ddq_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    neg_ddFD_dqdv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    neg_ddFD_ddv_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    neg_ddFD_dvdq_T = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-  // alpha terms
-  alpha1 = VecX::Zero(model.nv);
-  alpha2 = VecX::Zero(model.nv);
-  dalpha_b_block =
-      MatX::Zero(model.nv, model.nv);  // dH_dq(:,:,:) * twoC_p_2H_xdp2;
+    // alpha terms
+    alpha1 = VecX::Zero(model.nv);
+    alpha2 = VecX::Zero(model.nv);
+    dalpha_b_block =
+        MatX::Zero(model.nv, model.nv);  // dH_dq(:,:,:) * twoC_p_2H_xdp2;
 
-  // GAMMA terms
-  xdp2_p_FD = VecX::Zero(model.nv);
-  dH_dxp1_xp2_p_FD = MatX::Zero(model.nv, model.nv);
-  GAMMA = VecX::Zero(model.nv);
-  ddH_ddxp1_xdp2_p_FD = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    // GAMMA terms
+    xdp2_p_FD = VecX::Zero(model.nv);
+    dH_dxp1_xp2_p_FD = MatX::Zero(model.nv, model.nv);
+    GAMMA = VecX::Zero(model.nv);
+    ddH_ddxp1_xdp2_p_FD = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-  d_GAMMA_block_temp = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  d_GAMMA_block = Eigen::Tensor<double, 3>(
-      model.nv, model.nv,
-      model.nv);  // dH_dxp1 * d_FD_xp1 + ddH_ddxp1 * (xdp2 - FD_0)
-  d_GAMMA_dxp1 = MatX::Zero(model.nv, model.nv);
-  neg_dFD_dq = MatX::Zero(model.nv, model.nv);
-  dGAMMA_dxp1 = MatX::Zero(model.nv, model.nv);
-  dGAMMA_dxp2 = MatX::Zero(model.nv, model.nv);
-  dGAMMA_dxdp2 = MatX::Zero(model.nv, model.nv);
-  H_xdp2_p_FD = VecX::Zero(model.nv);
+    d_GAMMA_block_temp = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    d_GAMMA_block = Eigen::Tensor<double, 3>(
+        model.nv, model.nv,
+        model.nv);  // dH_dxp1 * d_FD_xp1 + ddH_ddxp1 * (xdp2 - FD_0)
+    d_GAMMA_dxp1 = MatX::Zero(model.nv, model.nv);
+    neg_dFD_dq = MatX::Zero(model.nv, model.nv);
+    dGAMMA_dxp1 = MatX::Zero(model.nv, model.nv);
+    dGAMMA_dxp2 = MatX::Zero(model.nv, model.nv);
+    dGAMMA_dxdp2 = MatX::Zero(model.nv, model.nv);
+    H_xdp2_p_FD = VecX::Zero(model.nv);
 
-  xdp1_m_xp2 = VecX::Zero(model.nv);
+    xdp1_m_xp2 = VecX::Zero(model.nv);
 
-  d_alpha1_dxp1 = MatX::Zero(model.nv, model.nv);
-  d_alpha2_dxp1 = MatX::Zero(model.nv, model.nv);
-  d_alpha1_dxp2 = MatX::Zero(model.nv, model.nv);
-  d_alpha2_dxp2 = MatX::Zero(model.nv, model.nv);
+    d_alpha1_dxp1 = MatX::Zero(model.nv, model.nv);
+    d_alpha2_dxp1 = MatX::Zero(model.nv, model.nv);
+    d_alpha1_dxp2 = MatX::Zero(model.nv, model.nv);
+    d_alpha2_dxp2 = MatX::Zero(model.nv, model.nv);
 
-  two_H_dC_dxp2 = VecX::Zero(model.nv);
+    two_H_dC_dxp2 = VecX::Zero(model.nv);
 
-  dOmega_dxp1 = MatX::Zero(2 * model.nv, model.nv);
-  dOmega_dxp2 = MatX::Zero(2 * model.nv, model.nv);
-  dOmega_dxdp1 = MatX::Zero(2 * model.nv, model.nv);
-  dOmega_dxdp2 = MatX::Zero(2 * model.nv, model.nv);
-  dOmega_dxddp1 = MatX::Zero(2 * model.nv, model.nv);
-  dOmega_dxddp2 = MatX::Zero(2 * model.nv, model.nv);
+    dOmega_dxp1 = MatX::Zero(2 * model.nv, model.nv);
+    dOmega_dxp2 = MatX::Zero(2 * model.nv, model.nv);
+    dOmega_dxdp1 = MatX::Zero(2 * model.nv, model.nv);
+    dOmega_dxdp2 = MatX::Zero(2 * model.nv, model.nv);
+    dOmega_dxddp1 = MatX::Zero(2 * model.nv, model.nv);
+    dOmega_dxddp2 = MatX::Zero(2 * model.nv, model.nv);
 
-  dOmega_dx_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
-  dOmega_dxd_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
-  dOmega_dxdd_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
-  dOmega_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
-  dOmega_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
-  dOmega_dxdd = MatX::Zero(2 * model.nv, 2 * model.nv);
-  penalty_contribution = VecX::Zero(2 * model.nv);
+    dOmega_dx_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
+    dOmega_dxd_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
+    dOmega_dxdd_temp = MatX::Zero(2 * model.nv, 2 * model.nv);
+    dOmega_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
+    dOmega_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
+    dOmega_dxdd = MatX::Zero(2 * model.nv, 2 * model.nv);
+    penalty_contribution = VecX::Zero(2 * model.nv);
 
-  dgamma_dxdp1 = MatX::Zero(model.nv, model.nv);
-  dgamma_dxdp2 = MatX::Zero(model.nv, model.nv);
+    dgamma_dxdp1 = MatX::Zero(model.nv, model.nv);
+    dgamma_dxdp2 = MatX::Zero(model.nv, model.nv);
 
-  dH_dxp1_I_temp = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
-  dH_dxp1_I = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    dH_dxp1_I_temp = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
+    dH_dxp1_I = Eigen::Tensor<double, 3>(model.nv, model.nv, model.nv);
 
-  eye_modelnv = MatX::Identity(model.nv, model.nv);
-  eye_num_ps = MatX::Identity(num_ps_nodes, num_ps_nodes);
+    eye_modelnv = MatX::Identity(model.nv, model.nv);
+    eye_num_ps = MatX::Identity(num_ps_nodes, num_ps_nodes);
 
-  kron_ones = Eigen::RowVectorXd::Constant(num_ps_nodes, 1);
+    kron_ones = Eigen::RowVectorXd::Constant(num_ps_nodes, 1);
 
-  AGHF_jac_x =
-      MatX::Zero(2 * model.nv * num_ps_nodes, 2 * model.nv * num_ps_nodes);
-  AGHF_jac_xd =
-      MatX::Zero(2 * model.nv * num_ps_nodes, 2 * model.nv * num_ps_nodes);
-  AGHF_jac_xdd =
-      MatX::Zero(2 * model.nv * num_ps_nodes, 2 * model.nv * num_ps_nodes);
+    AGHF_jac_x =
+        MatX::Zero(2 * model.nv * num_ps_nodes, 2 * model.nv * num_ps_nodes);
+    AGHF_jac_xd =
+        MatX::Zero(2 * model.nv * num_ps_nodes, 2 * model.nv * num_ps_nodes);
+    AGHF_jac_xdd =
+        MatX::Zero(2 * model.nv * num_ps_nodes, 2 * model.nv * num_ps_nodes);
 
-  jac_aps = eye_num_ps.replicate(2 * model.nv, 2 * model.nv);
-  jac_daps = D_ps.replicate(2 * model.nv, 2 * model.nv);
-  jac_ddaps = D2_ps.replicate(2 * model.nv, 2 * model.nv);
+    jac_aps = eye_num_ps.replicate(2 * model.nv, 2 * model.nv);
+    jac_daps = D_ps.replicate(2 * model.nv, 2 * model.nv);
+    jac_ddaps = D2_ps.replicate(2 * model.nv, 2 * model.nv);
+
+  }
+  
 }
 
 // Tensor Util functions

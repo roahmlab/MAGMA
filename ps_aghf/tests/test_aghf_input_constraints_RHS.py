@@ -27,6 +27,10 @@ class TestAghfInputConstraintsRHS(unittest.TestCase):
         self.test_k_cons = self.data["test_k_cons"][0][0]
 
         self.aghf_rhs = np.transpose(self.data["AGHF_RHS_res"]).astype(dtype=np.double, order='F')
+        
+        # NOTE: kind of hacky, but D and D2 are slow to generate with 1000 tests
+        self.D = np.zeros(shape=(1, 1)).astype(dtype=np.double, order='F')
+        self.D2 = np.zeros(shape=(1, 1)).astype(dtype=np.double, order='F')
 
 
     def test_input_constraints_rhs(self):
@@ -44,7 +48,7 @@ class TestAghfInputConstraintsRHS(unittest.TestCase):
         u_max = self.test_Umax[:,0].reshape(-1, 1).astype(dtype=np.double, order='F')
         u_min = (-1) * u_max
 
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, 1, False)
         aghf_wrapper.set_activated_input_limits(u_min, u_max, c_cons, k_cons)
         aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, self.num_tests, mat_dXi_ds)
         

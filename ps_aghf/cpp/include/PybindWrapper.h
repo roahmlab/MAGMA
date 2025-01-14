@@ -280,19 +280,6 @@ class AghfPybindWrapper
   // g_i(x)^2 * S (g_i(x))
 
   /**
-   * @brief Constructor for AGHF with augmented Lagrangian using inequality
-   * constraints.
-   * @param[in] urdf_filename Path to the URDF file.
-   * @param[in] k_val Penalty parameter.
-   * @param[in] j_type_val Joint type values.
-   * @param[in] scaling_val Scaling factor.
-   */
-  AghfPybindWrapper(const std::string& urdf_filename,
-                    double k_val,
-                    const Eigen::Ref<VecX> j_type_val,
-                    double scaling_val=1);
-
-  /**
    * @brief Constructor with URDF model, tuning parameter, and matrices.
    * @param[in] urdf_filename Path to the URDF file.
    * @param[in] k_val  Penalty parameter.
@@ -300,13 +287,15 @@ class AghfPybindWrapper
    * @param[in] D_val Full Pseudospectral First derivative matrix.
    * @param[in] D2_val Full Pseudospectral Second derivative matrix.
    * @param[in] scaling_val Scaling factor.
+   * @param[in] use_jacobian true for analytical jacobian, false for numerical jacobian
    */
   AghfPybindWrapper(const std::string& urdf_filename,
                     double k_val,
                     const Eigen::Ref<VecX> j_type_val,
                     Eigen::Ref<MatX> D_val,
                     Eigen::Ref<MatX> D2_val,
-                    double scaling_val=1);
+                    double scaling_val=1,
+                    bool use_jacobian=true);
 
   /**
    * @brief Multiplies a 3D tensor with a 2D matrix.
