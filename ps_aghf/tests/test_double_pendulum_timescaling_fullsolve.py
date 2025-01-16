@@ -125,6 +125,6 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, rtol=5e-4, atol=5e-6)
 
         plt.legend()
-        plt.show()
+        # plt.show()
 if __name__ == "__main__":
     unittest.main()
