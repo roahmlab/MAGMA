@@ -18,9 +18,6 @@ class ActivatedInputLimitsEndpointPenalty : public ActivatedPenalty {
 
 public:
 
-    // TODO: where would this penalty be stored? in the activated penalty vec? where would it be created (assuming when setting input constraints)
-    // my idea: have a special vector for storing lower/upper endpoint constraints
-
     using Model = pino::Model;
     using Data = pino::Data;
 
@@ -28,7 +25,7 @@ public:
 
     ActivatedInputLimitsEndpointPenalty(const Model& model_inp,
                                         const Data& data_inp,
-                                        const VecX& inputLimits_inp,
+                                        const VecX& inputLimitsEndpoint_inp,
                                         const double c_cons_inp,
                                         const double k_cons_inp);
 
@@ -52,7 +49,7 @@ public:
     Model model;
     Data data;
 
-    VecX inputLimits;
+    VecX inputLimitsEndpoint;
     double c_cons;
     double k_cons;
 

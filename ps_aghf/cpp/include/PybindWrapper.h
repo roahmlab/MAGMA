@@ -9,6 +9,7 @@
 #include "ActivatedSphereAvoidancePenalty.h"
 #include "ActivatedStateLimitsPenalty.h"
 #include "ActivatedInputLimitsPenalty.h"
+#include "ActivatedInputLimitsEndpointPenalty.h"
 #include "Spatial.h"
 #include "SphereObstacleAvoidanceBarrier.h"
 #include "StateLimitsBarrier.h"
@@ -422,6 +423,19 @@ class AghfPybindWrapper
                                   const Eigen::Ref<VecX> inputLimitsUpper_inp,
                                   const double c_cons_inp,
                                   const double k_cons_inp);
+
+  /**
+   * @brief Sets input limit constraints on the endpoint nodes
+   * @param[in] inputLimitsLower_inp Lower input limits.
+   * @param[in] inputLimitsUpper_inp Upper input limits.
+   * @param[in] c_cons_inp Activation function sharpness parameter.
+   * @param[in] k_cons_inp Constraint Penalty parameter.
+   */
+
+  void set_activated_input_limits_endpoint(const Eigen::Ref<VecX> inputLimitsEndpointLower_inp,
+                                           const Eigen::Ref<VecX> inputLimitsEndpointUpper_inp,
+                                           const double c_cons_inp,
+                                           const double k_cons_inp);
 
   /**
    * @brief Computes and updates the values of the mass matrix H and its

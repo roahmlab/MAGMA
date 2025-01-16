@@ -9,15 +9,15 @@
 
 ActivatedInputLimitsEndpointPenalty::ActivatedInputLimitsEndpointPenalty(const Model& model_inp,
                                                                          const Data& data_inp,
-                                                                         const VecX& inputLimits_inp,
+                                                                         const VecX& inputLimitsEndpoint_inp,
                                                                          const double c_cons_inp,
                                                                          const double k_cons_inp) : model(model_inp), data(data_inp) {
-    inputLimits = inputLimits_inp;
+    inputLimitsEndpoint = inputLimitsEndpoint_inp;
     c_cons = c_cons_inp;
     k_cons = k_cons_inp;
     activation_ins = std::make_unique<TanhActivation>(c_cons_inp);
 
-    if (inputLimits(0) < 0) {
+    if (inputLimitsEndpoint(0) < 0) {
         ineq_cons_ins = std::make_unique<LowerDifferenceInequalityConstraint>();
     }
     else {
@@ -25,13 +25,10 @@ ActivatedInputLimitsEndpointPenalty::ActivatedInputLimitsEndpointPenalty(const M
     }
 }
 
-// TODO: first and last set of x, xd can be obtained from cheb.py, should maybe define a new function in cheb to get them
-// then modify the parameters of compute_PSAGHF_jac to include x0 and xf
-
 double ActivatedInputLimitsEndpointPenalty::compute_value(const VecX& x, const VecX& xd) 
 {
 
-    if (inputLimits.size() != x.size() / 2) {
+    if (inputLimitsEndpoint.size() != x.size() / 2) {
         throw std::invalid_argument("x has wrong dimensions or input limits not initialized!");
     }
 
@@ -48,7 +45,7 @@ double ActivatedInputLimitsEndpointPenalty::compute_value(const VecX& x, const V
     
     for (int ii = 0; ii < u.size(); ii++) {
 
-        double g = ineq_cons_ins->compute_value(u(ii), inputLimits(ii));
+        double g = ineq_cons_ins->compute_value(u(ii), inputLimitsEndpoint(ii));
         double S_g = activation_ins->compute_value(g);
         penalty += k_cons * pow(g, 2) * S_g;
 
@@ -60,7 +57,7 @@ double ActivatedInputLimitsEndpointPenalty::compute_value(const VecX& x, const V
 std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsEndpointPenalty::compute_derivatives(
     const VecX& x, const VecX& xd, const VecX& xdd, const MatX& H, const MatX& H_dot, const VecX& C_dot) 
 {
-    if (inputLimits.size() != x.size() / 2) {
+    if (inputLimitsEndpoint.size() != x.size() / 2) {
         throw std::invalid_argument("x has wrong dimensions or input limits not initialized!");
     }
 
@@ -98,10 +95,10 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsEn
     // iterate through joints
     for (int ii = 0; ii < u.size(); ii++) {
 
-        double g = ineq_cons_ins->compute_value(u(ii), inputLimits(ii));
+        double g = ineq_cons_ins->compute_value(u(ii), inputLimitsEndpoint(ii));
         double S_g = activation_ins->compute_value(g);
         double dS_dg = activation_ins->compute_derivative(g);
-        VecX dg_dxd = ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * du_dxd.col(ii);
+        VecX dg_dxd = ineq_cons_ins->compute_derivative(u(ii), inputLimitsEndpoint(ii)) * du_dxd.col(ii);
 
         d_penalty_dx += k_cons * (dg_dxd * 2 * g * S_g + dg_dxd * dS_dg * pow(g, 2));
         
@@ -111,13 +108,13 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsEn
 
 }
 
-std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>> ActivatedInputLimitsPenalty::compute_hessian(
+std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>> ActivatedInputLimitsEndpointPenalty::compute_hessian(
     const VecX& x, const VecX& xd, const VecX& xdd, const MatX& H, const MatX& H_dot, const VecX& C_dot,
     const Eigen::Tensor<double, 3>& dHdot_dq, const Eigen::Tensor<double, 3>& dH_dq, const MatX& dCdot_dxp1, const MatX& dCdot_dxp2,
     const Eigen::Tensor<double, 3>& ddID_ddq_ins, const Eigen::Tensor<double, 3>& ddID_ddv_ins, const Eigen::Tensor<double, 3>& ddID_dqdv_ins, const Eigen::Tensor<double, 3>& ddID_dadq_ins,
     const MatX& dC_dq, const MatX& dC_dv) {
 
-    if (inputLimits.size() != x.size() / 2) {
+    if (inputLimitsEndpoint.size() != x.size() / 2) {
         throw std::invalid_argument("x has wrong dimensions or input limits not initialized!");
     }
 
@@ -156,12 +153,12 @@ std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<
     // iterate through joints, building d_penalty_dxd and d_dxd_d_penalty_dxd
     for (int ii = 0; ii < u.size(); ii++) {
 
-        double g = ineq_cons_ins->compute_value(u(ii), inputLimits(ii));
+        double g = ineq_cons_ins->compute_value(u(ii), inputLimitsEndpoint(ii));
         double S_g = activation_ins->compute_value(g);
         double dS_dg = activation_ins->compute_derivative(g);
         double ddS_ddg = (-1) * pow(c_cons, 2) * (tanh(c_cons * g) - pow(tanh(c_cons * g), 3));
-        VecX dg_dxd = ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * du_dxd.col(ii);
-        VecX dS_dxd = du_dxd.col(ii) * ineq_cons_ins->compute_derivative(u(ii), inputLimits(ii)) * dS_dg;
+        VecX dg_dxd = ineq_cons_ins->compute_derivative(u(ii), inputLimitsEndpoint(ii)) * du_dxd.col(ii);
+        VecX dS_dxd = du_dxd.col(ii) * ineq_cons_ins->compute_derivative(u(ii), inputLimitsEndpoint(ii)) * dS_dg;
         VecX d_dxd_dS_dg = dg_dxd * ddS_ddg;
 
         d_penalty_dxd += k_cons * (dg_dxd * 2 * g * S_g + dg_dxd * dS_dg * pow(g, 2));
