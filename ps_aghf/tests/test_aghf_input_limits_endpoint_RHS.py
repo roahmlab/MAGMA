@@ -37,9 +37,8 @@ class TestAghfInputConstraintsEndpointRHS(unittest.TestCase):
         self.test_Xd_e = self.test_Xd[1 : -1, :].astype(dtype=np.double, order='F')
         self.test_Xdd_e = self.test_Xdd[1 : -1, :].astype(dtype=np.double, order='F')
 
-        self.X0_dX0_ddX0 = np.hstack((self.test_X[0,:].reshape(self.N * 2, 1), self.test_Xd[0,:].reshape(self.N * 2, 1), self.test_Xdd[0,:].reshape(self.N * 2, 1))).astype(dtype=np.double, order='F')
-        self.Xf_dXf_ddXf = np.hstack((self.test_X[-1,:].reshape(self.N * 2, 1), self.test_Xd[-1,:].reshape(self.N * 2, 1), self.test_Xdd[-1,:].reshape(self.N * 2, 1))).astype(dtype=np.double, order='F')
-
+        self.X0_dX0_ddX0 = np.vstack((self.test_X[0,:], self.test_Xd[0,:], self.test_Xdd[0,:])).astype(dtype=np.double, order='F')
+        self.Xf_dXf_ddXf = np.vstack((self.test_X[-1,:], self.test_Xd[-1,:], self.test_Xdd[-1,:])).astype(dtype=np.double, order='F')
 
     def test_input_constraints_rhs(self):
         print("####### Running test_aghf_input_constraints_endpoint_RHS")

@@ -33,8 +33,8 @@ class TestAghfInputConstraintsRHS(unittest.TestCase):
         self.D2 = np.zeros(shape=(self.num_tests + 2, self.num_tests + 2)).astype(dtype=np.double, order='F')
 
         # NOTE: placeholder since we are not testing endpoint penalties
-        self.X0_dX0_ddX0 = np.zeros(shape=(self.N * 2, 3)).astype(dtype=np.double, order='F')
-        self.Xf_dXf_ddXf = np.zeros(shape=(self.N * 2, 3)).astype(dtype=np.double, order='F')
+        self.X0_dX0_ddX0 = np.zeros(shape=(3, self.N * 2)).astype(dtype=np.double, order='F')
+        self.Xf_dXf_ddXf = np.zeros(shape=(3, self.N * 2)).astype(dtype=np.double, order='F')
 
 
     def test_input_constraints_rhs(self):

@@ -161,8 +161,8 @@ class Cheb:
         dXf = np.asfortranarray(dXi[0, :])
         ddXf = np.asfortranarray(ddXi[0, :])
 
-        X0_dX0_ddX0 = np.hstack((X0, dX0, ddX0))
-        Xf_dXf_ddXf = np.hstack((Xf, dXf, ddXf))
+        X0_dX0_ddX0 = np.vstack((X0, dX0, ddX0)).astype(dtype=np.double, order='F')
+        Xf_dXf_ddXf = np.vstack((Xf, dXf, ddXf)).astype(dtype=np.double, order='F')
 
         return Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf
     
