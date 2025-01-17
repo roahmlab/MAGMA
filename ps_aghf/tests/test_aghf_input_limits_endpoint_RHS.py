@@ -60,5 +60,6 @@ class TestAghfInputConstraintsEndpointRHS(unittest.TestCase):
         aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, self.num_tests, self.X0_dX0_ddX0, self.Xf_dXf_ddXf, mat_dXi_ds)
         
         np.testing.assert_allclose(mat_dXi_ds, self.aghf_rhs)
+        
 if __name__ == "__main__":
     unittest.main()

@@ -92,6 +92,8 @@ class AghfPybindWrapper
   VecX d_dt_d_penalty0_dxd;
   VecX d_dt_d_penaltyf_dxd;
   MatX d_penalty_contribution_dx;
+  MatX d_penalty_contribution0_dx;
+  MatX d_penalty_contributionf_dx;
   MatX d_penalty_contribution_dxd;
   MatX d_penalty_contribution_dxdd;
   bool recompute_ID_2D;
@@ -252,6 +254,8 @@ class AghfPybindWrapper
   MatX dOmega_dxd;
   MatX dOmega_dxdd;
   VecX penalty_contribution;
+  VecX penalty_contribution0;
+  VecX penalty_contributionf;
 
   MatX dgamma_dxdp1;
   MatX dgamma_dxdp2;
@@ -608,6 +612,8 @@ class AghfPybindWrapper
                           const Eigen::Ref<MatX> xd,
                           const Eigen::Ref<MatX> xdd,
                           const int num_samples,
+                          const Eigen::Ref<MatX> x0_x0d_x0dd,
+                          const Eigen::Ref<MatX> xf_xfd_xfdd,
                           Eigen::Ref<MatX> AGHF_jac);
 
   /**
@@ -668,6 +674,8 @@ class AghfPybindWrapper
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
                                          const int num_samples,
+                                         const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                         const Eigen::Ref<MatX> xf_xfd_xfdd,
                                          Eigen::Ref<MatX> AGHF_jac);
   /**
    * @brief Computes the Jacobian of the right-hand side (RHS) of the AGHF at
@@ -684,6 +692,8 @@ class AghfPybindWrapper
                           const Eigen::Ref<MatX> xd,
                           const Eigen::Ref<MatX> xdd,
                           const int num_samples,
+                          const Eigen::Ref<MatX> x0_x0d_x0dd,
+                          const Eigen::Ref<MatX> xf_xfd_xfdd,
                           Eigen::Ref<MatX> AGHF_jac);
 
   /**

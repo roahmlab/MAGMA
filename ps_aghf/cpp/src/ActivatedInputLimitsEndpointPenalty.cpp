@@ -148,7 +148,7 @@ std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<
     du_dxd << MatX::Zero(model.nv, model.nv), H;
 
     VecX d_penalty_dxd = VecX::Zero(2 * model.nv);
-    MatX d_dxd_d_penalty_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
+    MatX d_penalty_contribution_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
 
     // iterate through joints, building d_penalty_dxd and d_dxd_d_penalty_dxd
     for (int ii = 0; ii < u.size(); ii++) {
@@ -163,14 +163,14 @@ std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<
 
         d_penalty_dxd += k_cons * (dg_dxd * 2 * g * S_g + dg_dxd * dS_dg * pow(g, 2));
 
-        d_dxd_d_penalty_dxd += k_cons * ((dg_dxd * 2 * dg_dxd.transpose() * S_g) + 
+        d_penalty_contribution_dx += k_cons * ((dg_dxd * 2 * dg_dxd.transpose() * S_g) + 
                                          (dg_dxd * 2 * g * dS_dxd.transpose()) + 
                                          (dg_dxd * d_dxd_dS_dg.transpose() * pow(g, 2)) + 
                                          (dg_dxd * dS_dg * 2 * g * dg_dxd.transpose()));
         
     }
 
-    return std::make_pair(std::make_pair(d_penalty_dxd, VecX::Zero(2 * model.nv)), std::make_tuple(d_dxd_d_penalty_dxd, MatX::Zero(2 * model.nv, 2 * model.nv), MatX::Zero(2 * model.nv, 2 * model.nv)));
+    return std::make_pair(std::make_pair(d_penalty_dxd, VecX::Zero(2 * model.nv)), std::make_tuple(MatX::Zero(2 * model.nv, 2 * model.nv) - d_penalty_contribution_dx, MatX::Zero(2 * model.nv, 2 * model.nv), MatX::Zero(2 * model.nv, 2 * model.nv)));
 }
 
 #endif // ACTIVATED_INPUT_LIMITS_ENDPOINT_PENALTY_CPP

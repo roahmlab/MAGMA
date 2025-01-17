@@ -147,6 +147,8 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
 
     // penalty stuff
     d_penalty_contribution_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
+    d_penalty_contribution0_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
+    d_penalty_contributionf_dx = MatX::Zero(2 * model.nv, 2 * model.nv);
     d_penalty_contribution_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
     d_penalty_contribution_dxdd = MatX::Zero(2 * model.nv, 2 * model.nv);
     recompute_ID_2D = false;
@@ -261,6 +263,8 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
     dOmega_dxd = MatX::Zero(2 * model.nv, 2 * model.nv);
     dOmega_dxdd = MatX::Zero(2 * model.nv, 2 * model.nv);
     penalty_contribution = VecX::Zero(2 * model.nv);
+    penalty_contribution0 = VecX::Zero(2 * model.nv);
+    penalty_contributionf = VecX::Zero(2 * model.nv);
 
     dgamma_dxdp1 = MatX::Zero(model.nv, model.nv);
     dgamma_dxdp2 = MatX::Zero(model.nv, model.nv);
@@ -1275,7 +1279,6 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
     
     std::pair<VecX, VecX> derivatives_x0 = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(x0_x0d_x0dd.row(0), x0_x0d_x0dd.row(1), x0_x0d_x0dd.row(2), H, H_dot, C_dot);
     d_penalty0_dx += derivatives_x0.first;
-    d_dt_d_penalty0_dxd += derivatives_x0.second;
 
   }
 
@@ -1288,7 +1291,6 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
 
     std::pair<VecX, VecX> derivatives_xf = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(xf_xfd_xfdd.row(0), xf_xfd_xfdd.row(1), xf_xfd_xfdd.row(2), H, H_dot, C_dot);
     d_penaltyf_dx += derivatives_xf.first;
-    d_dt_d_penaltyf_dxd += derivatives_xf.second;
 
   }
 
@@ -1388,6 +1390,8 @@ void AghfPybindWrapper::compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
                                            const Eigen::Ref<MatX> xd,
                                            const Eigen::Ref<MatX> xdd,
                                            const int num_samples,
+                                           const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                           const Eigen::Ref<MatX> xf_xfd_xfdd,
                                            Eigen::Ref<MatX> AGHF_jac)
 {
   // Corresponds to the formulation where the lagrangian is augmented by
@@ -1413,6 +1417,39 @@ void AghfPybindWrapper::compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
       AGHF_jac.cols() != 2 * model.nv * num_ps_nodes)
   {
     throw std::invalid_argument("AGHF jacobian has wrong dimensions!");
+  }
+
+  // compute endpoint penalties
+  d_penalty0_dx.setZero();
+  d_dt_d_penalty0_dxd.setZero();
+  d_penalty_contribution0_dx.setZero();
+  d_penaltyf_dx.setZero();
+  d_dt_d_penaltyf_dxd.setZero();
+  d_penalty_contributionf_dx.setZero();
+
+  x0p1 = x0_x0d_x0dd.row(0).head(model.nv);
+  x0dp1 = x0_x0d_x0dd.row(1).head(model.nv);
+  CRBA_D(x0p1, x0dp1);
+
+  for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
+  {
+    penalty_deriv_and_hessian = activated_penalty_at_endpoint_vec[bid]->compute_hessian(x0_x0d_x0dd.row(0), x0_x0d_x0dd.row(1), x0_x0d_x0dd.row(2), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
+    d_penalty0_dx += penalty_deriv_and_hessian.first.first;
+    d_penalty_contribution0_dx += std::get<0>(penalty_deriv_and_hessian.second);
+
+  }
+
+  xfp1 = xf_xfd_xfdd.row(0).head(model.nv);
+  xfdp1 = xf_xfd_xfdd.row(1).head(model.nv);
+  CRBA_D(xfp1, xfdp1);
+
+  for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
+  {
+
+    penalty_deriv_and_hessian = activated_penalty_at_endpoint_vec[bid]->compute_hessian(xf_xfd_xfdd.row(0), xf_xfd_xfdd.row(1), xf_xfd_xfdd.row(2), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
+    d_penaltyf_dx += penalty_deriv_and_hessian.first.first;
+    d_penalty_contributionf_dx += std::get<0>(penalty_deriv_and_hessian.second);
+
   }
 
   for (size_t i = 0; i < num_samples; i++)
@@ -1480,7 +1517,7 @@ void AghfPybindWrapper::compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
     dOmega_dxdd_temp << dOmega_dxddp1, dOmega_dxddp2;
 
     // Need last chain rule term. Do multiplication tensor with dGinv_dx
-    dOmega_dx = dOmega_dx_temp + (d_penalty_contribution_dx);
+    dOmega_dx = dOmega_dx_temp + (d_penalty_contribution_dx) + pow(D(Eigen::last, num_ps_nodes - i), 2) * d_penalty_contribution0_dx + pow(D(0, num_ps_nodes - i), 2) * d_penalty_contributionf_dx;
     dOmega_dxd = dOmega_dxd_temp + (d_penalty_contribution_dxd);
     dOmega_dxdd = dOmega_dxdd_temp + (d_penalty_contribution_dxdd);
 
@@ -1509,6 +1546,8 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
                                            const Eigen::Ref<MatX> xd,
                                            const Eigen::Ref<MatX> xdd,
                                            const int num_samples,
+                                           const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                           const Eigen::Ref<MatX> xf_xfd_xfdd,
                                            Eigen::Ref<MatX> AGHF_jac)
 {
   // Corresponds to the formulation where the lagrangian is augmented by
@@ -1534,6 +1573,39 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
       AGHF_jac.cols() != 2 * model.nv * num_ps_nodes)
   {
     throw std::invalid_argument("AGHF jacobian has wrong dimensions!");
+  }
+
+  // compute endpoint penalties
+  d_penalty0_dx.setZero();
+  d_dt_d_penalty0_dxd.setZero();
+  d_penalty_contribution0_dx.setZero();
+  d_penaltyf_dx.setZero();
+  d_dt_d_penaltyf_dxd.setZero();
+  d_penalty_contributionf_dx.setZero();
+
+  x0p1 = x0_x0d_x0dd.row(0).head(model.nv);
+  x0dp1 = x0_x0d_x0dd.row(1).head(model.nv);
+  CRBA_D(x0p1, x0dp1);
+
+  for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
+  {
+    penalty_deriv_and_hessian = activated_penalty_at_endpoint_vec[bid]->compute_hessian(x0_x0d_x0dd.row(0), x0_x0d_x0dd.row(1), x0_x0d_x0dd.row(2), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
+    d_penalty0_dx += penalty_deriv_and_hessian.first.first;
+    d_penalty_contribution0_dx += std::get<0>(penalty_deriv_and_hessian.second);
+
+  }
+
+  xfp1 = xf_xfd_xfdd.row(0).head(model.nv);
+  xfdp1 = xf_xfd_xfdd.row(1).head(model.nv);
+  CRBA_D(xfp1, xfdp1);
+
+  for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
+  {
+
+    penalty_deriv_and_hessian = activated_penalty_at_endpoint_vec[bid]->compute_hessian(xf_xfd_xfdd.row(0), xf_xfd_xfdd.row(1), xf_xfd_xfdd.row(2), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
+    d_penaltyf_dx += penalty_deriv_and_hessian.first.first;
+    d_penalty_contributionf_dx += std::get<0>(penalty_deriv_and_hessian.second);
+
   }
 
   for (size_t i = 0; i < num_samples; i++)
@@ -1819,9 +1891,13 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
     dOmega_dxdd_temp << dOmega_dxddp1, dOmega_dxddp2;
 
     penalty_contribution = d_dt_d_penalty_dxd - d_penalty_dx;
+    penalty_contribution0 = d_dt_d_penalty0_dxd - (D(Eigen::last, num_ps_nodes - i) * d_penalty0_dx);
+    penalty_contributionf = d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes - i) * d_penaltyf_dx);
 
     // Need last chain rule term. Do multiplication tensor with dGinv_dx
-    dOmega_dx = dOmega_dx_temp + (G_inv * d_penalty_contribution_dx) + TensorVectorMult_3Dwith1D(penalty_contribution, dGinv_dx, 1);
+    dOmega_dx = dOmega_dx_temp + (G_inv * d_penalty_contribution_dx) + TensorVectorMult_3Dwith1D(penalty_contribution, dGinv_dx, 1) + 
+                                 (G_inv * (pow(D(Eigen::last, num_ps_nodes - i), 2) * d_penalty_contribution0_dx)) + TensorVectorMult_3Dwith1D(penalty_contribution0, dGinv_dx, 1) + 
+                                 (G_inv * (pow(D(0, num_ps_nodes - i), 2) * d_penalty_contributionf_dx)) + TensorVectorMult_3Dwith1D(penalty_contributionf, dGinv_dx, 1);
     dOmega_dxd = dOmega_dxd_temp + (G_inv * d_penalty_contribution_dxd);
     dOmega_dxdd = dOmega_dxdd_temp + (G_inv * d_penalty_contribution_dxdd);
 
@@ -1887,7 +1963,6 @@ void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x
     
     std::pair<VecX, VecX> derivatives_x0 = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(x0_x0d_x0dd.row(0), x0_x0d_x0dd.row(1), x0_x0d_x0dd.row(2), H, H_dot, C_dot);
     d_penalty0_dx += derivatives_x0.first;
-    d_dt_d_penalty0_dxd += derivatives_x0.second;
 
   }
 
@@ -1900,7 +1975,6 @@ void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x
 
     std::pair<VecX, VecX> derivatives_xf = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(xf_xfd_xfdd.row(0), xf_xfd_xfdd.row(1), xf_xfd_xfdd.row(2), H, H_dot, C_dot);
     d_penaltyf_dx += derivatives_xf.first;
-    d_dt_d_penaltyf_dxd += derivatives_xf.second;
 
   }
 
@@ -2049,7 +2123,6 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
     
     std::pair<VecX, VecX> derivatives_x0 = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(x0_x0d_x0dd.row(0), x0_x0d_x0dd.row(1), x0_x0d_x0dd.row(2), H, H_dot, C_dot);
     d_penalty0_dx += derivatives_x0.first;
-    d_dt_d_penalty0_dxd += derivatives_x0.second;
 
   }
 
@@ -2062,7 +2135,6 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
 
     std::pair<VecX, VecX> derivatives_xf = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(xf_xfd_xfdd.row(0), xf_xfd_xfdd.row(1), xf_xfd_xfdd.row(2), H, H_dot, C_dot);
     d_penaltyf_dx += derivatives_xf.first;
-    d_dt_d_penaltyf_dxd += derivatives_xf.second;
 
   }
 
@@ -2152,7 +2224,6 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling(const Eigen::Ref<
     
     std::pair<VecX, VecX> derivatives_x0 = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(x0_x0d_x0dd.row(0), x0_x0d_x0dd.row(1), x0_x0d_x0dd.row(2), H, H_dot, C_dot);
     d_penalty0_dx += derivatives_x0.first;
-    d_dt_d_penalty0_dxd += derivatives_x0.second;
 
   }
 
@@ -2165,7 +2236,6 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling(const Eigen::Ref<
 
     std::pair<VecX, VecX> derivatives_xf = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(xf_xfd_xfdd.row(0), xf_xfd_xfdd.row(1), xf_xfd_xfdd.row(2), H, H_dot, C_dot);
     d_penaltyf_dx += derivatives_xf.first;
-    d_dt_d_penaltyf_dxd += derivatives_xf.second;
 
   }
 
@@ -2223,6 +2293,8 @@ void AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX>
                                            const Eigen::Ref<MatX> xd,
                                            const Eigen::Ref<MatX> xdd,
                                            const int num_samples,
+                                           const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                           const Eigen::Ref<MatX> xf_xfd_xfdd,
                                            Eigen::Ref<MatX> AGHF_jac)
 {
   // Corresponds to the formulation where the lagrangian is augmented by
@@ -2248,6 +2320,39 @@ void AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX>
       AGHF_jac.cols() != 2 * model.nv * num_ps_nodes)
   {
     throw std::invalid_argument("AGHF jacobian has wrong dimensions!");
+  }
+
+  // compute endpoint penalties
+  d_penalty0_dx.setZero();
+  d_dt_d_penalty0_dxd.setZero();
+  d_penalty_contribution0_dx.setZero();
+  d_penaltyf_dx.setZero();
+  d_dt_d_penaltyf_dxd.setZero();
+  d_penalty_contributionf_dx.setZero();
+
+  x0p1 = x0_x0d_x0dd.row(0).head(model.nv);
+  x0dp1 = x0_x0d_x0dd.row(1).head(model.nv);
+  CRBA_D(x0p1, x0dp1);
+
+  for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
+  {
+    penalty_deriv_and_hessian = activated_penalty_at_endpoint_vec[bid]->compute_hessian(x0_x0d_x0dd.row(0), x0_x0d_x0dd.row(1), x0_x0d_x0dd.row(2), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
+    d_penalty0_dx += penalty_deriv_and_hessian.first.first;
+    d_penalty_contribution0_dx += std::get<0>(penalty_deriv_and_hessian.second);
+
+  }
+
+  xfp1 = xf_xfd_xfdd.row(0).head(model.nv);
+  xfdp1 = xf_xfd_xfdd.row(1).head(model.nv);
+  CRBA_D(xfp1, xfdp1);
+
+  for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
+  {
+
+    penalty_deriv_and_hessian = activated_penalty_at_endpoint_vec[bid]->compute_hessian(xf_xfd_xfdd.row(0), xf_xfd_xfdd.row(1), xf_xfd_xfdd.row(2), H, H_dot, C_dot, dHdot_dq, dH_dq, dCdot_dxp1, dCdot_dxp2, ddID_ddq, ddID_ddv, ddID_dqdv, ddID_dadq, dC_dq, dC_dv);
+    d_penaltyf_dx += penalty_deriv_and_hessian.first.first;
+    d_penalty_contributionf_dx += std::get<0>(penalty_deriv_and_hessian.second);
+
   }
 
   for (size_t i = 0; i < num_samples; i++)
@@ -2528,9 +2633,14 @@ void AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX>
     dOmega_dxdd_temp << dOmega_dxddp1, dOmega_dxddp2;
 
     penalty_contribution = d_dt_d_penalty_dxd - d_penalty_dx;
+    penalty_contribution0 = d_dt_d_penalty0_dxd - (D(Eigen::last, num_ps_nodes - i) * d_penalty0_dx);
+    penalty_contributionf = d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes - i) * d_penaltyf_dx);
 
     // Need last chain rule term. Do multiplication tensor with dGinv_dx
-    dOmega_dx = dOmega_dx_temp + (G_inv * d_penalty_contribution_dx) + TensorVectorMult_3Dwith1D(penalty_contribution, dGinv_dx, 1);
+    dOmega_dx = dOmega_dx_temp + (G_inv * d_penalty_contribution_dx) + TensorVectorMult_3Dwith1D(penalty_contribution, dGinv_dx, 1) + 
+                                 (G_inv * (pow(D(Eigen::last, num_ps_nodes - i), 2) * d_penalty_contribution0_dx)) + TensorVectorMult_3Dwith1D(penalty_contribution0, dGinv_dx, 1) + 
+                                 (G_inv * (pow(D(0, num_ps_nodes - i), 2) * d_penalty_contributionf_dx)) + TensorVectorMult_3Dwith1D(penalty_contributionf, dGinv_dx, 1);
+    dOmega_dxd = dOmega_dxd_temp + (G_inv * d_penalty_contribution_dxd);
     dOmega_dxd = dOmega_dxd_temp + (G_inv * d_penalty_contribution_dxd);
     dOmega_dxdd = dOmega_dxdd_temp + (G_inv * d_penalty_contribution_dxdd);
 
