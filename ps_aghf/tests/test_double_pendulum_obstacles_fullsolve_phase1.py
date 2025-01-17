@@ -146,7 +146,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         axs[1, 1].set_ylabel("q2 dot")
 
         plt.legend()
-        fig.savefig("test_dp_obs_fullsolve_phase1.png")
+        # fig.savefig("test_dp_obs_fullsolve_phase1.png")
 
         # initialize x_val and y_val
         x_val = np.zeros(q_fin.shape[0])
@@ -188,7 +188,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         plt.ylabel("z")
         plt.grid()
         plt.title("First joint trajectory in C++ / Python")
-        plt.savefig("test_dp_obs_fullsolve_phase1_first_joint.png")
+        # plt.savefig("test_dp_obs_fullsolve_phase1_first_joint.png")
 
 if __name__ == "__main__":
     unittest.main()

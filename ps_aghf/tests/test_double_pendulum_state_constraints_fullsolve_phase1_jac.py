@@ -145,6 +145,6 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
 
 
         plt.legend()
-        plt.savefig("test_double_pendulum_state_constraints_fullsolve_pre_solving_phase1_jac.png")
+        # plt.savefig("test_double_pendulum_state_constraints_fullsolve_pre_solving_phase1_jac.png")
 if __name__ == "__main__":
     unittest.main()

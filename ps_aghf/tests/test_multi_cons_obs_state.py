@@ -181,7 +181,7 @@ else:
     print("final trajectory is obstacle free!")
 
 
-save_file = True
+save_file = False
 
 
 # data_mat = {

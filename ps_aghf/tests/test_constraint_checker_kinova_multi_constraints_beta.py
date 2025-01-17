@@ -159,14 +159,14 @@ aghf_wrapper.set_activated_input_limits(u_lower_input, u_upper_input, pset.c_con
 print("\n***checking post phase1:")
 flag = aghf_wrapper.constraints_checker(X_cheb_post_p1, Xd_cheb_post_p1)
 
-print("printing g value for input limit")
-g_value_for_input_upper_and_lower = aghf_wrapper.get_g_value_for_input_upper_and_lower()
-for i, node in enumerate(g_value_for_input_upper_and_lower):
-    print(f"\nfor {i}th node:")
-    print(node)
+# print("printing g value for input limit")
+# g_value_for_input_upper_and_lower = aghf_wrapper.get_g_value_for_input_upper_and_lower()
+# for i, node in enumerate(g_value_for_input_upper_and_lower):
+#     print(f"\nfor {i}th node:")
+#     print(node)
 
-print("printing g value for state limit")
-g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
-for i, node in enumerate(g_value_for_upper_and_lower):
-    print(f"\nfor {i}th node:")
-    print(node)
+# print("printing g value for state limit")
+# g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
+# for i, node in enumerate(g_value_for_upper_and_lower):
+#     print(f"\nfor {i}th node:")
+#     print(node)
