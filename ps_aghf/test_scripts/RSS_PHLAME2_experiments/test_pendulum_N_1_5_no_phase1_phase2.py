@@ -44,7 +44,7 @@ fp_urdfs = os.path.join(base_dir, "ps_aghf/urdfs/pendulums")
 
 
 # number of links being tested - START LOOPING HERE
-N = 5
+N = 2
 
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 scenario_name = f"scenario_pendulum_swingup_n_links={int(N)}"
@@ -70,7 +70,7 @@ x_max = data_scenario["x_max"].astype(dtype=np.double, order='F').reshape(2 * N,
 u_max = data_scenario["u_max"].astype(dtype=np.double, order='F').reshape(N, 1)
 
 # constraints
-cons_flag = np.array([0, 1, 1])
+cons_flag = np.array([0, 0, 0])
 
 # parameter set
 pset = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,

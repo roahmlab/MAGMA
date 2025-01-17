@@ -33,7 +33,7 @@ class TestAghfDoublePendulum(unittest.TestCase):
         self.D = np.zeros(shape=(3, 3)).astype(dtype=np.double, order='F')
         self.D2 = np.zeros(shape=(3, 3)).astype(dtype=np.double, order='F')
 
-       # NOTE: placeholder since we are not testing endpoint penalties
+        # NOTE: placeholder since we are not testing endpoint penalties
         self.X0_dX0_ddX0 = np.zeros(shape=(3, self.N * 2)).astype(dtype=np.double, order='F')
         self.Xf_dXf_ddXf = np.zeros(shape=(3, self.N * 2)).astype(dtype=np.double, order='F')
 

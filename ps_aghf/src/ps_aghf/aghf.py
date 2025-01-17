@@ -3,6 +3,7 @@ from .parameter_set import ParameterSetBase
 from .parameter_set import ParameterSetActivatedState
 from .parameter_set import ParameterSetActivatedSimpleSphere
 from .parameter_set import ParameterSetActivatedInput
+from .parameter_set import ParameterSetActivatedInputEndpoint
 from .parameter_set import ParameterSetState
 from .parameter_set import ParameterSetActivated
 from .utils import load_from_pickle
@@ -76,9 +77,14 @@ class Aghf(Cheb):
             print("Setting activated obstacle constraints")
             self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
         elif isinstance(pset, ParameterSetState):
+            print("Setting activated state limit constraints")
             self.aghf_wrapper.set_state_limits(pset.x_lower, pset.x_upper, pset.obs_tau)
         elif isinstance(pset, ParameterSetActivatedInput):
+            print("Setting activated input limit constraints")
             self.aghf_wrapper.set_activated_input_limits(pset.u_lower, pset.u_upper, pset.c_cons, pset.k_cons)
+        elif isinstance(pset, ParameterSetActivatedInputEndpoint):
+            print("Setting activated input limit endpoint constraints")
+            self.aghf_wrapper.set_activated_input_limits_endpoint(pset.u_lower, pset.u_upper, pset.c_cons, pset.k_cons)
         elif isinstance(pset, ParameterSetActivated):
             print("Setting activated constraints:")
             if pset.cons_flag[0]:
