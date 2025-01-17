@@ -67,7 +67,7 @@ for N in N_LINKS:
     qd_end = Xf[ N :]
     
     x_max = X_max[:N]
-    x_max = np.append(x_max,X_max[6:N+6])
+    x_max = np.append(x_max,X_max[5:N+5])
     u_max = U_max[-N:]
     
     # import pdb; pdb.set_trace()
