@@ -72,18 +72,25 @@ t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
 chebnodes = pset.cheb_t
 # analyze initial trajectory
 ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
+ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
 
 # breakpoint()
 
 
-X = pset.encode(ps_values_ini)
-Xd = np.dot(pset.D, X).astype(dtype=np.double, order='F')
+X_ini = pset.encode(ps_values_ini)
+Xd_ini = np.dot(pset.D, X_ini).astype(dtype=np.double, order='F')
+
+X_fin = pset.encode(ps_values_fin)
+Xd_fin = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
 
 print("\nchecking initial guess:")
 aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
 aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
 
-flag = aghf_wrapper.constraints_checker(X, Xd)
+flag = aghf_wrapper.constraints_checker(X_ini, Xd_ini)
+
+print("\nchecking final solution:")
+flag = aghf_wrapper.constraints_checker(X_fin, Xd_fin)
 
 q_nodes_ini, qd_nodes_ini, qdd_nodes_ini = post_aghf.get_q_qd_qdd(ps_values_ini, pset.cheb_t)
 U_nodes_ini = post_aghf.compute_u_matrix(q_nodes_ini, qd_nodes_ini, qdd_nodes_ini)
@@ -132,7 +139,7 @@ if do_plot:
     for ax in axs[post_aghf.N:]:
         fig.delaxes(ax)
     plt.tight_layout()
-    plt.savefig(f"initial_u_N={int(N)}_phase1.png")
+    # plt.savefig(f"initial_u_N={int(N)}_phase1_no_jac.png")
 
 
     #plot final u
@@ -149,4 +156,4 @@ if do_plot:
     for ax in axs[post_aghf.N:]:
         fig.delaxes(ax)
     plt.tight_layout()
-    plt.savefig(f"final_u_N={int(N)}_phase1.png")
+    # plt.savefig(f"final_u_N={int(N)}_phase1_no_jac.png")

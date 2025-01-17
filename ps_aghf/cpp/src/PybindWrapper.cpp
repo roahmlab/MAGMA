@@ -1560,7 +1560,7 @@ void AghfPybindWrapper::compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
     dOmega_dxp2.block(model.nv, 0, model.nv, model.nv) = - 2 * pow(scaling, 2) * k_diag;
 
     // Compute dOmega_dxd
-    dOmega_dxdp1.block(model.nv, 0, model.nv, model.nv) = 2 * scaling * k_diag;  // from dOmega1_dxdp1 
+    dOmega_dxdp1.block(model.nv, 0, model.nv, model.nv) = 2 * scaling * k_diag;  // from dOmega1_dxdp1
 
     dOmega_dxdp2.block(0, 0, model.nv, model.nv) = - 2 * scaling * k_diag;
 
@@ -1621,7 +1621,7 @@ void AghfPybindWrapper::compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
     for (int AGHF_RHS_idx = 0; AGHF_RHS_idx < 2 * model.nv; AGHF_RHS_idx++)
     {
       int jac_idx = AGHF_RHS_idx * num_ps_nodes + i;
-
+  
       AGHF_jac_x.row(jac_idx) =
           Eigen::kroneckerProduct(dOmega_dx.row(AGHF_RHS_idx), kron_ones);
       AGHF_jac_xd.row(jac_idx) =
@@ -2131,10 +2131,12 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
   for (size_t i = 0; i < num_samples; i++)
   {
     // get x information at each sample
+    xp1 = x.row(i).head(model.nv);
     xp2 = x.row(i).tail(model.nv);
     xdp1 = xd.row(i).head(model.nv);
     xdp2 = xd.row(i).tail(model.nv);
     xddp1 = xdd.row(i).head(model.nv);
+    xddp2 = xdd.row(i).tail(model.nv);
 
     // compute inertia matrix related terms (H and H_dot)
     CRBA_D(xp1, xdp1);
@@ -2160,6 +2162,8 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
     Omega_3.tail(model.nv) = 2 * k * (scaling * xdp1 - pow(scaling, 2) * xp2);
 
     Omega_4 = VecX::Zero(2 * model.nv);
+
+    model.gravity.linear()(2) = -9.81;  // set the gravity back to normal
 
     d_penalty_dx = VecX::Zero(2 * model.nv);
     d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
@@ -2209,10 +2213,12 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling(const Eigen::Ref<
   for (size_t i = 0; i < num_samples; i++)
   {
     // get x information at each sample
+    xp1 = x.row(i).head(model.nv);
     xp2 = x.row(i).tail(model.nv);
     xdp1 = xd.row(i).head(model.nv);
     xdp2 = xd.row(i).tail(model.nv);
     xddp1 = xdd.row(i).head(model.nv);
+    xddp2 = xdd.row(i).tail(model.nv);
     //MatX AGHF_RHS_no_barrier(num_samples, 2 * model.nv);
 
     // compute inertia matrix related terms (H and H_dot)

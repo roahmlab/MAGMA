@@ -447,6 +447,7 @@ class Experiment:
             print("Initial trajectory violate constraints, proceed to phase1.")
             aghf = Aghf(pset=pset, mode="phase1", print_debug=print_debug, use_jacobian=use_jacobian, scaling=scaling)
             try:
+                t_ini = time.time()
                 if use_jacobian:
                     res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
                                 y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
@@ -457,7 +458,9 @@ class Experiment:
                     res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
                                 y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
                                     method=pset.method_name, max_steps=pset.max_steps, 
-                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)                
+                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)  
+                t_solve = time.time() - t_ini
+                print(f"solve time for phase1: {t_solve}")              
                 sol = res.values.y
                 X_post_phase1 = transformer.encode(sol[-1])
                 Xd_post_phase1 = dXi = np.dot(pset.D, X_post_phase1).astype(dtype=np.double, order='F')
@@ -516,6 +519,7 @@ class Experiment:
                                 method=pset.method_name, max_steps=pset.max_steps, 
                                 atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)             
             t_solve = time.time() - t_ini
+            print(f"solve time for phase2: {t_solve}")     
             sol = res.values.y
             type_result = ResultType.SUCCESS
         except Exception as err:
