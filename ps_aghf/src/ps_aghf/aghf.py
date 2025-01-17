@@ -96,6 +96,9 @@ class Aghf(Cheb):
             if pset.cons_flag[2]:
                 print("Setting activated input constraints")
                 self.aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+            if pset.cons_flag[3]:
+                print("Setting activated input constraints at endpoints")
+                self.aghf_wrapper.set_activated_input_limits_endpoint(pset.u_lower_input_endpoint, pset.u_upper_input_endpoint, pset.c_cons_input_endpoint, pset.k_cons_input_endpoint)
 
 
         
