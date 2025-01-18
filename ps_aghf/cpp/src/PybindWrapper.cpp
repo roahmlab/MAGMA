@@ -1819,8 +1819,6 @@ void AghfPybindWrapper::compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
     dOmega_dxd_temp << dOmega_dxdp1, dOmega_dxdp2;
     dOmega_dxdd_temp << dOmega_dxddp1, dOmega_dxddp2;
 
-    penalty_contribution = d_dt_d_penalty_dxd - d_penalty_dx;
-
     // Need last chain rule term. Do multiplication tensor with dGinv_dx
     dOmega_dx = dOmega_dx_temp + (d_penalty_contribution_dx) + pow(D(Eigen::last, num_ps_nodes - i), 2) * d_penalty_contribution0_dx + pow(D(0, num_ps_nodes - i), 2) * d_penalty_contributionf_dx;
     dOmega_dxd = dOmega_dxd_temp + (d_penalty_contribution_dxd);

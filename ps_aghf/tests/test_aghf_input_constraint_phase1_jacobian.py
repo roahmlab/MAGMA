@@ -19,7 +19,7 @@ from ps_aghf.plotting import plot_along_s_span_from_vecs
 import aghf_pybind
 # parameters
 p = 11
-k = 5e4
+k = 1e8
 s_max = 0.9
 do_plot = True
 abs_tol = 1e-10
@@ -30,7 +30,7 @@ ns_points = int(1e2)
 dt = 1e-2
 timeout = 60
 print_debug = False
-k_cons = 1e3
+k_cons = 3
 c_cons = 50
 # folders
 base_dir = os.path.join(os.path.dirname(__file__), "../../")
@@ -62,7 +62,8 @@ cons_flag = np.array([0, 1, 1, 0, 0, 0])
 pset = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
                              max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=urdf_file, cons_flag=cons_flag, scenario_name=run_name, 
                              c_cons_obs=c_cons, k_cons_obs=k_cons, c_cons_state=c_cons, k_cons_state=k_cons, x_lower_state=-x_max, x_upper_state=x_max, 
-                             c_cons_input=c_cons, k_cons_input=k_cons, u_lower_input=-u_max, u_upper_input=u_max)
+                             c_cons_input=c_cons, k_cons_input=k_cons, u_lower_input=-u_max, u_upper_input=u_max,
+                             c_cons_input_endpoint=c_cons, k_cons_input_endpoint=k_cons, u_lower_input_endpoint=-u_max, u_upper_input_endpoint=u_max)
 result = Experiment.run_single_static(pset, timeout, mode="phase1", use_jacobian=True, print_debug=print_debug)
 print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
@@ -139,7 +140,7 @@ if do_plot:
     for ax in axs[post_aghf.N:]:
         fig.delaxes(ax)
     plt.tight_layout()
-    # plt.savefig(f"initial_u_N={int(N)}_phase1_no_jac.png")
+    plt.savefig(f"initial_u_N={int(N)}_phase1_no_jac.png")
 
 
     #plot final u
@@ -156,4 +157,4 @@ if do_plot:
     for ax in axs[post_aghf.N:]:
         fig.delaxes(ax)
     plt.tight_layout()
-    # plt.savefig(f"final_u_N={int(N)}_phase1_no_jac.png")
+    plt.savefig(f"final_u_N={int(N)}_phase1_no_jac.png")
