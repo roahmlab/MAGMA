@@ -3,6 +3,7 @@ from .parameter_set import ParameterSetBase
 from .parameter_set import ParameterSetActivatedState
 from .parameter_set import ParameterSetActivatedSimpleSphere
 from .parameter_set import ParameterSetActivatedInput
+from .parameter_set import ParameterSetActivatedInputEndpoint
 from .parameter_set import ParameterSetState
 from .parameter_set import ParameterSetPositionTracking
 from .parameter_set import ParameterSetActivated
@@ -54,11 +55,8 @@ class Aghf(Cheb):
 
         if mode in ["general", "phase1"]:
             # This mode is used when solving the OCP for a .urdf
-            if use_jacobian:
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, 
-                                                                  self.D_ps, self.D2_ps, self.scaling)
-            else:
-                self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, self.scaling)
+            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type,
+                                                              self.D, self.D2, scaling_val=self.scaling, use_jacobian=use_jacobian)
         elif mode in ["spiral", "doubleint", "doubleint_vel_cons"]:
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
         else:
@@ -80,26 +78,40 @@ class Aghf(Cheb):
             print("Setting activated obstacle constraints")
             self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
         elif isinstance(pset, ParameterSetState):
+            print("Setting activated state limit constraints")
             self.aghf_wrapper.set_state_limits(pset.x_lower, pset.x_upper, pset.obs_tau)
         elif isinstance(pset, ParameterSetActivatedInput):
+            print("Setting activated input limit constraints")
             self.aghf_wrapper.set_activated_input_limits(pset.u_lower, pset.u_upper, pset.c_cons, pset.k_cons)
+        elif isinstance(pset, ParameterSetActivatedInputEndpoint):
+            print("Setting activated input limit endpoint constraints")
+            self.aghf_wrapper.set_activated_input_limits_endpoint(pset.u_lower, pset.u_upper, pset.c_cons, pset.k_cons)
         elif isinstance(pset, ParameterSetPositionTracking):
             self.aghf_wrapper.set_q_trajectory_penalty(pset.q_traj_ref, self.p-1, pset.k_cons)
         elif isinstance(pset, ParameterSetActivated):
-            print("Setting activated constraints:")
             if pset.cons_flag[0]:
                 print("Setting activated obstacle constraints")
+                if (pset.obs_mat is None):
+                    raise Exception("Obstacle mat not set for obstacle constraints.")
                 self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
             if pset.cons_flag[1]:
                 print("Setting activated state constraints")
-                # ipdb.set_trace()
+                if (pset.x_lower_state is None or pset.x_upper_state is None):
+                    raise Exception("State limits not set for state constraints.")
                 self.aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
             if pset.cons_flag[2]:
                 print("Setting activated input constraints")
+                if (pset.u_lower_input is None or pset.u_upper_input is None):
+                    raise Exception("Input limits not set for input constraints.")
                 self.aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
             if pset.cons_flag[3]:
-                print("TBD: Implement contact constraints")
+                print("Setting activated input constraints at endpoint")
+                if (pset.u_lower_input_endpoint is None or pset.u_upper_input_endpoint is None):
+                    raise Exception("Input endpoint limits not set for input endpoint constraints.")
+                self.aghf_wrapper.set_activated_input_limits_endpoint(pset.u_lower_input_endpoint, pset.u_upper_input_endpoint, pset.c_cons_input_endpoint, pset.k_cons_input_endpoint)
             if pset.cons_flag[4]:
+                print("TBD: Implement contact constraints")
+            if pset.cons_flag[5]:
                 print("TBD: Implement tracking constraints")
 
 
@@ -139,13 +151,13 @@ class Aghf(Cheb):
             - d_ps_values_ds (np.ndarray): (2*N*(p-1)) : flattened dXi/ds not considering the boundary
                 conditions
         """
-        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+        Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values)
 
         if self.mode == "general":
-            self.aghf_wrapper.compute_AGHF_RHS_no_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_no_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
         # modified here, added a phase1 mode
         elif self.mode == "phase1":
-            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
             # This is the code that will be used with the new formulation of the barrier function
             # Update with the new compute_AGHF_RHS, with scaling factor invovled
             
@@ -207,15 +219,14 @@ class Aghf(Cheb):
             d_ps_values_ds: np.ndarray: (2*N*(p-1)) : flattened dXi/ds not considering the boundary
                 conditions
         """
-        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+        Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values)
 
         if self.mode == "general":
             # This is the code that will be used with the new formulation of the barrier function
             # Update with the new compute_AGHF_RHS, with scaling factor invovled
-            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
-            # import pdb; pdb.set_trace()
+            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
         elif self.mode == "phase1": # need to scale this phase1 
-            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
         elif self.mode == "spiral":
             self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
         elif self.mode == "doubleint":
@@ -280,8 +291,8 @@ class Aghf(Cheb):
             - J (np.ndarray): (2 * N * (p-1), 2 * N * (p-1)): jacobian matrix that will be modified in place
         """
 
-        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
-        self.aghf_wrapper.compute_PSAGHF_jac_no_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+        Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values)
+        self.aghf_wrapper.compute_PSAGHF_jac_no_timescaling(Xi_e, dXi_e, ddXi_e, self.p - 1, X0_dX0_ddX0, Xf_dXf_ddXf, self.J_rhs)
         J[:, :] = self.J_rhs[:, :]
         return 0
     
@@ -295,11 +306,11 @@ class Aghf(Cheb):
             J: np.ndarray: (2 * N * (p-1), 2 * N * (p-1)): jacobian matrix that will be modified in place
         """
 
-        Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+        Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values)
         if self.mode == "phase1":
-            self.aghf_wrapper.compute_PSAGHF_jac_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+            self.aghf_wrapper.compute_PSAGHF_jac_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1, X0_dX0_ddX0, Xf_dXf_ddXf, self.J_rhs)
         else:
-            self.aghf_wrapper.compute_PSAGHF_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, self.J_rhs)
+            self.aghf_wrapper.compute_PSAGHF_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, X0_dX0_ddX0, Xf_dXf_ddXf, self.J_rhs)
         J[:, :] = self.J_rhs[:, :]
         return 0
 
@@ -621,7 +632,7 @@ class PostAghf(Aghf):
             Xi = self.encode(ps_values)
             dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
             ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
-            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            Xi_e, dXi_e, ddXi_e, _, _ = self.get_Xi_dXi_ddXi_evol(ps_values)
 
             # ------------------------------------------------------------ #
             # NOTE: # NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:
@@ -683,7 +694,7 @@ class PostAghf(Aghf):
 
         for ii in range(num_trajectories):
             ps_values = sol[ii, :]
-            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            Xi_e, dXi_e, ddXi_e, _, _ = self.get_Xi_dXi_ddXi_evol(ps_values)
             vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi_e, dXi_e)
             accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi_e, ddXi_e)
             d_ps_values_ds = self.compute_d_ps_values_ds(Xi_e, dXi_e, ddXi_e)
@@ -722,7 +733,7 @@ class PostAghf(Aghf):
 
         for ii in range(num_trajectories):
             ps_values = sol[ii, :]
-            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            Xi_e, dXi_e, ddXi_e, _, _ = self.get_Xi_dXi_ddXi_evol(ps_values)
             vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi_e, dXi_e)
             accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi_e, ddXi_e)
             d_ps_values_ds = self.compute_d_ps_values_ds(Xi_e, dXi_e, ddXi_e)
@@ -777,7 +788,7 @@ class PostAghf(Aghf):
             Xi = self.encode(ps_values)
             dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
             ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')            
-            Xi_e, dXi_e, ddXi_e = self.get_Xi_dXi_ddXi_evol(ps_values)
+            Xi_e, dXi_e, ddXi_e, _, _ = self.get_Xi_dXi_ddXi_evol(ps_values)
 
             action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
             vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi_e, dXi_e)

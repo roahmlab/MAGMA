@@ -219,6 +219,19 @@ class ParameterSetActivatedInput(ParameterSetBase):
 
     def __str__(self):
         return "ParameterSetActivatedInput"
+
+class ParameterSetActivatedInputEndpoint(ParameterSetBase):
+    def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                 ns_points, j_type, fp_urdf, c_cons, k_cons, u_lower, u_upper, q_traj=None):
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                         ns_points, j_type, fp_urdf, q_traj=q_traj)
+        self.c_cons = c_cons
+        self.k_cons = k_cons
+        self.u_lower = u_lower
+        self.u_upper = u_upper
+
+    def __str__(self):
+        return "ParameterSetActivatedInputEndpoint"
     
 class ParameterSetState(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
@@ -281,6 +294,7 @@ class ParameterSetActivated(ParameterSetBase):
                  c_cons_obs=None, k_cons_obs=None, obs_mat=None, 
                  c_cons_state=None, k_cons_state=None, x_lower_state=None, x_upper_state=None,
                  c_cons_input=None, k_cons_input=None, u_lower_input=None, u_upper_input=None, 
+                 c_cons_input_endpoint=None, k_cons_input_endpoint=None, u_lower_input_endpoint=None, u_upper_input_endpoint=None,
                  c_cons_contact=None, k_cons_contact=None, 
                  k_cons_traj_tracking=None,
                  time_scaling_factor=None,
@@ -303,9 +317,9 @@ class ParameterSetActivated(ParameterSetBase):
             - ns_points (int): Number of sample points.
             - j_type (np.ndarray): Joint type array (2*N, 1).
             - fp_urdf (str): File path to the URDF file.
-            - cons_flag (np.ndarray): an array of shape (5,) that contain 0s and 1s, to 
+            - cons_flag (np.ndarray): an array of shape (6,) that contain 0s and 1s, to 
                 indicate the type of constraints that is taking into consideration, 1 = 
-                True, 0 = False. [obs, state_limit, input, contact, trajectory_tracking]
+                True, 0 = False. [obs, state_limit, input, input_endpoint, contact, trajectory_tracking]
             - c_cons (float): Constraint activation function coefficient controlling how sharply the penalty activates upon constraint violation.
             - k_cons (float): Constraint penalty parameter.
             - obs_mat (np.ndarray): Obstacle matrix (num_obstacles, 4) where each row is [x, y, z, r] (center and radius of the sphere).
@@ -317,7 +331,7 @@ class ParameterSetActivated(ParameterSetBase):
         """
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
                          max_steps, ns_points, j_type, fp_urdf, q_traj=q_traj)
-        if len(cons_flag) != 5:
+        if len(cons_flag) != 6:
             print(f"cons_flag has wrong size = {len(cons_flag)}.")
             exit(1)
         self.cons_flag = cons_flag
@@ -333,6 +347,10 @@ class ParameterSetActivated(ParameterSetBase):
         self.k_cons_input = k_cons_input
         self.u_lower_input = u_lower_input
         self.u_upper_input = u_upper_input
+        self.c_cons_input_endpoint = c_cons_input_endpoint
+        self.k_cons_input_endpoint = k_cons_input_endpoint
+        self.u_lower_input_endpoint = u_lower_input_endpoint
+        self.u_upper_input_endpoint = u_upper_input_endpoint
         self.c_cons_contact = c_cons_contact
         self.k_cons_contact = k_cons_contact
         self.k_cons_traj_tracking = k_cons_traj_tracking
@@ -413,6 +431,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                                                 c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat, 
                                                 q_traj=q_traj, scenario_name=scenario_name)
                 parameter_sets.append(curr_param_set)
+    # TODO: implement input constraints, input constraints endpoint here
     elif class_cons == ParameterSetActivated:
         if (type(k_cons_v) == list) and (type(c_cons_v) == list):
 

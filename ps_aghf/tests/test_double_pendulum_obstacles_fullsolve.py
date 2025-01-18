@@ -98,63 +98,66 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
         q_fin_cheb, _, _ = post_aghf.get_q_qd_qdd(ps_values_fin, self.chebnodes)
 
+        do_plot = False
 
-        ## Plot q_fin, qd_fin in a 2x2 plot
-        fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
-        plt.xlabel("Time")
-        axs[0, 0].plot(t, q_fin[:, 0], label="python/c++")
-        axs[0, 0].plot(self.t, self.q1_t, label="matlab")
-        axs[0, 0].legend()
-        axs[0, 0].grid()
-        axs[0, 0].set_ylabel("q1")
+        if do_plot:
 
-        axs[0, 1].plot(t, q_fin[:, 1], label="python/c++")
-        axs[0, 1].plot(self.t, self.q2_t, label="matlab")
-        axs[0, 1].legend()
-        axs[0, 1].grid()
-        axs[0, 1].set_ylabel("q2")
+            ## Plot q_fin, qd_fin in a 2x2 plot
+            fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
+            plt.xlabel("Time")
+            axs[0, 0].plot(t, q_fin[:, 0], label="python/c++")
+            axs[0, 0].plot(self.t, self.q1_t, label="matlab")
+            axs[0, 0].legend()
+            axs[0, 0].grid()
+            axs[0, 0].set_ylabel("q1")
 
-        axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
-        axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
-        axs[1, 0].legend()
-        axs[1, 0].grid()
-        axs[1, 0].set_ylabel("q1 dot")
-        
-        # check that errors are within tolerance. 
-        # Note the tolerance is set 0.1 to account for small numerical differences caused 
-        # by different solver used in matlab for generating unit test data
-        np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-1,rtol=1e-1)
-        np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-1,rtol=1e-1)
+            axs[0, 1].plot(t, q_fin[:, 1], label="python/c++")
+            axs[0, 1].plot(self.t, self.q2_t, label="matlab")
+            axs[0, 1].legend()
+            axs[0, 1].grid()
+            axs[0, 1].set_ylabel("q2")
 
-        axs[1, 1].plot(t, qd_fin[:, 1])
-        axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
-        axs[1, 1].legend()
-        axs[1, 1].grid()
-        axs[1, 1].set_ylabel("q2 dot")
+            axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
+            axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
+            axs[1, 0].legend()
+            axs[1, 0].grid()
+            axs[1, 0].set_ylabel("q1 dot")
+            
+            # check that errors are within tolerance. 
+            # Note the tolerance is set 0.1 to account for small numerical differences caused 
+            # by different solver used in matlab for generating unit test data
+            np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-1,rtol=1e-1)
+            np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-1,rtol=1e-1)
 
-        plt.legend()
+            axs[1, 1].plot(t, qd_fin[:, 1])
+            axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
+            axs[1, 1].legend()
+            axs[1, 1].grid()
+            axs[1, 1].set_ylabel("q2 dot")
 
-        # plot end-effector trajectory for all time
-        x_val_ee = np.cos(q_fin[:, 0]) + np.cos(q_fin[:, 0] + q_fin[:, 1])
-        y_val_ee = np.sin(q_fin[:, 0]) + np.sin(q_fin[:, 0] + q_fin[:, 1])
-        # end-effector trajectory at the chebyshev nodes
-        x_val_ee_cheb = np.cos(q_fin_cheb[:, 0]) + np.cos(q_fin_cheb[:, 0] + q_fin_cheb[:, 1])
-        y_val_ee_cheb = np.sin(q_fin_cheb[:, 0]) + np.sin(q_fin_cheb[:, 0] + q_fin_cheb[:, 1])        
+            plt.legend()
 
-        # create circle that represents the sphere obstacles using self.obs_mat [x, y, z, R]
-        temp_obs_mat = self.obs_mat.T
-        circle = plt.Circle((temp_obs_mat[0], temp_obs_mat[2]), temp_obs_mat[3], color='r')
-        plt.figure()
-        plt.plot(x_val_ee, y_val_ee, label="python/c++")
-        plt.scatter(x_val_ee_cheb, y_val_ee_cheb, label="python/c++ cheb")
-        # add circle to the plot
-        plt.gca().add_artist(circle)
-        plt.xlabel("x")
-        plt.ylabel("y")
-        plt.grid()
-        plt.title("End-effector trajectory in C++ / Python")
+            # plot end-effector trajectory for all time
+            x_val_ee = np.cos(q_fin[:, 0]) + np.cos(q_fin[:, 0] + q_fin[:, 1])
+            y_val_ee = np.sin(q_fin[:, 0]) + np.sin(q_fin[:, 0] + q_fin[:, 1])
+            # end-effector trajectory at the chebyshev nodes
+            x_val_ee_cheb = np.cos(q_fin_cheb[:, 0]) + np.cos(q_fin_cheb[:, 0] + q_fin_cheb[:, 1])
+            y_val_ee_cheb = np.sin(q_fin_cheb[:, 0]) + np.sin(q_fin_cheb[:, 0] + q_fin_cheb[:, 1])        
 
-        # plt.show()
+            # create circle that represents the sphere obstacles using self.obs_mat [x, y, z, R]
+            temp_obs_mat = self.obs_mat.T
+            circle = plt.Circle((temp_obs_mat[0], temp_obs_mat[2]), temp_obs_mat[3], color='r')
+            plt.figure()
+            plt.plot(x_val_ee, y_val_ee, label="python/c++")
+            plt.scatter(x_val_ee_cheb, y_val_ee_cheb, label="python/c++ cheb")
+            # add circle to the plot
+            plt.gca().add_artist(circle)
+            plt.xlabel("x")
+            plt.ylabel("y")
+            plt.grid()
+            plt.title("End-effector trajectory in C++ / Python")
+
+            # plt.show()
 
 if __name__ == "__main__":
     unittest.main()

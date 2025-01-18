@@ -120,49 +120,53 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         # q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t)
         q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t)
 
-        # np.testing.assert_allclose(q_fin[:, 0], self.q1_t, atol=1e-6)
-        # np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-6)
-        # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
-        # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
-        # np.testing.assert_allclose(q_fin[:, 0], self.q1_t, atol=1e-6)
-        # np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-6)
-        # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
-        # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
+        do_plot = False
 
-        # ## Plot q_fin, qd_fin in a 2x2 plot
-        # fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
-        # plt.xlabel("Time")
-        # axs[0, 0].plot(t, q_fin[:, 0], label="python/c++")
-        # axs[0, 0].plot(self.t, self.q1_t, label="matlab")
-        # axs[0, 0].legend()
-        # axs[0, 0].grid()
-        # axs[0, 0].set_ylabel("q1")
+        if do_plot:
 
-        # axs[0, 1].plot(t, q_fin[:, 1], label="python/c++")
-        # axs[0, 1].plot(self.t, self.q2_t, label="matlab")
-        # axs[0, 1].legend()
-        # axs[0, 1].grid()
-        # axs[0, 1].set_ylabel("q2")
-        # # np.testing.assert_allclose(q_fin[:, 1], self.q2_t)
+            np.testing.assert_allclose(q_fin[:, 0], self.q1_t, atol=1e-6)
+            np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-6)
+            np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
+            np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
+            np.testing.assert_allclose(q_fin[:, 0], self.q1_t, atol=1e-6)
+            np.testing.assert_allclose(q_fin[:, 1], self.q2_t, atol=1e-6)
+            np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
+            np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
 
-        # axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
-        # axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
-        # axs[1, 0].legend()
-        # axs[1, 0].grid()
-        # axs[1, 0].set_ylabel("q1 dot")
-        # # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t)
+            ## Plot q_fin, qd_fin in a 2x2 plot
+            fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
+            plt.xlabel("Time")
+            axs[0, 0].plot(t, q_fin[:, 0], label="python/c++")
+            axs[0, 0].plot(self.t, self.q1_t, label="matlab")
+            axs[0, 0].legend()
+            axs[0, 0].grid()
+            axs[0, 0].set_ylabel("q1")
 
+            axs[0, 1].plot(t, q_fin[:, 1], label="python/c++")
+            axs[0, 1].plot(self.t, self.q2_t, label="matlab")
+            axs[0, 1].legend()
+            axs[0, 1].grid()
+            axs[0, 1].set_ylabel("q2")
+            # np.testing.assert_allclose(q_fin[:, 1], self.q2_t)
 
-        # axs[1, 1].plot(t, qd_fin[:, 1])
-        # axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
-        # axs[1, 1].legend()
-        # axs[1, 1].grid()
-        # axs[1, 1].set_ylabel("q2 dot")
-        # # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t)
+            axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
+            axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
+            axs[1, 0].legend()
+            axs[1, 0].grid()
+            axs[1, 0].set_ylabel("q1 dot")
+            # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t)
 
 
-        # plt.legend()
-        # # plt.show()
+            axs[1, 1].plot(t, qd_fin[:, 1])
+            axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
+            axs[1, 1].legend()
+            axs[1, 1].grid()
+            axs[1, 1].set_ylabel("q2 dot")
+            # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t)
+
+
+            plt.legend()
+            # plt.show()
         
 if __name__ == "__main__":
     unittest.main()

@@ -134,7 +134,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         
         # breakpoint()
 
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, pset.D, pset.D2, use_jacobian=False)
         aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
 
         print("\n**checking initial guess:\n")

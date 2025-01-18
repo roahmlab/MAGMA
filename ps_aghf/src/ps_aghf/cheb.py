@@ -26,8 +26,8 @@ class Cheb:
         self.X0 = X0
         self.Xf = Xf
         self.cheb_t = self._compute_cheb_t() # NOTE: the time vector is [1, ... , -1]
-        self.D = self._compute_D()
-        self.D2 = np.linalg.matrix_power(self.D, 2)
+        self.D = self._compute_D().astype(dtype=np.double, order='F')
+        self.D2 = np.linalg.matrix_power(self.D, 2).astype(dtype=np.double, order='F')
         self.D_ps = self.D[1 : -1, 1 : -1].astype(dtype=np.double, order='F')
         self.D2_ps = self.D2[1 : -1, 1 : -1].astype(dtype=np.double, order='F')
 
@@ -153,7 +153,18 @@ class Cheb:
         dXi_e = np.asfortranarray(dXi[ 1 : -1, :])
         ddXi_e = np.asfortranarray(ddXi[ 1 : -1, :])
 
-        return Xi_e, dXi_e, ddXi_e
+        X0 = np.asfortranarray(Xi[-1, :])
+        dX0 = np.asfortranarray(dXi[-1, :])
+        ddX0 = np.asfortranarray(ddXi[-1, :])
+
+        Xf = np.asfortranarray(Xi[0, :])
+        dXf = np.asfortranarray(dXi[0, :])
+        ddXf = np.asfortranarray(ddXi[0, :])
+
+        X0_dX0_ddX0 = np.vstack((X0, dX0, ddX0)).astype(dtype=np.double, order='F')
+        Xf_dXf_ddXf = np.vstack((Xf, dXf, ddXf)).astype(dtype=np.double, order='F')
+
+        return Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf
     
     def get_Xi_dXi_ddXi(self, ps_values):
         """
