@@ -28,7 +28,7 @@ class TestAghfInputConstraintsRHS(unittest.TestCase):
 
         self.aghf_rhs = np.transpose(self.data["AGHF_RHS_res"]).astype(dtype=np.double, order='F')
         
-        # NOTE: kind of hacky, but D and D2 are slow to generate with 1000 tests
+        # NOTE: generate faux D and D2
         self.D = np.zeros(shape=(self.num_tests + 2, self.num_tests + 2)).astype(dtype=np.double, order='F')
         self.D2 = np.zeros(shape=(self.num_tests + 2, self.num_tests + 2)).astype(dtype=np.double, order='F')
 

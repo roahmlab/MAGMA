@@ -108,7 +108,7 @@ print("c_cons: ", c_cons)
 print("k_cons: ", k_cons)
 
 pset = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
-                                    max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=np.array([1, 1, 1, 0]),
+                                    max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=np.array([1, 1, 1, 0, 0, 0]),
                                     c_cons_obs=c_cons, k_cons_obs=k_cons, obs_mat=obs_mat, scenario_name=SCENARIO_NAME, 
                                     c_cons_state=c_cons, k_cons_state=k_cons, x_lower_state= x_lower_state, x_upper_state=x_upper_state, 
                                     c_cons_input=c_cons, k_cons_input=k_cons, u_lower_input=torque_limit_lower, u_upper_input=torque_limit_upper, 
@@ -162,38 +162,38 @@ aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, 
 # xd_fin = np.array(np.concatenate((qd_fin, qdd_fin), axis=1), order='F')
 
 
-print("\n***checking initial guess:")
-flag = aghf_wrapper.constraints_checker(X_cheb_ini, Xd_cheb_ini)
-if not flag:
-    print("initial guess violate the obstacles!")
-else:
-    print("initial guess is obstacle free!")
+# print("\n***checking initial guess:")
+# flag = aghf_wrapper.constraints_checker(X_cheb_ini, Xd_cheb_ini)
+# if not flag:
+#     print("initial guess violate the obstacles!")
+# else:
+#     print("initial guess is obstacle free!")
 
-print("\n***checking post phase1:")
-flag = aghf_wrapper.constraints_checker(X_cheb_post_p1, Xd_cheb_post_p1)
-if not flag:
-    print("post phase1 violate the obstacles!")
-else:
-    print("post phase1 is obstacle free!")
+# print("\n***checking post phase1:")
+# flag = aghf_wrapper.constraints_checker(X_cheb_post_p1, Xd_cheb_post_p1)
+# if not flag:
+#     print("post phase1 violate the obstacles!")
+# else:
+#     print("post phase1 is obstacle free!")
 
-print("\n***checking final trajectory:")
-flag = aghf_wrapper.constraints_checker(X_cheb_fin, Xd_cheb_fin)
-if not flag:
-    print("final trajectory violate the obstacles!")
-else:
-    print("final trajectory is obstacle free!")
+# print("\n***checking final trajectory:")
+# flag = aghf_wrapper.constraints_checker(X_cheb_fin, Xd_cheb_fin)
+# if not flag:
+#     print("final trajectory violate the obstacles!")
+# else:
+#     print("final trajectory is obstacle free!")
 
-print("printing g value for input limit")
-g_value_for_input_upper_and_lower = aghf_wrapper.get_g_value_for_input_upper_and_lower()
-for i, node in enumerate(g_value_for_input_upper_and_lower):
-    print(f"\nfor {i}th node:")
-    print(node)
+# print("printing g value for input limit")
+# g_value_for_input_upper_and_lower = aghf_wrapper.get_g_value_for_input_upper_and_lower()
+# for i, node in enumerate(g_value_for_input_upper_and_lower):
+#     print(f"\nfor {i}th node:")
+#     print(node)
 
-print("printing g value for state limit")
-g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
-for i, node in enumerate(g_value_for_upper_and_lower):
-    print(f"\nfor {i}th node:")
-    print(node)
+# print("printing g value for state limit")
+# g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
+# for i, node in enumerate(g_value_for_upper_and_lower):
+#     print(f"\nfor {i}th node:")
+#     print(node)
 
 
 

@@ -162,7 +162,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
 
 
         plt.legend()
-        plt.savefig("test_run_single_static_phase1_phase2_state_constraints_jac.png")
+        # plt.savefig("test_run_single_static_phase1_phase2_state_constraints_jac.png")
         
 
 if __name__ == "__main__":

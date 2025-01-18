@@ -29,7 +29,7 @@ class TestAghfDoublePendulum(unittest.TestCase):
         self.test_a = self.data['test_a'].reshape(-1)
         self.rhs_res = self.data['rhs_res']
 
-        # NOTE: kind of hacky, but D and D2 are slow to generate with many tests
+        # NOTE: generate faux D and D2
         self.D = np.zeros(shape=(3, 3)).astype(dtype=np.double, order='F')
         self.D2 = np.zeros(shape=(3, 3)).astype(dtype=np.double, order='F')
 

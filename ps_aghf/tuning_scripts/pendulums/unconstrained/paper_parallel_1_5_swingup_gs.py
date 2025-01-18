@@ -101,7 +101,7 @@ def main():
         all_psets += curr_psets
     
     print("number of cases: ", len(all_psets))
-    experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, SET_OBSTACLES, FP_FOLDER_STORE)
+    experiment = Experiment(all_psets, TIMEOUT, PRINT_DEBUG, FP_FOLDER_STORE)
     experiment.run_parallel(max_workers=int(MAX_WORKERS))
 
     print("finished solving in parallel.")
@@ -115,7 +115,7 @@ def main():
     pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
                                     fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS, method_int=METHOD_INT)
     pp_fwd.run(MAX_WORKERS_FWD)
-    print("finished forward simulating")    
+    print("finished forward simulating")
 
     print("Finished swingup")
 

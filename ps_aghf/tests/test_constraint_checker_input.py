@@ -109,9 +109,9 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         
         g_value_for_input_upper_and_lower = aghf_wrapper.get_g_value_for_input_upper_and_lower()
 
-        for i, node in enumerate(g_value_for_input_upper_and_lower):
-            print(f"\nfor {i}th node:")
-            print(node)
+        # for i, node in enumerate(g_value_for_input_upper_and_lower):
+        #     print(f"\nfor {i}th node:")
+        #     print(node)
 
         if (flag):
             print("All clear, no node is vilolating the input limits.\n")

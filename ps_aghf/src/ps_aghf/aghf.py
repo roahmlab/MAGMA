@@ -5,6 +5,7 @@ from .parameter_set import ParameterSetActivatedSimpleSphere
 from .parameter_set import ParameterSetActivatedInput
 from .parameter_set import ParameterSetActivatedInputEndpoint
 from .parameter_set import ParameterSetState
+from .parameter_set import ParameterSetPositionTracking
 from .parameter_set import ParameterSetActivated
 from .utils import load_from_pickle
 import aghf_pybind
@@ -85,6 +86,8 @@ class Aghf(Cheb):
         elif isinstance(pset, ParameterSetActivatedInputEndpoint):
             print("Setting activated input limit endpoint constraints")
             self.aghf_wrapper.set_activated_input_limits_endpoint(pset.u_lower, pset.u_upper, pset.c_cons, pset.k_cons)
+        elif isinstance(pset, ParameterSetPositionTracking):
+            self.aghf_wrapper.set_q_trajectory_penalty(pset.q_traj_ref, self.p-1, pset.k_cons)
         elif isinstance(pset, ParameterSetActivated):
             print("Setting activated constraints:")
             if pset.cons_flag[0]:
@@ -92,6 +95,7 @@ class Aghf(Cheb):
                 self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
             if pset.cons_flag[1]:
                 print("Setting activated state constraints")
+                # ipdb.set_trace()
                 self.aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
             if pset.cons_flag[2]:
                 print("Setting activated input constraints")
@@ -99,6 +103,10 @@ class Aghf(Cheb):
             if pset.cons_flag[3]:
                 print("Setting activated input constraints at endpoints")
                 self.aghf_wrapper.set_activated_input_limits_endpoint(pset.u_lower_input_endpoint, pset.u_upper_input_endpoint, pset.c_cons_input_endpoint, pset.k_cons_input_endpoint)
+            if pset.cons_flag[4]:
+                print("TBD: Implement contact constraints")
+            if pset.cons_flag[5]:
+                print("TBD: Implement tracking constraints")
 
 
         
@@ -418,7 +426,8 @@ class PostAghf(Aghf):
                 self.pset.c_cons = temp_result[0].c_cons
                 self.pset.k_cons = temp_result[0].k_cons            
         else:
-            self.pset = ParameterSetBase.create_instance_from_result(temp_result)
+            # self.pset = ParameterSetBase.create_instance_from_result(temp_result)
+            self.pset = temp_result.pset
             self.first_result = temp_result
             self.s_span = temp_result.s_span
             if hasattr(temp_result, "k_cons"):

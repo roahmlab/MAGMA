@@ -28,9 +28,11 @@ PYBIND11_MODULE(aghf_pybind, m)
       .def("set_state_limits", &AghfPybindWrapper::set_state_limits)
       .def("CRBA_D", &AghfPybindWrapper::CRBA_D)
       .def("CRBA_2D", &AghfPybindWrapper::CRBA_2D)
-      .def("compute_PSAGHF_jac_PHASE1", &AghfPybindWrapper::compute_PSAGHF_jac_PHASE1)
+      .def("compute_PSAGHF_jac_PHASE1",
+           &AghfPybindWrapper::compute_PSAGHF_jac_PHASE1)
       .def("compute_PSAGHF_jac", &AghfPybindWrapper::compute_PSAGHF_jac)
-      .def("compute_PSAGHF_jac_no_timescaling", &AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling)
+      .def("compute_PSAGHF_jac_no_timescaling",
+           &AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling)
       .def("compute_AGHF_RHS_doubleint",
            &AghfPybindWrapper::compute_AGHF_RHS_doubleint)
       .def("compute_AGHF_RHS_spiral",
@@ -38,9 +40,12 @@ PYBIND11_MODULE(aghf_pybind, m)
       .def("compute_AGHF_RHS_doubleint_vel_cons",
            &AghfPybindWrapper::compute_AGHF_RHS_doubleint_vel_cons)
       .def("compute_AGHF_RHS", &AghfPybindWrapper::compute_AGHF_RHS)
-      .def("compute_AGHF_RHS_PHASE1", &AghfPybindWrapper::compute_AGHF_RHS_PHASE1)
-      .def("compute_AGHF_RHS_PHASE1_no_timescaling", &AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling)
-      .def("compute_AGHF_RHS_no_timescaling", &AghfPybindWrapper::compute_AGHF_RHS_no_timescaling)
+      .def("compute_AGHF_RHS_PHASE1",
+           &AghfPybindWrapper::compute_AGHF_RHS_PHASE1)
+      .def("compute_AGHF_RHS_PHASE1_no_timescaling",
+           &AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling)
+      .def("compute_AGHF_RHS_no_timescaling",
+           &AghfPybindWrapper::compute_AGHF_RHS_no_timescaling)
       .def("set_activated_state_limits",
            &AghfPybindWrapper::set_activated_state_limits)
       .def("set_activated_input_limits",
@@ -49,8 +54,11 @@ PYBIND11_MODULE(aghf_pybind, m)
            &AghfPybindWrapper::set_activated_input_limits_endpoint)
       .def("set_activated_obstacles",
            &AghfPybindWrapper::set_activated_obstacles)
-      .def("constraints_checker",
-           &AghfPybindWrapper::constraints_checker)
+      .def("set_q_trajectory_penalty",
+           &AghfPybindWrapper::set_q_trajectory_penalty)
+      .def("constraints_checker", &AghfPybindWrapper::constraints_checker)
+      .def("constraints_checker_beta",
+           &AghfPybindWrapper::constraints_checker_beta)
       .def("get_g_value_for_sphere_obs",
            &AghfPybindWrapper::get_g_value_for_sphere_obs)
       .def("get_g_value_for_upper_and_lower",
