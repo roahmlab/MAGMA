@@ -89,19 +89,25 @@ class Aghf(Cheb):
         elif isinstance(pset, ParameterSetPositionTracking):
             self.aghf_wrapper.set_q_trajectory_penalty(pset.q_traj_ref, self.p-1, pset.k_cons)
         elif isinstance(pset, ParameterSetActivated):
-            print("Setting activated constraints:")
             if pset.cons_flag[0]:
                 print("Setting activated obstacle constraints")
+                if (pset.obs_mat is None):
+                    raise Exception("Obstacle mat not set for obstacle constraints.")
                 self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
             if pset.cons_flag[1]:
                 print("Setting activated state constraints")
-                # ipdb.set_trace()
+                if (pset.x_lower_state is None or pset.x_upper_state is None):
+                    raise Exception("State limits not set for state constraints.")
                 self.aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
             if pset.cons_flag[2]:
                 print("Setting activated input constraints")
+                if (pset.u_lower_input is None or pset.u_upper_input is None):
+                    raise Exception("Input limits not set for input constraints.")
                 self.aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
             if pset.cons_flag[3]:
-                print("Setting activated input constraints at endpoints")
+                print("Setting activated input constraints at endpoint")
+                if (pset.u_lower_input_endpoint is None or pset.u_upper_input_endpoint is None):
+                    raise Exception("Input endpoint limits not set for input endpoint constraints.")
                 self.aghf_wrapper.set_activated_input_limits_endpoint(pset.u_lower_input_endpoint, pset.u_upper_input_endpoint, pset.c_cons_input_endpoint, pset.k_cons_input_endpoint)
             if pset.cons_flag[4]:
                 print("TBD: Implement contact constraints")
