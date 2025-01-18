@@ -15,13 +15,14 @@ PYBIND11_MODULE(aghf_pybind, m)
   py::class_<AghfPybindWrapper>(m, "AghfPybindWrapper")
       .def(py::init<double, int>())
       .def(py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>,
-                      Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>, double, bool>(),
+                      Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>, double, int, bool>(),
              py::arg("urdf_filename"),
              py::arg("k_val"),
              py::arg("j_type_val"),
              py::arg("D_val"),
              py::arg("D2_val"),
              py::arg("scaling_val") = 1,
+             py::arg("fixed_end_joint_force_mode") = 0,
              py::arg("use_jacobian") = true)
       .def("set_obstacles", &AghfPybindWrapper::set_obstacles)
       .def("set_state_limits", &AghfPybindWrapper::set_state_limits)

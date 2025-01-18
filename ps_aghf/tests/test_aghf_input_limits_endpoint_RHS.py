@@ -55,7 +55,7 @@ class TestAghfInputConstraintsEndpointRHS(unittest.TestCase):
         u_max = self.test_Umax[0,:].reshape(-1, 1).astype(dtype=np.double, order='F')
         u_min = (-1) * u_max
 
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, 1, False)
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, use_jacobian=False)
         aghf_wrapper.set_activated_input_limits_endpoint(u_min, u_max, c_cons, k_cons)
         aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, self.num_tests, self.X0_dX0_ddX0, self.Xf_dXf_ddXf, mat_dXi_ds)
         

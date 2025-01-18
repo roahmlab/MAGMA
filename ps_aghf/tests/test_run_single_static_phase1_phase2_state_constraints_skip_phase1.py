@@ -92,7 +92,7 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         # Override init_ps_values with the values used in matlab. This functionality should be moved
         # to ParameterSetBase soon.
         pset.init_ps_values = self.init_ps_values
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, pset.D, pset.D2, 1, False)
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, pset.D, pset.D2, use_jacobian=False)
         aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, 
                                                          pset.k_cons)
         transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf) # only using the encoder and decoder

@@ -54,7 +54,7 @@ class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
             Xdd = self.test_Xdd[:, ii].reshape(1, -1).astype(dtype=np.double, order='F')
             x_max = self.test_x_max.reshape(-1).astype(dtype=np.double, order='F')
             # should remove k_cons from the constructor, because I do not use that member variable
-            aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, 1, False)
+            aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, use_jacobian=False)
             aghf_wrapper.set_activated_state_limits(-x_max, x_max, c_cons, k_cons)
 
             """print(X)

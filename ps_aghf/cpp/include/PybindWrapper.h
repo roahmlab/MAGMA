@@ -6,30 +6,31 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
-#include "ActivatedSphereAvoidancePenalty.h"
-#include "ActivatedStateLimitsPenalty.h"
 #include "ActivatedInputLimitsPenalty.h"
 #include "ActivatedInputLimitsEndpointPenalty.h"
+#include "ActivatedSphereAvoidancePenalty.h"
+#include "ActivatedStateLimitsPenalty.h"
+#include "LowerDifferenceInequalityConstraint.h"
+#include "Penalty.h"
 #include "Spatial.h"
+#include "SphereInequalityConstraint.h"
 #include "SphereObstacleAvoidanceBarrier.h"
 #include "StateLimitsBarrier.h"
+#include "TrajectoryTrackingPenalty.h"
+#include "UpperDifferenceInequalityConstraint.h"
 #include "tensor_utils.hpp"
 
-#include "SphereInequalityConstraint.h"
-#include "LowerDifferenceInequalityConstraint.h"
-#include "UpperDifferenceInequalityConstraint.h"
-
-// #include "ID_FO_AZA.hpp"
 #include <chrono>
+#include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <optional>
+#include <tuple>
 #include <unsupported/Eigen/CXX11/Tensor>
 #include <unsupported/Eigen/KroneckerProduct>
 #include <vector>
-#include <cmath>
-#include <tuple>
 
 #include "pinocchio/algorithm/aba-derivatives.hpp"
 #include "pinocchio/algorithm/crba.hpp"
@@ -39,6 +40,7 @@
 #include "pinocchio/algorithm/rnea.hpp"
 #include "pinocchio/bindings/python/parsers/urdf.hpp"
 #include "pinocchio/parsers/urdf.hpp"
+
 
 namespace py = pybind11;
 namespace pino = pinocchio;
@@ -51,8 +53,14 @@ class AghfPybindWrapper
 
   pino::Model model;
   pino::Data data;
+
+  // Model and Data to use to compute the forces at the end effector
+  pino::Model model_end_joint_forces;
+  pino::Data data_end_joint_forces;
+
   double k = 1;
   int N = 1;
+
   // Initializing time scale factor
   double scaling = 1;
   Eigen::VectorXd j_type;
@@ -71,6 +79,7 @@ class AghfPybindWrapper
 
   std::vector<std::unique_ptr<Barriers>> barriers_vec;
   std::vector<std::unique_ptr<ActivatedPenalty>> activated_penalty_vec;
+  std::vector<std::unique_ptr<Penalty>> penalty_vec;
   std::vector<std::unique_ptr<ActivatedPenalty>> activated_penalty_at_endpoint_vec;
 
   // vectors for constraint checker
@@ -79,10 +88,18 @@ class AghfPybindWrapper
   std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_ineq_cons_vec;
   std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_input_ineq_cons_vec;
   std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_input_ineq_cons_vec;
-  //vectors to store g values:
-  std::vector<MatX> g_value_for_sphere_obs; // 3d, first dimension correpsond to ith node, second dimension correspond to jth joint, the third dimension correspond to kth obstacle
-  std::vector<MatX> g_value_for_upper_and_lower;// 3d, first dimension correspond to ith node, second dimension correspond to jth state, for the third dimension, col 0 is upper, col 1 is lower 
-  std::vector<MatX> g_value_for_input_upper_and_lower; 
+
+  // vectors to store g values:
+  std::vector<MatX>
+      g_value_for_sphere_obs;  // 3d, first dimension correpsond to ith node,
+                               // second dimension correspond to jth joint, the
+                               // third dimension correspond to kth obstacle
+  std::vector<MatX>
+      g_value_for_upper_and_lower;  // 3d, first dimension correspond to ith
+                                    // node, second dimension correspond to jth
+                                    // state, for the third dimension, col 0 is
+                                    // upper, col 1 is lower
+  std::vector<MatX> g_value_for_input_upper_and_lower;
 
   double penalty_value;
   VecX d_penalty_dx;
@@ -302,6 +319,10 @@ class AghfPybindWrapper
    * @param[in] D_val Full Pseudospectral First derivative matrix.
    * @param[in] D2_val Full Pseudospectral Second derivative matrix.
    * @param[in] scaling_val Scaling factor.
+   * @param[in] fixed_end_joint_force_mode Flag to determine whether you want to
+   * compute the forces at the fixed end joint of a kinematic chain. (Needed to
+   * compute the forces at the end effector of a kinematic chain like done in
+   * the Waiter problem)
    * @param[in] use_jacobian true for analytical jacobian, false for numerical jacobian
    */
   AghfPybindWrapper(const std::string& urdf_filename,
@@ -310,6 +331,7 @@ class AghfPybindWrapper
                     Eigen::Ref<MatX> D_val,
                     Eigen::Ref<MatX> D2_val,
                     double scaling_val=1,
+                    int fixed_end_joint_force_mode=0,
                     bool use_jacobian=true);
 
   /**

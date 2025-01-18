@@ -56,7 +56,7 @@ class TestAghfActivatedObstacleContraintsDoublePendulum(unittest.TestCase):
             Xdd = self.test_Xdd[ii, :].reshape(1, -1).astype(dtype=np.double, order='F')
             obstacles = self.single_obs_mat[:, ii].reshape(1, -1)
 
-            aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, 1, False)
+            aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, use_jacobian=False)
             aghf_wrapper.set_activated_obstacles(obstacles, c_cons, k_cons)
             aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, self.X0_dX0_ddX0, self.Xf_dXf_ddXf, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds

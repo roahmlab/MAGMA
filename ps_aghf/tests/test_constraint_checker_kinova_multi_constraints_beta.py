@@ -140,7 +140,7 @@ x_upper_state = np.concatenate((joints_limit_upper, velocity_limit_upper)).astyp
 u_lower_input = np.array([-56.7, -56.7, -56.7, -56.7, -29.4, -29.4, -29.4]).astype(dtype=np.double, order='F')
 u_upper_input = np.array([56.7, 56.7, 56.7, 56.7, 29.4, 29.4, 29.4]).astype(dtype=np.double, order='F')
 
-aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type, pset.D, pset.D2, 1, False)
+aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type, pset.D, pset.D2, use_jacobian=False)
 aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
 aghf_wrapper.set_activated_state_limits(x_lower_state, x_upper_state, pset.c_cons, pset.k_cons)
 aghf_wrapper.set_activated_input_limits(u_lower_input, u_upper_input, pset.c_cons, pset.k_cons)

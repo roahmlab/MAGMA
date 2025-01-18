@@ -292,7 +292,7 @@ class Experiment:
         X_init = transformer.encode(pset.init_ps_values)
         Xd_init = np.dot(pset.D, X_init).astype(dtype=np.double, order='F')
         
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, 1, False)
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, scaling_val=scaling, use_jacobian=use_jacobian)
 
         if isinstance(pset, ParameterSetActivatedState):
             # print("Setting activated state constraints")

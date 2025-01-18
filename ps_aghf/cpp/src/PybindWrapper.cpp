@@ -15,6 +15,7 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
                                      Eigen::Ref<MatX> D_val,
                                      Eigen::Ref<MatX> D2_val,
                                      double scaling_val,
+                                     int fixed_end_joint_force_mode,
                                      bool use_jacobian)
 {
 
@@ -22,13 +23,62 @@ AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
   k = k_val;
   j_type = j_type_val;
   scaling = scaling_val;
-  pino::urdf::buildModel(urdf_filename, model);
 
   D = D_val;
   D2 = D2_val;
   num_ps_nodes = D.rows() - 2;
 
-  data = pino::Data(model);
+  // If no fixed end joint force mode is set, build the model as is, if it is
+  // set however, build two models, one to use for computing the forces at the
+  // end effector and the other to use for the rest of the computations
+  if (fixed_end_joint_force_mode == 0)
+  {
+    pino::urdf::buildModel(urdf_filename, model);
+    data = pino::Data(model);
+
+    // std::cout << "Joint names for full model no flag: " << std::endl;
+    // for (pinocchio::JointIndex joint_id = 0;
+    //      joint_id < (pinocchio::JointIndex)model.njoints; ++joint_id)
+    // {
+    //   std::cout << "Joint idx: " << joint_id
+    //             << ", Name: " << model.names[joint_id] << std::endl;
+    // }
+  }
+  else
+  {
+    pino::urdf::buildModel(urdf_filename, model_end_joint_forces);
+    data_end_joint_forces = pino::Data(model_end_joint_forces);
+    Eigen::VectorXd init_joint_config =
+        Eigen::VectorXd::Zero(model_end_joint_forces.nv);
+
+    // Build reduced model where the last joint is fixed to not be able to
+    // actuate that joint as is the case in reality
+    std::vector<pinocchio::JointIndex> joints_to_lock_by_id = {
+        (pinocchio::JointIndex)model_end_joint_forces.nv};
+    pinocchio::buildReducedModel(
+        model_end_joint_forces, joints_to_lock_by_id,
+        Eigen::VectorXd::Zero(model_end_joint_forces.nv), model);
+
+    data = pino::Data(model);
+
+    //   std::cout << "Joint names for forces model: " << std::endl;
+    //   for (pinocchio::JointIndex joint_id = 0;
+    //        joint_id < (pinocchio::JointIndex)model_end_joint_forces.njoints;
+    //        ++joint_id)
+    //   {
+    //     std::cout << "Joint idx: " << joint_id
+    //               << ", Name: " << model_end_joint_forces.names[joint_id]
+    //               << std::endl;
+    //   }
+
+    //   std::cout << "Joint names for fixed joint model: " << std::endl;
+    //   for (pinocchio::JointIndex joint_id = 0;
+    //        joint_id < (pinocchio::JointIndex)model.njoints; ++joint_id)
+    //   {
+    //     std::cout << "Joint idx: " << joint_id
+    //               << ", Name: " << model.names[joint_id] << std::endl;
+    //   }
+  }
 
   // define gravity explicitly
   model.gravity.linear()(2) = -9.81;
