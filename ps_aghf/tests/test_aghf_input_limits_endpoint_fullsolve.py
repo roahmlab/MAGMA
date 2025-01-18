@@ -56,8 +56,8 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         self.xf = np.concatenate((self.q_end, self.qd_end)).astype(dtype=np.double, order='F')
 
         # input limits
-        self.u_max = np.array([-100, -30]).reshape(-1, 1).astype(dtype=np.double, order='F')
-        self.u_min = np.array([100, 30]).reshape(-1, 1).astype(dtype=np.double, order='F')
+        self.u_max = np.array([100, 30]).reshape(-1, 1).astype(dtype=np.double, order='F')
+        self.u_min = np.array([-100, -30]).reshape(-1, 1).astype(dtype=np.double, order='F')
 
         print("Parameters: ")
         print("p: ", self.p)
@@ -116,73 +116,77 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         num_cols = 4
         num_rows = math.ceil(post_aghf.N / num_cols)
 
-        # plot solution trajectories
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf.N):
-            ax = axs[ii]
-            ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
-            ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
-            ax.legend()
+        do_plot = False
+        
+        if do_plot:
 
-        for ax in axs[post_aghf.N:]:
-            fig.delaxes(ax)
+            # plot solution trajectories
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf.N):
+                ax = axs[ii]
+                ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
+                ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
+                ax.legend()
 
-
-        plt.tight_layout()
-        plt.savefig(f"input_endpoint_solution_trajectory.png")
-
-        # plot u
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf.N):
-            ax = axs[ii]
-            ax.plot(solution.t, U_actual[:, ii], label=f'u{ii}: Actual/real')
-            ax.plot(solution.t, U_sol[:, ii], label=f'u{ii}: extracted from AGHF solution')
-            ax.legend()
-
-            ax.axhline(y=-self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
-            ax.axhline(y=self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
-
-            for node in chebnodes:
-                ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
-        for ax in axs[post_aghf.N:]:
-            fig.delaxes(ax)
-        plt.tight_layout()
-        plt.savefig(f"input_endpoint_solution_u.png")
-
-        # plot initial trajectories
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf.N):
-            ax = axs[ii]
-            ax.plot(t_interp, X_aghf_ini_t[:, ii], label=f'AGHF initial solution q_{ii+1}')
-            ax.legend()
-
-        for ax in axs[post_aghf.N:]:
-            fig.delaxes(ax)
+            for ax in axs[post_aghf.N:]:
+                fig.delaxes(ax)
 
 
-        plt.tight_layout()
-        plt.savefig(f"input_endpoint_initial_trajectory.png")
+            plt.tight_layout()
+            plt.savefig(f"input_endpoint_solution_trajectory.png")
 
-        # plot initial u
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf.N):
-            ax = axs[ii]
-            ax.scatter(chebnodes, U_nodes_ini[:, ii], label=f'initial u{ii}: extracted from AGHF solution')
-            ax.legend()
+            # plot u
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf.N):
+                ax = axs[ii]
+                ax.plot(solution.t, U_actual[:, ii], label=f'u{ii}: Actual/real')
+                ax.plot(solution.t, U_sol[:, ii], label=f'u{ii}: extracted from AGHF solution')
+                ax.legend()
 
-            ax.axhline(y=-self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
-            ax.axhline(y=self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+                ax.axhline(y=-self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+                ax.axhline(y=self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
 
-            for node in chebnodes:
-                ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
-        for ax in axs[post_aghf.N:]:
-            fig.delaxes(ax)
-        plt.tight_layout()
-        plt.savefig(f"input_endpoint_initial_u.png")
+                for node in chebnodes:
+                    ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
+            for ax in axs[post_aghf.N:]:
+                fig.delaxes(ax)
+            plt.tight_layout()
+            plt.savefig(f"input_endpoint_solution_u.png")
+
+            # plot initial trajectories
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf.N):
+                ax = axs[ii]
+                ax.plot(t_interp, X_aghf_ini_t[:, ii], label=f'AGHF initial solution q_{ii+1}')
+                ax.legend()
+
+            for ax in axs[post_aghf.N:]:
+                fig.delaxes(ax)
+
+
+            plt.tight_layout()
+            plt.savefig(f"input_endpoint_initial_trajectory.png")
+
+            # plot initial u
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf.N):
+                ax = axs[ii]
+                ax.scatter(chebnodes, U_nodes_ini[:, ii], label=f'initial u{ii}: extracted from AGHF solution')
+                ax.legend()
+
+                ax.axhline(y=-self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+                ax.axhline(y=self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+
+                for node in chebnodes:
+                    ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
+            for ax in axs[post_aghf.N:]:
+                fig.delaxes(ax)
+            plt.tight_layout()
+            plt.savefig(f"input_endpoint_initial_u.png")
 
 if __name__ == "__main__":
     unittest.main()

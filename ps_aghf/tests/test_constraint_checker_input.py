@@ -95,8 +95,6 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         pset.init_ps_values = self.init_ps_values
         X = pset.encode(pset.init_ps_values)
         Xd = np.dot(pset.D, X).astype(dtype=np.double, order='F')
-
-        # breakpoint()
         
 
         u_max = np.array([100, 100]).astype(dtype=np.double, order='F')
@@ -108,10 +106,6 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         flag = aghf_wrapper.constraints_checker(X, Xd)
         
         g_value_for_input_upper_and_lower = aghf_wrapper.get_g_value_for_input_upper_and_lower()
-
-        # for i, node in enumerate(g_value_for_input_upper_and_lower):
-        #     print(f"\nfor {i}th node:")
-        #     print(node)
 
         if (flag):
             print("All clear, no node is vilolating the input limits.\n")

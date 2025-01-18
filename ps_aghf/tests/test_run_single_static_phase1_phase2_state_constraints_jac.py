@@ -132,38 +132,42 @@ class TestAghfSolnDoublePendulumActivatedStateConstraints(unittest.TestCase):
         # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
         # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
 
-        ## Plot q_fin, qd_fin in a 2x2 plot
-        fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
-        plt.xlabel("Time")
-        axs[0, 0].plot(t, q_fin[:, 0], label="phase2")
-        axs[0, 0].plot(self.t, self.q1_t, label="phase1")
-        axs[0, 0].legend()
-        axs[0, 0].grid()
-        axs[0, 0].set_ylabel("q1")
+        do_plot = False
 
-        axs[0, 1].plot(t, q_fin[:, 1], label="phase2")
-        axs[0, 1].plot(self.t, self.q2_t, label="phase1")
-        axs[0, 1].legend()
-        axs[0, 1].grid()
-        axs[0, 1].set_ylabel("q2")
+        if do_plot:
 
-        axs[1, 0].plot(t, qd_fin[:, 0], label="phase2")
-        axs[1, 0].plot(self.t, self.q1d_t, label="phase1")
-        axs[1, 0].legend()
-        axs[1, 0].grid()
-        axs[1, 0].set_ylabel("q1 dot")
+            ## Plot q_fin, qd_fin in a 2x2 plot
+            fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
+            plt.xlabel("Time")
+            axs[0, 0].plot(t, q_fin[:, 0], label="phase2")
+            axs[0, 0].plot(self.t, self.q1_t, label="phase1")
+            axs[0, 0].legend()
+            axs[0, 0].grid()
+            axs[0, 0].set_ylabel("q1")
 
+            axs[0, 1].plot(t, q_fin[:, 1], label="phase2")
+            axs[0, 1].plot(self.t, self.q2_t, label="phase1")
+            axs[0, 1].legend()
+            axs[0, 1].grid()
+            axs[0, 1].set_ylabel("q2")
 
-        axs[1, 1].plot(t, qd_fin[:, 1], label="phase2")
-        axs[1, 1].plot(self.t, self.q2d_t, label="phase1")
-        axs[1, 1].legend()
-        axs[1, 1].grid()
-        axs[1, 1].set_ylabel("q2 dot")
+            axs[1, 0].plot(t, qd_fin[:, 0], label="phase2")
+            axs[1, 0].plot(self.t, self.q1d_t, label="phase1")
+            axs[1, 0].legend()
+            axs[1, 0].grid()
+            axs[1, 0].set_ylabel("q1 dot")
 
 
-        plt.legend()
-        # plt.savefig("test_run_single_static_phase1_phase2_state_constraints_jac.png")
-        
+            axs[1, 1].plot(t, qd_fin[:, 1], label="phase2")
+            axs[1, 1].plot(self.t, self.q2d_t, label="phase1")
+            axs[1, 1].legend()
+            axs[1, 1].grid()
+            axs[1, 1].set_ylabel("q2 dot")
+
+
+            plt.legend()
+            # plt.savefig("test_run_single_static_phase1_phase2_state_constraints_jac.png")
+            
 
 if __name__ == "__main__":
     unittest.main()

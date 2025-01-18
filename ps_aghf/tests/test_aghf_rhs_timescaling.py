@@ -41,10 +41,8 @@ class TestAghfDoublePendulum(unittest.TestCase):
         curr_dXi_ds = np.zeros(shape=(1, 4))
         mat_dXi_ds = np.zeros(shape=(4, self.num_tests))
         for ii in range(self.num_tests):
-            # print(f"Test {ii}")
             k = self.test_k[ii]
             scaling = self.test_a[ii]
-            # print(scaling)
             X = self.test_X[:, ii].reshape(1, -1)
             Xd = self.test_Xd[:, ii].reshape(1, -1)
             Xdd = self.test_Xdd[:, ii].reshape(1, -1)
@@ -52,7 +50,6 @@ class TestAghfDoublePendulum(unittest.TestCase):
             aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, self.X0_dX0_ddX0, self.Xf_dXf_ddXf, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
-        # ipdb.set_trace()
 
 if __name__ == "__main__":
     unittest.main()

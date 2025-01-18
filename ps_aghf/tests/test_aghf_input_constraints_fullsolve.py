@@ -89,7 +89,7 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         print("u^2 of the AGHF solution: ", u_sq_aghf)
 
         # post processing: forward simulate the AGHF solution
-        k_pos = 100 # TODO: what do these mean?
+        k_pos = 100
         k_vel = 100
         method_name_int = 'BDF'
         lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel)
@@ -101,76 +101,81 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         for ii in range(solution.y.shape[1]):
             U_actual[ii, :] = get_u_curr(t_interp[ii], solution.y[:, ii], U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel)
 
+
+        do_plot = False
+
         # post processing: plotting
-        num_cols = 4
-        num_rows = math.ceil(post_aghf.N / num_cols)
+        if do_plot:
 
-        # plot trajectories
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf.N):
-            ax = axs[ii]
-            ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
-            ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
-            ax.legend()
+            num_cols = 4
+            num_rows = math.ceil(post_aghf.N / num_cols)
 
-        for ax in axs[post_aghf.N:]:
-            fig.delaxes(ax)
+            # plot trajectories
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf.N):
+                ax = axs[ii]
+                ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
+                ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
+                ax.legend()
+
+            for ax in axs[post_aghf.N:]:
+                fig.delaxes(ax)
 
 
-        plt.tight_layout()
-        plt.savefig("input_constraints_fullsolve_trajectory.png")
+            plt.tight_layout()
+            plt.savefig("input_constraints_fullsolve_trajectory.png")
 
-        # plot velocities
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf.N):
-            ax = axs[ii]
-            idx = ii + post_aghf.N
-            ax.plot(solution.t, solution.y[idx, :], label=f'Integrated Trajectory qd_{ii+1}')
-            ax.plot(t_interp, X_aghf_t[:, idx], label=f'AGHF solution qd_{ii+1}')
-            ax.legend()
-        for ax in axs[post_aghf.N:]:
-            fig.delaxes(ax)
-        plt.tight_layout()
-        plt.savefig("input_constraints_fullsolve_velocities.png")
+            # plot velocities
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf.N):
+                ax = axs[ii]
+                idx = ii + post_aghf.N
+                ax.plot(solution.t, solution.y[idx, :], label=f'Integrated Trajectory qd_{ii+1}')
+                ax.plot(t_interp, X_aghf_t[:, idx], label=f'AGHF solution qd_{ii+1}')
+                ax.legend()
+            for ax in axs[post_aghf.N:]:
+                fig.delaxes(ax)
+            plt.tight_layout()
+            plt.savefig("input_constraints_fullsolve_velocities.png")
 
-        # plot u
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf.N):
-            ax = axs[ii]
-            ax.plot(solution.t, U_actual[:, ii], label=f'u{ii}: Actual/real')
-            ax.plot(solution.t, U_sol[:, ii], label=f'u{ii}: extracted from AGHF solution')
-            ax.legend()
+            # plot u
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf.N):
+                ax = axs[ii]
+                ax.plot(solution.t, U_actual[:, ii], label=f'u{ii}: Actual/real')
+                ax.plot(solution.t, U_sol[:, ii], label=f'u{ii}: extracted from AGHF solution')
+                ax.legend()
 
-            ax.axhline(y=self.u_lower[ii][0], linestyle="dashed", color="red", linewidth=0.5)
-            ax.axhline(y=self.u_upper[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+                ax.axhline(y=self.u_lower[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+                ax.axhline(y=self.u_upper[ii][0], linestyle="dashed", color="red", linewidth=0.5)
 
-            for node in chebnodes:
-                ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
-        for ax in axs[post_aghf.N:]:
-            fig.delaxes(ax)
-        plt.tight_layout()
-        plt.savefig("input_constraints_fullsolve_u.png")
+                for node in chebnodes:
+                    ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
+            for ax in axs[post_aghf.N:]:
+                fig.delaxes(ax)
+            plt.tight_layout()
+            plt.savefig("input_constraints_fullsolve_u.png")
 
-        norm_u_real = np.sum(U_actual * U_actual, axis=1)
-        u_sq_real = self.dt * np.sum(norm_u_real)
-        print("u^2 real when using a controller: ", u_sq_real)
+            norm_u_real = np.sum(U_actual * U_actual, axis=1)
+            u_sq_real = self.dt * np.sum(norm_u_real)
+            print("u^2 real when using a controller: ", u_sq_real)
 
-        # post processing: obtain the inf norm
-        x_right_sol = solution.y[:, -1].reshape(-1, 1) # TODO: what is this??
-        dif_bc = self.xf - x_right_sol
-        dif_pos = self.xf[:self.N, 0] - x_right_sol[:self.N, 0]
-        dif_vel = self.xf[self.N : , 0] - x_right_sol[self.N : , 0]
+            # post processing: obtain the inf norm
+            x_right_sol = solution.y[:, -1].reshape(-1, 1) # TODO: what is this??
+            dif_bc = self.xf - x_right_sol
+            dif_pos = self.xf[:self.N, 0] - x_right_sol[:self.N, 0]
+            dif_vel = self.xf[self.N : , 0] - x_right_sol[self.N : , 0]
 
-        inf_norm_all = np.linalg.norm(dif_bc, ord=np.inf)
-        inf_norm_pos = np.linalg.norm(dif_pos, ord=np.inf)
-        inf_norm_vel = np.linalg.norm(dif_vel, ord=np.inf)
+            inf_norm_all = np.linalg.norm(dif_bc, ord=np.inf)
+            inf_norm_pos = np.linalg.norm(dif_pos, ord=np.inf)
+            inf_norm_vel = np.linalg.norm(dif_vel, ord=np.inf)
 
-        print("Inf norm all: ", inf_norm_all)
-        print("Inf norm pos: ", inf_norm_pos)
-        print("Inf norm vel: ", inf_norm_vel)
+            print("Inf norm all: ", inf_norm_all)
+            print("Inf norm pos: ", inf_norm_pos)
+            print("Inf norm vel: ", inf_norm_vel)
 
 if __name__ == "__main__":
     unittest.main()

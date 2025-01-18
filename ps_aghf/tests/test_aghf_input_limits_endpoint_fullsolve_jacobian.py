@@ -56,8 +56,8 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         self.xf = np.concatenate((self.q_end, self.qd_end)).astype(dtype=np.double, order='F')
 
         # input limits
-        self.u_max = np.array([-100, -30]).reshape(-1, 1).astype(dtype=np.double, order='F')
-        self.u_min = np.array([100, 30]).reshape(-1, 1).astype(dtype=np.double, order='F')
+        self.u_max = np.array([100, 30]).reshape(-1, 1).astype(dtype=np.double, order='F')
+        self.u_min = np.array([-100, -30]).reshape(-1, 1).astype(dtype=np.double, order='F')
 
         print("Parameters: ")
         print("p: ", self.p)
@@ -120,117 +120,120 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         for ii in range(solution.y.shape[1]):
             U_actual_jac[ii, :] = get_u_curr(t_interp[ii], solution_jac.y[:, ii], U_sol_jac, t_interp, post_aghf_jac.model, X_aghf_t_jac, t_interp, k_pos, k_vel)
 
+        
+        do_plot = False
 
         # post processing: plotting
+        if do_plot:
 
-        num_cols = 4
-        num_rows = math.ceil(post_aghf.N / num_cols)
+            num_cols = 4
+            num_rows = math.ceil(post_aghf.N / num_cols)
 
-        # plot trajectories - no jacobian
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf.N):
-            ax = axs[ii]
-            ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
-            ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
-            ax.legend()
+            # plot trajectories - no jacobian
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf.N):
+                ax = axs[ii]
+                ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
+                ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
+                ax.legend()
 
-        for ax in axs[post_aghf.N:]:
-            fig.delaxes(ax)
+            for ax in axs[post_aghf.N:]:
+                fig.delaxes(ax)
 
-        plt.title("Trajectory No Jacobian")
-        plt.tight_layout()
-        plt.savefig("input_constraints_endpoint_fullsolve_trajectory_no_jac.png")
+            plt.title("Trajectory No Jacobian")
+            plt.tight_layout()
+            plt.savefig("input_constraints_endpoint_fullsolve_trajectory_no_jac.png")
 
-        # plot trajectories - with jacobian
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf_jac.N):
-            ax = axs[ii]
-            ax.plot(solution_jac.t, solution_jac.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
-            ax.plot(t_interp, X_aghf_t_jac[:, ii], label=f'AGHF solution q_{ii+1}')
-            ax.legend()
+            # plot trajectories - with jacobian
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf_jac.N):
+                ax = axs[ii]
+                ax.plot(solution_jac.t, solution_jac.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
+                ax.plot(t_interp, X_aghf_t_jac[:, ii], label=f'AGHF solution q_{ii+1}')
+                ax.legend()
 
-        for ax in axs[post_aghf_jac.N:]:
-            fig.delaxes(ax)
+            for ax in axs[post_aghf_jac.N:]:
+                fig.delaxes(ax)
 
-        plt.title("Trajectory With Jacobian")
-        plt.tight_layout()
-        plt.savefig("input_constraints_endpoint_fullsolve_trajectory_with_jac.png")
+            plt.title("Trajectory With Jacobian")
+            plt.tight_layout()
+            plt.savefig("input_constraints_endpoint_fullsolve_trajectory_with_jac.png")
 
-        # plot velocities - no jacobian
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf.N):
-            ax = axs[ii]
-            idx = ii + post_aghf.N
-            ax.plot(solution.t, solution.y[idx, :], label=f'Integrated Trajectory qd_{ii+1}')
-            ax.plot(t_interp, X_aghf_t[:, idx], label=f'AGHF solution qd_{ii+1}')
-            ax.legend()
-        for ax in axs[post_aghf.N:]:
-            fig.delaxes(ax)
+            # plot velocities - no jacobian
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf.N):
+                ax = axs[ii]
+                idx = ii + post_aghf.N
+                ax.plot(solution.t, solution.y[idx, :], label=f'Integrated Trajectory qd_{ii+1}')
+                ax.plot(t_interp, X_aghf_t[:, idx], label=f'AGHF solution qd_{ii+1}')
+                ax.legend()
+            for ax in axs[post_aghf.N:]:
+                fig.delaxes(ax)
 
-        plt.title("Velocity No Jacobian")
-        plt.tight_layout()
-        plt.savefig("input_constraints_endpoint_fullsolve_velocities_no_jac.png")
+            plt.title("Velocity No Jacobian")
+            plt.tight_layout()
+            plt.savefig("input_constraints_endpoint_fullsolve_velocities_no_jac.png")
 
-        # plot velocities - with jacobian
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf_jac.N):
-            ax = axs[ii]
-            idx = ii + post_aghf_jac.N
-            ax.plot(solution_jac.t, solution_jac.y[idx, :], label=f'Integrated Trajectory qd_{ii+1}')
-            ax.plot(t_interp, X_aghf_t_jac[:, idx], label=f'AGHF solution qd_{ii+1}')
-            ax.legend()
-        for ax in axs[post_aghf.N:]:
-            fig.delaxes(ax)
-        
-        plt.title("Velocity With Jacobian")
-        plt.tight_layout()
-        plt.savefig("input_constraints_endpoint_fullsolve_velocities_with_jac.png")
+            # plot velocities - with jacobian
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf_jac.N):
+                ax = axs[ii]
+                idx = ii + post_aghf_jac.N
+                ax.plot(solution_jac.t, solution_jac.y[idx, :], label=f'Integrated Trajectory qd_{ii+1}')
+                ax.plot(t_interp, X_aghf_t_jac[:, idx], label=f'AGHF solution qd_{ii+1}')
+                ax.legend()
+            for ax in axs[post_aghf.N:]:
+                fig.delaxes(ax)
+            
+            plt.title("Velocity With Jacobian")
+            plt.tight_layout()
+            plt.savefig("input_constraints_endpoint_fullsolve_velocities_with_jac.png")
 
-        # plot u - no jacobian
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf.N):
-            ax = axs[ii]
-            ax.plot(solution.t, U_actual[:, ii], label=f'u{ii}: Actual/real')
-            ax.plot(solution.t, U_sol[:, ii], label=f'u{ii}: extracted from AGHF solution')
-            ax.legend()
+            # plot u - no jacobian
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf.N):
+                ax = axs[ii]
+                ax.plot(solution.t, U_actual[:, ii], label=f'u{ii}: Actual/real')
+                ax.plot(solution.t, U_sol[:, ii], label=f'u{ii}: extracted from AGHF solution')
+                ax.legend()
 
-            ax.axhline(y=self.u_min[ii][0], linestyle="dashed", color="red", linewidth=0.5)
-            ax.axhline(y=self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+                ax.axhline(y=self.u_min[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+                ax.axhline(y=self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
 
-            for node in chebnodes:
-                ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
-        for ax in axs[post_aghf.N:]:
-            fig.delaxes(ax)
-        
-        plt.title("U No Jacobian")
-        plt.tight_layout()
-        plt.savefig("input_constraints_endpoint_fullsolve_u_no_jac.png")
+                for node in chebnodes:
+                    ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
+            for ax in axs[post_aghf.N:]:
+                fig.delaxes(ax)
+            
+            plt.title("U No Jacobian")
+            plt.tight_layout()
+            plt.savefig("input_constraints_endpoint_fullsolve_u_no_jac.png")
 
-        # plot u - with jacobian
-        fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
-        axs = axs.flatten()
-        for ii in range(post_aghf_jac.N):
-            ax = axs[ii]
-            ax.plot(solution_jac.t, U_actual_jac[:, ii], label=f'u{ii}: Actual/real')
-            ax.plot(solution_jac.t, U_sol_jac[:, ii], label=f'u{ii}: extracted from AGHF solution')
-            ax.legend()
+            # plot u - with jacobian
+            fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
+            axs = axs.flatten()
+            for ii in range(post_aghf_jac.N):
+                ax = axs[ii]
+                ax.plot(solution_jac.t, U_actual_jac[:, ii], label=f'u{ii}: Actual/real')
+                ax.plot(solution_jac.t, U_sol_jac[:, ii], label=f'u{ii}: extracted from AGHF solution')
+                ax.legend()
 
-            ax.axhline(y=self.u_min[ii][0], linestyle="dashed", color="red", linewidth=0.5)
-            ax.axhline(y=self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+                ax.axhline(y=self.u_min[ii][0], linestyle="dashed", color="red", linewidth=0.5)
+                ax.axhline(y=self.u_max[ii][0], linestyle="dashed", color="red", linewidth=0.5)
 
-            for node in chebnodes:
-                ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
-        for ax in axs[post_aghf_jac.N:]:
-            fig.delaxes(ax)
-        
-        plt.title("U With Jacobian")
-        plt.tight_layout()
-        plt.savefig("input_constraints_endpoint_fullsolve_u_with_jac.png")
+                for node in chebnodes:
+                    ax.axvline(x=node, linestyle="dashed", color="black", linewidth=0.5)
+            for ax in axs[post_aghf_jac.N:]:
+                fig.delaxes(ax)
+            
+            plt.title("U With Jacobian")
+            plt.tight_layout()
+            plt.savefig("input_constraints_endpoint_fullsolve_u_with_jac.png")
 
 
 if __name__ == "__main__":
