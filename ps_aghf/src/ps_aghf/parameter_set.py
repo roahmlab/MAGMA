@@ -56,6 +56,8 @@ class ParameterSetBase(Cheb):
             print('LP solved for initial acceleration initial condition')
         elif self.IC_type == "low_acc_constrained":
             self.init_ps_values = self.generate_ps_traj_min_accel_v3(min_acc_val)
+        elif self.IC_type == "straight_line_no_manifold":
+            self.init_ps_values = self.generate_ps_traj_line_no_manifold()
         else:
             raise ValueError(f"IC_type: {self.IC_type} not recognized")
         
