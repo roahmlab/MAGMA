@@ -4,6 +4,10 @@ close all; clear; clc;
 clear; 
 clc;
 
+%% Imports
+
+addpath(genpath('../../AGHF_pinnochio/'))
+
 %% initialization
 
 fp_urdf = "../urdfs/kinova.urdf";
@@ -15,7 +19,7 @@ robot.DataFormat = 'col';
 model = create_model_from_urdf(fp_urdf);
 
 %%
-idx = 11;
+idx = 30;
 
 load(['trail_', num2str(idx), '.mat']);
 load(['world_', num2str(idx), '.mat']);
