@@ -127,14 +127,14 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         
         g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
 
-        for i, node in enumerate(g_value_for_upper_and_lower):
-            print(f"\nfor {i}th node:")
-            print(node)
+        # for i, node in enumerate(g_value_for_upper_and_lower):
+        #     print(f"\nfor {i}th node:")
+        #     print(node)
 
-        if (flag):
-            print("All clear, no node is vilolating the state limits.\n")
-        else:
-            print("State limits violated.\n")
+        # if (flag):
+        #     print("All clear, no node is vilolating the state limits.\n")
+        # else:
+        #     print("State limits violated.\n")
 
         print("checking final trajectory:")
         x_fin = np.array(np.concatenate((q_fin_cheb, qd_fin_cheb), axis=1), order='F')
@@ -142,13 +142,13 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         flag = aghf_wrapper.constraints_checker(x_fin, xd_fin)
 
         g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
-        for i, node in enumerate(g_value_for_upper_and_lower):
-            print(f"\nfor {i}th node:")
-            print(node)
-        if (flag):
-            print("All clear, no node is vilolating the state limits.\n")
-        else:
-            print("State limits violated.\n")
+        # for i, node in enumerate(g_value_for_upper_and_lower):
+        #     print(f"\nfor {i}th node:")
+        #     print(node)
+        # if (flag):
+        #     print("All clear, no node is vilolating the state limits.\n")
+        # else:
+        #     print("State limits violated.\n")
         
 
 if __name__ == "__main__":

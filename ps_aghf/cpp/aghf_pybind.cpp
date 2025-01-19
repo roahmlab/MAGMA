@@ -14,26 +14,26 @@ PYBIND11_MODULE(aghf_pybind, m)
 
   py::class_<AghfPybindWrapper>(m, "AghfPybindWrapper")
       .def(py::init<double, int>())
-      .def(py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>, double>(),
-             py::arg("urdf_filename"),
-             py::arg("k_val"),
-             py::arg("j_type_val"),
-             py::arg("scaling_val") = 1)
       .def(py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>,
-                      Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>, double>(),
-             py::arg("urdf_filename"),
-             py::arg("k_val"),
-             py::arg("j_type_val"),
-             py::arg("D_ps"),
-             py::arg("D2_ps"),
-             py::arg("scaling_val") = 1)
+                    double, int>(),
+           py::arg("urdf_filename"), py::arg("k_val"), py::arg("j_type_val"),
+           py::arg("scaling_val") = 1,
+           py::arg("fixed_end_joint_force_mode") = 0)
+      .def(py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>,
+                    Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>,
+                    double, int>(),
+           py::arg("urdf_filename"), py::arg("k_val"), py::arg("j_type_val"),
+           py::arg("D_ps"), py::arg("D2_ps"), py::arg("scaling_val") = 1,
+           py::arg("fixed_end_joint_force_mode") = 0)
       .def("set_obstacles", &AghfPybindWrapper::set_obstacles)
       .def("set_state_limits", &AghfPybindWrapper::set_state_limits)
       .def("CRBA_D", &AghfPybindWrapper::CRBA_D)
       .def("CRBA_2D", &AghfPybindWrapper::CRBA_2D)
-      .def("compute_PSAGHF_jac_PHASE1", &AghfPybindWrapper::compute_PSAGHF_jac_PHASE1)
+      .def("compute_PSAGHF_jac_PHASE1",
+           &AghfPybindWrapper::compute_PSAGHF_jac_PHASE1)
       .def("compute_PSAGHF_jac", &AghfPybindWrapper::compute_PSAGHF_jac)
-      .def("compute_PSAGHF_jac_no_timescaling", &AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling)
+      .def("compute_PSAGHF_jac_no_timescaling",
+           &AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling)
       .def("compute_AGHF_RHS_doubleint",
            &AghfPybindWrapper::compute_AGHF_RHS_doubleint)
       .def("compute_AGHF_RHS_spiral",
@@ -41,19 +41,21 @@ PYBIND11_MODULE(aghf_pybind, m)
       .def("compute_AGHF_RHS_doubleint_vel_cons",
            &AghfPybindWrapper::compute_AGHF_RHS_doubleint_vel_cons)
       .def("compute_AGHF_RHS", &AghfPybindWrapper::compute_AGHF_RHS)
-      .def("compute_AGHF_RHS_PHASE1", &AghfPybindWrapper::compute_AGHF_RHS_PHASE1)
-      .def("compute_AGHF_RHS_PHASE1_no_timescaling", &AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling)
-      .def("compute_AGHF_RHS_no_timescaling", &AghfPybindWrapper::compute_AGHF_RHS_no_timescaling)
+      .def("compute_AGHF_RHS_PHASE1",
+           &AghfPybindWrapper::compute_AGHF_RHS_PHASE1)
+      .def("compute_AGHF_RHS_PHASE1_no_timescaling",
+           &AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling)
+      .def("compute_AGHF_RHS_no_timescaling",
+           &AghfPybindWrapper::compute_AGHF_RHS_no_timescaling)
       .def("set_activated_state_limits",
            &AghfPybindWrapper::set_activated_state_limits)
       .def("set_activated_input_limits",
            &AghfPybindWrapper::set_activated_input_limits)
       .def("set_activated_obstacles",
            &AghfPybindWrapper::set_activated_obstacles)
-     .def("set_q_trajectory_penalty",
-          &AghfPybindWrapper::set_q_trajectory_penalty)
-      .def("constraints_checker",
-           &AghfPybindWrapper::constraints_checker)
+      .def("set_q_trajectory_penalty",
+           &AghfPybindWrapper::set_q_trajectory_penalty)
+      .def("constraints_checker", &AghfPybindWrapper::constraints_checker)
       .def("constraints_checker_beta",
            &AghfPybindWrapper::constraints_checker_beta)
       .def("get_g_value_for_sphere_obs",

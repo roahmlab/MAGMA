@@ -6,32 +6,31 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
+#include "ActivatedInputLimitsPenalty.h"
 #include "ActivatedSphereAvoidancePenalty.h"
 #include "ActivatedStateLimitsPenalty.h"
-#include "ActivatedInputLimitsPenalty.h"
+#include "LowerDifferenceInequalityConstraint.h"
+#include "Penalty.h"
 #include "Spatial.h"
+#include "SphereInequalityConstraint.h"
 #include "SphereObstacleAvoidanceBarrier.h"
 #include "StateLimitsBarrier.h"
-#include "tensor_utils.hpp"
-#include "Penalty.h"
 #include "TrajectoryTrackingPenalty.h"
-
-#include "SphereInequalityConstraint.h"
-#include "LowerDifferenceInequalityConstraint.h"
 #include "UpperDifferenceInequalityConstraint.h"
+#include "tensor_utils.hpp"
 
 // #include "ID_FO_AZA.hpp"
 #include <chrono>
+#include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <optional>
+#include <tuple>
 #include <unsupported/Eigen/CXX11/Tensor>
 #include <unsupported/Eigen/KroneckerProduct>
 #include <vector>
-#include <cmath>
-#include <tuple>
-#include <optional>
 
 #include "pinocchio/algorithm/aba-derivatives.hpp"
 #include "pinocchio/algorithm/crba.hpp"
@@ -53,6 +52,11 @@ class AghfPybindWrapper
 
   pino::Model model;
   pino::Data data;
+
+  // Model and Data to use to compute the forces at the end effector
+  pino::Model model_end_joint_forces;
+  pino::Data data_end_joint_forces;
+
   double k = 1;
   int N = 1;
   // Initializing time scale factor
@@ -77,14 +81,25 @@ class AghfPybindWrapper
 
   // vectors for constraint checker
   std::vector<std::unique_ptr<SphereInequalityConstraint>> sphere_ineq_cons_vec;
-  std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_ineq_cons_vec;
-  std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_ineq_cons_vec;
-  std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_input_ineq_cons_vec;
-  std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_input_ineq_cons_vec;
-  //vectors to store g values:
-  std::vector<MatX> g_value_for_sphere_obs; // 3d, first dimension correpsond to ith node, second dimension correspond to jth joint, the third dimension correspond to kth obstacle
-  std::vector<MatX> g_value_for_upper_and_lower;// 3d, first dimension correspond to ith node, second dimension correspond to jth state, for the third dimension, col 0 is upper, col 1 is lower 
-  std::vector<MatX> g_value_for_input_upper_and_lower; 
+  std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>>
+      lower_diff_ineq_cons_vec;
+  std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>>
+      upper_diff_ineq_cons_vec;
+  std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>>
+      lower_diff_input_ineq_cons_vec;
+  std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>>
+      upper_diff_input_ineq_cons_vec;
+  // vectors to store g values:
+  std::vector<MatX>
+      g_value_for_sphere_obs;  // 3d, first dimension correpsond to ith node,
+                               // second dimension correspond to jth joint, the
+                               // third dimension correspond to kth obstacle
+  std::vector<MatX>
+      g_value_for_upper_and_lower;  // 3d, first dimension correspond to ith
+                                    // node, second dimension correspond to jth
+                                    // state, for the third dimension, col 0 is
+                                    // upper, col 1 is lower
+  std::vector<MatX> g_value_for_input_upper_and_lower;
 
   double penalty_value;
   VecX d_penalty_dx;
@@ -96,7 +111,8 @@ class AghfPybindWrapper
 
   Eigen::VectorXd zero_vec;
   Eigen::MatrixXd zero_mat;
-  std::pair<std::pair<VecX, VecX>, std::tuple<MatX, MatX, MatX>> penalty_deriv_and_hessian;
+  std::pair<std::pair<VecX, VecX>, std::tuple<MatX, MatX, MatX>>
+      penalty_deriv_and_hessian;
 
   Eigen::Array<Matrix6, 1, Eigen::Dynamic> Xtree;
   Eigen::Array<Matrix6, 1, Eigen::Dynamic> I;
@@ -288,11 +304,16 @@ class AghfPybindWrapper
    * @param[in] k_val Penalty parameter.
    * @param[in] j_type_val Joint type values.
    * @param[in] scaling_val Scaling factor.
+   * @param[in] fixed_end_joint_force_mode Flag to determine whether you want to
+   * compute the forces at the fixed end joint of a kinematic chain. (Needed to
+   * compute the forces at the end effector of a kinematic chain like done in
+   * the Waiter problem)
    */
   AghfPybindWrapper(const std::string& urdf_filename,
                     double k_val,
                     const Eigen::Ref<VecX> j_type_val,
-                    double scaling_val=1);
+                    double scaling_val = 1,
+                    int fixed_end_joint_force_mode = 0);
 
   /**
    * @brief Constructor with URDF model, tuning parameter, and matrices.
@@ -302,13 +323,18 @@ class AghfPybindWrapper
    * @param[in] D_ps Pseudospectral First derivative matrix.
    * @param[in] D2_ps Pseudospectral Second derivative matrix.
    * @param[in] scaling_val Scaling factor.
+   * @param[in] fixed_end_joint_force_mode Flag to determine whether you want to
+   * compute the forces at the fixed end joint of a kinematic chain. (Needed to
+   * compute the forces at the end effector of a kinematic chain like done in
+   * the Waiter problem)
    */
   AghfPybindWrapper(const std::string& urdf_filename,
                     double k_val,
                     const Eigen::Ref<VecX> j_type_val,
                     Eigen::Ref<MatX> D_ps,
                     Eigen::Ref<MatX> D2_ps,
-                    double scaling_val=1);
+                    double scaling_val = 1,
+                    int fixed_end_joint_force_mode = 0);
 
   /**
    * @brief Multiplies a 3D tensor with a 2D matrix.
@@ -426,9 +452,9 @@ class AghfPybindWrapper
                                   const double c_cons_inp,
                                   const double k_cons_inp);
 
-    void set_q_trajectory_penalty(const Eigen::Ref<MatX> q_traj_inp,
-                                  int num_samples,
-                                  double k_cons_inp);
+  void set_q_trajectory_penalty(const Eigen::Ref<MatX> q_traj_inp,
+                                int num_samples,
+                                double k_cons_inp);
 
   /**
    * @brief Computes and updates the values of the mass matrix H and its
@@ -566,7 +592,7 @@ class AghfPybindWrapper
                   Eigen::Ref<MatX> dCdot_dxp1,
                   Eigen::Ref<MatX> dCdot_dxp2);
 
-/**
+  /**
    * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
    * trajectory points. This function is for debugging when comparing
    * timescaled version with factor one and unscaled version.
@@ -578,15 +604,16 @@ class AghfPybindWrapper
    * (num_samples, 2 * N).
    */
   void compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x,
-                        const Eigen::Ref<MatX> xd,
-                        const Eigen::Ref<MatX> xdd,
-                        const int num_samples,
-                        Eigen::Ref<MatX> AGHF_RHS);
+                                       const Eigen::Ref<MatX> xd,
+                                       const Eigen::Ref<MatX> xdd,
+                                       const int num_samples,
+                                       Eigen::Ref<MatX> AGHF_RHS);
 
   /**
    * @brief Computes the Jacobian of the right-hand side (RHS) of the AGHF at
-   * all the pseudospectral nodes to pass to the ODE solver. This function is for
-   * debugging when comparing timescaled version with factor one and unscaled version.
+   * all the pseudospectral nodes to pass to the ODE solver. This function is
+   * for debugging when comparing timescaled version with factor one and
+   * unscaled version.
    * @param[in] x 2N vector of states.
    * @param[in] xd First derivatives of the states.
    * @param[in] xdd Second derivatives of the states.
@@ -596,10 +623,10 @@ class AghfPybindWrapper
    * (2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes).
    */
   void compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX> x,
-                          const Eigen::Ref<MatX> xd,
-                          const Eigen::Ref<MatX> xdd,
-                          const int num_samples,
-                          Eigen::Ref<MatX> AGHF_jac);
+                                         const Eigen::Ref<MatX> xd,
+                                         const Eigen::Ref<MatX> xdd,
+                                         const int num_samples,
+                                         Eigen::Ref<MatX> AGHF_jac);
 
   /**
    * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
@@ -617,7 +644,7 @@ class AghfPybindWrapper
                         const int num_samples,
                         Eigen::Ref<MatX> AGHF_RHS);
 
-/**
+  /**
    * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
    * trajectory points during phase 1
    * @param[in] x 2N vector of states.
@@ -628,12 +655,12 @@ class AghfPybindWrapper
    * (num_samples, 2 * N).
    */
   void compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
-                                const Eigen::Ref<MatX> xd,
-                                const Eigen::Ref<MatX> xdd,
-                                const int num_samples,
-                                Eigen::Ref<MatX> AGHF_RHS);
+                               const Eigen::Ref<MatX> xd,
+                               const Eigen::Ref<MatX> xdd,
+                               const int num_samples,
+                               Eigen::Ref<MatX> AGHF_RHS);
 
-/**
+  /**
    * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
    * trajectory points during phase 1
    * @param[in] x 2N vector of states.
@@ -644,16 +671,16 @@ class AghfPybindWrapper
    * (num_samples, 2 * N).
    */
   void compute_AGHF_RHS_PHASE1_no_timescaling(const Eigen::Ref<MatX> x,
-                                         const Eigen::Ref<MatX> xd,
-                                         const Eigen::Ref<MatX> xdd,
-                                         const int num_samples,
-                                         Eigen::Ref<MatX> AGHF_RHS);
-  
+                                              const Eigen::Ref<MatX> xd,
+                                              const Eigen::Ref<MatX> xdd,
+                                              const int num_samples,
+                                              Eigen::Ref<MatX> AGHF_RHS);
+
   void compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
-                                         const Eigen::Ref<MatX> xd,
-                                         const Eigen::Ref<MatX> xdd,
-                                         const int num_samples,
-                                         Eigen::Ref<MatX> AGHF_jac);
+                                 const Eigen::Ref<MatX> xd,
+                                 const Eigen::Ref<MatX> xdd,
+                                 const int num_samples,
+                                 Eigen::Ref<MatX> AGHF_jac);
   /**
    * @brief Computes the Jacobian of the right-hand side (RHS) of the AGHF at
    * all the pseudospectral nodes to pass to the ODE solver
@@ -721,49 +748,57 @@ class AghfPybindWrapper
                                const int num_samples,
                                Eigen::Ref<MatX> AGHF_RHS);
 
-    /**
-    * @brief Check if the specified state violate any state limit constraints or obstacles
-    * @param[in] x  Vector of states.
-    * @param[in] xd First derivatives of the states.
-    * @param[out] flag If the state satisfy all constraints, the flag will evaluate to true. Else false.
-    * @param[out] g_value_for_sphere_obs This function will update the vector when obstacles exists.
-    * g_value_for_sphere_obs would be 3 dimemsional: 
-    * the first dimension correspond to node index;
-    * the second dimension correspond to joint index; 
-    * the third dimension correspond to obstacle index;
-    * @param[out] g_value_for_upper_and_lower This function will update the vector when state limits are specified.
-    * g_value_for_upper_and_lower would be 3 dimemsional: 
-    * the first dimension correspond to node index;
-    * the second dimension correspond to state index; 
-    * for the third dimension, the first column correspond to the g_value for upper limit, the second column correspond to the g_value for lower limit;
-    */
-    bool constraints_checker(const Eigen::Ref<MatX> & x, const Eigen::Ref<MatX> & xd);
+  /**
+   * @brief Check if the specified state violate any state limit constraints or
+   * obstacles
+   * @param[in] x  Vector of states.
+   * @param[in] xd First derivatives of the states.
+   * @param[out] flag If the state satisfy all constraints, the flag will
+   * evaluate to true. Else false.
+   * @param[out] g_value_for_sphere_obs This function will update the vector
+   * when obstacles exists. g_value_for_sphere_obs would be 3 dimemsional: the
+   * first dimension correspond to node index; the second dimension correspond
+   * to joint index; the third dimension correspond to obstacle index;
+   * @param[out] g_value_for_upper_and_lower This function will update the
+   * vector when state limits are specified. g_value_for_upper_and_lower would
+   * be 3 dimemsional: the first dimension correspond to node index; the second
+   * dimension correspond to state index; for the third dimension, the first
+   * column correspond to the g_value for upper limit, the second column
+   * correspond to the g_value for lower limit;
+   */
+  bool constraints_checker(const Eigen::Ref<MatX>& x,
+                           const Eigen::Ref<MatX>& xd);
 
-    bool constraints_checker_beta(const Eigen::Ref<MatX> & q, const Eigen::Ref<MatX> & qd, const Eigen::Ref<MatX> & u, const Eigen::Ref<MatX> & qdd);
+  bool constraints_checker_beta(const Eigen::Ref<MatX>& q,
+                                const Eigen::Ref<MatX>& qd,
+                                const Eigen::Ref<MatX>& u,
+                                const Eigen::Ref<MatX>& qdd);
 
-     /**
-    * @brief return g_value_for_sphere_obs as a list of np.matrix in python.
-    * This function serve as an interface to enable python to have access to the vector.
-    * @param[out] g_value_for_sphere_obs This function will update the vector when obstacles exists.
-    * g_value_for_sphere_obs would be 3 dimemsional: 
-    * the first dimension correspond to node index;
-    * the second dimension correspond to joint index; 
-    * the third dimension correspond to obstacle index;
-    **/
-    std::vector<MatX> get_g_value_for_sphere_obs();
+  /**
+   * @brief return g_value_for_sphere_obs as a list of np.matrix in python.
+   * This function serve as an interface to enable python to have access to the
+   *vector.
+   * @param[out] g_value_for_sphere_obs This function will update the vector
+   *when obstacles exists. g_value_for_sphere_obs would be 3 dimemsional: the
+   *first dimension correspond to node index; the second dimension correspond to
+   *joint index; the third dimension correspond to obstacle index;
+   **/
+  std::vector<MatX> get_g_value_for_sphere_obs();
 
-     /**
-    * @brief return g_value_for_upper_and_lower as a list of np.matrix in python.
-    * This function serve as an interface to enable python to have access to the vector.
-    * @param[out] g_value_for_upper_and_lower This function will update the vector when state limits are specified.
-    * g_value_for_upper_and_lower would be 3 dimemsional: 
-    * the first dimension correspond to node index;
-    * the second dimension correspond to state index; 
-    * for the third dimension, the first column correspond to the g_value for upper limit, the second column correspond to the g_value for lower limit;
-    */
-    std::vector<MatX> get_g_value_for_upper_and_lower();
+  /**
+   * @brief return g_value_for_upper_and_lower as a list of np.matrix in python.
+   * This function serve as an interface to enable python to have access to the
+   * vector.
+   * @param[out] g_value_for_upper_and_lower This function will update the
+   * vector when state limits are specified. g_value_for_upper_and_lower would
+   * be 3 dimemsional: the first dimension correspond to node index; the second
+   * dimension correspond to state index; for the third dimension, the first
+   * column correspond to the g_value for upper limit, the second column
+   * correspond to the g_value for lower limit;
+   */
+  std::vector<MatX> get_g_value_for_upper_and_lower();
 
-    std::vector<MatX> get_g_value_for_input_upper_and_lower();
+  std::vector<MatX> get_g_value_for_input_upper_and_lower();
 };
 
 #endif  // PYBIND_WRAPPER_HPP

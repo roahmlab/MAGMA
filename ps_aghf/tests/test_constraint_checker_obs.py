@@ -146,14 +146,14 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
 
         # breakpoint()
-        print("\ncomputed g_value_for_sphere_obs matrix:\n")
-        for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
-            print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
+        # print("\ncomputed g_value_for_sphere_obs matrix:\n")
+        # for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
+        #     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
 
-        if (flag):
-            print("\nAll clear, no node is violating the obstacles.\n")
-        else:
-            print("\ncheck finished.\n")
+        # if (flag):
+        #     print("\nAll clear, no node is violating the obstacles.\n")
+        # else:
+        #     print("\ncheck finished.\n")
 
 
 
@@ -169,14 +169,14 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
 
         # breakpoint()
-        print("\ncomputed g_value_for_sphere_obs matrix:\n")
-        for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
-            print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
+        # print("\ncomputed g_value_for_sphere_obs matrix:\n")
+        # for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
+        #     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
 
-        if (flag):
-            print("\nAll clear, no node is violating the obstacles.\n")
-        else:
-            print("\ncheck finished.\n")
+        # if (flag):
+        #     print("\nAll clear, no node is violating the obstacles.\n")
+        # else:
+        #     print("\ncheck finished.\n")
         
 
         
