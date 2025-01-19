@@ -85,7 +85,7 @@ class Experiment:
         if self.folder_store is None:
             return
         else:
-            
+            # breakpoint()
             if isinstance(result, list):
                 unique_name = result[0].generate_uniquename() + ".pkl"
             else:
@@ -201,18 +201,20 @@ class Experiment:
         aghf_pre = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian, 
                         scaling=getattr(pset, "time_scaling_factor", 1.0) )
         
-        t_ini = time.time()
+
         if skip_ph1:
             flag = True
             X_post_phase1 = X_init
         else:
             flag = aghf_pre.aghf_wrapper.constraints_checker(X_init, Xd_init)
-        
+
         # Do phase 1 if required
         if not flag:
+            
             aghf_ph1 = Aghf(pset=pset, mode="phase1", use_jacobian=use_jacobian, 
                             scaling=getattr(pset, "time_scaling_factor", 1.0))
             try:
+                t_ini_ph1 = time.time()
                 if use_jacobian:
                     res = odeint(rhsfun=aghf_ph1.rhs_pde_scikits_timescaling, tout=pset.s_span, 
                                 y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
@@ -223,7 +225,8 @@ class Experiment:
                     res = odeint(rhsfun=aghf_ph1.rhs_pde_scikits_timescaling, tout=pset.s_span, 
                                 y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
                                     method=pset.method_name, max_steps=pset.max_steps, 
-                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)                
+                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)  
+                t_solve_ph1 = time.time() - t_ini_ph1              
                 sol = res.values.y
                 X_post_phase1 = transformer.encode(sol[-1])
                 Xd_post_phase1 = dXi = np.dot(pset.D, X_post_phase1).astype(dtype=np.double, order='F')
@@ -245,10 +248,9 @@ class Experiment:
                     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")"""
                 if not flag_post_phase1:
                     print("Phase1 failed!")
-                    sol = []
-                    t_solve = DUMMY_TIMEOUT_PH1
-                    type_result = ResultType.CVODE_ERROR
-                    result = ResultBase(sol=sol, t_solve=t_solve, timeout=DUMMY_TIMEOUT_PH1, type_result=type_result, 
+                    sol = res.values.y
+                    type_result = ResultType.PHASE1FAIL
+                    result = ResultBase(sol=sol, t_solve_ph1=t_solve_ph1, timeout=DUMMY_TIMEOUT_PH1, type_result=type_result, 
                                 pset=pset)
                     return result
                 else:
@@ -264,10 +266,12 @@ class Experiment:
         else:
             print("Initial guess is feasible. Phase1 skipped!")
             X_post_phase1 = X_init
-                    
+            t_solve_ph1 = 0
+        
         aghf_ph2 = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian, scaling=getattr(pset, "time_scaling_factor", 1.0))
         X_post_phase1 = transformer.decode(X_post_phase1).reshape(-1)
         try:
+            t_ini_ph2 = time.time()        
             if use_jacobian:
                 res = odeint(rhsfun=aghf_ph2.rhs_pde_scikits_timescaling, tout=pset.s_span,
                              y0=X_post_phase1,
@@ -279,17 +283,25 @@ class Experiment:
                              y0=X_post_phase1,
                              method=pset.method_name, max_steps=pset.max_steps,
                              atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)
-            t_solve = time.time() - t_ini
+            t_solve_ph2 = time.time() - t_ini_ph2
             sol = res.values.y
             type_result = ResultType.SUCCESS
+
+            X_fin = transformer.encode(sol[-1])
+            Xd_fin = dXi = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
+            post_ph2_flag_obs, post_ph2_flag_state, post_ph2_flag_input = self.check_traj(pset, X_fin, Xd_fin)
         except Exception as err:
             print("exception: ", err)
             sol = []
             t_solve = self.timeout
             type_result = ResultType.CVODE_ERROR
+            post_ph2_flag_obs = False
+            post_ph2_flag_state = False
+            post_ph2_flag_input = False
         
-        result = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, 
-                            type_result=type_result, pset=pset)
+        result = ResultBase(sol=sol, t_solve_ph1=t_solve_ph1, t_solve_ph2=t_solve_ph2, timeout=self.timeout, 
+                            type_result=type_result, pset=pset, 
+                            post_ph2_flag_obs=post_ph2_flag_obs, post_ph2_flag_state=post_ph2_flag_state, post_ph2_flag_input=post_ph2_flag_input)
         return result            
         
         #######################
@@ -330,6 +342,41 @@ class Experiment:
         # result = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, 
         #                     type_result=type_result, pset=pset)
         # return result
+    def check_traj(self, pset, X_fin, Xd_fin): 
+        print("checking phase2 solution") 
+        aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
+        aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
+        aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
+
+        flag_obs = True
+        flag_state = True
+        flag_input = True
+
+        if isinstance(pset, ParameterSetActivated):
+            if pset.cons_flag[0]:
+                print("Setting activated obstacle constraints")
+                aghf_wrapper_obs.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
+            if pset.cons_flag[1]:
+                print("Setting activated state constraints")
+                aghf_wrapper_state.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
+            if pset.cons_flag[2]:
+                print("Setting activated input constraints")
+                aghf_wrapper_input.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+            
+            flag_obs = aghf_wrapper_obs.constraints_checker(X_fin, Xd_fin)
+            flag_state = aghf_wrapper_state.constraints_checker(X_fin, Xd_fin)
+            flag_input = aghf_wrapper_input.constraints_checker(X_fin, Xd_fin)
+        else:
+            print("currently check_phase2_solution in run single only works for ParameterSetActivated!")
+        
+        return flag_obs, flag_state, flag_input
+
+
+
+        
+
+
+
 
     def run_parallel(self, max_workers=1, max_tasks=1, use_jacobian=True, debug=False, skip_ph1=False):
         """

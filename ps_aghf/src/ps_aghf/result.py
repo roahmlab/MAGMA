@@ -6,7 +6,7 @@ from .parameter_set import ParameterSetBase
 from .utils import encode_name
 
 class ResultBase:
-    def __init__(self, sol, t_solve, timeout, type_result, pset: ParameterSetBase):
+    def __init__(self, sol, timeout, type_result, pset: ParameterSetBase, t_solve_ph1=0, t_solve_ph2=0, t_solve=0, post_ph2_flag_obs=False, post_ph2_flag_state=False, post_ph2_flag_input=False):
         """
         Initializes the ResultBase class.
 
@@ -21,10 +21,19 @@ class ResultBase:
             - None
         """
         self.sol = sol
-        self.t_solve = t_solve
+        self.t_solve_ph1 = t_solve_ph1
+        self.t_solve_ph2 = t_solve_ph2
+        if t_solve != 0:
+            self.t_solve = t_solve
+        else:
+            self.t_solve = t_solve_ph1 + t_solve_ph2
         self.timeout = timeout
         self.type_result = type_result
 
+
+        self.post_ph2_flag_obs = post_ph2_flag_obs
+        self.post_ph2_flag_state = post_ph2_flag_state
+        self.post_ph2_flag_input = post_ph2_flag_input
         # any parameter set will always have this values
         self.name = pset.name
         self.p = pset.p

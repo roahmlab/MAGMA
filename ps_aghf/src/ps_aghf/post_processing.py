@@ -83,10 +83,17 @@ class PostProcessing:
         abs_tol = post_aghf.pset.abs_tol
         rel_tol = post_aghf.pset.rel_tol
         N = post_aghf.N
+        t_solve_ph1 = post_aghf.first_result.t_solve_ph1
+        t_solve_ph2 = post_aghf.first_result.t_solve_ph2
         t_solve = post_aghf.first_result.t_solve
         run_name = post_aghf.pset.name
         ic_type = post_aghf.pset.IC_type
         scenario_name = post_aghf.pset.scenario_name
+
+        post_ph2_constraint_checker_obs = post_aghf.first_result.post_ph2_flag_obs
+        post_ph2_constraint_checker_state = post_aghf.first_result.post_ph2_flag_state
+        post_ph2_constraint_checker_input = post_aghf.first_result.post_ph2_flag_input
+
 
         #
         # k_cons = getattr(post_aghf.pset, "k_cons", None)
@@ -109,6 +116,8 @@ class PostProcessing:
                 'abs_tol': abs_tol,
                 'rel_tol': rel_tol,
                 'N': N,
+                't_solve_ph1': 9999,
+                't_solve_ph2': 9999,
                 't_solve': 9999,
                 'action_functional_ini': 0,
                 'action_functional_fin': 0,
@@ -126,6 +135,9 @@ class PostProcessing:
                 'x0': str(post_aghf.X0),
                 'xf': str(post_aghf.Xf),
                 'scenario_name': scenario_name,
+                'post_ph2_constraint_checker_obs' : int(post_ph2_constraint_checker_obs),
+                'post_ph2_constraint_checker_state' : int(post_ph2_constraint_checker_state),
+                'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input)
             }
         else:
             action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec,\
@@ -142,6 +154,8 @@ class PostProcessing:
                 'abs_tol': abs_tol,
                 'rel_tol': rel_tol,
                 'N': N,
+                't_solve_ph1': t_solve_ph1,
+                't_solve_ph2': t_solve_ph2,
                 't_solve': t_solve,
                 'action_functional_ini': action_functional_vec[0],
                 'action_functional_fin': action_functional_vec[-1],
@@ -159,7 +173,11 @@ class PostProcessing:
                 'ic_type': ic_type,
                 'x0': str(post_aghf.X0),
                 'xf': str(post_aghf.Xf),       
-                'scenario_name': scenario_name,         
+                'scenario_name': scenario_name,
+                'post_ph2_constraint_checker_obs' : int(post_ph2_constraint_checker_obs),
+                'post_ph2_constraint_checker_state' : int(post_ph2_constraint_checker_state),
+                'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input)
+
             }
 
             # add vectors of values along the way for plotting
@@ -198,7 +216,9 @@ class PostProcessing:
             data_dict['Qdd_mat'] = Qdd_mat
             data_dict['U_mat'] = U_mat
             
-            # If it is None it means that the constraint wasn't set
+            # If it is None it means that the constraint wasn't set'
+            data_dict["c_cons_obs"] = getattr(post_aghf.pset, "c_cons_obs", None)
+            data_dict["k_cons_obs"] = getattr(post_aghf.pset, "k_cons_obs", None)
             data_dict["c_cons_state"] = getattr(post_aghf.pset, "c_cons_state", None)
             data_dict["k_cons_state"] = getattr(post_aghf.pset, "k_cons_state", None)
             data_dict["c_cons_input"] = getattr(post_aghf.pset, "c_cons_input", None)
@@ -254,6 +274,8 @@ class PostProcessing:
             # if 'k_cons' in r:
             #     r_csv['k_cons'] = r['k_cons']
             
+            r_csv["c_cons_obs"] = r["c_cons_obs"]
+            r_csv["k_cons_obs"] = r["k_cons_obs"]
             r_csv["c_cons_state"] = r["c_cons_state"]
             r_csv["k_cons_state"] = r["k_cons_state"]
             r_csv["c_cons_input"] = r["c_cons_input"]
@@ -297,7 +319,7 @@ class PostProcessingFwdSuccess():
     def __init__(self, fp_table_csv, fp_table_output, dt, ths, fp_folder_pickles, t_total, 
                  k_controller_list, N_to_fp_urdf, fp_ics=None, update_scenario_idx=True,
                  fp_folder_fwd_store=None, fp_folder_scenarios=None, method_int='RK45', 
-                 force_s_max=False):
+                 force_s_max=False, tol_pos=0.05, tol_vel=0.05, tol_input=0.05, tol_obs=0.01, tol_contact=0.05):
         """
         Initializes the PostProcessingFwdSuccess class.
 
@@ -333,6 +355,12 @@ class PostProcessingFwdSuccess():
         self.fp_folder_scenarios = fp_folder_scenarios
         self.method_int = method_int
         self.force_s_max = force_s_max
+
+        self.tol_pos = tol_pos
+        self.tol_vel = tol_vel
+        self.tol_input = tol_input
+        self.tol_obs = tol_obs
+        self.tol_contact = tol_contact # contact constraint not implemented yet
 
         # NOTE: This is making a big assumption: that there will be ONLY one robot with N=1, N=2, ... links
         self.N_to_fp_urdf = N_to_fp_urdf
@@ -644,18 +672,32 @@ class PostProcessingFwdSuccess():
                     #################################################################################################################
                     
 
-                    aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type)
+                    aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type)
+                    aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type)
+                    aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type)
                     if cons_flag[0]:
-                        aghf_wrapper.set_activated_obstacles(obs_mat, 100, 100)
+                        obs_mat[:, 3] -= self.tol_obs
+                        obs_mat = obs_mat.T.reshape(-1,4)
+                        aghf_wrapper_obs.set_activated_obstacles(obs_mat, 100, 100)
                     if cons_flag[1]:
                         # x_max_lower = x_max_lower.reshape(-1).astype(dtype=np.double, order='F')
                         # x_max_upper = x_max_upper.reshape(-1).astype(dtype=np.double, order='F')
                         # ipdb.set_trace()
-                        aghf_wrapper.set_activated_state_limits(x_max_lower, x_max_upper, 100, 100)
+                        x_max_lower_tol = x_max_lower[:]
+                        x_max_lower_tol[:N] -= self.tol_pos
+                        x_max_lower_tol[N:] -= self.tol_vel
+
+                        x_max_upper_tol = x_max_upper[:]
+                        x_max_upper_tol[:N] += self.tol_pos
+                        x_max_upper_tol[N:] += self.tol_vel
+
+                        aghf_wrapper_state.set_activated_state_limits(x_max_lower_tol, x_max_upper_tol, 100, 100)
                     if cons_flag[2]:
                         # u_max_lower = u_max_lower.reshape(-1).astype(dtype=np.double, order='F')
                         # u_max_upper = u_max_upper.reshape(-1).astype(dtype=np.double, order='F')
-                        aghf_wrapper.set_activated_input_limits(u_max_lower, u_max_upper, 100, 100)
+                        u_max_lower_tol = u_max_lower[:] - self.tol_input
+                        u_max_upper_tol = u_max_upper[:] + self.tol_input
+                        aghf_wrapper_input.set_activated_input_limits(u_max_lower, u_max_upper, 100, 100)
                     # TO be implemented cons_flag[3], cons_flag[4]        
                 
                     
@@ -663,9 +705,15 @@ class PostProcessingFwdSuccess():
                     qd = solution.y[N:, :].astype(dtype=np.double, order='F').T
                     qdd_fake = qd * 0.0
                     # ipdb.set_trace()
-                    flag = aghf_wrapper.constraints_checker_beta(q, qd, 
+                    flag_obs = aghf_wrapper_obs.constraints_checker_beta(q, qd, 
                                                                  U_actual.astype(dtype=np.double, order='F'), qdd_fake)
-                    res_dict['constraint_checker'] = int(flag)
+                    flag_state = aghf_wrapper_state.constraints_checker_beta(q, qd, 
+                                                                 U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                    flag_input = aghf_wrapper_input.constraints_checker_beta(q, qd, 
+                                                                 U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                    res_dict['post_fwd_sim_constraint_checker_obs'] = int(flag_obs)
+                    res_dict['post_fwd_sim_constraint_checker_state'] = int(flag_state)
+                    res_dict['post_fwd_sim_constraint_checker_input'] = int(flag_input)
                     
                     # When the flag is stored, make sure it is a 0 or 1, not a 'true' or 'false'
                     

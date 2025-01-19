@@ -8,3 +8,4 @@ class ResultType(Enum):
     TIMEOUT = 2
     CVODE_ERROR = 3
     OTHER_ERROR = 4
+    PHASE1FAIL = 5

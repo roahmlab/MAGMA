@@ -419,6 +419,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
             cons_flag = np.array([0, 0, 0, 0, 0])
             if obs_mat is not None:
                 cons_flag[0] = 1
+                obs_mat = obs_mat.T.reshape(-1,4) # need to reformat the obs_mat so that the obs_mat in C++ works correctly
             if (x_max_lower is not None) and (x_max_upper is not None):
                 cons_flag[1] = 1
             if (u_max_lower is not None) and (u_max_upper is not None):
@@ -427,6 +428,8 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                 cons_flag[3] = 1
             if (k_cons_v[0][4] is not None):
                 cons_flag[4] = 1
+
+            #breakpoint()
             
             
             for p, s_max, k, abs_tol, rel_tol, k_cons, c_cons, t_scaling_factor in product(p_v, s_max_v, k_v, # here k_cons should be list of size 5, c_cons a list of size 4 
