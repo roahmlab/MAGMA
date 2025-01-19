@@ -8,7 +8,7 @@ import numpy as np
 
 class ParameterSetBase(Cheb):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
-                 ns_points, j_type, fp_urdf, IC_type = None, q_traj=None, scenario_name=None):   
+                 ns_points, j_type, fp_urdf, min_acc_val=None, IC_type = None, q_traj=None, scenario_name=None):   
         """
         Initializes the ParameterSet class.
 
@@ -54,6 +54,8 @@ class ParameterSetBase(Cheb):
         elif self.IC_type == 'low_acc':
             self.init_ps_values = self.generate_ps_traj_min_accel_v2()
             print('LP solved for initial acceleration initial condition')
+        elif self.IC_type == "low_acc_constrained":
+            self.init_ps_values = self.generate_ps_traj_min_accel_v3(min_acc_val)
         else:
             raise ValueError(f"IC_type: {self.IC_type} not recognized")
         
@@ -291,6 +293,7 @@ class ParameterSetActivatedSimpleSphere(ParameterSetBase):
 class ParameterSetActivated(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, cons_flag, scenario_name,
+                 min_acc_val=None, IC_type=None,
                  c_cons_obs=None, k_cons_obs=None, obs_mat=None, 
                  c_cons_state=None, k_cons_state=None, x_lower_state=None, x_upper_state=None,
                  c_cons_input=None, k_cons_input=None, u_lower_input=None, u_upper_input=None, 
@@ -330,7 +333,8 @@ class ParameterSetActivated(ParameterSetBase):
             - None
         """
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
-                         max_steps, ns_points, j_type, fp_urdf, q_traj=q_traj)
+                         max_steps, ns_points, j_type, fp_urdf, q_traj=q_traj,
+                         min_acc_val=min_acc_val, IC_type=IC_type)
         if len(cons_flag) != 6:
             print(f"cons_flag has wrong size = {len(cons_flag)}.")
             exit(1)
