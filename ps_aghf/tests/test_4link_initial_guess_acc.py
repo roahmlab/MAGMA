@@ -20,25 +20,41 @@ from ps_aghf.utils import interpolate_matrix
 from scipy.integrate import solve_ivp
 from ps_aghf.plotting import plot_along_s_span_from_vecs
 import aghf_pybind
-# parameters
-p = 6
-k = 0
-s_max = 1e-4
+
+
 do_plot = True
-abs_tol = 1e-10
-rel_tol = 1e-10
+
+# common parameter for both phases
+p = 6
 method_name = "cvode"
 max_steps = 1e8
 ns_points = int(1e2)
-dt = 1e-2
+abs_tol = 1e-10
+rel_tol = 1e-10
 timeout = 60
 print_debug = False
-k_cons = 1e4
-c_cons = 50
+dt = 1e-2
+
+# parameters phase 1
+k_ph1 = 0
+s_max_ph1 = 1e-4
+# k_cons_ph1 = 1e4
+k_cons_ph1 = 1
+c_cons_ph1 = 50
+
+# parameters phase 2
+
+k_ph2 = 1e6
+s_max_ph2 = 1
+k_cons_ph2 = 1e6
+c_cons_ph2 = 50
+
+
 # folders
 base_dir = os.path.join(os.path.dirname(__file__), "../../")
 fp_folder_scenarios = os.path.join(base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios")
 fp_urdfs = os.path.join(base_dir, "ps_aghf/urdfs/pendulums")
+
 # number of links being tested - START LOOPING HERE
 N = 4
 j_type = (2 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
@@ -47,6 +63,7 @@ scenario_file = os.path.join(fp_folder_scenarios, f"{scenario_name}.mat")
 urdf_file = os.path.join(fp_urdfs, f"pen-{int(N)}.urdf")
 data_scenario = loadmat(scenario_file)
 run_name = f"{int(N)}link-pendulum-swingup-statecons-inputcons"
+
 # get X
 q_traj = data_scenario["q_traj"].astype(dtype=np.double, order='F')
 q_start = q_traj[0, :].reshape(N, 1)
@@ -55,43 +72,59 @@ qd_start = data_scenario["qd_start"].astype(dtype=np.double, order='F').reshape(
 qd_end = data_scenario["qd_end"].astype(dtype=np.double, order='F').reshape(N, 1)
 X0 = np.concatenate((q_start, qd_start)).astype(dtype=np.double, order='F')
 Xf = np.concatenate((q_end, qd_end)).astype(dtype=np.double, order='F')
+
 # state limits
 x_max = data_scenario["x_max"].astype(dtype=np.double, order='F').reshape(2 * N, 1)
+
 # input limits
 u_max = np.array([150, 500, 200, 50]).reshape(-1, 1).astype(dtype=np.double, order='F')
+
 # u_max = data_scenario["u_max"].astype(dtype=np.double, order='F').reshape(N, 1)
 # constraints
 cons_flag = np.array([0, 0, 1, 1, 0, 0])
 # parameter set
-pset = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
+pset_ph1 = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max_ph1, k=k_ph1, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
                              max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=urdf_file, cons_flag=cons_flag, scenario_name=run_name, 
-                             c_cons_state=c_cons, k_cons_state=k_cons, x_lower_state=-x_max, x_upper_state=x_max, 
-                             c_cons_input=c_cons, k_cons_input=k_cons, u_lower_input=-u_max, u_upper_input=u_max,
-                             c_cons_input_endpoint=c_cons, k_cons_input_endpoint=k_cons, u_lower_input_endpoint=-u_max, u_upper_input_endpoint=u_max,
+                             c_cons_state=c_cons_ph1, k_cons_state=k_cons_ph1, x_lower_state=-x_max, x_upper_state=x_max, 
+                             c_cons_input=c_cons_ph1, k_cons_input=k_cons_ph1, u_lower_input=-u_max, u_upper_input=u_max,
+                             c_cons_input_endpoint=c_cons_ph1, k_cons_input_endpoint=k_cons_ph1, u_lower_input_endpoint=-u_max, u_upper_input_endpoint=u_max,
                              IC_type="low_acc_constrained", min_acc_val=10)
-result = Experiment.run_single_static_phase1_phase2(pset, timeout, mode="general", use_jacobian=True, print_debug=print_debug)
+
+pset_ph2 = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max_ph1, k=k_ph2, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
+                             max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=urdf_file, cons_flag=cons_flag, scenario_name=run_name, 
+                             c_cons_state=c_cons_ph2, k_cons_state=k_cons_ph2, x_lower_state=-x_max, x_upper_state=x_max, 
+                             c_cons_input=c_cons_ph2, k_cons_input=k_cons_ph2, u_lower_input=-u_max, u_upper_input=u_max,
+                             c_cons_input_endpoint=c_cons_ph2, k_cons_input_endpoint=k_cons_ph2, u_lower_input_endpoint=-u_max, u_upper_input_endpoint=u_max,
+                             IC_type="low_acc_constrained", min_acc_val=10)
+
+
+
+result = Experiment.run_single_static_phase1_phase2(pset_ph2, timeout, mode="general", use_jacobian=True, print_debug=print_debug, pset_ph1=pset_ph1,
+                                                    force_ph2=True)
 print(f"Finished solving in: {result.t_solve} seconds.")
 sol = result.sol
 post_aghf = PostAghf(result)
 ps_values = sol[-1, :]
 t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
-chebnodes = pset.cheb_t
+chebnodes = pset_ph1.cheb_t
 # analyze initial trajectory
 ps_values_ini = post_aghf.first_result.sol[0, :].reshape(-1, 1)
 ps_values_fin = post_aghf.first_result.sol[-1, :].reshape(-1, 1)
-X_ini = pset.encode(ps_values_ini)
-Xd_ini = np.dot(pset.D, X_ini).astype(dtype=np.double, order='F')
-X_fin = pset.encode(ps_values_fin)
-Xd_fin = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
+X_ini = pset_ph1.encode(ps_values_ini)
+Xd_ini = np.dot(pset_ph1.D, X_ini).astype(dtype=np.double, order='F')
+X_fin = pset_ph1.encode(ps_values_fin)
+Xd_fin = np.dot(pset_ph1.D, X_fin).astype(dtype=np.double, order='F')
+
 print("\nchecking initial guess:")
-aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
-aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset_ph1.fp_urdf, pset_ph1.k, pset_ph1.j_type, pset_ph1.D, pset_ph1.D2, use_jacobian=False)
+aghf_wrapper.set_activated_input_limits(pset_ph1.u_lower_input, pset_ph1.u_upper_input, pset_ph1.c_cons_input, pset_ph1.k_cons_input)
 flag = aghf_wrapper.constraints_checker(X_ini, Xd_ini)
+
 print("\nchecking final solution:")
 flag = aghf_wrapper.constraints_checker(X_fin, Xd_fin)
-q_nodes_ini, qd_nodes_ini, qdd_nodes_ini = post_aghf.get_q_qd_qdd(ps_values_ini, pset.cheb_t)
+q_nodes_ini, qd_nodes_ini, qdd_nodes_ini = post_aghf.get_q_qd_qdd(ps_values_ini, pset_ph1.cheb_t)
 U_nodes_ini = post_aghf.compute_u_matrix(q_nodes_ini, qd_nodes_ini, qdd_nodes_ini)
-q_nodes_fin, qd_nodes_fin, qdd_nodes_fin = post_aghf.get_q_qd_qdd(ps_values, pset.cheb_t)
+q_nodes_fin, qd_nodes_fin, qdd_nodes_fin = post_aghf.get_q_qd_qdd(ps_values, pset_ph1.cheb_t)
 U_nodes_fin = post_aghf.compute_u_matrix(q_nodes_fin, qd_nodes_fin, qdd_nodes_fin)
 
 if (N == 1):

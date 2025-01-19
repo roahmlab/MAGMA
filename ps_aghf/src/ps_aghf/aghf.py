@@ -18,6 +18,7 @@ import ipdb
 import numpy as np
 import pinocchio as pin
 import scipy.integrate as integrate
+import copy
 
 
 class Aghf(Cheb):
@@ -33,9 +34,18 @@ class Aghf(Cheb):
             - mode (str): "general" or in ["doubleint", "doubleint_vel_cons"]
             - use_jacobian (bool): whether to use the jacobian in the computation of the rhs_pde
             - scaling: double: scaling factor for time
+            - pset_ph1 (ParameterSetBase): parameter set for phase 1, if None then pset_ph1 is set to pset
         """
 
         super().__init__(p=pset.p, N=pset.N, X0=pset.X0, Xf=pset.Xf)
+        
+        # if pset_ph1 is None:
+        #     pset_ph1 = copy.deepcopy(pset)
+        
+        # # Verify that pset_ph1 and pset are consistent
+        # if (pset_ph1.p != pset.p) or (pset_ph1.N != pset.N) or (not np.array_equal(pset_ph1.X0, pset.X0)) or (not np.array_equal(pset_ph1.Xf, pset.Xf)):
+        #     raise ValueError("pset_ph1 and pset are not consistent(difference in p or N or X0 or Xf)")
+        
         self.model = pin.buildModelFromUrdf(pset.fp_urdf)
 
         self.dXi_e_ds = np.zeros(shape=(self.p-1, 2*self.N), dtype=np.double, order='F')
