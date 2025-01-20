@@ -8,7 +8,7 @@ import numpy as np
 
 class ParameterSetBase(Cheb):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
-                 ns_points, j_type, fp_urdf, IC_type = None, q_traj=None, scenario_name=None):   
+                 ns_points, j_type, fp_urdf, min_acc_val=None, IC_type = None, q_traj=None, scenario_name=None):   
         """
         Initializes the ParameterSet class.
 
@@ -54,6 +54,8 @@ class ParameterSetBase(Cheb):
         elif self.IC_type == 'low_acc':
             self.init_ps_values = self.generate_ps_traj_min_accel_v2()
             print('LP solved for initial acceleration initial condition')
+        elif self.IC_type == "low_acc_constrained":
+            self.init_ps_values = self.generate_ps_traj_min_accel_v3(min_acc_val)
         else:
             raise ValueError(f"IC_type: {self.IC_type} not recognized")
         
@@ -219,6 +221,19 @@ class ParameterSetActivatedInput(ParameterSetBase):
 
     def __str__(self):
         return "ParameterSetActivatedInput"
+
+class ParameterSetActivatedInputEndpoint(ParameterSetBase):
+    def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                 ns_points, j_type, fp_urdf, c_cons, k_cons, u_lower, u_upper, q_traj=None):
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                         ns_points, j_type, fp_urdf, q_traj=q_traj)
+        self.c_cons = c_cons
+        self.k_cons = k_cons
+        self.u_lower = u_lower
+        self.u_upper = u_upper
+
+    def __str__(self):
+        return "ParameterSetActivatedInputEndpoint"
     
 class ParameterSetState(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
@@ -278,9 +293,11 @@ class ParameterSetActivatedSimpleSphere(ParameterSetBase):
 class ParameterSetActivated(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, cons_flag, scenario_name,
+                 min_acc_val=None, IC_type=None,
                  c_cons_obs=None, k_cons_obs=None, obs_mat=None, 
                  c_cons_state=None, k_cons_state=None, x_lower_state=None, x_upper_state=None,
                  c_cons_input=None, k_cons_input=None, u_lower_input=None, u_upper_input=None, 
+                 c_cons_input_endpoint=None, k_cons_input_endpoint=None, u_lower_input_endpoint=None, u_upper_input_endpoint=None,
                  c_cons_contact=None, k_cons_contact=None, 
                  k_cons_traj_tracking=None,
                  time_scaling_factor=None,
@@ -303,9 +320,9 @@ class ParameterSetActivated(ParameterSetBase):
             - ns_points (int): Number of sample points.
             - j_type (np.ndarray): Joint type array (2*N, 1).
             - fp_urdf (str): File path to the URDF file.
-            - cons_flag (np.ndarray): an array of shape (5,) that contain 0s and 1s, to 
+            - cons_flag (np.ndarray): an array of shape (6,) that contain 0s and 1s, to 
                 indicate the type of constraints that is taking into consideration, 1 = 
-                True, 0 = False. [obs, state_limit, input, contact, trajectory_tracking]
+                True, 0 = False. [obs, state_limit, input, input_endpoint, contact, trajectory_tracking]
             - c_cons (float): Constraint activation function coefficient controlling how sharply the penalty activates upon constraint violation.
             - k_cons (float): Constraint penalty parameter.
             - obs_mat (np.ndarray): Obstacle matrix (num_obstacles, 4) where each row is [x, y, z, r] (center and radius of the sphere).
@@ -316,8 +333,9 @@ class ParameterSetActivated(ParameterSetBase):
             - None
         """
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
-                         max_steps, ns_points, j_type, fp_urdf, q_traj=q_traj)
-        if len(cons_flag) != 5:
+                         max_steps, ns_points, j_type, fp_urdf, q_traj=q_traj,
+                         min_acc_val=min_acc_val, IC_type=IC_type)
+        if len(cons_flag) != 6:
             print(f"cons_flag has wrong size = {len(cons_flag)}.")
             exit(1)
         self.cons_flag = cons_flag
@@ -333,6 +351,10 @@ class ParameterSetActivated(ParameterSetBase):
         self.k_cons_input = k_cons_input
         self.u_lower_input = u_lower_input
         self.u_upper_input = u_upper_input
+        self.c_cons_input_endpoint = c_cons_input_endpoint
+        self.k_cons_input_endpoint = k_cons_input_endpoint
+        self.u_lower_input_endpoint = u_lower_input_endpoint
+        self.u_upper_input_endpoint = u_upper_input_endpoint
         self.c_cons_contact = c_cons_contact
         self.k_cons_contact = k_cons_contact
         self.k_cons_traj_tracking = k_cons_traj_tracking
@@ -345,7 +367,7 @@ class ParameterSetActivated(ParameterSetBase):
 def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, method_name, 
                             max_steps, ns_points, N, j_type, fp_urdf, X0, Xf, 
                             class_cons=ParameterSetBase, IC_type = None, x_max_lower=None, 
-                            x_max_upper=None, u_max_lower=None, u_max_upper=None, c_cons_v=None, k_cons_v=None, obs_mat=None, 
+                            x_max_upper=None, u_max_lower=None, u_max_upper=None, u_max_lower_endpoint=None, u_max_upper_endpoint=None, c_cons_v=None, k_cons_v=None, obs_mat=None, 
                             q_traj=None, scenario_name=None, time_scaling_factor_v=None):
     
     """
@@ -413,10 +435,11 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                                                 c_cons=c_cons, k_cons=k_cons, obs_mat=obs_mat, 
                                                 q_traj=q_traj, scenario_name=scenario_name)
                 parameter_sets.append(curr_param_set)
+    # TODO: implement input constraints, input constraints endpoint here
     elif class_cons == ParameterSetActivated:
         if (type(k_cons_v) == list) and (type(c_cons_v) == list):
 
-            cons_flag = np.array([0, 0, 0, 0, 0])
+            cons_flag = np.array([0, 0, 0, 0, 0, 0])
             if obs_mat is not None:
                 cons_flag[0] = 1
                 obs_mat = obs_mat.T.reshape(-1,4) # need to reformat the obs_mat so that the obs_mat in C++ works correctly
@@ -429,14 +452,14 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
             if (k_cons_v[0][4] is not None):
                 cons_flag[4] = 1
 
-            #breakpoint()
+            # breakpoint()
             
             
             for p, s_max, k, abs_tol, rel_tol, k_cons, c_cons, t_scaling_factor in product(p_v, s_max_v, k_v, # here k_cons should be list of size 5, c_cons a list of size 4 
                                                                          abs_tol_v, rel_tol_v, # [k_cons_obs, k_cons_state, k_cons_input], [c_cons_obs, c_cons_state, c_cons_input]
                                                                          k_cons_v, c_cons_v, time_scaling_factor_v):
                 if k_cons is None:
-                    k_cons = [k, k, k, k, k]
+                    k_cons = [k, k, k, k, k, k]
                 '''
                 def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, cons_flag, scenario_name,
@@ -452,8 +475,9 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                                             c_cons_obs=c_cons[0], k_cons_obs=k_cons[0], obs_mat=obs_mat, 
                                             c_cons_state=c_cons[1], k_cons_state=k_cons[1], x_lower_state=x_max_lower, x_upper_state=x_max_upper,
                                             c_cons_input=c_cons[2], k_cons_input=k_cons[2], u_lower_input=u_max_lower, u_upper_input=u_max_upper,
-                                            c_cons_contact=c_cons[3], k_cons_contact=k_cons[3],
-                                            k_cons_traj_tracking=k_cons[4],
+                                            c_cons_input_endpoint=c_cons[3], k_cons_input_endpoint=k_cons[3], u_lower_input_endpoint=u_max_lower_endpoint, u_upper_input_endpoint=u_max_upper_endpoint,
+                                            c_cons_contact=c_cons[4], k_cons_contact=k_cons[4],
+                                            k_cons_traj_tracking=k_cons[5],
                                             q_traj=q_traj, time_scaling_factor=t_scaling_factor)
                                             
                 parameter_sets.append(curr_param_set)

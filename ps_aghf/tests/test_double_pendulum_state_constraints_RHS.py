@@ -33,6 +33,14 @@ class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
         self.c_cons = self.data['c_cons']        
         self.test_x_max = self.data["test_x_max"].astype(dtype=np.double, order='F')
 
+        # NOTE: generate faux D and D2
+        self.D = np.zeros(shape=(3, 3)).astype(dtype=np.double, order='F')
+        self.D2 = np.zeros(shape=(3, 3)).astype(dtype=np.double, order='F')
+
+        # NOTE: placeholder since we are not testing endpoint penalties
+        self.X0_dX0_ddX0 = np.zeros(shape=(3, self.N * 2)).astype(dtype=np.double, order='F')
+        self.Xf_dXf_ddXf = np.zeros(shape=(3, self.N * 2)).astype(dtype=np.double, order='F')
+
     def test_update_AGHF_with_state_constraints(self):
         print("####### Running test_double_pendulum_state_constraints_RHS")
         curr_dXi_ds = np.zeros(shape=(1, 4))
@@ -45,9 +53,9 @@ class TestAghfActivatedStateConstraintsDoublePendulum(unittest.TestCase):
             Xd = self.test_Xd[ii, :].reshape(1, -1).astype(dtype=np.double, order='F')
             Xdd = self.test_Xdd[ii, :].reshape(1, -1).astype(dtype=np.double, order='F')
             x_max = self.test_x_max[:, ii].reshape(-1).astype(dtype=np.double, order='F')
-            aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
+            aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, use_jacobian=False)
             aghf_wrapper.set_activated_state_limits(-x_max, x_max, c_cons, k_cons)
-            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, self.X0_dX0_ddX0, self.Xf_dXf_ddXf, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)

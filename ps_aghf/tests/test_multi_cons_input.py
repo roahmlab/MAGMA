@@ -108,11 +108,9 @@ print("c_cons: ", c_cons)
 print("k_cons: ", k_cons)
 
 pset = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
-                                    max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=np.array([0, 0, 1, 0, 0]), 
-                                    c_cons_obs=c_cons, k_cons_obs=k_cons, obs_mat=obs_mat, scenario_name=SCENARIO_NAME, 
-                                    c_cons_state=c_cons, k_cons_state=k_cons, x_lower_state= x_lower_state, x_upper_state=x_upper_state, 
-                                    c_cons_input=c_cons, k_cons_input=k_cons, u_lower_input=torque_limit_lower, u_upper_input=torque_limit_upper, q_traj=q_traj)
-pset.obs_mat = pset.obs_mat.T.reshape(5,4)
+                                    max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=np.array([0, 0, 1, 0, 0, 0]), scenario_name=SCENARIO_NAME, 
+                                    c_cons_input=c_cons, k_cons_input=k_cons, u_lower_input=torque_limit_lower, u_upper_input=torque_limit_upper, 
+                                    q_traj=q_traj)
 
 result = Experiment.run_single_static_phase1_phase2(pset=pset, timeout=timeout, use_jacobian=False, print_debug=False)
 
@@ -143,7 +141,7 @@ q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t_interp)
 q_post_p1, qd_post_p1, qdd_post_p1 = post_aghf.get_q_qd_qdd(ps_values_post_p1, t_interp)
 q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t_interp)
 
-aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
+aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type, pset.D, pset.D2, use_jacobian=False)
 # aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
 # aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
 aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)

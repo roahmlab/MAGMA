@@ -1,12 +1,14 @@
 import os
 import time
 import uuid
+import copy
+import numpy as np
 
 from .parameter_set import ParameterSetBase
 from .utils import encode_name
 
 class ResultBase:
-    def __init__(self, sol, timeout, type_result, pset: ParameterSetBase, t_solve_ph1=0, t_solve_ph2=0, t_solve=0, post_ph2_flag_obs=False, post_ph2_flag_state=False, post_ph2_flag_input=False):
+    def __init__(self, sol, timeout, type_result, pset: ParameterSetBase, pset_ph1=None, t_solve_ph1=0, t_solve_ph2=0, t_solve=0, post_ph2_flag_obs=False, post_ph2_flag_state=False, post_ph2_flag_input=False):
         """
         Initializes the ResultBase class.
 
@@ -16,10 +18,19 @@ class ResultBase:
             - timeout (float): Timeout value.
             - type_result (ResultType): Type of the result.
             - pset (ParameterSetBase): An instance of ParameterSetBase containing the parameters for the result.
+            - pset (ParameterSetBase): parameter set for phase 1
 
         Returns:
             - None
         """
+        
+        if pset_ph1 is None:
+            pset_ph1 = copy.deepcopy(pset)
+        
+        # Verify that pset_ph1 and pset are consistent
+        if (pset_ph1.p != pset.p) or (pset_ph1.N != pset.N) or (not np.array_equal(pset_ph1.X0, pset.X0)) or (not np.array_equal(pset_ph1.Xf, pset.Xf)):
+            raise ValueError("pset_ph1 and pset are not consistent(difference in p or N or X0 or Xf)")        
+                
         self.sol = sol
         self.t_solve_ph1 = t_solve_ph1
         self.t_solve_ph2 = t_solve_ph2
@@ -55,6 +66,7 @@ class ResultBase:
         self.D2 = pset.D2
         self.s_span = pset.s_span
         self.pset = pset
+        self.pset_ph1 = pset_ph1
 
         if hasattr(pset, "fp_world"):
             self.fp_world = pset.fp_world

@@ -125,7 +125,7 @@ Xd_cheb_fin = np.dot(pset.D, X_cheb_fin).astype(dtype=np.double, order='F')
 q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t_interp)
 q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t_interp)
 
-aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
+aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type, pset.D, pset.D2, use_jacobian=False)
 
 #pset.obs_mat = pset.obs_mat.T.reshape(5,4)
 aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)

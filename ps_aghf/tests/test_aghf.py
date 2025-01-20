@@ -36,6 +36,14 @@ class TestAghfDoublePendulum(unittest.TestCase):
         self.tau = self.data['tau'][0][0]
         self.rhs_res_barr = self.data['rhs_res_barr']
 
+        # NOTE: generate faux D and D2
+        self.D = np.zeros(shape=(3, 3)).astype(dtype=np.double, order='F')
+        self.D2 = np.zeros(shape=(3, 3)).astype(dtype=np.double, order='F')
+
+        # NOTE: placeholder since we are not testing endpoint penalties
+        self.X0_dX0_ddX0 = np.zeros(shape=(3, self.N * 2)).astype(dtype=np.double, order='F')
+        self.Xf_dXf_ddXf = np.zeros(shape=(3, self.N * 2)).astype(dtype=np.double, order='F')
+
     
     def test_update_AGHF_no_obstacles(self):
         print("####### Running test_aghf")
@@ -46,9 +54,8 @@ class TestAghfDoublePendulum(unittest.TestCase):
             X = self.test_X[:, ii].reshape(1, -1)
             Xd = self.test_Xd[:, ii].reshape(1, -1)
             Xdd = self.test_Xdd[:, ii].reshape(1, -1)
-            aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
-            # ipdb.set_trace()
-            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, curr_dXi_ds)
+            aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, use_jacobian=False)
+            aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, 1, self.X0_dX0_ddX0, self.Xf_dXf_ddXf, curr_dXi_ds)
             mat_dXi_ds[:, ii] = curr_dXi_ds
         np.testing.assert_allclose(mat_dXi_ds, self.rhs_res)
 

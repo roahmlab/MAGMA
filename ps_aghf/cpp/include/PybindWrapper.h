@@ -7,6 +7,7 @@
 #include <pybind11/stl.h>
 
 #include "ActivatedInputLimitsPenalty.h"
+#include "ActivatedInputLimitsEndpointPenalty.h"
 #include "ActivatedSphereAvoidancePenalty.h"
 #include "ActivatedStateLimitsPenalty.h"
 #include "LowerDifferenceInequalityConstraint.h"
@@ -19,7 +20,6 @@
 #include "UpperDifferenceInequalityConstraint.h"
 #include "tensor_utils.hpp"
 
-// #include "ID_FO_AZA.hpp"
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -41,6 +41,7 @@
 #include "pinocchio/bindings/python/parsers/urdf.hpp"
 #include "pinocchio/parsers/urdf.hpp"
 
+
 namespace py = pybind11;
 namespace pino = pinocchio;
 
@@ -59,6 +60,7 @@ class AghfPybindWrapper
 
   double k = 1;
   int N = 1;
+
   // Initializing time scale factor
   double scaling = 1;
   Eigen::VectorXd j_type;
@@ -78,17 +80,15 @@ class AghfPybindWrapper
   std::vector<std::unique_ptr<Barriers>> barriers_vec;
   std::vector<std::unique_ptr<ActivatedPenalty>> activated_penalty_vec;
   std::vector<std::unique_ptr<Penalty>> penalty_vec;
+  std::vector<std::unique_ptr<ActivatedPenalty>> activated_penalty_at_endpoint_vec;
 
   // vectors for constraint checker
   std::vector<std::unique_ptr<SphereInequalityConstraint>> sphere_ineq_cons_vec;
-  std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>>
-      lower_diff_ineq_cons_vec;
-  std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>>
-      upper_diff_ineq_cons_vec;
-  std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>>
-      lower_diff_input_ineq_cons_vec;
-  std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>>
-      upper_diff_input_ineq_cons_vec;
+  std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_ineq_cons_vec;
+  std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_ineq_cons_vec;
+  std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_input_ineq_cons_vec;
+  std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_input_ineq_cons_vec;
+
   // vectors to store g values:
   std::vector<MatX>
       g_value_for_sphere_obs;  // 3d, first dimension correpsond to ith node,
@@ -103,8 +103,14 @@ class AghfPybindWrapper
 
   double penalty_value;
   VecX d_penalty_dx;
+  VecX d_penalty0_dx;
+  VecX d_penaltyf_dx;
   VecX d_dt_d_penalty_dxd;
+  VecX d_dt_d_penalty0_dxd;
+  VecX d_dt_d_penaltyf_dxd;
   MatX d_penalty_contribution_dx;
+  MatX d_penalty_contribution0_dx;
+  MatX d_penalty_contributionf_dx;
   MatX d_penalty_contribution_dxd;
   MatX d_penalty_contribution_dxdd;
   bool recompute_ID_2D;
@@ -134,6 +140,11 @@ class AghfPybindWrapper
   VecX xdp2;
   VecX xddp1;
   VecX xddp2;
+
+  VecX x0p1;
+  VecX x0dp1;
+  VecX xfp1;
+  VecX xfdp1;
 
   MatX k_diag;
   MatX k_inv_diag;
@@ -261,6 +272,8 @@ class AghfPybindWrapper
   MatX dOmega_dxd;
   MatX dOmega_dxdd;
   VecX penalty_contribution;
+  VecX penalty_contribution0;
+  VecX penalty_contributionf;
 
   MatX dgamma_dxdp1;
   MatX dgamma_dxdp2;
@@ -270,6 +283,8 @@ class AghfPybindWrapper
   MatX eye_modelnv;
   MatX eye_num_ps;
 
+  MatX D; // entire differentiation matrix
+  MatX D2; // entire differentiation matrix squared
   MatX D_ps;   // small part of the differentiation matrix
   MatX D2_ps;  // small part of the differentiation matrix squared
 
@@ -298,43 +313,27 @@ class AghfPybindWrapper
   // g_i(x)^2 * S (g_i(x))
 
   /**
-   * @brief Constructor for AGHF with augmented Lagrangian using inequality
-   * constraints.
-   * @param[in] urdf_filename Path to the URDF file.
-   * @param[in] k_val Penalty parameter.
-   * @param[in] j_type_val Joint type values.
-   * @param[in] scaling_val Scaling factor.
-   * @param[in] fixed_end_joint_force_mode Flag to determine whether you want to
-   * compute the forces at the fixed end joint of a kinematic chain. (Needed to
-   * compute the forces at the end effector of a kinematic chain like done in
-   * the Waiter problem)
-   */
-  AghfPybindWrapper(const std::string& urdf_filename,
-                    double k_val,
-                    const Eigen::Ref<VecX> j_type_val,
-                    double scaling_val = 1,
-                    int fixed_end_joint_force_mode = 0);
-
-  /**
    * @brief Constructor with URDF model, tuning parameter, and matrices.
    * @param[in] urdf_filename Path to the URDF file.
    * @param[in] k_val  Penalty parameter.
    * @param[in] j_type_val Joint type values.
-   * @param[in] D_ps Pseudospectral First derivative matrix.
-   * @param[in] D2_ps Pseudospectral Second derivative matrix.
+   * @param[in] D_val Full Pseudospectral First derivative matrix.
+   * @param[in] D2_val Full Pseudospectral Second derivative matrix.
    * @param[in] scaling_val Scaling factor.
    * @param[in] fixed_end_joint_force_mode Flag to determine whether you want to
    * compute the forces at the fixed end joint of a kinematic chain. (Needed to
    * compute the forces at the end effector of a kinematic chain like done in
    * the Waiter problem)
+   * @param[in] use_jacobian true for analytical jacobian, false for numerical jacobian
    */
   AghfPybindWrapper(const std::string& urdf_filename,
                     double k_val,
                     const Eigen::Ref<VecX> j_type_val,
-                    Eigen::Ref<MatX> D_ps,
-                    Eigen::Ref<MatX> D2_ps,
-                    double scaling_val = 1,
-                    int fixed_end_joint_force_mode = 0);
+                    Eigen::Ref<MatX> D_val,
+                    Eigen::Ref<MatX> D2_val,
+                    double scaling_val=1,
+                    int fixed_end_joint_force_mode=0,
+                    bool use_jacobian=true);
 
   /**
    * @brief Multiplies a 3D tensor with a 2D matrix.
@@ -455,6 +454,19 @@ class AghfPybindWrapper
   void set_q_trajectory_penalty(const Eigen::Ref<MatX> q_traj_inp,
                                 int num_samples,
                                 double k_cons_inp);
+
+  /**
+   * @brief Sets input limit constraints on the endpoint nodes
+   * @param[in] inputLimitsLower_inp Lower input limits.
+   * @param[in] inputLimitsUpper_inp Upper input limits.
+   * @param[in] c_cons_inp Activation function sharpness parameter.
+   * @param[in] k_cons_inp Constraint Penalty parameter.
+   */
+
+  void set_activated_input_limits_endpoint(const Eigen::Ref<VecX> inputLimitsEndpointLower_inp,
+                                           const Eigen::Ref<VecX> inputLimitsEndpointUpper_inp,
+                                           const double c_cons_inp,
+                                           const double k_cons_inp);
 
   /**
    * @brief Computes and updates the values of the mass matrix H and its
@@ -604,10 +616,12 @@ class AghfPybindWrapper
    * (num_samples, 2 * N).
    */
   void compute_AGHF_RHS_no_timescaling(const Eigen::Ref<MatX> x,
-                                       const Eigen::Ref<MatX> xd,
-                                       const Eigen::Ref<MatX> xdd,
-                                       const int num_samples,
-                                       Eigen::Ref<MatX> AGHF_RHS);
+                        const Eigen::Ref<MatX> xd,
+                        const Eigen::Ref<MatX> xdd,
+                        const int num_samples,
+                        const Eigen::Ref<MatX> x0_x0d_x0dd,
+                        const Eigen::Ref<MatX> xf_xfd_xfdd,
+                        Eigen::Ref<MatX> AGHF_RHS);
 
   /**
    * @brief Computes the Jacobian of the right-hand side (RHS) of the AGHF at
@@ -623,10 +637,12 @@ class AghfPybindWrapper
    * (2*model.nv*num_ps_nodes, 2*model.nv*num_ps_nodes).
    */
   void compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX> x,
-                                         const Eigen::Ref<MatX> xd,
-                                         const Eigen::Ref<MatX> xdd,
-                                         const int num_samples,
-                                         Eigen::Ref<MatX> AGHF_jac);
+                          const Eigen::Ref<MatX> xd,
+                          const Eigen::Ref<MatX> xdd,
+                          const int num_samples,
+                          const Eigen::Ref<MatX> x0_x0d_x0dd,
+                          const Eigen::Ref<MatX> xf_xfd_xfdd,
+                          Eigen::Ref<MatX> AGHF_jac);
 
   /**
    * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
@@ -642,6 +658,8 @@ class AghfPybindWrapper
                         const Eigen::Ref<MatX> xd,
                         const Eigen::Ref<MatX> xdd,
                         const int num_samples,
+                        const Eigen::Ref<MatX> x0_x0d_x0dd,
+                        const Eigen::Ref<MatX> xf_xfd_xfdd,
                         Eigen::Ref<MatX> AGHF_RHS);
 
   /**
@@ -655,10 +673,12 @@ class AghfPybindWrapper
    * (num_samples, 2 * N).
    */
   void compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
-                               const Eigen::Ref<MatX> xd,
-                               const Eigen::Ref<MatX> xdd,
-                               const int num_samples,
-                               Eigen::Ref<MatX> AGHF_RHS);
+                                const Eigen::Ref<MatX> xd,
+                                const Eigen::Ref<MatX> xdd,
+                                const int num_samples,
+                                const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                const Eigen::Ref<MatX> xf_xfd_xfdd,
+                                Eigen::Ref<MatX> AGHF_RHS);
 
   /**
    * @brief Computes the right-hand side (RHS) of the AGHF at num_samples
@@ -671,16 +691,20 @@ class AghfPybindWrapper
    * (num_samples, 2 * N).
    */
   void compute_AGHF_RHS_PHASE1_no_timescaling(const Eigen::Ref<MatX> x,
-                                              const Eigen::Ref<MatX> xd,
-                                              const Eigen::Ref<MatX> xdd,
-                                              const int num_samples,
-                                              Eigen::Ref<MatX> AGHF_RHS);
-
+                                         const Eigen::Ref<MatX> xd,
+                                         const Eigen::Ref<MatX> xdd,
+                                         const int num_samples,
+                                         const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                         const Eigen::Ref<MatX> xf_xfd_xfdd,
+                                         Eigen::Ref<MatX> AGHF_RHS);
+  
   void compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
-                                 const Eigen::Ref<MatX> xd,
-                                 const Eigen::Ref<MatX> xdd,
-                                 const int num_samples,
-                                 Eigen::Ref<MatX> AGHF_jac);
+                                         const Eigen::Ref<MatX> xd,
+                                         const Eigen::Ref<MatX> xdd,
+                                         const int num_samples,
+                                         const Eigen::Ref<MatX> x0_x0d_x0dd,
+                                         const Eigen::Ref<MatX> xf_xfd_xfdd,
+                                         Eigen::Ref<MatX> AGHF_jac);
   /**
    * @brief Computes the Jacobian of the right-hand side (RHS) of the AGHF at
    * all the pseudospectral nodes to pass to the ODE solver
@@ -696,6 +720,8 @@ class AghfPybindWrapper
                           const Eigen::Ref<MatX> xd,
                           const Eigen::Ref<MatX> xdd,
                           const int num_samples,
+                          const Eigen::Ref<MatX> x0_x0d_x0dd,
+                          const Eigen::Ref<MatX> xf_xfd_xfdd,
                           Eigen::Ref<MatX> AGHF_jac);
 
   /**

@@ -15,16 +15,15 @@ PYBIND11_MODULE(aghf_pybind, m)
   py::class_<AghfPybindWrapper>(m, "AghfPybindWrapper")
       .def(py::init<double, int>())
       .def(py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>,
-                    double, int>(),
-           py::arg("urdf_filename"), py::arg("k_val"), py::arg("j_type_val"),
-           py::arg("scaling_val") = 1,
-           py::arg("fixed_end_joint_force_mode") = 0)
-      .def(py::init<const std::string&, double, Eigen::Ref<Eigen::VectorXd>,
-                    Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>,
-                    double, int>(),
-           py::arg("urdf_filename"), py::arg("k_val"), py::arg("j_type_val"),
-           py::arg("D_ps"), py::arg("D2_ps"), py::arg("scaling_val") = 1,
-           py::arg("fixed_end_joint_force_mode") = 0)
+                      Eigen::Ref<Eigen::MatrixXd>, Eigen::Ref<Eigen::MatrixXd>, double, int, bool>(),
+             py::arg("urdf_filename"),
+             py::arg("k_val"),
+             py::arg("j_type_val"),
+             py::arg("D_val"),
+             py::arg("D2_val"),
+             py::arg("scaling_val") = 1,
+             py::arg("fixed_end_joint_force_mode") = 0,
+             py::arg("use_jacobian") = true)
       .def("set_obstacles", &AghfPybindWrapper::set_obstacles)
       .def("set_state_limits", &AghfPybindWrapper::set_state_limits)
       .def("CRBA_D", &AghfPybindWrapper::CRBA_D)
@@ -51,6 +50,8 @@ PYBIND11_MODULE(aghf_pybind, m)
            &AghfPybindWrapper::set_activated_state_limits)
       .def("set_activated_input_limits",
            &AghfPybindWrapper::set_activated_input_limits)
+      .def("set_activated_input_limits_endpoint",
+           &AghfPybindWrapper::set_activated_input_limits_endpoint)
       .def("set_activated_obstacles",
            &AghfPybindWrapper::set_activated_obstacles)
       .def("set_q_trajectory_penalty",

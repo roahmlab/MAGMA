@@ -18,7 +18,9 @@ from .parameter_set import ParameterSetActivated
 
 from concurrent.futures import TimeoutError
 import ipdb
+from ipdb import set_trace
 import os
+import copy
 import numpy as np
 from pebble import ProcessPool
 from scikits.odes.odeint import odeint
@@ -27,7 +29,7 @@ import time
 from typing import List
 
 class Experiment:
-    def __init__(self, parameter_sets: List[ParameterSetBase], timeout, print_debug, folder_store):
+    def __init__(self, parameter_sets_ph2, timeout, print_debug, folder_store, parameter_sets_ph1=None):
         """
         Initializes the Experiment class.
 
@@ -37,7 +39,8 @@ class Experiment:
             - print_debug (bool): Flag to enable or disable debug printing.
             - folder_store (str): The folder path to store experiment results.
         """
-        self.parameter_sets = parameter_sets
+        self.parameter_sets_ph1 = parameter_sets_ph1
+        self.parameter_sets_ph2 = parameter_sets_ph2
         self.timeout = timeout
         self.print_debug = print_debug
         self.folder_store = folder_store
@@ -179,7 +182,7 @@ class Experiment:
                             pset=pset)
         return result
 
-    def run_single(self, pset, mode="general", use_jacobian=True, skip_ph1=False):
+    def run_single(self, pset, pset_ph1=None, mode="general", use_jacobian=True, skip_ph1=False):
         """
         Solves the AGHF.
 
@@ -191,15 +194,24 @@ class Experiment:
         Returns:
             - result (ResultBase): An object containing the solution, time taken to solve, timeout value, result type, and parameter set.
         """
+
+        
+
+        if pset_ph1 is None:
+            pset_ph1 = copy.deepcopy(pset)
+
         DUMMY_TIMEOUT_PH1 = 0.0
+
+        if (pset_ph1.p != pset.p) or (pset_ph1.N != pset.N) or (not np.array_equal(pset_ph1.X0, pset.X0)) or (not np.array_equal(pset_ph1.Xf, pset.Xf)):
+            raise ValueError("pset_ph1 and pset are not consistent(difference in p or N or X0 or Xf)")
         
         # Obtaining initial guess for Phase 1 / Phase 2
         transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf) # only using the encoder and decoder
         X_init = transformer.encode(pset.init_ps_values)
         Xd_init = np.dot(pset.D, X_init).astype(dtype=np.double, order='F')
         # Checking initial guess
-        aghf_pre = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian, 
-                        scaling=getattr(pset, "time_scaling_factor", 1.0) )
+        aghf_pre = Aghf(pset=pset_ph1, mode=mode, use_jacobian=use_jacobian, 
+                        scaling=getattr(pset_ph1, "time_scaling_factor", 1.0) )
         
 
         if skip_ph1:
@@ -211,26 +223,29 @@ class Experiment:
         # Do phase 1 if required
         if not flag:
             
-            aghf_ph1 = Aghf(pset=pset, mode="phase1", use_jacobian=use_jacobian, 
-                            scaling=getattr(pset, "time_scaling_factor", 1.0))
+            aghf_ph1 = Aghf(pset=pset_ph1, mode="phase1", use_jacobian=use_jacobian, 
+                            scaling=getattr(pset_ph1, "time_scaling_factor", 1.0))
+
+            # breakpoint()
             try:
                 t_ini_ph1 = time.time()
                 if use_jacobian:
-                    res = odeint(rhsfun=aghf_ph1.rhs_pde_scikits_timescaling, tout=pset.s_span, 
-                                y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
-                                    method=pset.method_name, max_steps=pset.max_steps, 
-                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False, 
+                    res = odeint(rhsfun=aghf_ph1.rhs_pde_scikits_timescaling, tout=pset_ph1.s_span, 
+                                y0=pset_ph1.init_ps_values.reshape(-1), # because of scikits.odes
+                                    method=pset_ph1.method_name, max_steps=pset_ph1.max_steps, 
+                                    atol=pset_ph1.abs_tol, rtol=pset_ph1.rel_tol, old_api=False, 
                                     jacfn=aghf_ph1.jac_rhs_pde_scikits_timescaling)
                 else:
-                    res = odeint(rhsfun=aghf_ph1.rhs_pde_scikits_timescaling, tout=pset.s_span, 
-                                y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
-                                    method=pset.method_name, max_steps=pset.max_steps, 
-                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)  
+                    res = odeint(rhsfun=aghf_ph1.rhs_pde_scikits_timescaling, tout=pset_ph1.s_span, 
+                                y0=pset_ph1.init_ps_values.reshape(-1), # because of scikits.odes
+                                    method=pset_ph1.method_name, max_steps=pset_ph1.max_steps, 
+                                    atol=pset_ph1.abs_tol, rtol=pset_ph1.rel_tol, old_api=False)  
                 t_solve_ph1 = time.time() - t_ini_ph1              
                 sol = res.values.y
                 X_post_phase1 = transformer.encode(sol[-1])
                 Xd_post_phase1 = dXi = np.dot(pset.D, X_post_phase1).astype(dtype=np.double, order='F')
                 flag_post_phase1 = aghf_ph1.aghf_wrapper.constraints_checker(X_post_phase1, Xd_post_phase1)
+                #  breakpoint()
                 # g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
                 # for i, node in enumerate(g_value_for_upper_and_lower):
                 #     print(f"\nfor {i}th node:")
@@ -251,7 +266,7 @@ class Experiment:
                     sol = res.values.y
                     type_result = ResultType.PHASE1FAIL
                     result = ResultBase(sol=sol, t_solve_ph1=t_solve_ph1, timeout=DUMMY_TIMEOUT_PH1, type_result=type_result, 
-                                pset=pset)
+                                pset_ph1=pset_ph1, pset=pset)
                     return result
                 else:
                     print("Phase1 Success!")
@@ -260,8 +275,7 @@ class Experiment:
                 sol = []
                 t_solve = DUMMY_TIMEOUT_PH1
                 type_result = ResultType.CVODE_ERROR
-                result = ResultBase(sol=sol, t_solve=t_solve, timeout=DUMMY_TIMEOUT_PH1, type_result=type_result, 
-                            pset=pset)
+                result = ResultBase(sol=sol, t_solve=t_solve, timeout=DUMMY_TIMEOUT_PH1, type_result=type_result, pset_ph1=pset_ph1, pset=pset)
                 return result
         else:
             print("Initial guess is feasible. Phase1 skipped!")
@@ -300,7 +314,7 @@ class Experiment:
             post_ph2_flag_input = False
         
         result = ResultBase(sol=sol, t_solve_ph1=t_solve_ph1, t_solve_ph2=t_solve_ph2, timeout=self.timeout, 
-                            type_result=type_result, pset=pset, 
+                            type_result=type_result, pset_ph1=pset_ph1, pset=pset,
                             post_ph2_flag_obs=post_ph2_flag_obs, post_ph2_flag_state=post_ph2_flag_state, post_ph2_flag_input=post_ph2_flag_input)
         return result            
         
@@ -344,9 +358,9 @@ class Experiment:
         # return result
     def check_traj(self, pset, X_fin, Xd_fin): 
         print("checking phase2 solution") 
-        aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
-        aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
-        aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
+        aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
 
         flag_obs = True
         flag_state = True
@@ -369,6 +383,11 @@ class Experiment:
         else:
             print("currently check_phase2_solution in run single only works for ParameterSetActivated!")
         
+        if (flag_obs==True) and (flag_state==True) and (flag_input==True):
+            print("The trajectory is feasible!")
+        else:
+            print("The trajectory violate the constraint!")
+        
         return flag_obs, flag_state, flag_input
 
 
@@ -389,18 +408,50 @@ class Experiment:
             - debug (bool, optional): If True, runs in single-threaded mode for debugging purposes. Defaults to False.
         """
         if debug:
-            for pset in self.parameter_sets:
-                res = self.run_single(pset, use_jacobian=use_jacobian, skip_ph1=skip_ph1)
-                # ipdb.set_trace()
-                self.store_experiment(res)
+            # for pset_ph1 in self.para
+            #     for asdfasdf
+                    # if p different dont run single
+                    # if urdf dont match skip
+            if self.parameter_sets_ph1 is None:
+                for pset_ph2 in self.parameter_sets_ph2:
+                    res = self.run_single(pset=pset_ph2, use_jacobian=use_jacobian, skip_ph1=skip_ph1)
+                    self.store_experiment(res)
+            else:
+                for pset_ph1 in self.parameter_sets_ph1:
+                        for pset_ph2 in self.parameter_sets_ph2:
+                            if (pset_ph1.fp_urdf != pset_ph2.fp_urdf) or (pset_ph1.p != pset_ph2.p):
+                                print("two psets dont match, skipped!")
+                                continue
+                            res = self.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=use_jacobian, skip_ph1=skip_ph1)
+                            self.store_experiment(res)
+
+
+            # for pset_ph1, pset_ph2 in zip(self.parameter_sets_ph1, self.parameter_sets_ph2):
+            #         res = self.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=use_jacobian, skip_ph1=skip_ph1)
+            #     # ipdb.set_trace()
+            #         self.store_experiment(res)
         else:
-            with ProcessPool(max_workers=max_workers, max_tasks=max_tasks) as pool:
-                for pset in self.parameter_sets:
-                    future = pool.schedule(self.run_single, args=(pset,), 
-                                           kwargs={"use_jacobian": use_jacobian, "skip_ph1": skip_ph1}, 
-                                           timeout=self.timeout)
-                    callback = self.create_callback_mp(pset)
-                    future.add_done_callback(callback)
+            if self.parameter_sets_ph1 is None:
+                with ProcessPool(max_workers=max_workers, max_tasks=max_tasks) as pool:
+                    for pset_ph2 in self.parameter_sets_ph2:
+                            future = pool.schedule(self.run_single, args=(pset_ph2,), 
+                                                kwargs={"use_jacobian": use_jacobian, "skip_ph1": skip_ph1}, 
+                                                timeout=self.timeout)
+                            callback = self.create_callback_mp(pset_ph2=pset_ph2)
+                            future.add_done_callback(callback)
+            else:
+                with ProcessPool(max_workers=max_workers, max_tasks=max_tasks) as pool:
+                    for pset_ph1 in self.parameter_sets_ph1:
+                        for pset_ph2 in self.parameter_sets_ph2:
+                            if (pset_ph1.fp_urdf != pset_ph2.fp_urdf) or (pset_ph1.p != pset_ph2.p):
+                                print("two psets dont match, skipped!")
+                                continue
+                    # for pset_ph1, pset_ph2 in zip(self.parameter_sets_ph1, self.parameter_sets_ph2):
+                            future = pool.schedule(self.run_single, args=(pset_ph2,), 
+                                                kwargs={"pset_ph1": pset_ph1,"use_jacobian": use_jacobian, "skip_ph1": skip_ph1}, 
+                                                timeout=self.timeout)
+                            callback = self.create_callback_mp(pset_ph1=pset_ph1, pset_ph2=pset_ph2) # MOdify this 
+                            future.add_done_callback(callback)
 
     def run_seq_and_store(self, use_jacobian=True, debug=False):
         """
@@ -414,7 +465,7 @@ class Experiment:
             result = self.run_single(pset, use_jacobian=use_jacobian)
             self.store_experiment(result)
 
-    def create_callback_mp(self, pset):
+    def create_callback_mp(self, pset_ph2, pset_ph1=None):
         """
         Creates a callback function to handle the completion of a multiprocessing task.
         Args:
@@ -431,32 +482,48 @@ class Experiment:
             except TimeoutError as error:
                 print("Timeout was triggered.")
                 result = ResultBase(sol=[], t_solve=self.timeout, timeout=self.timeout, 
-                                    type_result=ResultType.TIMEOUT, pset=pset)
+                                    type_result=ResultType.TIMEOUT, pset_ph1=pset_ph1, pset=pset_ph2)
             except Exception as error:
                 print("Uncaught exception when trying to access `future.result()` raised %s" % error)
                 print(error)  # traceback of the function
-                print("k:", pset.k)
-                print("p: ", pset.p)
-                print("N: ", pset.N)
-                print("s_max: ", pset.s_max)
-                if hasattr(pset, 'c_cons'):
-                    print("c_cons: ", pset.c_cons)
-                    print("k_cons: ", pset.k_cons)
+                # print("k:", pset.k)
+                # print("p: ", pset.p)
+                # print("N: ", pset.N)
+                # print("s_max: ", pset.s_max)
+                # if hasattr(pset, 'c_cons'):
+                #     print("c_cons: ", pset.c_cons)
+                #     print("k_cons: ", pset.k_cons)
                 result = ResultBase(sol=[], t_solve=self.timeout, timeout=self.timeout,
-                                    type_result=ResultType.OTHER_ERROR, pset=pset)
+                                    type_result=ResultType.OTHER_ERROR, pset_ph1=pset_ph1, pset=pset_ph2)
             
             self.store_experiment(result)
 
         return task_done
     
     @staticmethod
-    def run_single_static_phase1_phase2(pset, timeout, mode="general", print_debug=False, use_jacobian=True, scaling=1.0):
+    def run_single_static_phase1_phase2(pset, timeout, mode="general", print_debug=False, use_jacobian=True, scaling=1.0, pset_ph1=None,
+                                        force_ph2=False):
+        
+        """
+        Args:
+            ...
+            force_ph2: will force running phase 2 even if phase 1 failed
+        
+        """
+        if pset_ph1 is None:
+            pset_ph1 = copy.deepcopy(pset)
+        
+        # set_trace()
+        # Verify that pset_ph1 and pset are consistent
+        if (pset_ph1.p != pset.p) or (pset_ph1.N != pset.N) or (not np.array_equal(pset_ph1.X0, pset.X0)) or (not np.array_equal(pset_ph1.Xf, pset.Xf)):
+            raise ValueError("pset_ph1 and pset are not consistent(difference in p or N or X0 or Xf)")        
+
         print("Executing run_single_static_phase1_phase2.")
         transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf) # only using the encoder and decoder
         X_init = transformer.encode(pset.init_ps_values)
         Xd_init = np.dot(pset.D, X_init).astype(dtype=np.double, order='F')
-
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type)
+        
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, scaling_val=scaling, use_jacobian=use_jacobian)
 
         if isinstance(pset, ParameterSetActivatedState):
             # print("Setting activated state constraints")
@@ -470,13 +537,28 @@ class Experiment:
         elif isinstance(pset, ParameterSetActivated):
             if pset.cons_flag[0]:
                 print("Setting activated obstacle constraints")
+                if (pset.obs_mat is None):
+                    raise Exception("Obstacle mat not set for obstacle constraints.")
                 aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
             if pset.cons_flag[1]:
                 print("Setting activated state constraints")
+                if (pset.x_lower_state is None or pset.x_upper_state is None):
+                    raise Exception("State limits not set for state constraints.")
                 aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
             if pset.cons_flag[2]:
                 print("Setting activated input constraints")
+                if (pset.u_lower_input is None or pset.u_upper_input is None):
+                    raise Exception("Input limits not set for input constraints.")
                 aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+            if pset.cons_flag[3]:
+                print("Setting activated input constraints at endpoint")
+                if (pset.u_lower_input_endpoint is None or pset.u_upper_input_endpoint is None):
+                    raise Exception("Input endpoint limits not set for input endpoint constraints.")
+                aghf_wrapper.set_activated_input_limits_endpoint(pset.u_lower_input_endpoint, pset.u_upper_input_endpoint, pset.c_cons_input_endpoint, pset.k_cons_input_endpoint)
+            if pset.cons_flag[4]:
+                print("TBD: Implement contact constraints")
+            if pset.cons_flag[5]:
+                print("TBD: Implement tracking constraints")
 
 
         print("Checking initial trajectory.")
@@ -492,22 +574,22 @@ class Experiment:
         
         if not flag: # when the initial guess violate the constraints, do phase1
             print("Initial trajectory violate constraints, proceed to phase1.")
-            aghf = Aghf(pset=pset, mode="phase1", print_debug=print_debug, use_jacobian=use_jacobian, scaling=scaling)
+            aghf_ph1 = Aghf(pset=pset_ph1, mode="phase1", print_debug=print_debug, use_jacobian=use_jacobian, scaling=scaling)
             try:
                 t_ini = time.time()
                 if use_jacobian:
-                    res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
-                                y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
-                                    method=pset.method_name, max_steps=pset.max_steps, 
-                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False, 
-                                    jacfn=aghf.jac_rhs_pde_scikits_timescaling)
+                    res = odeint(rhsfun=aghf_ph1.rhs_pde_scikits_timescaling, tout=pset_ph1.s_span, 
+                                y0=pset_ph1.init_ps_values.reshape(-1), # because of scikits.odes
+                                    method=pset_ph1.method_name, max_steps=pset_ph1.max_steps, 
+                                    atol=pset_ph1.abs_tol, rtol=pset_ph1.rel_tol, old_api=False, 
+                                    jacfn=aghf_ph1.jac_rhs_pde_scikits_timescaling)
                 else:
-                    res = odeint(rhsfun=aghf.rhs_pde_scikits_timescaling, tout=pset.s_span, 
-                                y0=pset.init_ps_values.reshape(-1), # because of scikits.odes
-                                    method=pset.method_name, max_steps=pset.max_steps, 
-                                    atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False)  
+                    res = odeint(rhsfun=aghf_ph1.rhs_pde_scikits_timescaling, tout=pset_ph1.s_span, 
+                                y0=pset_ph1.init_ps_values.reshape(-1), # because of scikits.odes
+                                    method=pset_ph1.method_name, max_steps=pset_ph1.max_steps, 
+                                    atol=pset_ph1.abs_tol, rtol=pset_ph1.rel_tol, old_api=False)  
                 t_solve = time.time() - t_ini
-                print(f"solve time for phase1: {t_solve}")              
+                print(f"solve time for phase1: {t_solve}")
                 sol = res.values.y
                 X_post_phase1 = transformer.encode(sol[-1])
                 Xd_post_phase1 = dXi = np.dot(pset.D, X_post_phase1).astype(dtype=np.double, order='F')
@@ -527,23 +609,36 @@ class Experiment:
                 print("\ncomputed g_value_for_sphere_obs matrix:\n")
                 for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
                     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")"""
-                if not flag_post_phase1:
+                if flag_post_phase1:
+                    print("Phase1 Success!")
+                elif force_ph2:
+                    print("Phase1 Failed but we are forcing Phase2!")
+                else:
                     print("Phase1 failed!")
                     sol = []
                     t_solve = timeout
                     type_result = ResultType.CVODE_ERROR
                     result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
-                                pset=pset)
-                    return result
-                else:
-                    print("Phase1 Success!")
+                                pset=pset, pset_ph1=pset_ph1)
+                    return result                    
+                    
+                # if not flag_post_phase1:
+                #     print("Phase1 failed!")
+                #     sol = []
+                #     t_solve = timeout
+                #     type_result = ResultType.CVODE_ERROR
+                #     result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
+                #                 pset=pset, pset_ph1=pset_ph1)
+                #     return result
+                # else:
+                #     print("Phase1 Success!")
             except Exception as err:
                 print("exception: ", err)
                 sol = []
                 t_solve = timeout
                 type_result = ResultType.CVODE_ERROR
                 result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
-                            pset=pset)
+                            pset=pset, pset_ph1=pset_ph1)
                 return result
         else:
             print("Initial guess is feasible. Phase1 skipped!")
@@ -577,5 +672,5 @@ class Experiment:
 
         #breakpoint()
         result = ResultBase(sol=sol, t_solve=t_solve, timeout=timeout, type_result=type_result, 
-                            pset=pset)
+                            pset=pset, pset_ph1=pset_ph1)
         return result

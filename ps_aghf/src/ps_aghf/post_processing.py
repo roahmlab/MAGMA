@@ -671,10 +671,13 @@ class PostProcessingFwdSuccess():
                     # # Missing implementation for contact contraints index 3, traj tracking index 4
                     #################################################################################################################
                     
+                    # breakpoint()
 
-                    aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type)
-                    aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type)
-                    aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type)
+                    #breakpoint()
+
+                    aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
+                    aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
+                    aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
                     if cons_flag[0]:
                         obs_mat[:, 3] -= self.tol_obs
                         obs_mat = obs_mat.T.reshape(-1,4)
@@ -701,9 +704,9 @@ class PostProcessingFwdSuccess():
                     # TO be implemented cons_flag[3], cons_flag[4]        
                 
                     
-                    q = solution.y[:N, :].astype(dtype=np.double, order='F').T
-                    qd = solution.y[N:, :].astype(dtype=np.double, order='F').T
-                    qdd_fake = qd * 0.0
+                    q = solution.y[:N, :].T.astype(dtype=np.double, order='F')
+                    qd = solution.y[N:, :].T.astype(dtype=np.double, order='F')
+                    qdd_fake = (qd * 0.0).astype(dtype=np.double, order='F')
                     # ipdb.set_trace()
                     flag_obs = aghf_wrapper_obs.constraints_checker_beta(q, qd, 
                                                                  U_actual.astype(dtype=np.double, order='F'), qdd_fake)

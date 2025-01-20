@@ -41,17 +41,17 @@ double ActivatedInputLimitsPenalty::compute_value(const VecX& x, const VecX& xd)
     VecX a = xd.tail(model.nv);
     VecX u = pino::rnea(model, data, q, v, a);
 
-    double b = 0;
+    double penalty = 0;
     
     for (int ii = 0; ii < u.size(); ii++) {
 
         double g = ineq_cons_ins->compute_value(u(ii), inputLimits(ii));
         double S_g = activation_ins->compute_value(g);
-        b += k_cons * pow(g, 2) * S_g;
+        penalty += k_cons * pow(g, 2) * S_g;
 
     }
 
-    return b;
+    return penalty;
 }
 
 
@@ -87,27 +87,27 @@ std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedInputLimitsPe
     VecX v = x.tail(model.nv);
     VecX a = xd.tail(model.nv);
 
-    MatX du_dq = MatX::Zero(x.size() / 2, x.size() / 2);
-    MatX du_dv = MatX::Zero(x.size() / 2, x.size() / 2);
-    MatX du_da = MatX::Zero(x.size() / 2, x.size() / 2);
+    MatX du_dq = MatX::Zero(model.nv, model.nv);
+    MatX du_dv = MatX::Zero(model.nv, model.nv);
+    MatX du_da = MatX::Zero(model.nv, model.nv);
 
     pino::computeRNEADerivatives(model, data, q, v, a, du_dq, du_dv, du_da);
 
     VecX u = data.tau;
-    MatX du_dx = MatX::Zero(x.size(), x.size() / 2); // 4 x 2 for double pendulum
-    MatX du_dxd = MatX::Zero(x.size(), x.size() / 2); // 4 x 2 for double pendulum
-    MatX d_dt_du_dxd = MatX::Zero(x.size(), x.size() / 2); // 4 x 2 for double pendulum
-    VecX du_dt = VecX::Zero(x.size() / 2); // 2 x 1 for double pendulum
+    MatX du_dx = MatX::Zero(2 * model.nv, model.nv);
+    MatX du_dxd = MatX::Zero(2 * model.nv, model.nv);
+    MatX d_dt_du_dxd = MatX::Zero(2 * model.nv, model.nv);
+    VecX du_dt = VecX::Zero(model.nv);
 
     du_dx << du_dq.transpose(), du_dv.transpose();
-    du_dxd << MatX::Zero(x.size() / 2, x.size() / 2), H;
-    d_dt_du_dxd << MatX::Zero(x.size() / 2, x.size() / 2), H_dot;
+    du_dxd << MatX::Zero(model.nv, model.nv), H;
+    d_dt_du_dxd << MatX::Zero(model.nv, model.nv), H_dot;
     du_dt = H_dot * xd.tail(model.nv) + H * xdd.tail(model.nv) + C_dot;
 
-    VecX d_penalty_dx = VecX::Zero(x.size());
-    VecX d_dt_d_penalty_dxd = VecX::Zero(x.size());
+    VecX d_penalty_dx = VecX::Zero(2 * model.nv);
+    VecX d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
 
-    // iterate through joints
+    // iterate through joints, building d_penalty_dx and d_dt_d_penalty_dxd
     for (int ii = 0; ii < u.size(); ii++) {
 
         double g = ineq_cons_ins->compute_value(u(ii), inputLimits(ii));
@@ -176,13 +176,13 @@ std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<
     // initializing terms
 
     VecX u = data.tau;
-    MatX du_dx = MatX::Zero(2 * model.nv, model.nv); // 4 x 2 for double pendulum
-    MatX du_dxd = MatX::Zero(2 * model.nv, model.nv); // 4 x 2 for double pendulum
-    MatX d_dt_du_dxd = MatX::Zero(2 * model.nv, model.nv); // 4 x 2 for double pendulum
-    VecX du_dt = VecX::Zero(model.nv); // 2 x 1 for double pendulum
-    MatX d_dx_du_dt = MatX::Zero(2 * model.nv, model.nv); // 4 x 2 for double pendulum
-    MatX d_dxd_du_dt = MatX::Zero(2 * model.nv, model.nv); // 4 x 2 for double pendulum
-    MatX d_dxdd_du_dt = MatX::Zero(2 * model.nv, model.nv); // 4 x 2 for double pendulum
+    MatX du_dx = MatX::Zero(2 * model.nv, model.nv);
+    MatX du_dxd = MatX::Zero(2 * model.nv, model.nv);
+    MatX d_dt_du_dxd = MatX::Zero(2 * model.nv, model.nv);
+    VecX du_dt = VecX::Zero(model.nv);
+    MatX d_dx_du_dt = MatX::Zero(2 * model.nv, model.nv);
+    MatX d_dxd_du_dt = MatX::Zero(2 * model.nv, model.nv);
+    MatX d_dxdd_du_dt = MatX::Zero(2 * model.nv, model.nv);
 
     Eigen::Tensor<double, 3> dHdot_dx(model.nv, model.nv, 2 * model.nv);
     Eigen::Tensor<double, 3> dHdot_dxd(model.nv, model.nv, 2 * model.nv);

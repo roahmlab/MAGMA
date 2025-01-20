@@ -26,15 +26,19 @@ class TestAghfDoublePendulum_Phase1(unittest.TestCase):
         self.scaling_val = 1
         self.fixed_end_joint_force_mode = 1
 
+        # NOTE: generate faux D and D2
+        self.D = np.zeros(shape=(3, 3)).astype(dtype=np.double, order='F')
+        self.D2 = np.zeros(shape=(3, 3)).astype(dtype=np.double, order='F')
+
     
     def test_constructor_initialization(self):
         k = self.test_k
         # ipdb.set_trace()
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.scaling_val, self.fixed_end_joint_force_mode)
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, scaling_val=self.scaling_val, fixed_end_joint_force_mode=self.fixed_end_joint_force_mode, use_jacobian=False)
         # ipdb.set_trace()
         
         print("##################################################")
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, use_jacobian=False)
             
     def test_rnea_computation(self):
         # Test to see if force model (with fake revolute joint at end effector) and regular model give the same results for the first model.nv - 1 joints that they share in common

@@ -119,7 +119,7 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         x_max = np.array([1.3, 1, 2, 1])
 
         print("\nchecking initial guess:")
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type)
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type, pset.D, pset.D2, use_jacobian=False)
         aghf_wrapper.set_activated_state_limits(-x_max, x_max, self.c_cons, self.k_cons)
         x_ini = np.array(np.concatenate((q_ini_cheb, qd_ini_cheb), axis=1), order='F')
         xd_ini = np.array(np.concatenate((qd_ini_cheb, qdd_ini_cheb), axis=1), order='F')

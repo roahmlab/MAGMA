@@ -115,80 +115,84 @@ class TestAghfDoublePendulumActivatedSphereConstraint(unittest.TestCase):
         # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t, atol=1e-6)
         # np.testing.assert_allclose(qd_fin[:, 1], self.q2d_t, atol=1e-6)
 
-        ## Plot q_fin, qd_fin in a 2x2 plot
-        fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
-        plt.xlabel("Time")
-        axs[0, 0].plot(t, q_fin[:, 0], label="python/c++")
-        axs[0, 0].plot(self.t, self.q1_t, label="matlab")
-        axs[0, 0].legend()
-        axs[0, 0].grid()
-        axs[0, 0].set_ylabel("q1")
+        do_plot = False
 
-        axs[0, 1].plot(t, q_fin[:, 1], label="python/c++")
-        axs[0, 1].plot(self.t, self.q2_t, label="matlab")
-        axs[0, 1].legend()
-        axs[0, 1].grid()
-        axs[0, 1].set_ylabel("q2")
-        # np.testing.assert_allclose(q_fin[:, 1], self.q2_t)
+        if do_plot:
 
-        axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
-        axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
-        axs[1, 0].legend()
-        axs[1, 0].grid()
-        axs[1, 0].set_ylabel("q1 dot")
-        # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t)
+            ## Plot q_fin, qd_fin in a 2x2 plot
+            fig, axs = plt.subplots(2, 2, sharex=True)  # 2x2 subplots sharing the x-axis
+            plt.xlabel("Time")
+            axs[0, 0].plot(t, q_fin[:, 0], label="python/c++")
+            axs[0, 0].plot(self.t, self.q1_t, label="matlab")
+            axs[0, 0].legend()
+            axs[0, 0].grid()
+            axs[0, 0].set_ylabel("q1")
+
+            axs[0, 1].plot(t, q_fin[:, 1], label="python/c++")
+            axs[0, 1].plot(self.t, self.q2_t, label="matlab")
+            axs[0, 1].legend()
+            axs[0, 1].grid()
+            axs[0, 1].set_ylabel("q2")
+            # np.testing.assert_allclose(q_fin[:, 1], self.q2_t)
+
+            axs[1, 0].plot(t, qd_fin[:, 0], label="python/c++")
+            axs[1, 0].plot(self.t, self.q1d_t, label="matlab")
+            axs[1, 0].legend()
+            axs[1, 0].grid()
+            axs[1, 0].set_ylabel("q1 dot")
+            # np.testing.assert_allclose(qd_fin[:, 0], self.q1d_t)
 
 
-        axs[1, 1].plot(t, qd_fin[:, 1])
-        axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
-        axs[1, 1].legend()
-        axs[1, 1].grid()
-        axs[1, 1].set_ylabel("q2 dot")
+            axs[1, 1].plot(t, qd_fin[:, 1])
+            axs[1, 1].plot(self.t, self.q2d_t, label="matlab")
+            axs[1, 1].legend()
+            axs[1, 1].grid()
+            axs[1, 1].set_ylabel("q2 dot")
 
-        plt.legend()
-        # fig.savefig("test_dp_obs_fullsolve_phase1.png")
+            plt.legend()
+            # fig.savefig("test_dp_obs_fullsolve_phase1.png")
 
-        # initialize x_val and y_val
-        x_val = np.zeros(q_fin.shape[0])
-        z_val = np.zeros(q_fin.shape[0])
-        for i, q in enumerate(q_fin):
-            pin.forwardKinematics(self.model, self.data_m, q)
-            # oMi[2] correpsond to the elbow joint
-            position = self.data_m.oMi[2].translation
-            x_val[i] = position[0]
-            z_val[i] = position[2]  
-        # pin.forwardKinematics(self.model, self.data_m, q_fin[0, :])
-        # plot end-effector trajectory for all time
-        # x_val_real = -np.cos(q_fin[:, 0])
-        # y_val_real = np.sin(q_fin[:, 0])
+            # initialize x_val and y_val
+            x_val = np.zeros(q_fin.shape[0])
+            z_val = np.zeros(q_fin.shape[0])
+            for i, q in enumerate(q_fin):
+                pin.forwardKinematics(self.model, self.data_m, q)
+                # oMi[2] correpsond to the elbow joint
+                position = self.data_m.oMi[2].translation
+                x_val[i] = position[0]
+                z_val[i] = position[2]  
+            # pin.forwardKinematics(self.model, self.data_m, q_fin[0, :])
+            # plot end-effector trajectory for all time
+            # x_val_real = -np.cos(q_fin[:, 0])
+            # y_val_real = np.sin(q_fin[:, 0])
 
-        x_val_cheb = np.zeros(q_fin_cheb.shape[0])
-        z_val_cheb = np.zeros(q_fin_cheb.shape[0])
-        for i, q_cheb in enumerate(q_fin_cheb):
-            pin.forwardKinematics(self.model, self.data_m, q_cheb)
-            # oMi[2] correpsond to the elbow joint
-            position_cheb = self.data_m.oMi[2].translation
-            x_val_cheb[i] = position_cheb[0]
-            z_val_cheb[i] = position_cheb[2]  
-        # end-effector trajectory at the chebyshev nodes
-        # x_val_cheb_real = -np.cos(q_fin_cheb[:, 0])
-        # y_val_cheb_real = np.sin(q_fin_cheb[:, 0])
-        
+            x_val_cheb = np.zeros(q_fin_cheb.shape[0])
+            z_val_cheb = np.zeros(q_fin_cheb.shape[0])
+            for i, q_cheb in enumerate(q_fin_cheb):
+                pin.forwardKinematics(self.model, self.data_m, q_cheb)
+                # oMi[2] correpsond to the elbow joint
+                position_cheb = self.data_m.oMi[2].translation
+                x_val_cheb[i] = position_cheb[0]
+                z_val_cheb[i] = position_cheb[2]  
+            # end-effector trajectory at the chebyshev nodes
+            # x_val_cheb_real = -np.cos(q_fin_cheb[:, 0])
+            # y_val_cheb_real = np.sin(q_fin_cheb[:, 0])
+            
 
-        # create circle that represents the sphere obstacles using self.obs_mat [x, y, z, R]
-        temp_obs_mat = self.obs_mat.T
-        # coordinate is problematic
-        circle = plt.Circle((temp_obs_mat[0], temp_obs_mat[2]), temp_obs_mat[3], color='r', fill=False)
-        plt.figure()
-        plt.plot(x_val, z_val, label="python/c++")
-        plt.scatter(x_val_cheb, z_val_cheb, label="python/c++ cheb")
-        # add circle to the plot
-        plt.gca().add_artist(circle)
-        plt.xlabel("x")
-        plt.ylabel("z")
-        plt.grid()
-        plt.title("First joint trajectory in C++ / Python")
-        # plt.savefig("test_dp_obs_fullsolve_phase1_first_joint.png")
+            # create circle that represents the sphere obstacles using self.obs_mat [x, y, z, R]
+            temp_obs_mat = self.obs_mat.T
+            # coordinate is problematic
+            circle = plt.Circle((temp_obs_mat[0], temp_obs_mat[2]), temp_obs_mat[3], color='r', fill=False)
+            plt.figure()
+            plt.plot(x_val, z_val, label="python/c++")
+            plt.scatter(x_val_cheb, z_val_cheb, label="python/c++ cheb")
+            # add circle to the plot
+            plt.gca().add_artist(circle)
+            plt.xlabel("x")
+            plt.ylabel("z")
+            plt.grid()
+            plt.title("First joint trajectory in C++ / Python")
+            # plt.savefig("test_dp_obs_fullsolve_phase1_first_joint.png")
 
 if __name__ == "__main__":
     unittest.main()

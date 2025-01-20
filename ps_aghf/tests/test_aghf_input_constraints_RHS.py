@@ -27,6 +27,14 @@ class TestAghfInputConstraintsRHS(unittest.TestCase):
         self.test_k_cons = self.data["test_k_cons"][0][0]
 
         self.aghf_rhs = np.transpose(self.data["AGHF_RHS_res"]).astype(dtype=np.double, order='F')
+        
+        # NOTE: generate faux D and D2
+        self.D = np.zeros(shape=(self.num_tests + 2, self.num_tests + 2)).astype(dtype=np.double, order='F')
+        self.D2 = np.zeros(shape=(self.num_tests + 2, self.num_tests + 2)).astype(dtype=np.double, order='F')
+
+        # NOTE: placeholder since we are not testing endpoint penalties
+        self.X0_dX0_ddX0 = np.zeros(shape=(3, self.N * 2)).astype(dtype=np.double, order='F')
+        self.Xf_dXf_ddXf = np.zeros(shape=(3, self.N * 2)).astype(dtype=np.double, order='F')
 
 
     def test_input_constraints_rhs(self):
@@ -44,9 +52,9 @@ class TestAghfInputConstraintsRHS(unittest.TestCase):
         u_max = self.test_Umax[:,0].reshape(-1, 1).astype(dtype=np.double, order='F')
         u_min = (-1) * u_max
 
-        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type)
+        aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, k, self.j_type, self.D, self.D2, use_jacobian=False)
         aghf_wrapper.set_activated_input_limits(u_min, u_max, c_cons, k_cons)
-        aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, self.num_tests, mat_dXi_ds)
+        aghf_wrapper.compute_AGHF_RHS(X, Xd, Xdd, self.num_tests, self.X0_dX0_ddX0, self.Xf_dXf_ddXf, mat_dXi_ds)
         
         np.testing.assert_allclose(mat_dXi_ds, self.aghf_rhs)
 

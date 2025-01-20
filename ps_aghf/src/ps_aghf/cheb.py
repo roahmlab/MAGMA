@@ -26,8 +26,8 @@ class Cheb:
         self.X0 = X0
         self.Xf = Xf
         self.cheb_t = self._compute_cheb_t() # NOTE: the time vector is [1, ... , -1]
-        self.D = self._compute_D()
-        self.D2 = np.linalg.matrix_power(self.D, 2)
+        self.D = self._compute_D().astype(dtype=np.double, order='F')
+        self.D2 = np.linalg.matrix_power(self.D, 2).astype(dtype=np.double, order='F')
         self.D_ps = self.D[1 : -1, 1 : -1].astype(dtype=np.double, order='F')
         self.D2_ps = self.D2[1 : -1, 1 : -1].astype(dtype=np.double, order='F')
 
@@ -153,7 +153,18 @@ class Cheb:
         dXi_e = np.asfortranarray(dXi[ 1 : -1, :])
         ddXi_e = np.asfortranarray(ddXi[ 1 : -1, :])
 
-        return Xi_e, dXi_e, ddXi_e
+        X0 = np.asfortranarray(Xi[-1, :])
+        dX0 = np.asfortranarray(dXi[-1, :])
+        ddX0 = np.asfortranarray(ddXi[-1, :])
+
+        Xf = np.asfortranarray(Xi[0, :])
+        dXf = np.asfortranarray(dXi[0, :])
+        ddXf = np.asfortranarray(ddXi[0, :])
+
+        X0_dX0_ddX0 = np.vstack((X0, dX0, ddX0)).astype(dtype=np.double, order='F')
+        Xf_dXf_ddXf = np.vstack((Xf, dXf, ddXf)).astype(dtype=np.double, order='F')
+
+        return Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf
     
     def get_Xi_dXi_ddXi(self, ps_values):
         """
@@ -330,6 +341,68 @@ class Cheb:
 
         # solve linear program
         res = linprog(c=c, A_eq=A_eq, b_eq=b_eq, A_ub=A_ub, b_ub=b_ub, bounds=[None, None])
+        x_vec = res.x[:-1]
+        Xi_p1 = x_vec.reshape( (self.N, self.p+1) ).T
+        Xi_p2 = self.D @ Xi_p1
+        Xi = np.hstack((Xi_p1, Xi_p2))
+        init_ps_values = self.decode(Xi)
+
+        if test:
+            return init_ps_values, A_ub, b_ub, A_eq, b_eq
+        else:
+            return init_ps_values
+        
+    def generate_ps_traj_min_accel_v3(self, min_acc_val, test=False):
+        """
+        Generate a initial trajectory that has the minimum acceleration.
+        This is achieved by solving a linear program where the decision variables 
+        are the the Pseudo-Spectral values for position only. `_old_generate_ps_traj_min_accel`
+        has as decision variables the whole Xi.
+        
+        Returns:
+            - init_ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
+        """
+        Nt = self.p + 1
+        n_dvs = 1 + Nt * self.N
+
+        # Cost function
+        c = np.zeros(n_dvs)
+        c[-1] = 1
+        # Equality constraints
+        A_eq = np.zeros( shape = (4 * self.N, n_dvs ) )
+        b_eq = np.zeros( shape = ( 4 * self.N ) )
+        # q0 and qf
+        b_eq[ 0 : self.N ] = self.Xf[0 : self.N, 0].reshape(-1)
+        b_eq[ self.N : 2 * self.N ] = self.X0[0 : self.N, 0].reshape(-1)
+        # qd_0 and qd_f
+        b_eq[ 2 * self.N : 3 * self.N ] = self.Xf[self.N : 2 * self.N, 0].reshape(-1)
+        b_eq[ 3 * self.N : 4 * self.N ] = self.X0[self.N : 2 * self.N, 0].reshape(-1)
+        # Filling A_eq matrix : positions
+        for ii in range(self.N):
+            # for qf
+            A_eq[ii, ii * Nt] = 1
+            # for q0
+            A_eq[ii + self.N, ii*Nt + self.p] = 1
+        
+        # Filling velocities
+        for ii in range(self.N):
+            idx_row = 2 * self.N + ii
+            # for qd0
+            A_eq[idx_row, ii * Nt : (ii+1)*Nt] = self.D[0, :]
+            # for qdf
+            A_eq[idx_row + self.N, ii * Nt : (ii+1)*Nt] = self.D[-1, :]
+
+        # Inequality constraints
+        A_ub = np.zeros(shape = ( 2 * Nt * self.N, n_dvs ) )
+        b_ub = np.zeros( 2 * Nt * self.N)
+        A_ub[:, -1] = -1
+        B_block = block_diag( *( [self.D2]*self.N ) )
+        A_ub[ 0 : Nt * self.N, 0 : Nt * self.N ] = B_block
+        A_ub[ Nt * self.N : 2 * Nt * self.N, 0 : Nt * self.N ] = -B_block
+
+        # solve linear program
+        bounds = [(None, None)] * (n_dvs - 1) + [(min_acc_val, None)]  # Apply constraint only to the last variable
+        res = linprog(c=c, A_eq=A_eq, b_eq=b_eq, A_ub=A_ub, b_ub=b_ub, bounds=bounds)
         x_vec = res.x[:-1]
         Xi_p1 = x_vec.reshape( (self.N, self.p+1) ).T
         Xi_p2 = self.D @ Xi_p1
