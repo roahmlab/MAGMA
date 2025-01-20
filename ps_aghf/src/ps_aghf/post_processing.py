@@ -273,16 +273,29 @@ class PostProcessing:
             
             # if 'k_cons' in r:
             #     r_csv['k_cons'] = r['k_cons']
+
+            if 'c_cons_obs' in r:
+                r_csv["c_cons_obs"] = r["c_cons_obs"]
+            if 'k_cons_obs' in r:
+                r_csv["k_cons_obs"] = r["k_cons_obs"]
+
+            if 'c_cons_state' in r:
+                r_csv["c_cons_state"] = r["c_cons_state"]
+            if 'k_cons_state' in r:
+                r_csv["k_cons_state"] = r["k_cons_state"]
             
-            r_csv["c_cons_obs"] = r["c_cons_obs"]
-            r_csv["k_cons_obs"] = r["k_cons_obs"]
-            r_csv["c_cons_state"] = r["c_cons_state"]
-            r_csv["k_cons_state"] = r["k_cons_state"]
-            r_csv["c_cons_input"] = r["c_cons_input"]
-            r_csv["k_cons_input"] = r["k_cons_input"]
-            r_csv["c_cons_contact"] = r["c_cons_contact"]
-            r_csv["k_cons_contact"] = r["k_cons_contact"]
-            r_csv["k_cons_traj_tracking"] = r["k_cons_traj_tracking"]
+            if 'c_cons_input' in r:
+                r_csv["c_cons_input"] = r["c_cons_input"]
+            if 'k_cons_input' in r:
+                r_csv["k_cons_input"] = r["k_cons_input"]
+
+            if 'c_cons_contact' in r:
+                r_csv["c_cons_contact"] = r["c_cons_contact"]
+            if 'k_cons_contact' in r:
+                r_csv["k_cons_contact"] = r["k_cons_contact"]
+
+            if 'k_cons_traj_tracking' in r:
+                r_csv["k_cons_traj_tracking"] = r["k_cons_traj_tracking"]
 
             results_csv.append(r_csv)
 
