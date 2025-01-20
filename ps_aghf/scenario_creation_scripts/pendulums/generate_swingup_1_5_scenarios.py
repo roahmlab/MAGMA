@@ -34,10 +34,10 @@ use_jacobian = True
 obs_mat_values = []
 
 # # Setup state limits
-X_max = np.array([1000,1000,1000,1000,1000, 5,5,5,5,5], dtype=np.double, order='F')
+X_max = np.array([1000,1000,1000,1000,1000,1000, 5,5,5,5,5,5], dtype=np.double, order='F')
 
 # Setup input limits
-U_max = np.array([300, 200, 150, 100, 50], dtype=np.double, order='F')
+U_max = np.array([400, 300, 200, 150, 100, 50], dtype=np.double, order='F')
 
 # # Setup state limits
 # X_max = np.array([50,50,50,50,50,50, 10,50,50,50,50,50], dtype=np.double, order='F')
@@ -46,8 +46,11 @@ U_max = np.array([300, 200, 150, 100, 50], dtype=np.double, order='F')
 # U_max = np.array([1000, 1000, 1000, 1000, 1000, 1000], dtype=np.double, order='F')
 
 
-# N_LINKS = [1, 2, 3, 4, 5, 6]
-N_LINKS = [1, 2, 3, 4, 5]
+N_LINKS = [1, 2, 3, 4, 5, 6]
+# N_LINKS = [1, 2, 3, 4, 5]
+
+n_links_len = len(N_LINKS)
+
 for N in N_LINKS:
     scenario_name = f"pendulum_swingup_n_links={N}"
     X0 = np.zeros(shape=(2*N, 1), dtype=np.double, order='F')
@@ -67,7 +70,7 @@ for N in N_LINKS:
     qd_end = Xf[ N :]
     
     x_max = X_max[:N]
-    x_max = np.append(x_max,X_max[5:N+5])
+    x_max = np.append(x_max,X_max[n_links_len:N+n_links_len])
     u_max = U_max[-N:]
     
     # import pdb; pdb.set_trace()

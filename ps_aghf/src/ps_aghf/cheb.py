@@ -273,6 +273,28 @@ class Cheb:
         init_ps_values = self.decode(init_Xi)
         return init_ps_values
     
+    def generate_ps_traj_line_no_manifold(self):
+        """
+        Generates an initial trajectory that is a line connecting Xf and X0.
+        Also computes the velocity parts using a straight line and not using D
+        Returns:
+            - init_ps_values (np.ndarray): ( (p-1) * 2*N , 1 )
+        """
+        Nt = self.p + 1
+        
+        init_Xi_pos = np.zeros(shape=(Nt, self.N))
+        init_Xi_vel = np.zeros(shape=(Nt, self.N))
+
+        for ii in range(self.N):
+            init_Xi_pos[:, ii] = np.linspace(self.Xf[ii][0], self.X0[ii][0], Nt)
+            init_Xi_vel[:, ii] = np.linspace(self.Xf[ii+self.N][0], self.X0[ii+self.N][0], Nt)
+        
+        # init_Xi_vel = self.D @ init_Xi_pos
+        # breakpoint()
+        init_Xi = np.hstack(( init_Xi_pos, init_Xi_vel))
+        init_ps_values = self.decode(init_Xi)
+        return init_ps_values
+    
     def generate_Xi_traj_line_bc_unsatisfied(self):
         """
         Generates a initial trajectory that is a line connecting Xf and X0.
