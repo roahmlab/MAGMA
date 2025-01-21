@@ -55,5 +55,5 @@ for i = 1:length(matFiles)
 
     new_filename = strcat(base_name_no_obs, num2str(i),'.mat');
     outputfile = strcat(targetDir,new_filename);
-    save(outputfile, "obs_mat_values","q_traj","qd_end","qd_start","u_max","u_min","qd_max","qd_min","q_max","q_min")
+    save(outputfile,"q_traj","qd_end","qd_start","u_max","u_min","qd_max","qd_min","q_max","q_min")
 end
