@@ -16,7 +16,7 @@ from ps_aghf.post_processing import PostProcessingFwdSuccess
 from ps_aghf.parameter_set import generate_parameter_sets
 
 base_dir = os.path.join(os.path.dirname(__file__), "../../../../")
-FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/kinova_constrained_no_obs/" )
+FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/kinova_constrained_no_obs_xmax/" )
 
 # Parameters common to all runs
 PRINT_DEBUG = False
@@ -96,63 +96,55 @@ FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
 FP_FOLDER_PICKLES = FP_FOLDER_INPUT
 
 def main():
-    # cleanup_folder(FP_FOLDER_STORE)
-    # all_psets_ph2 = []
+    cleanup_folder(FP_FOLDER_STORE)
+    all_psets_ph2 = []
 
-    # for scenario_N in N_scenarios:
-    #     scenario_name = N_to_scenario_name[scenario_N]
-    #     fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
-    #     data_scenario = loadmat(fp_scenario)
+    for scenario_N in N_scenarios:
+        scenario_name = N_to_scenario_name[scenario_N]
+        fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
+        data_scenario = loadmat(fp_scenario)
 
-    #     q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-    #     q_start = q_traj[0, :].reshape(N, 1)
-    #     q_end = q_traj[-1, :].reshape(N, 1)
-    #     qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-    #     qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
+        q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
+        q_start = q_traj[0, :].reshape(N, 1)
+        q_end = q_traj[-1, :].reshape(N, 1)
+        qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
+        qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
         
-    #     q_max = data_scenario['q_max'].astype(dtype=np.double, order='F').reshape(-1)
-    #     q_min = data_scenario['q_min'].astype(dtype=np.double, order='F').reshape(-1)
-    #     qd_max = data_scenario['qd_max'].astype(dtype=np.double, order='F').reshape(-1)
-    #     qd_min = data_scenario['qd_min'].astype(dtype=np.double, order='F').reshape(-1)
-
-    #     x_max = np.concatenate((q_max, qd_max)).astype(dtype=np.double, order='F').reshape(-1)
-    #     x_min = np.concatenate((q_min, qd_min)).astype(dtype=np.double, order='F').reshape(-1)
-
-    #     u_max = data_scenario['u_max'].astype(dtype=np.double, order='F').reshape(-1)
-    #     u_min = data_scenario['u_min'].astype(dtype=np.double, order='F').reshape(-1)
+        x_max = data_scenario['x_max'].astype(dtype=np.double, order='F').reshape(-1)
+        u_max = data_scenario['u_max'].astype(dtype=np.double, order='F').reshape(-1)
         
-    #     x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-    #     xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
+        x0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
+        xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
-    #     curr_psets_ph2 = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC, abs_tol_v=ABS_TOL_VEC, 
-    #                                          rel_tol_v=REL_TOL_VEC, run_name=RUN_NAME, method_name=METHOD_NAME,
-    #                                          max_steps=MAX_STEPS, ns_points=NS_POINTS, scenario_name=scenario_name, 
-    #                                          N=N, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj,
-    #                                          x_max_lower=x_min,
-    #                                          x_max_upper=x_max, 
-    #                                          u_max_lower=u_min, 
-    #                                          u_max_upper=u_max,
-    #                                          u_max_lower_endpoint= -u_max, 
-    #                                          u_max_upper_endpoint=u_max, 
-    #                                          c_cons_v=C_CONS_VEC, 
-    #                                          k_cons_v=K_CONS_VEC, 
-    #                                          obs_mat=None,
-    #                                          class_cons=ParameterSetActivated,
-    #                                          time_scaling_factor_v=TIME_SCALING_FACTOR_VEC,
-    #                                          IC_type="straight_line_no_manifold")
+        curr_psets_ph2 = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC, abs_tol_v=ABS_TOL_VEC, 
+                                             rel_tol_v=REL_TOL_VEC, run_name=RUN_NAME, method_name=METHOD_NAME,
+                                             max_steps=MAX_STEPS, ns_points=NS_POINTS, scenario_name=scenario_name, 
+                                             N=N, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj,
+                                             x_max_lower=-x_max,
+                                             x_max_upper=x_max, 
+                                             u_max_lower=-u_max, 
+                                             u_max_upper=u_max,
+                                             u_max_lower_endpoint= -u_max, 
+                                             u_max_upper_endpoint=u_max, 
+                                             c_cons_v=C_CONS_VEC, 
+                                             k_cons_v=K_CONS_VEC, 
+                                             obs_mat=None,
+                                             class_cons=ParameterSetActivated,
+                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC,
+                                             IC_type="straight_line_no_manifold")
         
-    #     all_psets_ph2 += curr_psets_ph2
+        all_psets_ph2 += curr_psets_ph2
    
-    # print("number of cases for phase2: ", len(all_psets_ph2))
+    print("number of cases for phase2: ", len(all_psets_ph2))
 
-    # # ipdb.set_trace()
+    ipdb.set_trace()
     
-    # experiment = Experiment(parameter_sets_ph2=all_psets_ph2, timeout=TIMEOUT, print_debug=PRINT_DEBUG, folder_store=FP_FOLDER_STORE)
-    # experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE), debug=False, skip_ph1=True)
+    experiment = Experiment(parameter_sets_ph2=all_psets_ph2, timeout=TIMEOUT, print_debug=PRINT_DEBUG, folder_store=FP_FOLDER_STORE)
+    experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE), debug=False, skip_ph1=True)
     
-    # pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
-    # _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS_FWD)
-    # print("finished postprocessing")
+    pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
+    _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS_FWD)
+    print("finished postprocessing")
     
     pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
                                     fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS, method_int=METHOD_INT)
