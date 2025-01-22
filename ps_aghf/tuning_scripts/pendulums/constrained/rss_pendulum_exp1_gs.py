@@ -35,8 +35,10 @@ K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
 METHOD_INT = "BDF"
 
 # Real run
-ABS_TOL_VEC = [1e-10]
-REL_TOL_VEC = [1e-10]
+# ABS_TOL_VEC = [1e-10]
+# REL_TOL_VEC = [1e-10]
+ABS_TOL_VEC = [1e-4]
+REL_TOL_VEC = [1e-4]
 STOPPING_CRITERIA = "u_sq"
 # TIME_SCALING_FACTOR_VEC = [0.1, 0.5, 1.0, 1.5]
 
@@ -65,7 +67,8 @@ K_CONS_VEC = [
 ]
 
 # MIN_ACC_VEC = [100, 35, 15, 9, 6, 5]
-#                150, 35, 11, 5.2, 5
+#                150, 35, 11, 5.2, 5, 4 
+MIN_ACC_VEC = [150, 35, 11, 5.2, 5, 4]
 
 N_links = [1, 2, 3, 4, 5, 6]
 N_to_scenario_name = {ii: f"scenario_pendulum_swingup_n_links={ii}" for ii in range(1, 7)}

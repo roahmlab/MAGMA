@@ -12,7 +12,7 @@ import pinocchio as pin
 from scipy.io import savemat, loadmat
 
 p = 9
-N = 5
+N = 6
 X0 = np.zeros((2*N, 1))
 X0[0] = -np.pi / 2
 # X0[4] = 1
@@ -22,7 +22,7 @@ Xf[0] = np.pi / 2
 
 cheb = Cheb(p, N, X0, Xf)
 # init_ps_values = cheb.generate_ps_traj_line()
-min_val_acc = 5
+min_val_acc = 4
 
 init_ps_values = cheb.generate_ps_traj_min_accel_v3(min_val_acc)
 t = np.linspace(-1, 1, 200)

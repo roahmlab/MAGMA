@@ -90,7 +90,7 @@ FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
 FP_FOLDER_PICKLES = FP_FOLDER_INPUT
 
 def main():
-    cleanup_folder(FP_FOLDER_STORE)
+    # cleanup_folder(FP_FOLDER_STORE)
     all_psets_ph2 = []
 
     for scenario_N in N_scenarios:
@@ -139,19 +139,19 @@ def main():
    
     print("number of cases for phase2: ", len(all_psets_ph2))
 
-    # ipdb.set_trace()
+    ipdb.set_trace()
     
-    experiment = Experiment(parameter_sets_ph2=all_psets_ph2, timeout=TIMEOUT, print_debug=PRINT_DEBUG, folder_store=FP_FOLDER_STORE)
-    experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE), debug=False, skip_ph1=True)
+    # experiment = Experiment(parameter_sets_ph2=all_psets_ph2, timeout=TIMEOUT, print_debug=PRINT_DEBUG, folder_store=FP_FOLDER_STORE)
+    # experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE), debug=False, skip_ph1=True)
     
-    pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
-    _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS_FWD)
-    print("finished postprocessing")
+    # pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
+    # _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS_FWD)
+    # print("finished postprocessing")
     
-    pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
-                                    fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS, method_int=METHOD_INT)
-    pp_fwd.run(MAX_WORKERS_FWD, debug=False)
-    print("finished forward simulating")    
+    # pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
+    #                                 fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS, method_int=METHOD_INT)
+    # pp_fwd.run(MAX_WORKERS_FWD, debug=False)
+    # print("finished forward simulating")    
 
 if __name__ == "__main__":
     main()
