@@ -182,7 +182,7 @@ class Experiment:
                             pset=pset)
         return result
 
-    def run_single(self, pset, pset_ph1=None, mode="general", use_jacobian=True, skip_ph1=False):
+    def run_single(self, pset, pset_ph1=None, mode="general", use_jacobian=True, skip_ph1=False, force_ph2=False):
         """
         Solves the AGHF.
 
@@ -261,15 +261,27 @@ class Experiment:
                 print("\ncomputed g_value_for_sphere_obs matrix:\n")
                 for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
                     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")"""
-                if not flag_post_phase1:
-                    print("Phase1 failed!")
-                    sol = res.values.y
-                    type_result = ResultType.PHASE1FAIL
-                    result = ResultBase(sol=sol, t_solve_ph1=t_solve_ph1, timeout=DUMMY_TIMEOUT_PH1, type_result=type_result, 
-                                pset_ph1=pset_ph1, pset=pset)
-                    return result
-                else:
+                if flag_post_phase1:
                     print("Phase1 Success!")
+                elif force_ph2:
+                    print("Phase1 Failed but we are forcing Phase2!")
+                else:
+                    print("Phase1 failed!")
+                    sol = []
+                    t_solve = DUMMY_TIMEOUT_PH1
+                    type_result = ResultType.CVODE_ERROR
+                    result = ResultBase(sol=sol, t_solve=t_solve, timeout=DUMMY_TIMEOUT_PH1, type_result=type_result, 
+                                pset=pset, pset_ph1=pset_ph1)
+                    return result    
+                # if not flag_post_phase1:
+                #     print("Phase1 failed!")
+                #     sol = res.values.y
+                #     type_result = ResultType.PHASE1FAIL
+                #     result = ResultBase(sol=sol, t_solve_ph1=t_solve_ph1, timeout=DUMMY_TIMEOUT_PH1, type_result=type_result, 
+                #                 pset_ph1=pset_ph1, pset=pset)
+                #     return result
+                # else:
+                #     print("Phase1 Success!")
             except Exception as err:
                 print("exception: ", err)
                 sol = []
@@ -390,14 +402,7 @@ class Experiment:
         
         return flag_obs, flag_state, flag_input
 
-
-
-        
-
-
-
-
-    def run_parallel(self, max_workers=1, max_tasks=1, use_jacobian=True, debug=False, skip_ph1=False):
+    def run_parallel(self, max_workers=1, max_tasks=1, use_jacobian=True, debug=False, skip_ph1=False, force_ph2=False):
         """
         Solves multiple AGHFs in parallel.
 
@@ -406,6 +411,8 @@ class Experiment:
             - max_tasks (int, optional): The maximum number of tasks per worker. Defaults to 1.
             - use_jacobian (bool, optional): Whether to use the Jacobian in the computations. Defaults to True.
             - debug (bool, optional): If True, runs in single-threaded mode for debugging purposes. Defaults to False.
+            - skip_ph1 : (bool, optional) :
+            - force_ph2: bool: force phase 2
         """
         if debug:
             # for pset_ph1 in self.para
@@ -435,7 +442,7 @@ class Experiment:
                 with ProcessPool(max_workers=max_workers, max_tasks=max_tasks) as pool:
                     for pset_ph2 in self.parameter_sets_ph2:
                             future = pool.schedule(self.run_single, args=(pset_ph2,), 
-                                                kwargs={"use_jacobian": use_jacobian, "skip_ph1": skip_ph1}, 
+                                                kwargs={"use_jacobian": use_jacobian, "skip_ph1": skip_ph1, "force_ph2": force_ph2}, 
                                                 timeout=self.timeout)
                             callback = self.create_callback_mp(pset_ph2=pset_ph2)
                             future.add_done_callback(callback)
@@ -448,7 +455,8 @@ class Experiment:
                                 continue
                     # for pset_ph1, pset_ph2 in zip(self.parameter_sets_ph1, self.parameter_sets_ph2):
                             future = pool.schedule(self.run_single, args=(pset_ph2,), 
-                                                kwargs={"pset_ph1": pset_ph1,"use_jacobian": use_jacobian, "skip_ph1": skip_ph1}, 
+                                                kwargs={"pset_ph1": pset_ph1,"use_jacobian": use_jacobian, "skip_ph1": skip_ph1,
+                                                        "force_ph2": force_ph2}, 
                                                 timeout=self.timeout)
                             callback = self.create_callback_mp(pset_ph1=pset_ph1, pset_ph2=pset_ph2) # MOdify this 
                             future.add_done_callback(callback)

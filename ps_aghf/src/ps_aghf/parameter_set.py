@@ -47,6 +47,7 @@ class ParameterSetBase(Cheb):
         self.fp_urdf = fp_urdf
         self.IC_type = IC_type
         self.scenario_name = scenario_name
+        self.min_acc_val = min_acc_val
         
         # Generate initial trajectory(line)
         if (self.IC_type is None):
@@ -69,6 +70,7 @@ class ParameterSetBase(Cheb):
             self.q_traj = q_traj
             self.init_ps_values = self.generate_ps_traj_from_q_traj(q_traj)
             self.validate_initial_trajectory()
+        
 
     
     def __str__(self):
@@ -302,7 +304,7 @@ class ParameterSetActivated(ParameterSetBase):
                  c_cons_input_endpoint=None, k_cons_input_endpoint=None, u_lower_input_endpoint=None, u_upper_input_endpoint=None,
                  c_cons_contact=None, k_cons_contact=None, 
                  k_cons_traj_tracking=None,
-                 time_scaling_factor=None,
+                 time_scaling_factor=1.0,
                  q_traj=None):
         """
         Initializes the ParameterSetActivatedSimpleSphere class for trajectory generation problems with sphere obstacle avoidance constraints.
@@ -370,7 +372,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                             max_steps, ns_points, N, j_type, fp_urdf, X0, Xf, 
                             class_cons=ParameterSetBase, IC_type = None, x_max_lower=None, 
                             x_max_upper=None, u_max_lower=None, u_max_upper=None, u_max_lower_endpoint=None, u_max_upper_endpoint=None, c_cons_v=None, k_cons_v=None, obs_mat=None, 
-                            q_traj=None, scenario_name=None, time_scaling_factor_v=None):
+                            q_traj=None, scenario_name=None, time_scaling_factor_v=None, min_acc_val=None):
     
     """
     Generates a list of parameter sets for trajectory generation problems, including those with state constraints and sphere obstacle avoidance constraints.
@@ -449,7 +451,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                 cons_flag[1] = 1
             if (u_max_lower is not None) and (u_max_upper is not None):
                 cons_flag[2] = 1
-            if (k_cons_v[0][3] is not None):
+            if (k_cons_v[0][3] is not None): # end point input constraints
                 cons_flag[3] = 1
             if (k_cons_v[0][4] is not None):
                 cons_flag[4] = 1
@@ -480,7 +482,8 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                                             c_cons_input_endpoint=c_cons[3], k_cons_input_endpoint=k_cons[3], u_lower_input_endpoint=u_max_lower_endpoint, u_upper_input_endpoint=u_max_upper_endpoint,
                                             c_cons_contact=c_cons[4], k_cons_contact=k_cons[4],
                                             k_cons_traj_tracking=k_cons[5],
-                                            q_traj=q_traj, time_scaling_factor=t_scaling_factor)
+                                            q_traj=q_traj, time_scaling_factor=t_scaling_factor,
+                                            min_acc_val=min_acc_val, IC_type=IC_type)
                                             
                 parameter_sets.append(curr_param_set)
     else:
