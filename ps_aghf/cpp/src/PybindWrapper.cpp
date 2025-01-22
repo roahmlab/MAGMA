@@ -3004,7 +3004,6 @@ void AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling(const Eigen::Ref<MatX>
                                  (G_inv * (pow(D(Eigen::last, num_ps_nodes - i), 2) * d_penalty_contribution0_dx)) + TensorVectorMult_3Dwith1D(penalty_contribution0, dGinv_dx, 1) + 
                                  (G_inv * (pow(D(0, num_ps_nodes - i), 2) * d_penalty_contributionf_dx)) + TensorVectorMult_3Dwith1D(penalty_contributionf, dGinv_dx, 1);
     dOmega_dxd = dOmega_dxd_temp + (G_inv * d_penalty_contribution_dxd);
-    dOmega_dxd = dOmega_dxd_temp + (G_inv * d_penalty_contribution_dxd);
     dOmega_dxdd = dOmega_dxdd_temp + (G_inv * d_penalty_contribution_dxdd);
 
     // Build large matrices that have the jacobian at each of the ps nodes for

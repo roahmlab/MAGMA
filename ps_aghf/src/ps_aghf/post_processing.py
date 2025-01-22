@@ -89,6 +89,8 @@ class PostProcessing:
         run_name = post_aghf.pset.name
         ic_type = post_aghf.pset.IC_type
         scenario_name = post_aghf.pset.scenario_name
+        IC_type = getattr(post_aghf.pset, "IC_type", "default")
+        min_acc_val = getattr(post_aghf.pset, "min_acc_val", -1)
 
         post_ph2_constraint_checker_obs = post_aghf.first_result.post_ph2_flag_obs
         post_ph2_constraint_checker_state = post_aghf.first_result.post_ph2_flag_state
@@ -137,7 +139,9 @@ class PostProcessing:
                 'scenario_name': scenario_name,
                 'post_ph2_constraint_checker_obs' : int(post_ph2_constraint_checker_obs),
                 'post_ph2_constraint_checker_state' : int(post_ph2_constraint_checker_state),
-                'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input)
+                'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input),
+                'IC_type': IC_type,
+                'min_acc_val': min_acc_val,
             }
         else:
             action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec,\
@@ -176,8 +180,9 @@ class PostProcessing:
                 'scenario_name': scenario_name,
                 'post_ph2_constraint_checker_obs' : int(post_ph2_constraint_checker_obs),
                 'post_ph2_constraint_checker_state' : int(post_ph2_constraint_checker_state),
-                'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input)
-
+                'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input),
+                'IC_type': IC_type,
+                'min_acc_val': min_acc_val,                
             }
 
             # add vectors of values along the way for plotting
@@ -795,6 +800,8 @@ class PostProcessingFwdSuccess():
         else:
             # self.input_df
             list_of_dicts = self.input_df.to_dict(orient="records")
+            
+            # ipdb.set_trace()
 
             # ipdb.set_trace()
             with ProcessPoolExecutor(max_workers) as executor:

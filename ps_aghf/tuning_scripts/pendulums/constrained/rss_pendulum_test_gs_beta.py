@@ -76,7 +76,7 @@ N_to_fp_urdf = {ii: os.path.abspath( os.path.join( base_dir, f"ps_aghf/tuning_sc
 N_to_j_type = {ii: (2 * np.ones(shape=(ii, 1))).astype(dtype=np.double, order='F') for ii in range(1, 6)}
 
 ########################################################################
-FN_FOLDER = "paper_parallel_1_5_swingup_ph12"
+FN_FOLDER = "paper_parallel_1_5_swingup_ph12_beta_test"
 ########################################################################
 
 FP_FOLDER_STORE = os.path.join(base_dir, "ps_aghf/storage/", FN_FOLDER)
@@ -116,9 +116,6 @@ def main():
         xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
         # breakpoint()
-        
-        
-
         curr_psets_ph1 = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC_1, abs_tol_v=ABS_TOL_VEC, 
                                              rel_tol_v=REL_TOL_VEC, run_name=RUN_NAME, method_name=METHOD_NAME,
                                              max_steps=MAX_STEPS, ns_points=NS_POINTS, scenario_name=scenario_name, 
@@ -156,7 +153,7 @@ def main():
     print("number of cases for phase2: ", len(all_psets_ph2))
 
     experiment = Experiment(parameter_sets_ph1=all_psets_ph1, parameter_sets_ph2=all_psets_ph2, timeout=TIMEOUT, print_debug=PRINT_DEBUG, folder_store=FP_FOLDER_STORE)
-    experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE), debug=False, skip_ph1=False)
+    experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE), debug=False, skip_ph1=True)
     
     pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
     _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS_FWD)
