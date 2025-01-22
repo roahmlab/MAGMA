@@ -304,7 +304,7 @@ class ParameterSetActivated(ParameterSetBase):
                  c_cons_input_endpoint=None, k_cons_input_endpoint=None, u_lower_input_endpoint=None, u_upper_input_endpoint=None,
                  c_cons_contact=None, k_cons_contact=None, 
                  k_cons_traj_tracking=None,
-                 time_scaling_factor=None,
+                 time_scaling_factor=1.0,
                  q_traj=None):
         """
         Initializes the ParameterSetActivatedSimpleSphere class for trajectory generation problems with sphere obstacle avoidance constraints.
