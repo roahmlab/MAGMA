@@ -74,7 +74,7 @@ N_to_fp_urdf = {ii: os.path.join(base_dir, f"AGHF_comparisons/urdfs/pendulums/pe
 N_to_j_type = {ii: (2 * np.ones(shape=(ii, 1))).astype(dtype=np.double, order='F') for ii in range(1, 7)}
 
 ########################################################################
-FN_FOLDER = "paper_parallel_1_6_swingup_ph12_min_acc"
+FN_FOLDER = "paper_parallel_1_6_swingup_ph2_min_acc"
 ########################################################################
 
 FP_FOLDER_STORE = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_21/", FN_FOLDER)
@@ -85,7 +85,7 @@ FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 FN_FWD = "result_" + FN_FOLDER + "_fwd_success.csv"
 
 # for post processing
-FP_FOLDER_INPUT = os.path.join(base_dir, "../mnt/ws-frb/projects/PHLAME/RSS_exp1_1_20/", FN_FOLDER)
+FP_FOLDER_INPUT = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_21/", FN_FOLDER)
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
 FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
