@@ -51,7 +51,10 @@ fp_urdf = os.path.abspath(os.path.join(base_dir, "urdfs/kinova-gen3/kinova.urdf"
 fp_data = os.path.join(base_dir, "scenarios/kinova_obstacles/test_easy_3.mat")
 data = loadmat(fp_data)
 
-obs_mat = data["obs_mat_values"].astype(dtype=np.double, order='F').reshape(-1, 4)
+obs_mat = data["obs_mat_values"].astype(dtype=np.double, order='F')
+sphere = np.array([-0.5288, -0.0661, 0.5281, 0.09]).reshape(-1)
+obs_mat[:, 3] = sphere
+obs_mat = obs_mat.reshape(-1, 4)
 
 joints_limit_lower = (2 * np.pi / 360) * np.array([-1e19, -128.9, -1e19, -147.8, -1e19, -120.3, -1e19])
 joints_limit_upper = (2 * np.pi / 360) * np.array([1e19, 128.9, 1e19, 147.8, 1e19, 120.3, 1e19])
@@ -83,16 +86,17 @@ c_cons = 100
 # cons_flag[0] = 1 if obstacle constraints are active
 # cons_flag[1] = 1 if state constraints are active
 # cons_flag[2] = 1 if input constraints are active
-cons_flag=np.array([1, 1, 1])
+cons_flag=np.array([1, 1, 1, 0, 0, 0])
 
 # Parameters for Experiment
 timeout = 200
 print_debug = False
 
 pset = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
-                                    max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=cons_flag, scenario_name=run_name, 
-                                    obs_mat=obs_mat, c_cons_obs=c_cons, k_cons_obs=k_cons, c_cons_state=c_cons, k_cons_state=k_cons, x_lower_state= x_lower_state, x_upper_state=x_upper_state, 
-                                    c_cons_input=c_cons, k_cons_input=k_cons, u_lower_input=torque_limit_lower, u_upper_input=torque_limit_upper)
+                                    max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=cons_flag, scenario_name=run_name, IC_type="straight_line_no_manifold", 
+                                    obs_mat=obs_mat, c_cons_obs=c_cons, k_cons_obs=1e7, c_cons_state=c_cons, k_cons_state=k_cons, x_lower_state= x_lower_state, x_upper_state=x_upper_state, 
+                                    c_cons_input=c_cons, k_cons_input=k_cons, u_lower_input=torque_limit_lower, u_upper_input=torque_limit_upper,
+                                    c_cons_input_endpoint=c_cons, k_cons_input_endpoint=k_cons, u_lower_input_endpoint=torque_limit_lower, u_upper_input_endpoint=torque_limit_upper)
 
 # breakpoint()
 # # Function for AGHF no phase1-phase2 (just phase2)
@@ -100,7 +104,7 @@ pset = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max,
 # print(f"Finished solving in: {result.t_solve} seconds.")
 
 # Function for AGHF WITH phase1-phase2
-result = Experiment.run_single_static_phase1_phase2(pset, timeout, mode="general", use_jacobian=True, print_debug=False)
+result = Experiment.run_single_static_phase1_phase2(pset, timeout, mode="general", use_jacobian=True, print_debug=False, force_ph2=True)
 print(f"Finished solving in: {result.t_solve} seconds.")
 
 # Do post processing of AGHF solution to see evolution of things along s
@@ -142,10 +146,11 @@ print("u^2 real when using a controller: ", u_sq_real)
 
 # use constraint checker to check final solution of the forward simulation.
 
-aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type)
+aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type, pset.D, pset.D2)
 aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
 aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
 aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+aghf_wrapper.set_activated_input_limits_endpoint(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
 
 X_cheb_ini = pset.encode(ps_values_ini)
 Xd_cheb_ini = np.dot(pset.D, X_cheb_ini).astype(dtype=np.double, order='F')
@@ -155,7 +160,7 @@ X_cheb_fin = pset.encode(ps_values_fin)
 Xd_cheb_fin = np.dot(pset.D, X_cheb_fin).astype(dtype=np.double, order='F')
 
 
-print("\n***checking initial guess:")
+print("\n***checking post_ph1 guess:")
 flag = aghf_wrapper.constraints_checker(X_cheb_ini, Xd_cheb_ini)
 if not flag:
     print("initial guess violate the constraints!")
@@ -215,7 +220,7 @@ if do_plot:
     plt.tight_layout()
 
 
-plt.savefig("test_easy_3.png")
+plt.savefig("test_easy_1.png")
 
 """
 We solve the AGHF for the double pendulum with state constraints activated, the barrier has the form
