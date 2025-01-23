@@ -451,7 +451,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                 cons_flag[1] = 1
             if (u_max_lower is not None) and (u_max_upper is not None):
                 cons_flag[2] = 1
-            if (k_cons_v[0][3] is not None):
+            if (k_cons_v[0][3] is not None): # end point input constraints
                 cons_flag[3] = 1
             if (k_cons_v[0][4] is not None):
                 cons_flag[4] = 1

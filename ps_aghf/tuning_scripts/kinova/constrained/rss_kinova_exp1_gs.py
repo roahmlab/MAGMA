@@ -16,7 +16,7 @@ from ps_aghf.post_processing import PostProcessingFwdSuccess
 from ps_aghf.parameter_set import generate_parameter_sets
 
 base_dir = os.path.join(os.path.dirname(__file__), "../../../../")
-FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/kinova_constrained_no_obs/" )
+FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/kinova_constrained_no_obs_xmax/" )
 
 # Parameters common to all runs
 PRINT_DEBUG = False
@@ -67,8 +67,10 @@ N = 7
 
 N_scenarios = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 N_to_scenario_name = {ii: f"kinova_no_obs_scene_{ii}" for ii in range(1, 21)}
+N_to_fp_urdf = {ii: os.path.join(base_dir, "AGHF_comparisons/urdfs/kinova-gen3/kinova.urdf") \
+                for ii in range(7, 8)}
 
-fp_urdf = os.path.join(base_dir, "AGHF_comparisons/urdfs/kinova-gen3/kinova.urdf")
+
 j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 
 ########################################################################
@@ -97,20 +99,16 @@ def main():
         scenario_name = N_to_scenario_name[scenario_N]
         fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
         data_scenario = loadmat(fp_scenario)
+        fp_urdf = N_to_fp_urdf[N]
 
         q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
         q_start = q_traj[0, :].reshape(N, 1)
         q_end = q_traj[-1, :].reshape(N, 1)
         qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
         qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
-        
-        q_max = data_scenario['q_max'].astype(dtype=np.double, order='F').reshape(-1)
-        q_min = data_scenario['q_min'].astype(dtype=np.double, order='F').reshape(-1)
-        qd_max = data_scenario['qd_max'].astype(dtype=np.double, order='F').reshape(-1)
-        qd_min = data_scenario['qd_min'].astype(dtype=np.double, order='F').reshape(-1)
 
-        x_max = np.concatenate((q_max, qd_max)).astype(dtype=np.double, order='F').reshape(-1)
-        x_min = np.concatenate((q_min, qd_min)).astype(dtype=np.double, order='F').reshape(-1)
+        x_max = data_scenario['x_max'].astype(dtype=np.double, order='F').reshape(-1)
+        x_min = data_scenario['x_min'].astype(dtype=np.double, order='F').reshape(-1)
 
         u_max = data_scenario['u_max'].astype(dtype=np.double, order='F').reshape(-1)
         u_min = data_scenario['u_min'].astype(dtype=np.double, order='F').reshape(-1)
