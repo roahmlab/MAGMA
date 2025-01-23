@@ -17,11 +17,10 @@ fp_folder = os.path.join(base_dir, rel_path_scenarios, folder_name)
 
 N_to_fp_pkl = {
     1: "/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_22/paper_parallel_1_6_swingup_ph12_min_acc_v2/name=1737570142085899520_928328e0-d3bb-47a4-98f0-87b6d39fbc22.pkl",
-    2: "/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_22/paper_parallel_1_6_swingup_ph12_min_acc_v2/name=1737571128700477696_456a9313-a44e-43ac-bd99-bd0e0d4dd679.pkl",
-    3: "/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_22/paper_parallel_1_6_swingup_ph12_min_acc_v2/name=1737572083961091584_ed142fac-cb70-4be5-a544-3b27cbcdaaae.pkl",
-    4: "/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_22/paper_parallel_1_6_swingup_ph12_min_acc_v2/name=1737573064608419328_4307c439-fab8-4277-9a4f-ab7c9eb6541e.pkl",
-    5: "/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_22/paper_parallel_1_6_swingup_ph12_min_acc_v2/name=1737574018602354688_c5d0de1f-dbdf-4e26-a5e2-fc77f9456c66.pkl",
-    6: "/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_22/paper_parallel_1_6_swingup_ph12_min_acc_v2/name=1737575011281355264_1c9edf88-bda3-4459-b814-80d4e7a28981.pkl",
+    2: "/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_22/paper_parallel_1_6_swingup_ph12_min_acc_v2/name=1737571441999440384_f6b9beb4-c1d8-4896-bb89-2401880a1e15.pkl",
+    3: "/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_22/paper_parallel_1_6_swingup_ph12_min_acc_v2/name=1737572137399113216_19a24adc-47c1-4a40-8859-5ff2d1b2e072.pkl",
+    4: "/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_22/paper_parallel_1_6_swingup_ph12_min_acc_v2/name=1737573102734080512_e175414e-d0d5-4f2c-af81-3af497480484.pkl",
+    5: "/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_22/paper_parallel_1_6_swingup_ph12_min_acc_v2/name=1737574055115816960_a0534ad5-5e92-436c-a606-707bc49bb965.pkl",
 }
 
 t_ini = -1

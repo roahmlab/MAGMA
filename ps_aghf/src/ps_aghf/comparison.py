@@ -539,14 +539,24 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
         # get obs_mat
         fp_scenario = os.path.join(fp_folder_scenarios, scenario_name + ".mat")
         data_scenario = loadmat(fp_scenario)
-        cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower = get_constraints_info(data_scenario)
+        cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower = \
+            get_constraints_info(data_scenario)
         # modified here directly, initialially only obstacles
-        parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], [rel_tol], "run_name", method_name, max_steps,
-            ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetActivated,
-            k_cons_v=k_cons_v, c_cons_v=c_cons_v, obs_mat=obs_mat, x_max_upper=x_max_upper, x_max_lower=x_max_lower, u_max_upper=u_max_upper, u_max_lower=u_max_lower)
+        parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, 
+                                                 [abs_tol], [rel_tol], "run_name", 
+                                                 method_name, max_steps, ns_points, 
+                                                 N, j_type, fp_urdf, X0, Xf, 
+                                                 scenario_name=scenario_name, q_traj=q_traj, 
+                                                 class_cons=ParameterSetActivated, k_cons_v=k_cons_v, 
+                                                 c_cons_v=c_cons_v, obs_mat=obs_mat, 
+                                                 x_max_upper=x_max_upper, x_max_lower=x_max_lower, 
+                                                 u_max_upper=u_max_upper, u_max_lower=u_max_lower)
     else:
-        parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], [rel_tol], "run_name", method_name, max_steps,
-            ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetBase)
+        parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], 
+                                                 [rel_tol], "run_name", method_name, max_steps,
+                                                 ns_points, N, j_type, fp_urdf, X0, Xf, 
+                                                 scenario_name=scenario_name, q_traj=q_traj, 
+                                                 class_cons=ParameterSetBase)
     
 
     print("number of cases: ", len(parameter_sets))
@@ -808,3 +818,20 @@ def run_batch_custom_aghf(fp_param, fp_urdf, N, j_type, fp_folder_scenarios, num
             p = mp.Process(target=custom_run_aghf, args=args_tuple)
             p.start()
             p.join()
+
+# def custom_run_aghf_from_result(res, fp_folder_base, fp_folder_scenarios, fn_folder, fp_urdf, scenario_name, k_p, k_v,
+#                                 force_s_max_value=None):
+#     """
+#     Note: not tested for phase 1/phase 2
+#     """
+    
+#     fp_folder_store, fp_folder_output, fn_table, fn_all, fp_table_csv,\
+#         fp_table_output, fp_folder_input, fp_folder_pickles, fp_folder_fwd_store = \
+#         generate_fp_folders_and_fns(fn_folder, fp_folder_base)
+
+#     # make sure that the cleaned folder is only the one used for storing the timing results
+#     cleanup_folder(fp_folder_store)
+    
+#     N = res.pset.N
+#     X0, Xf, q_traj = get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N)
+#     p_vec = []
