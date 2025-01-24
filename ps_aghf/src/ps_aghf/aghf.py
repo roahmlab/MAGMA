@@ -103,6 +103,7 @@ class Aghf(Cheb):
                 print("Setting activated obstacle constraints")
                 if (pset.obs_mat is None):
                     raise Exception("Obstacle mat not set for obstacle constraints.")
+                # ipdb.set_trace()
                 self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
             if pset.cons_flag[1]:
                 print("Setting activated state constraints")
