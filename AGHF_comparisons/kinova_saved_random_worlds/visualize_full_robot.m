@@ -24,7 +24,7 @@ color_ini = [0, 0.5, 0.5];
 color_end = [1, 0.84, 0];
 
 %%
-idx = 31;
+idx = 36;
 
 load(['trail_', num2str(idx), '.mat']);
 load(['world_', num2str(idx), '.mat']);
