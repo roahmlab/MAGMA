@@ -12,7 +12,7 @@ matFiles = dir('*.mat');
 
 sourceDir = pwd;
 
-targetDir = fullfile(sourceDir, '../RSS_PHLAME2_scenarios/kinova_constrained_no_obs/');
+targetDir = fullfile(sourceDir, '../RSS_PHLAME2_scenarios/kinova_constrained_no_obs_xmax/');
 
 % Ensure target directory exists
 if ~exist(targetDir, 'dir')
@@ -44,6 +44,9 @@ qd_max = (2 * pi / 360) * [100, 100, 100, 100, 180, 180, 180];
 u_min = [-56.7, -56.7, -56.7, -56.7, -29.4, -29.4, -29.4];
 u_max = [56.7, 56.7, 56.7, 56.7, 29.4, 29.4, 29.4];
 
+x_max = [q_max, qd_max];
+x_min = [q_min, qd_min];
+
 for i = 1:length(matFiles)
     filename = matFiles(i).name;
     data = load(filename);
@@ -55,5 +58,5 @@ for i = 1:length(matFiles)
 
     new_filename = strcat(base_name_no_obs, num2str(i),'.mat');
     outputfile = strcat(targetDir,new_filename);
-    save(outputfile,"q_traj","qd_end","qd_start","u_max","u_min","qd_max","qd_min","q_max","q_min")
+    save(outputfile,"q_traj","qd_end","qd_start","u_max","u_min","x_max","x_min")
 end

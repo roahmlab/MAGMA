@@ -49,6 +49,9 @@ qd_max = (2 * pi / 360) * [100, 100, 100, 100, 180, 180, 180];
 u_min = [-56.7, -56.7, -56.7, -56.7, -29.4, -29.4, -29.4];
 u_max = [56.7, 56.7, 56.7, 56.7, 29.4, 29.4, 29.4];
 
+x_max = [q_max, qd_max];
+x_min = [q_min, qd_min];
+
 %% Loop through all .mat files in the directory
 p_vec = 5:2:10;
 
@@ -196,8 +199,7 @@ for kk = 1:length(p_vec)
             new_filename = sprintf('scenario_h_%s_p%d.mat', idx, p);
         end
         %% Save mat file
-        
         outputfile = fullfile(targetDir_p, new_filename);
-        save(outputfile,"obs_mat_values","q_traj","qd_end","qd_start","u_max","u_min","qd_max","qd_min","q_max","q_min")
+        save(outputfile,"obs_mat_values","q_traj","qd_end","qd_start","u_max","u_min","x_max","x_min")
     end
 end

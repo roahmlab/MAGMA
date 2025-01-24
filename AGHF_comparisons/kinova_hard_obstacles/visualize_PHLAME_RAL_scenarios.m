@@ -34,6 +34,7 @@ else
 end
 
 obstacles = obs_mat_values.';
+obstacles = obstacles(1:10,:);
 
 % obstacles = zeros(length(obstacles_array), 4);
 % for i = 1:length(obstacles_array)
