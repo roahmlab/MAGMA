@@ -426,7 +426,7 @@ class Experiment:
             else:
                 for pset_ph1 in self.parameter_sets_ph1:
                         for pset_ph2 in self.parameter_sets_ph2:
-                            if (pset_ph1.fp_urdf != pset_ph2.fp_urdf) or (pset_ph1.p != pset_ph2.p):
+                            if (pset_ph1.fp_urdf != pset_ph2.fp_urdf) or (pset_ph1.p != pset_ph2.p) or (pset_ph1.scenario_name != pset_ph2.scenario_name):
                                 print("two psets dont match, skipped!")
                                 continue
                             res = self.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=use_jacobian, skip_ph1=skip_ph1)
@@ -450,7 +450,7 @@ class Experiment:
                 with ProcessPool(max_workers=max_workers, max_tasks=max_tasks) as pool:
                     for pset_ph1 in self.parameter_sets_ph1:
                         for pset_ph2 in self.parameter_sets_ph2:
-                            if (pset_ph1.fp_urdf != pset_ph2.fp_urdf) or (pset_ph1.p != pset_ph2.p):
+                            if (pset_ph1.fp_urdf != pset_ph2.fp_urdf) or (pset_ph1.p != pset_ph2.p) or (pset_ph1.scenario_name != pset_ph2.scenario_name):
                                 print("two psets dont match, skipped!")
                                 continue
                     # for pset_ph1, pset_ph2 in zip(self.parameter_sets_ph1, self.parameter_sets_ph2):
