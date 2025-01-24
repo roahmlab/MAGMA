@@ -10,9 +10,11 @@ import matplotlib.pyplot as plt
 import os
 import pinocchio as pin
 from scipy.io import savemat, loadmat
+import ipdb
 
-p = 5
-N = 4
+
+p = 3
+N = 2
 X0 = np.zeros((2*N, 1))
 X0[0] = -np.pi / 2
 # X0[4] = 1
@@ -24,6 +26,7 @@ cheb = Cheb(p, N, X0, Xf)
 # init_ps_values = cheb.generate_ps_traj_line()
 min_val_acc = 10
 init_ps_values = cheb.generate_ps_traj_min_accel_v3(min_val_acc)
+ipdb.set_trace()
 t = np.linspace(-1, 1, 200)
 q, qd, qdd = cheb.get_q_qd_qdd(init_ps_values, t)
 
