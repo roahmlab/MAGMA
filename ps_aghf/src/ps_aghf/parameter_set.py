@@ -1,6 +1,7 @@
 from .constants import MINIMUM_S_SPAN
 from .cheb import Cheb
 
+import ipdb
 from dataclasses import fields
 from itertools import product
 import numpy as np
@@ -458,7 +459,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
 
             # breakpoint()
             
-            
+            # ipdb.set_trace()            
             for p, s_max, k, abs_tol, rel_tol, k_cons, c_cons, t_scaling_factor in product(p_v, s_max_v, k_v, # here k_cons should be list of size 5, c_cons a list of size 4 
                                                                          abs_tol_v, rel_tol_v, # [k_cons_obs, k_cons_state, k_cons_input], [c_cons_obs, c_cons_state, c_cons_input]
                                                                          k_cons_v, c_cons_v, time_scaling_factor_v):

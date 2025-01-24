@@ -4,6 +4,10 @@
 import pandas as pd
 import os
 import numpy as np
+import ipdb
+
+from ps_aghf.comparison import custom_run_aghf
+
 
 base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 rel_path_scenarios = "AGHF_comparisons/RSS_PHLAME2_scenarios"
@@ -20,23 +24,74 @@ N_to_fp_pkl = {
 }
 
 N_to_scenario_name = { 
- 1: 'pendulum_scenario_from_aghf_soln_p=5_N=1.mat',
- 2: 'pendulum_scenario_from_aghf_soln_p=7_N=2.mat',
- 3: 'pendulum_scenario_from_aghf_soln_p=5_N=3.mat',
- 4: 'pendulum_scenario_from_aghf_soln_p=5_N=4.mat',
- 5: 'pendulum_scenario_from_aghf_soln_p=5_N=5.mat',
+ 1: 'pendulum_scenario_from_aghf_soln_p=5_N=1',
+ 2: 'pendulum_scenario_from_aghf_soln_p=7_N=2',
+ 3: 'pendulum_scenario_from_aghf_soln_p=5_N=3',
+ 4: 'pendulum_scenario_from_aghf_soln_p=5_N=4',
+ 5: 'pendulum_scenario_from_aghf_soln_p=5_N=5',
 }
 
-# Test for the 5 link pendulum, t_solve should be ~0.1s
-data = pd.read_pickle(N_to_fp_pkl[5])
-cons_flag = data.pset.cons_flag
-param_dict = {
-    'k_p': 100,
-    'k_v': 100,
-    'p': data.pset.p,
-    's_max': data.pset.s_max,
-    'k': data.pset.k,
-    'scenario_name': N_to_scenario_name[5],
-    'N': data.pset.N,
-    # 'k_cons': 
-}
+N_links = [1, 2, 3, 4, 5]
+N_to_fp_urdf = {ii: os.path.join(base_dir, "ps_aghf/urdfs/pendulums/", f"pen-{ii}.urdf") for ii in range(1, 6)}
+
+for N in N_links:
+    # Test for the 5 link pendulum, t_solve should be ~0.1s
+    data = pd.read_pickle(N_to_fp_pkl[N])
+    
+    cons_flag = data.pset.cons_flag
+    k_cons = [
+        data.pset.k_cons_obs if cons_flag[0] == 1 else None,
+        data.pset.k_cons_state if cons_flag[1] == 1 else None,
+        data.pset.k_cons_input if cons_flag[2] == 1 else None,
+        data.pset.k_cons_input_endpoint if cons_flag[3] == 1 else None,
+        None, # will need to modify for contact constraints and traj tracking
+        None, 
+    ]
+    c_cons = [
+        data.pset.c_cons_obs if cons_flag[0] == 1 else None,
+        data.pset.c_cons_state if cons_flag[1] == 1 else None,
+        data.pset.c_cons_input if cons_flag[2] == 1 else None,
+        data.pset.c_cons_input_endpoint if cons_flag[3] == 1 else None,
+        None, # will need to modify for contact constraints and traj tracking
+        None,
+    ]
+
+    param_dict = {
+        'k_p': 10,
+        'k_v': 10,
+        'p': data.pset.p,
+        's_max': data.pset.s_max,
+        'k': data.pset.k,
+        'scenario_name': N_to_scenario_name[N],
+        'N': data.pset.N,
+        'k_cons': k_cons,
+        "c_cons": c_cons,
+        "time_scaling": 1.0,
+    }
+    
+    abs_tol = 1e-4
+    rel_tol = 1e-4
+    dt_fwd = 1e-2
+    th_fwd = 0.05
+    t_total = 2.0
+    ns_points = 10
+    method_name = "cvode"
+    max_steps = int(1e8)
+    timeout = 10
+    method_int = "BDF"
+    
+    fp_folder_base = "/mnt/ws-frb/projects/PHLAME/RSS_timing_1_23/pendulum_exp1_aghf"
+    
+    fp_urdf = N_to_fp_urdf[N]
+    
+    fn_folder = f"pendulum_N={N}"
+    j_type = data.pset.j_type
+    force_s_max = True
+    skip_ph1 = True
+
+    custom_run_aghf(param_dict=param_dict, abs_tol=abs_tol, rel_tol=rel_tol, dt_fwd=dt_fwd, 
+                    th_fwd=th_fwd, t_total=t_total, ns_points=ns_points, method_name=method_name, 
+                    max_steps=max_steps, timeout=timeout, method_int=method_int, 
+                    fp_folder_base=fp_folder_base, fp_folder_scenarios=fp_folder_scenarios, 
+                    fn_folder=fn_folder, fp_urdf=fp_urdf, j_type=j_type, N_to_fp_urdf=N_to_fp_urdf, 
+                    force_s_max=force_s_max, skip_ph1=True)
