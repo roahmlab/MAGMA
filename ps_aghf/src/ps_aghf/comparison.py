@@ -587,13 +587,16 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
                                       fp_folder_fwd_store=fp_folder_fwd_store,
                                       fp_folder_scenarios=fp_folder_scenarios,
                                       method_int=method_int, force_s_max=force_s_max)
-    pp_fwd.run(1)
+    df_res = pp_fwd.run(1)
     print("finished forward simulating")
 
     del experiment
     del pp
     del pp_fwd
     gc.collect()
+    
+    # hack for storing avg solve time
+    return df_res['t_solve'].iloc[0]
     
 
 def run_sequential_with_repeats(fp_folder_params, list_fn_params, N_to_j_type, 

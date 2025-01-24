@@ -814,3 +814,4 @@ class PostProcessingFwdSuccess():
             
             df_res = self.create_df(results)
             df_res.to_csv( self.fp_table_output )
+            return df_res

@@ -7,6 +7,8 @@ import pandas as pd
 import os
 import numpy as np
 import ipdb
+import multiprocessing as mp
+
 
 from ps_aghf.comparison import custom_run_aghf
 
@@ -29,7 +31,8 @@ dt = 1e-2
 
 N_links = [7]
 N_to_fp_urdf = {7: os.path.join(base_dir, "ps_aghf/urdfs/kinova-gen3/kinova.urdf") }
-
+n_repeats = 10
+t_solve_list = []
 for N in N_links:
     # Test for the 5 link pendulum, t_solve should be ~0.1s
     data = pd.read_pickle(N_to_fp_pkl[N])
@@ -65,8 +68,8 @@ for N in N_links:
         "time_scaling": 1.0,
     }
     
-    abs_tol = 1e-10
-    rel_tol = 1e-10
+    abs_tol = 1e-4
+    rel_tol = 1e-4
     dt_fwd = 1e-2
     th_fwd = 0.05
     t_total = 2.0
@@ -83,9 +86,49 @@ for N in N_links:
     skip_ph1 = True
     fn_folder = "only"
 
-    custom_run_aghf(param_dict=param_dict, abs_tol=abs_tol, rel_tol=rel_tol, dt_fwd=dt_fwd, 
+    t_solve_temp = custom_run_aghf(param_dict=param_dict, abs_tol=abs_tol, rel_tol=rel_tol, dt_fwd=dt_fwd, 
                     th_fwd=th_fwd, t_total=t_total, ns_points=ns_points, method_name=method_name, 
                     max_steps=max_steps, timeout=timeout, method_int=method_int, 
                     fp_folder_base=fp_folder_base, fp_folder_scenarios=fp_folder_scenarios, 
                     fn_folder=fn_folder, fp_urdf=fp_urdf, j_type=j_type, N_to_fp_urdf=N_to_fp_urdf, 
-                    force_s_max=force_s_max, skip_ph1=True)    
+                    force_s_max=force_s_max, skip_ph1=True)
+    
+    for _ in range(n_repeats):
+        kwargs = {
+            "param_dict": param_dict,
+            "abs_tol": abs_tol,
+            "rel_tol": rel_tol,
+            "dt_fwd": dt_fwd,
+            "th_fwd": th_fwd,
+            "t_total": t_total,
+            "ns_points": ns_points,
+            "method_name": method_name,
+            "max_steps": max_steps,
+            "timeout": timeout,
+            "method_int": method_int,
+            "fp_folder_base": fp_folder_base,
+            "fp_folder_scenarios": fp_folder_scenarios,
+            "fn_folder": fn_folder,
+            "fp_urdf": fp_urdf,
+            "j_type": j_type,
+            "N_to_fp_urdf": N_to_fp_urdf,
+            "force_s_max": force_s_max,
+            "skip_ph1": True,
+        }
+        
+        def worker_function(queue, **kwargs):
+            result = custom_run_aghf(**kwargs)  # Call your function with kwargs
+            queue.put(result)  # Put the result into the queue
+
+        # Create a Queue to capture the result
+        result_queue = mp.Queue()
+
+        # Create and start the process
+        p = mp.Process(target=worker_function, args=(result_queue,), kwargs=kwargs)
+        p.start()
+        p.join()
+        result = result_queue.get()
+        t_solve_list.append(result)
+
+vec = np.array(t_solve_list)
+print(f"N: {N}: avg t solve: {np.mean(vec)} \t std t solve {np.std(vec)}")

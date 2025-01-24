@@ -5,6 +5,8 @@ import pandas as pd
 import os
 import numpy as np
 import ipdb
+import multiprocessing as mp
+
 
 from ps_aghf.comparison import custom_run_aghf
 
@@ -33,6 +35,8 @@ N_to_scenario_name = {
 
 N_links = [1, 2, 3, 4, 5]
 N_to_fp_urdf = {ii: os.path.join(base_dir, "ps_aghf/urdfs/pendulums/", f"pen-{ii}.urdf") for ii in range(1, 6)}
+N_to_t_solve_list = {ii: [] for ii in range(1, 6)}
+n_repeats = 10
 
 for N in N_links:
     # Test for the 5 link pendulum, t_solve should be ~0.1s
@@ -88,10 +92,62 @@ for N in N_links:
     j_type = data.pset.j_type
     force_s_max = True
     skip_ph1 = True
-
-    custom_run_aghf(param_dict=param_dict, abs_tol=abs_tol, rel_tol=rel_tol, dt_fwd=dt_fwd, 
+    
+    t_solve_temp = custom_run_aghf(param_dict=param_dict, abs_tol=abs_tol, rel_tol=rel_tol, dt_fwd=dt_fwd, 
                     th_fwd=th_fwd, t_total=t_total, ns_points=ns_points, method_name=method_name, 
                     max_steps=max_steps, timeout=timeout, method_int=method_int, 
                     fp_folder_base=fp_folder_base, fp_folder_scenarios=fp_folder_scenarios, 
                     fn_folder=fn_folder, fp_urdf=fp_urdf, j_type=j_type, N_to_fp_urdf=N_to_fp_urdf, 
                     force_s_max=force_s_max, skip_ph1=True)
+    # ipdb.set_trace()
+
+    for _ in range(n_repeats):
+        kwargs = {
+            "param_dict": param_dict,
+            "abs_tol": abs_tol,
+            "rel_tol": rel_tol,
+            "dt_fwd": dt_fwd,
+            "th_fwd": th_fwd,
+            "t_total": t_total,
+            "ns_points": ns_points,
+            "method_name": method_name,
+            "max_steps": max_steps,
+            "timeout": timeout,
+            "method_int": method_int,
+            "fp_folder_base": fp_folder_base,
+            "fp_folder_scenarios": fp_folder_scenarios,
+            "fn_folder": fn_folder,
+            "fp_urdf": fp_urdf,
+            "j_type": j_type,
+            "N_to_fp_urdf": N_to_fp_urdf,
+            "force_s_max": force_s_max,
+            "skip_ph1": True,
+        }
+        
+        def worker_function(queue, **kwargs):
+            result = custom_run_aghf(**kwargs)  # Call your function with kwargs
+            queue.put(result)  # Put the result into the queue
+
+        # Create a Queue to capture the result
+        result_queue = mp.Queue()
+
+        # Create and start the process
+        p = mp.Process(target=worker_function, args=(result_queue,), kwargs=kwargs)
+        p.start()
+        p.join()
+
+        # Retrieve the result
+        result = result_queue.get()
+        # ipdb.set_trace()
+        
+        N_to_t_solve_list[N].append(result)
+        # custom_run_aghf(param_dict=param_dict, abs_tol=abs_tol, rel_tol=rel_tol, dt_fwd=dt_fwd, 
+        #                 th_fwd=th_fwd, t_total=t_total, ns_points=ns_points, method_name=method_name, 
+        #                 max_steps=max_steps, timeout=timeout, method_int=method_int, 
+        #                 fp_folder_base=fp_folder_base, fp_folder_scenarios=fp_folder_scenarios, 
+        #                 fn_folder=fn_folder, fp_urdf=fp_urdf, j_type=j_type, N_to_fp_urdf=N_to_fp_urdf, 
+        #                 force_s_max=force_s_max, skip_ph1=True)
+    # ipdb.set_trace()
+for N, t_solve_list in N_to_t_solve_list.items():
+    vec = np.array(t_solve_list)
+    print(f"N: {N}: avg t solve: {np.mean(vec)} \t std t solve {np.std(vec)}")
