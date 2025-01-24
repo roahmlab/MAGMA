@@ -50,6 +50,19 @@ if big_df['post_fwd_sim_constraint_checker_obs'].unique()[0] != 1:
 if big_df['inf_norm'].max() > 0.05:
     raise("wrong assumptions")
 
+# do the intersection
+scenario_names_int = ['scenario_h_4_p7_from_aghf', 'scenario_e_10_p7_from_aghf',
+       'scenario_h_8_p7_from_aghf', 'scenario_e_5_p7_from_aghf',
+       'scenario_h_7_p7_from_aghf', 'scenario_e_6_p7_from_aghf',
+       'scenario_h_1_p7_from_aghf', 'scenario_h_3_p7_from_aghf',
+       'scenario_e_7_p7_from_aghf', 'scenario_e_1_p7_from_aghf',
+       'scenario_e_8_p7_from_aghf', 'scenario_e_2_p7_from_aghf',
+       'scenario_h_2_p7_from_aghf']
+
+# ipdb.set_trace()
+
+# to only report the intersection
+big_df = big_df[big_df['scenario_name'].isin(scenario_names_int)]
 # mean, std: of
 #   t_solve, inf_norm, best_u_sq_real, post_fwd_sim_constraint_checker_obs, 
 # post_fwd_sim_constraint_checker_state, post_fwd_sim_constraint_checker_input,
@@ -64,9 +77,10 @@ columns_of_interest = [
     "average_state_percentage_violation"
 ]
 
+print(f"sucess rate: len(scenario_names_int)")
 # Compute the min and standard deviation
-mean_values = df[columns_of_interest].mean()
-std_values = df[columns_of_interest].std()
+mean_values = big_df[columns_of_interest].mean()
+std_values = big_df[columns_of_interest].std()
 
 # Rename the indices dynamically for mean and standard deviation
 mean_values.index = [f"mean_of_{col}" for col in mean_values.index]
@@ -75,9 +89,9 @@ std_values.index = [f"std_of_{col}" for col in std_values.index]
 # Combine the results into a single DataFrame
 result = pd.DataFrame([mean_values, std_values]).T.reset_index()
 
-ipdb.set_trace()
+# ipdb.set_trace()
 # Rename the columns of the resulting DataFrame
-result.columns = ['Variable', 'Value']
-
+# result.columns = ['Variable', 'Value']
+ipdb.set_trace()
 print(result)
 # ipdb.set_trace()

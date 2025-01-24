@@ -14,7 +14,7 @@ from ps_aghf.post_processing import PostProcessing
 from ps_aghf.post_processing import PostProcessingFwdSuccess
 from ps_aghf.parameter_set import generate_parameter_sets
 
-raise
+# raise
 base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/kinova_from_aghf_soln_exp2/")
 # ipdb.set_trace()
@@ -114,7 +114,7 @@ for ii in range(n_repeats):
     # to be moved
     cleanup_folder(FP_FOLDER_STORE)
     all_psets_ph1 = []
-    all_psets_ph2 = []    
+    all_psets_ph2 = []
 
 
     for scenario_name in scenario_names:
