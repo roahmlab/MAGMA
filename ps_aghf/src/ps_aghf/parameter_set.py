@@ -1,6 +1,7 @@
 from .constants import MINIMUM_S_SPAN
 from .cheb import Cheb
 
+import ipdb
 from dataclasses import fields
 from itertools import product
 import numpy as np
@@ -458,7 +459,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
 
             # breakpoint()
             
-            
+            # ipdb.set_trace()            
             for p, s_max, k, abs_tol, rel_tol, k_cons, c_cons, t_scaling_factor in product(p_v, s_max_v, k_v, # here k_cons should be list of size 5, c_cons a list of size 4 
                                                                          abs_tol_v, rel_tol_v, # [k_cons_obs, k_cons_state, k_cons_input], [c_cons_obs, c_cons_state, c_cons_input]
                                                                          k_cons_v, c_cons_v, time_scaling_factor_v):
@@ -475,11 +476,16 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                 curr_param_set = class_cons(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, 
                                             k=k, abs_tol=abs_tol, rel_tol=rel_tol, 
                                             method_name=method_name, max_steps=max_steps,
-                                            ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=cons_flag, scenario_name=scenario_name, 
+                                            ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, 
+                                            cons_flag=cons_flag, scenario_name=scenario_name, 
                                             c_cons_obs=c_cons[0], k_cons_obs=k_cons[0], obs_mat=obs_mat, 
-                                            c_cons_state=c_cons[1], k_cons_state=k_cons[1], x_lower_state=x_max_lower, x_upper_state=x_max_upper,
-                                            c_cons_input=c_cons[2], k_cons_input=k_cons[2], u_lower_input=u_max_lower, u_upper_input=u_max_upper,
-                                            c_cons_input_endpoint=c_cons[3], k_cons_input_endpoint=k_cons[3], u_lower_input_endpoint=u_max_lower_endpoint, u_upper_input_endpoint=u_max_upper_endpoint,
+                                            c_cons_state=c_cons[1], k_cons_state=k_cons[1], 
+                                            x_lower_state=x_max_lower, x_upper_state=x_max_upper,
+                                            c_cons_input=c_cons[2], k_cons_input=k_cons[2], 
+                                            u_lower_input=u_max_lower, u_upper_input=u_max_upper,
+                                            c_cons_input_endpoint=c_cons[3], k_cons_input_endpoint=k_cons[3], 
+                                            u_lower_input_endpoint=u_max_lower_endpoint, 
+                                            u_upper_input_endpoint=u_max_upper_endpoint,
                                             c_cons_contact=c_cons[4], k_cons_contact=k_cons[4],
                                             k_cons_traj_tracking=k_cons[5],
                                             q_traj=q_traj, time_scaling_factor=t_scaling_factor,

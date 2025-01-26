@@ -510,7 +510,7 @@ def get_constraints_info(data_scenario):
 def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total, 
                     ns_points, method_name, max_steps, timeout, method_int, fp_folder_base, 
                     fp_folder_scenarios, fn_folder, fp_urdf, j_type, N_to_fp_urdf, 
-                    force_s_max):
+                    force_s_max, skip_ph1=False):
 
     # Inside fp_folder_base there will be a folder per experiment.
     
@@ -531,6 +531,7 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
 
     k_cons_v = [param_dict.get('k_cons') or None]
     c_cons_v = [param_dict.get('c_cons') or None]
+    time_scaling_v = [param_dict.get('time_scaling') or 1.0]
 
     
     X0, Xf, q_traj = get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N)
@@ -539,14 +540,25 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
         # get obs_mat
         fp_scenario = os.path.join(fp_folder_scenarios, scenario_name + ".mat")
         data_scenario = loadmat(fp_scenario)
-        cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower = get_constraints_info(data_scenario)
+        cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower = \
+            get_constraints_info(data_scenario)
         # modified here directly, initialially only obstacles
-        parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], [rel_tol], "run_name", method_name, max_steps,
-            ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetActivated,
-            k_cons_v=k_cons_v, c_cons_v=c_cons_v, obs_mat=obs_mat, x_max_upper=x_max_upper, x_max_lower=x_max_lower, u_max_upper=u_max_upper, u_max_lower=u_max_lower)
+        parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, 
+                                                 [abs_tol], [rel_tol], "run_name", 
+                                                 method_name, max_steps, ns_points, 
+                                                 N, j_type, fp_urdf, X0, Xf, 
+                                                 scenario_name=scenario_name, q_traj=q_traj, 
+                                                 class_cons=ParameterSetActivated, k_cons_v=k_cons_v, 
+                                                 c_cons_v=c_cons_v, obs_mat=obs_mat, 
+                                                 x_max_upper=x_max_upper, x_max_lower=x_max_lower, 
+                                                 u_max_upper=u_max_upper, u_max_lower=u_max_lower,
+                                                 time_scaling_factor_v=time_scaling_v)
     else:
-        parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], [rel_tol], "run_name", method_name, max_steps,
-            ns_points, N, j_type, fp_urdf, X0, Xf, scenario_name=scenario_name, q_traj=q_traj, class_cons=ParameterSetBase)
+        parameter_sets = generate_parameter_sets(p_vec, s_max_vec, k_vec, [abs_tol], 
+                                                 [rel_tol], "run_name", method_name, max_steps,
+                                                 ns_points, N, j_type, fp_urdf, X0, Xf, 
+                                                 scenario_name=scenario_name, q_traj=q_traj, 
+                                                 class_cons=ParameterSetBase)
     
 
     print("number of cases: ", len(parameter_sets))
@@ -555,7 +567,7 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
     experiment = Experiment(parameter_sets, timeout, print_debug=False, folder_store=fp_folder_store)
     
     # ipdb.set_trace()
-    experiment.run_seq_and_store()
+    experiment.run_seq_and_store(skip_ph1=skip_ph1)
 
     # experiment.run_parallel(max_workers=1)
 
@@ -575,13 +587,16 @@ def custom_run_aghf(param_dict, abs_tol, rel_tol, dt_fwd, th_fwd, t_total,
                                       fp_folder_fwd_store=fp_folder_fwd_store,
                                       fp_folder_scenarios=fp_folder_scenarios,
                                       method_int=method_int, force_s_max=force_s_max)
-    pp_fwd.run(1)
+    df_res = pp_fwd.run(1)
     print("finished forward simulating")
 
     del experiment
     del pp
     del pp_fwd
     gc.collect()
+    
+    # hack for storing avg solve time
+    return df_res['t_solve'].iloc[0]
     
 
 def run_sequential_with_repeats(fp_folder_params, list_fn_params, N_to_j_type, 
@@ -808,3 +823,20 @@ def run_batch_custom_aghf(fp_param, fp_urdf, N, j_type, fp_folder_scenarios, num
             p = mp.Process(target=custom_run_aghf, args=args_tuple)
             p.start()
             p.join()
+
+# def custom_run_aghf_from_result(res, fp_folder_base, fp_folder_scenarios, fn_folder, fp_urdf, scenario_name, k_p, k_v,
+#                                 force_s_max_value=None):
+#     """
+#     Note: not tested for phase 1/phase 2
+#     """
+    
+#     fp_folder_store, fp_folder_output, fn_table, fn_all, fp_table_csv,\
+#         fp_table_output, fp_folder_input, fp_folder_pickles, fp_folder_fwd_store = \
+#         generate_fp_folders_and_fns(fn_folder, fp_folder_base)
+
+#     # make sure that the cleaned folder is only the one used for storing the timing results
+#     cleanup_folder(fp_folder_store)
+    
+#     N = res.pset.N
+#     X0, Xf, q_traj = get_x0_xf_q_traj(fp_folder_scenarios, scenario_name, N)
+#     p_vec = []

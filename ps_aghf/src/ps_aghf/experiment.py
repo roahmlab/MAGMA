@@ -461,7 +461,7 @@ class Experiment:
                             callback = self.create_callback_mp(pset_ph1=pset_ph1, pset_ph2=pset_ph2) # MOdify this 
                             future.add_done_callback(callback)
 
-    def run_seq_and_store(self, use_jacobian=True, debug=False):
+    def run_seq_and_store(self, use_jacobian=True, debug=False, skip_ph1=False):
         """
         Runs a sequence of experiments using the provided parameter sets and stores the results.
 
@@ -469,9 +469,15 @@ class Experiment:
             - use_jacobian (bool, optional): Flag to indicate whether to use the Jacobian in the experiment. Defaults to True.
             - debug (bool, optional): Flag to indicate whether to run in debug mode. Defaults to False.
         """
-        for pset in self.parameter_sets:
-            result = self.run_single(pset, use_jacobian=use_jacobian)
-            self.store_experiment(result)
+        # for pset in self.parameter_sets:
+        #     result = self.run_single(pset, use_jacobian=use_jacobian)
+        #     self.store_experiment(result)
+        if self.parameter_sets_ph1 is None:
+            for pset_ph2 in self.parameter_sets_ph2:
+                result = self.run_single(pset_ph2, use_jacobian=use_jacobian, skip_ph1=skip_ph1)
+                self.store_experiment(result)
+                
+            
 
     def create_callback_mp(self, pset_ph2, pset_ph1=None):
         """

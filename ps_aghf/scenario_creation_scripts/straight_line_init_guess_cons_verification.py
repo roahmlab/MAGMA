@@ -11,7 +11,7 @@ import os
 import pinocchio as pin
 from scipy.io import savemat, loadmat
 
-p = 7
+p = 11
 N = 7
 
 scenario_idx = 3
@@ -48,9 +48,9 @@ Xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
 
 
 cheb = Cheb(p, N, X0, Xf)
-init_ps_values = cheb.generate_ps_traj_line()
+# init_ps_values = cheb.generate_ps_traj_line()
 min_val_acc = 10
-# init_ps_values = cheb.generate_ps_traj_min_accel_v3(min_val_acc)
+init_ps_values = cheb.generate_ps_traj_min_accel_v3(min_val_acc)
 t = np.linspace(-1, 1, 200)
 q, qd, qdd = cheb.get_q_qd_qdd(init_ps_values, t)
 
@@ -66,7 +66,7 @@ for ii in range(n_samples):
 
 
 ## Checking to see if when you fit a larger polynomial to the initial guess, you get a similar trajectory
-p_higher = 11
+p_higher = 6
 cheb_higher = Cheb(p_higher, N, X0, Xf)
 fit_init_traj = cheb_higher.generate_ps_traj_from_q_traj(q)
 q_fit, qd_fit, qdd_fit = cheb_higher.get_q_qd_qdd(fit_init_traj, t)
