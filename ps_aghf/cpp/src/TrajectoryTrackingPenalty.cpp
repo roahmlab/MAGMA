@@ -115,6 +115,7 @@ std::pair<Penalty::VecX, Penalty::VecX> TrajectoryTrackingPenalty::compute_deriv
 }
 
 std::pair<Penalty::VecX, Penalty::MatX> TrajectoryTrackingPenalty::compute_hessian(const VecX& x, const VecX& xd, int ii)
-{
+{   
+    std::cout << "NOT IMPLEMENTED, DO NOT USE THE JACOBIAN!" << std::endl;
     return std::make_pair(VecX::Zero(x.size()), MatX::Zero(x.size(), x.size()));
 }

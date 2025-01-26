@@ -64,5 +64,7 @@ PYBIND11_MODULE(aghf_pybind, m)
       .def("get_g_value_for_upper_and_lower",
            &AghfPybindWrapper::get_g_value_for_upper_and_lower)
       .def("get_g_value_for_input_upper_and_lower",
-           &AghfPybindWrapper::get_g_value_for_input_upper_and_lower);
+           &AghfPybindWrapper::get_g_value_for_input_upper_and_lower)
+     .def("set_activated_box_obstacles", 
+          &AghfPybindWrapper::set_activated_box_obstacles);
 }

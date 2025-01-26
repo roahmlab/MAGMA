@@ -93,7 +93,6 @@ double ActivatedSphereAvoidancePenalty::compute_value(const VecX& x, const VecX&
   return total_penalty_value;
 }
 
-// VecX
 std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedSphereAvoidancePenalty::compute_derivatives(
   const VecX& x, const VecX& xd, const VecX& xdd, const MatX& D, const MatX& D_dot, const VecX& C_dot)
 {

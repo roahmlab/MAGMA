@@ -495,6 +495,49 @@ void AghfPybindWrapper::set_activated_obstacles(
   // TODO
 }
 
+void AghfPybindWrapper::set_activated_box_obstacles(
+    const std::vector<Vec3>& box_center_mat_inp,
+    const std::vector<Vec3>& box_orientation_mat_inp,
+    const std::vector<Vec3>& box_size_inp,
+    const std::vector<double>& joint_sphere_radius_vec_inp,
+    const double c_cons_inp,
+    const double k_cons_inp)
+{
+  // Ensure all input vectors have the same size
+  if (box_center_mat_inp.size() != box_orientation_mat_inp.size() ||
+      box_center_mat_inp.size() != box_size_inp.size())
+  {
+      throw std::invalid_argument("Input vectors (box_center_mat_inp, box_orientation_mat_inp, box_size_inp) must have the same size.");
+  }
+
+  // Check the size of joint_sphere_radius_vec_inp
+  if (joint_sphere_radius_vec_inp.size() != model.nv)
+  {
+      throw std::invalid_argument("The size of joint_sphere_radius_vec_inp must match model.nv.");
+  }
+
+  activated_penalty_vec.push_back(
+    std::make_unique<ActivatedBoxAvoidancePenalty>(
+      model, data, k_cons_inp, c_cons_inp, box_center_mat_inp,
+      box_orientation_mat_inp, box_size_inp, joint_sphere_radius_vec_inp
+    )
+  );
+
+  // This is code required for the constraints checker
+  joint_sphere_radius_vec = joint_sphere_radius_vec_inp;
+
+  int num_obstacles = box_center_mat_inp.size();
+  for (int i = 0; i < num_obstacles; i++)
+  {
+    Vec3 rpy = box_orientation_mat_inp[i];
+		Mat3 R = (Eigen::AngleAxisd(rpy[2], Vec3::UnitZ()) *
+				  Eigen::AngleAxisd(rpy[1], Vec3::UnitY()) *
+				  Eigen::AngleAxisd(rpy[0], Vec3::UnitX())).matrix();
+    box_ineq_cons_vec.push_back(std::make_unique<BoxInequalityConstraint>(
+      model, box_center_mat_inp[i], R, box_size_inp[i]) );
+  }
+}
+
 void AghfPybindWrapper::set_obstacles(
     const py::array_t<double> obstaclesInfo_inp, const double tau)
 {
@@ -3156,6 +3199,8 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
   g_value_for_sphere_obs.clear();
   g_value_for_upper_and_lower.clear();
   g_value_for_input_upper_and_lower.clear();
+  g_value_for_box_obs.clear();
+
   bool flag = true;
   double curr_g = 0;
   for (size_t i = 0; i < x.rows(); i++)
@@ -3175,14 +3220,12 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
       pino::forwardKinematics(model, data, q);
       pino::updateFramePlacements(model, data);
 
-      for (int j = 1; j < model.joints.size();
-           j++)  // should this start from 0 or 1?
+      for (int j = 1; j < model.joints.size(); j++)  // should this start from 0 or 1?
       {
         auto joint_id = j;
         const VecX frame_position = data.oMi[joint_id].translation();
 
-        for (int k = 0; k < sphere_ineq_cons_vec.size();
-             k++)  // num_obstacles == sphere_ineq_cons_vec.size()
+        for (int k = 0; k < sphere_ineq_cons_vec.size(); k++)  // num_obstacles == sphere_ineq_cons_vec.size()
         {
           curr_g = sphere_ineq_cons_vec[k]->compute_value(frame_position);
 
@@ -3207,6 +3250,38 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
       }
       // push the matrix into the vector that store g value for sphere obs
       g_value_for_sphere_obs.push_back(joint_obs);
+    }
+
+    // deal with box inequality constraints
+    if ( ! box_ineq_cons_vec.empty() )
+    {
+      MatX joint_obs( model.joints.size(), box_ineq_cons_vec.size());  // initialize the matrix for ith node，
+                                                                       // jth row correspond to jth joint, kth
+                                                                       // column correpsond to kth obstacle
+      const VecX &q = x_i.head(model.nv);
+      pino::forwardKinematics(model, data, q);
+      pino::updateFramePlacements(model, data);
+      for (int j = 1; j < model.joints.size(); j++)  // should this start from 0 or 1?
+      {
+        auto joint_id = j;
+        const VecX frame_position = data.oMi[joint_id].translation();
+
+        for (int k = 0; k < box_ineq_cons_vec.size(); k++)  // num_obstacles == sphere_ineq_cons_vec.size()
+        {
+          curr_g = box_ineq_cons_vec[k]->compute_value(frame_position, joint_sphere_radius_vec[j-1]);
+
+          joint_obs(j, k) = curr_g;  // store curr_g into the matrix
+
+          if (curr_g > 0)
+          {
+            flag = false;
+            std::cout << "Box Obstacle Violated: at node[" << i << "], frame[" << j
+                      << "] violate obstacle[" << k << "]." << std::endl;
+          }
+        }
+      }
+      // push the matrix into the vector that store g value for sphere obs
+      g_value_for_box_obs.push_back(joint_obs);      
     }
 
     // then we deal with lower_diff and upper_diff
@@ -3313,6 +3388,7 @@ bool AghfPybindWrapper::constraints_checker_beta(const Eigen::Ref<MatX> &q,
   g_value_for_sphere_obs.clear();
   g_value_for_upper_and_lower.clear();
   g_value_for_input_upper_and_lower.clear();
+  g_value_for_box_obs.clear();
   bool flag = true;
   double curr_g = 0;
 
@@ -3368,6 +3444,38 @@ bool AghfPybindWrapper::constraints_checker_beta(const Eigen::Ref<MatX> &q,
       // push the matrix into the vector that store g value for sphere obs
       g_value_for_sphere_obs.push_back(joint_obs);
     }
+
+    // deal with box inequality constraints
+    if ( ! box_ineq_cons_vec.empty() )
+    {
+      MatX joint_obs( model.joints.size(), box_ineq_cons_vec.size());  // initialize the matrix for ith node，
+                                                                       // jth row correspond to jth joint, kth
+                                                                       // column correpsond to kth obstacle
+      const VecX &q = x_i.head(model.nv);
+      pino::forwardKinematics(model, data, q);
+      pino::updateFramePlacements(model, data);
+      for (int j = 1; j < model.joints.size(); j++)  // should this start from 0 or 1?
+      {
+        auto joint_id = j;
+        const VecX frame_position = data.oMi[joint_id].translation();
+
+        for (int k = 0; k < box_ineq_cons_vec.size(); k++)  // num_obstacles == sphere_ineq_cons_vec.size()
+        {
+          curr_g = box_ineq_cons_vec[k]->compute_value(frame_position, joint_sphere_radius_vec[j-1]);
+
+          joint_obs(j, k) = curr_g;  // store curr_g into the matrix
+
+          if (curr_g > 0)
+          {
+            flag = false;
+            std::cout << "Box Obstacle Violated: at node[" << i << "], frame[" << j
+                      << "] violate obstacle[" << k << "]." << std::endl;
+          }
+        }
+      }
+      // push the matrix into the vector that store g value for sphere obs
+      g_value_for_box_obs.push_back(joint_obs);      
+    }    
 
     // then we deal with lower_diff and upper_diff
     // first we need to make sure that the vectors are non empty

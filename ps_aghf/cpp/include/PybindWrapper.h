@@ -9,6 +9,7 @@
 #include "ActivatedInputLimitsPenalty.h"
 #include "ActivatedInputLimitsEndpointPenalty.h"
 #include "ActivatedSphereAvoidancePenalty.h"
+#include "ActivatedBoxAvoidancePenalty.h"
 #include "ActivatedStateLimitsPenalty.h"
 #include "LowerDifferenceInequalityConstraint.h"
 #include "Penalty.h"
@@ -19,6 +20,7 @@
 #include "TrajectoryTrackingPenalty.h"
 #include "UpperDifferenceInequalityConstraint.h"
 #include "tensor_utils.hpp"
+#include "BoxInequalityConstraint.h"
 
 #include <chrono>
 #include <cmath>
@@ -50,6 +52,8 @@ class AghfPybindWrapper
  public:
   using VecX = Eigen::VectorXd;
   using MatX = Eigen::MatrixXd;
+  using Vec3 = Eigen::Vector3d;
+  using Mat3 = Eigen::Matrix3d;
 
   pino::Model model;
   pino::Data data;
@@ -77,6 +81,10 @@ class AghfPybindWrapper
   //   Eigen::MatrixXd zero_mat;
   //   std::pair<VecX, MatX> penalty_deriv_and_hessian;
 
+  // Storage of buffer of the joint radius, note: changing this member variable
+  // will not change the radius used in the collision avoidance(TODO: improve this)
+  std::vector<double> joint_sphere_radius_vec;
+
   std::vector<std::unique_ptr<Barriers>> barriers_vec;
   std::vector<std::unique_ptr<ActivatedPenalty>> activated_penalty_vec;
   std::vector<std::unique_ptr<Penalty>> penalty_vec;
@@ -84,6 +92,7 @@ class AghfPybindWrapper
 
   // vectors for constraint checker
   std::vector<std::unique_ptr<SphereInequalityConstraint>> sphere_ineq_cons_vec;
+  std::vector<std::unique_ptr<BoxInequalityConstraint>> box_ineq_cons_vec;
   std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_ineq_cons_vec;
   std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_ineq_cons_vec;
   std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_input_ineq_cons_vec;
@@ -100,6 +109,9 @@ class AghfPybindWrapper
                                     // state, for the third dimension, col 0 is
                                     // upper, col 1 is lower
   std::vector<MatX> g_value_for_input_upper_and_lower;
+  std::vector<MatX> g_value_for_box_obs;  // 3d, first dimension correpsond to ith node,
+                                          // second dimension correspond to jth joint, the
+                                          // third dimension correspond to kth obstacle
 
   double penalty_value;
   VecX d_penalty_dx;
@@ -413,6 +425,21 @@ class AghfPybindWrapper
   void set_activated_obstacles(const py::array_t<double> obstaclesInfo_inp,
                                const double c_cons_inp,
                                const double k_cons_inp);
+
+    /*
+    * @brief Set the obstacle avoidance penalty for box objects.
+    * @param[in] 
+    * @param[in] 
+    * @param[in] 
+    * @param[in] 
+    */
+    void set_activated_box_obstacles(
+        const std::vector<Vec3>& box_center_mat_inp,
+        const std::vector<Vec3>& box_orientation_mat_inp,
+        const std::vector<Vec3>& box_size_inp,
+        const std::vector<double>& joint_sphere_radius_vec_inp,
+        const double c_cons_inp,
+        const double k_cons_inp);
 
   /**
    * @brief Sets state limits.
