@@ -5,6 +5,7 @@ import pickle
 import base64
 import zlib
 import ipdb
+import csv
 
 CUSTOM_ALPHABET = b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 BASE64_TRANSLATION = bytes.maketrans(b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
@@ -201,3 +202,49 @@ def decode_name(encoded_str):
     # Decode and decompress
     compressed = base64.b64decode(standard_encoded)
     return zlib.decompress(compressed).decode('utf-8')
+
+def load_csv_obs_scenario(fp_scene):
+    """
+    Load a CSV file containing the scene information for a scenario.
+    Currently assumes obstacles are axis aligned cuboids with no rotations.
+
+    The CSV file should have the following structure:
+    - The first line contains the starting configuration (qstart).
+    - The second line contains the goal configuration (qgoal).
+    - Subsequent lines contain obstacle information, where each line represents an cuboid obstacle with its center coordinates (x, y, z) and dimensions (width, height, depth) and ends with a NaN.
+    
+    Args:
+        - fp_scene (str): File path to the CSV file containing the scene information.
+
+    Returns:
+        - qstart (np.ndarray): Starting configuration as a NumPy array.
+        - qgoal (np.ndarray): Goal configuration as a NumPy array.
+        - obstacle_centers (list of list of float): List of obstacle center coordinates.
+        - obstacle_dimensions (list of list of float): List of obstacle dimensions.
+        - obstacle_rotations (list of list of float): List of obstacle rotations (roll, pitch. yaw). Currently assumes no rotations.
+        - n_obs (int): Number of obstacles.
+    """
+    obstacle_centers = []
+    obstacle_dimensions = []
+    obstacle_rotations = []
+    with open(fp_scene, mode ='r') as file:   
+        csvFile = csv.reader(file)
+        line_number = 0
+        for line in csvFile:
+            # Check if all entries in the line are 'NaN'
+            all_nan = all(num.lower() == 'nan' for num in line)
+                
+            if line_number == 0:
+                qstart = np.array([float(num) for num in line if num != 'NaN'])
+            elif line_number == 1:
+                qgoal = np.array([float(num) for num in line])
+            elif line_number > 2:
+                if not all_nan:
+                    obstacle_centers.append([float(num) for num in line][:3])
+                    obstacle_dimensions.append([float(num) for num in line][3:6])
+                    obstacle_rotations.append([0, 0, 0])
+            line_number += 1
+            
+    n_obs = len(obstacle_centers)
+    return qstart, qgoal, obstacle_centers, obstacle_dimensions, obstacle_rotations, n_obs
+    

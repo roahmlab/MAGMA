@@ -12,14 +12,8 @@ import pinocchio as pin
 from scipy.io import savemat, loadmat
 import ipdb
 
-<<<<<<< HEAD
-
-p = 3
-N = 2
-=======
 p = 9
 N = 6
->>>>>>> d3cdac2bb81a38cfee3e41ea0edf7ce2ee57bc56
 X0 = np.zeros((2*N, 1))
 X0[0] = -np.pi / 2
 # X0[4] = 1
