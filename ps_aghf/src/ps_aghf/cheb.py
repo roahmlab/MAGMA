@@ -236,6 +236,7 @@ class Cheb:
         for ii in range(self.N * 2):
             X_spec_t[:, ii] = q_mat @ self.get_cheb_coeffs( Xi[:, ii] )
             Xd_spec_t[:, ii] = q_mat @ self.get_cheb_coeffs(dXi[:, ii] )
+        
         return X_spec_t, Xd_spec_t
 
     def get_q_qd_qdd(self, ps_values, t):
@@ -252,6 +253,7 @@ class Cheb:
         q = X_spec_t[:, : self.N]
         qd = X_spec_t[:, self.N : ]
         qdd = Xd_spec_t[:, self.N : ]
+        ipdb.set_trace()
         return q, qd, qdd
 
     def generate_ps_traj_line(self):
