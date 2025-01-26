@@ -1,4 +1,4 @@
-function generate_multi_image_traj(figure_batch_name, robot, color, q, snapshot_no, obstacles, figure_offset, view_point, screenposition)
+function generate_multi_image_traj(figure_batch_name, robot, color, q, snapshot_no, obstacles, figure_offset, view_point, screenposition, axis_info, ground_type)
 
     %% inputs
     % traj_name -- name to use to create the folder to store all the images
@@ -29,11 +29,19 @@ function generate_multi_image_traj(figure_batch_name, robot, color, q, snapshot_
         disp(['Folder "', figure_batch_name, '" created.']);
     end
     cd(figure_batch_name)
-
-
-    if nargin < 8
+    if nargin < 11
+        ground_type = 'digit_step';
+        axis_info = [-0.9 1.1 -1.3 0.6 0 inf];
+    elseif nargin < 10
+        ground_type = 'digit_step';
+        axis_info = [-0.9 1.1 -1.3 0.6 0 inf];
+    elseif nargin < 8
+        ground_type = 'digit_step';
         view_point = "iso";
+        axis_info = [-0.9 1.1 -1.3 0.6 0 inf];
     end
+
+    
 
     % alpha value for the poses
     pose_alpha = 1;
@@ -61,21 +69,25 @@ function generate_multi_image_traj(figure_batch_name, robot, color, q, snapshot_
 
 
     %% Loop through trajectories and generate images one by one
+    % figure('Position', [0, 0, screenposition(3), screenposition(4)], 'Visible', 'off');
+    % v = VideoWriter('./', 'Motion JPEG AVI');
 
     for jj = 1:size(q,1)
         h = show(robot, q(jj, :)', 'Frames', 'off');
         hold on;
-        % change the first configuration to green
-        for i = 1:length(h.Children)
-            try
-                h.Children(i).FaceColor = color;
-                h.Children(i).FaceAlpha = pose_alpha;
-            catch
-                here = 1;
+        if ~isempty(color)
+            % change the each configuration to color
+            for i = 1:length(h.Children)
+                try
+                    h.Children(i).FaceColor = color;
+                    h.Children(i).FaceAlpha = pose_alpha;
+                catch
+                    here = 1;
+                end
             end
         end
         
-        axis([-0.9 1.1 -1.3 0.6 0 inf]);
+        axis(axis_info);
 
         % Plot obstacles
         % If its a box show the box else plots the spheres
@@ -83,17 +95,32 @@ function generate_multi_image_traj(figure_batch_name, robot, color, q, snapshot_
             % Show the obstacle
             show(obstacles);
         else
-            for ii = 1:size(obstacles, 2)
-                draw_sphere(obstacles(1:3, ii).', obstacles(4, ii));
+            if strcmp(view_point, "iso_kinova_loop") && isempty(color)
+                for ii = 1:size(obstacles, 2)
+                    draw_sphere(obstacles(1:3, ii).', obstacles(4, ii), 0.8);
+                end
+            else
+                for ii = 1:size(obstacles, 2)
+                    draw_sphere(obstacles(1:3, ii).', obstacles(4, ii));
+                end
             end
+
         end
     
         % Create a patch object to act as the bottom ground plane
         ax = gca;
         x_lims = xlim(ax); y_lims = ylim(ax); z_lims = zlim(ax);
-        patch([x_lims(1) x_lims(2) x_lims(2) x_lims(1)], ...
-          [y_lims(1)-0.6 y_lims(1)-0.6 y_lims(2) y_lims(2)], ...
-          [z_lims(1) z_lims(1) z_lims(1) z_lims(1)], [0.7255 0.7059 0.6706], 'FaceAlpha', 0.8);
+
+        if strcmp(ground_type,'digit_step')
+            patch([x_lims(1) x_lims(2) x_lims(2) x_lims(1)], ...
+              [y_lims(1)-0.6 y_lims(1)-0.6 y_lims(2) y_lims(2)], ...
+              [z_lims(1) z_lims(1) z_lims(1) z_lims(1)], [0.7255 0.7059 0.6706], 'FaceAlpha', 0.8);
+        elseif strcmp(ground_type,'kinova_looptoloop')
+            patch([x_lims(1) x_lims(2) x_lims(2) x_lims(1)], ...
+              [y_lims(1) y_lims(1) y_lims(2) y_lims(2)], ...
+              [z_lims(1) z_lims(1) z_lims(1) z_lims(1)], [0.4824, 0.5922, 0.7059], 'FaceAlpha', 0.9);
+        end
+
         hold off
 
         % set the viewpoint 
@@ -101,6 +128,10 @@ function generate_multi_image_traj(figure_batch_name, robot, color, q, snapshot_
             % isometric view
             view([133.87, 23.15])
             ax.CameraViewAngle = 7.8023;
+        elseif strcmp(view_point, "iso_kinova_loop")
+            % isometric view
+            view([46, 25])
+            ax.CameraViewAngle = 7.2141;
         elseif strcmp(view_point, "side")
             % side view
             view([-183.27, 3.27])
@@ -136,6 +167,7 @@ function generate_multi_image_traj(figure_batch_name, robot, color, q, snapshot_
 
 
         % export figure
+        fprintf('Exporting Frame %d',jj)
         figure_plot = gcf;
         image_name = strcat(figure_batch_name, '_q(', num2str(jj),')');
         no_background = 1; % set the figure to have no background
