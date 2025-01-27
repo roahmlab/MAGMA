@@ -57,3 +57,11 @@ t_total = 2.0;
 width_video = 300;
 height_video = 300;
 make_video_kinova(fp_mat, fp_urdf, fp_video, t_total, width_video, height_video)
+
+
+
+
+
+
+
+

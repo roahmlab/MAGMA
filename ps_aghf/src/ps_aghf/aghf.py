@@ -103,6 +103,7 @@ class Aghf(Cheb):
                 print("Setting activated obstacle constraints")
                 if (pset.obs_mat is None):
                     raise Exception("Obstacle mat not set for obstacle constraints.")
+                # ipdb.set_trace()
                 self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
             if pset.cons_flag[1]:
                 print("Setting activated state constraints")
@@ -118,14 +119,26 @@ class Aghf(Cheb):
                 print("Setting activated input constraints at endpoint")
                 if (pset.u_lower_input_endpoint is None or pset.u_upper_input_endpoint is None):
                     raise Exception("Input endpoint limits not set for input endpoint constraints.")
-                self.aghf_wrapper.set_activated_input_limits_endpoint(pset.u_lower_input_endpoint, pset.u_upper_input_endpoint, pset.c_cons_input_endpoint, pset.k_cons_input_endpoint)
+                self.aghf_wrapper.set_activated_input_limits_endpoint(pset.u_lower_input_endpoint, 
+                                                                      pset.u_upper_input_endpoint, 
+                                                                      pset.c_cons_input_endpoint, 
+                                                                      pset.k_cons_input_endpoint)
             if pset.cons_flag[4]:
-                print("TBD: Implement contact constraints")
+                print("TBD: Contact Penalty")
             if pset.cons_flag[5]:
                 print("TBD: Implement tracking constraints")
+            if pset.cons_flag[6]:
+                # ipdb.set_trace()
+                print("setting activated box obstacles")
+                self.aghf_wrapper.set_activated_box_obstacles(
+                    pset.boxes.get_cpp_format("obstacle_centers"),
+                    pset.boxes.get_cpp_format("obstacle_rotations"),
+                    pset.boxes.get_cpp_format("obstacle_dimensions"),
+                    pset.joint_spheres,
+                    pset.c_cons_box,
+                    pset.k_cons_box
+                )
 
-
-        
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
         """
         This function is intended to be called to debug, specially to compare between the timescaled version with factor one and the un-scaled version.

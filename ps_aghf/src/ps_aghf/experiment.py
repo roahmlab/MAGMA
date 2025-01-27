@@ -220,6 +220,7 @@ class Experiment:
         else:
             flag = aghf_pre.aghf_wrapper.constraints_checker(X_init, Xd_init)
 
+        # ipdb.set_trace()
         # Do phase 1 if required
         if not flag:
             
@@ -243,8 +244,11 @@ class Experiment:
                 t_solve_ph1 = time.time() - t_ini_ph1              
                 sol = res.values.y
                 X_post_phase1 = transformer.encode(sol[-1])
-                Xd_post_phase1 = dXi = np.dot(pset.D, X_post_phase1).astype(dtype=np.double, order='F')
+                Xd_post_phase1 = np.dot(pset.D, X_post_phase1).astype(dtype=np.double, order='F')
                 flag_post_phase1 = aghf_ph1.aghf_wrapper.constraints_checker(X_post_phase1, Xd_post_phase1)
+                
+                
+                
                 #  breakpoint()
                 # g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
                 # for i, node in enumerate(g_value_for_upper_and_lower):
@@ -255,18 +259,23 @@ class Experiment:
                 # else:
                 #     print("State limits violated.\n")
                 
-                """ g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
+                # g_value_for_sphere_obs = aghf_ph1.aghf_wrapper.get_g_value_for_sphere_obs()
 
-                # breakpoint()
-                print("\ncomputed g_value_for_sphere_obs matrix:\n")
-                for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
-                    print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")"""
+                # print("\ncomputed g_value_for_sphere_obs matrix:\n")
+                # for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
+                #     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
+                
+                # ipdb.set_trace()
+                
+                # ipdb.set_trace()
+
                 if flag_post_phase1:
                     print("Phase1 Success!")
                 elif force_ph2:
                     print("Phase1 Failed but we are forcing Phase2!")
                 else:
                     print("Phase1 failed!")
+                    print("np.linalg.norm(X_init-X_post_phase1): ", np.linalg.norm(X_init-X_post_phase1))
                     sol = []
                     t_solve = DUMMY_TIMEOUT_PH1
                     type_result = ResultType.CVODE_ERROR
@@ -289,6 +298,10 @@ class Experiment:
                 type_result = ResultType.CVODE_ERROR
                 result = ResultBase(sol=sol, t_solve=t_solve, timeout=DUMMY_TIMEOUT_PH1, type_result=type_result, pset_ph1=pset_ph1, pset=pset)
                 return result
+        elif skip_ph1:
+            print("Feasibility check on initial guess was skipped.")
+            X_post_phase1 = X_init
+            t_solve_ph1 = 0            
         else:
             print("Initial guess is feasible. Phase1 skipped!")
             X_post_phase1 = X_init
@@ -314,8 +327,9 @@ class Experiment:
             type_result = ResultType.SUCCESS
 
             X_fin = transformer.encode(sol[-1])
-            Xd_fin = dXi = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
-            post_ph2_flag_obs, post_ph2_flag_state, post_ph2_flag_input = self.check_traj(pset, X_fin, Xd_fin)
+            Xd_fin = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
+            # ipdb.set_trace()
+            post_ph2_flag_obs, post_ph2_flag_state, post_ph2_flag_input, post_ph2_flag_boxes = self.check_traj(pset, X_fin, Xd_fin)
         except Exception as err:
             print("exception: ", err)
             sol = []
@@ -327,7 +341,8 @@ class Experiment:
         
         result = ResultBase(sol=sol, t_solve_ph1=t_solve_ph1, t_solve_ph2=t_solve_ph2, timeout=self.timeout, 
                             type_result=type_result, pset_ph1=pset_ph1, pset=pset,
-                            post_ph2_flag_obs=post_ph2_flag_obs, post_ph2_flag_state=post_ph2_flag_state, post_ph2_flag_input=post_ph2_flag_input)
+                            post_ph2_flag_obs=post_ph2_flag_obs, post_ph2_flag_state=post_ph2_flag_state, 
+                            post_ph2_flag_input=post_ph2_flag_input, post_ph2_flag_boxes=post_ph2_flag_boxes)
         return result            
         
         #######################
@@ -368,15 +383,64 @@ class Experiment:
         # result = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, 
         #                     type_result=type_result, pset=pset)
         # return result
+    
+    def check_fwd_sim_traj(self, pset, q, qd, qdd, u):
+        print("Checking Forward Simulated Solution: ")
+        aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_box = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+
+        flag_obs = True
+        flag_state = True
+        flag_input = True
+        flag_boxes = True
+        
+        if isinstance(pset, ParameterSetActivated):
+            if pset.cons_flag[0]:
+                print("Setting activated obstacle constraints")
+                aghf_wrapper_obs.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
+            if pset.cons_flag[1]:
+                print("Setting activated state constraints")
+                aghf_wrapper_state.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
+            if pset.cons_flag[2]:
+                print("Setting activated input constraints")
+                aghf_wrapper_input.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+            if pset.cons_flag[6]:
+                aghf_wrapper_box.set_activated_box_obstacles(
+                    pset.boxes.get_cpp_format("obstacle_centers"),
+                    pset.boxes.get_cpp_format("obstacle_rotations"),
+                    pset.boxes.get_cpp_format("obstacle_dimensions"),
+                    pset.joint_spheres,
+                    pset.c_cons_box,
+                    pset.k_cons_box
+                )
+            flag_obs = aghf_wrapper_obs.constraints_checker_beta(q, qd, u, qdd)
+            flag_state = aghf_wrapper_state.constraints_checker_beta(q, qd, u, qdd)
+            flag_input = aghf_wrapper_input.constraints_checker_beta(q, qd, u, qdd)
+            flag_boxes = aghf_wrapper_box.constraints_checker_beta(q, qd, u, qdd)
+        else:
+            raise("currently check_phase2_solution in run single only works for ParameterSetActivated!")
+        
+        if (flag_obs==True) and (flag_state==True) and (flag_input==True) and flag_boxes:
+            print("The trajectory is feasible!")
+        else:
+            print("The trajectory VIOLATES the constraint!")
+        
+        return flag_obs, flag_state, flag_input, flag_boxes
+
+    
     def check_traj(self, pset, X_fin, Xd_fin): 
         print("checking phase2 solution") 
         aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
         aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
         aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_box = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
 
         flag_obs = True
         flag_state = True
         flag_input = True
+        flag_boxes = True
 
         if isinstance(pset, ParameterSetActivated):
             if pset.cons_flag[0]:
@@ -388,19 +452,29 @@ class Experiment:
             if pset.cons_flag[2]:
                 print("Setting activated input constraints")
                 aghf_wrapper_input.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+            if pset.cons_flag[6]:
+                aghf_wrapper_box.set_activated_box_obstacles(
+                    pset.boxes.get_cpp_format("obstacle_centers"),
+                    pset.boxes.get_cpp_format("obstacle_rotations"),
+                    pset.boxes.get_cpp_format("obstacle_dimensions"),
+                    pset.joint_spheres,
+                    pset.c_cons_box,
+                    pset.k_cons_box
+                )                
             
             flag_obs = aghf_wrapper_obs.constraints_checker(X_fin, Xd_fin)
             flag_state = aghf_wrapper_state.constraints_checker(X_fin, Xd_fin)
             flag_input = aghf_wrapper_input.constraints_checker(X_fin, Xd_fin)
+            flag_boxes = aghf_wrapper_box.constraints_checker(X_fin, Xd_fin)
         else:
             print("currently check_phase2_solution in run single only works for ParameterSetActivated!")
         
-        if (flag_obs==True) and (flag_state==True) and (flag_input==True):
+        if (flag_obs==True) and (flag_state==True) and (flag_input==True) and flag_boxes:
             print("The trajectory is feasible!")
         else:
-            print("The trajectory violate the constraint!")
+            print("The trajectory VIOLATES the constraint!")
         
-        return flag_obs, flag_state, flag_input
+        return flag_obs, flag_state, flag_input, flag_boxes
 
     def run_parallel(self, max_workers=1, max_tasks=1, use_jacobian=True, debug=False, skip_ph1=False, force_ph2=False):
         """
@@ -573,6 +647,16 @@ class Experiment:
                 print("TBD: Implement contact constraints")
             if pset.cons_flag[5]:
                 print("TBD: Implement tracking constraints")
+            if pset.cons_flag[6]:
+                # ipdb.set_trace()
+                aghf_wrapper.set_activated_box_obstacles(
+                    pset.boxes.get_cpp_format("obstacle_centers"),
+                    pset.boxes.get_cpp_format("obstacle_rotations"),
+                    pset.boxes.get_cpp_format("obstacle_dimensions"),
+                    pset.joint_spheres,
+                    pset.c_cons_box,
+                    pset.k_cons_box
+                )
 
 
         print("Checking initial trajectory.")

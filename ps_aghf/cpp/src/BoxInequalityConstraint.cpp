@@ -49,8 +49,14 @@ double BoxInequalityConstraint::compute_value(const Vec3& point,
                          boxCenter,
                          boxR,
                          boxSize);
+	// std::cout << "point: " << point << std::endl;
+	// std::cout << "boxCenter: " << boxCenter << std::endl;
+	// std::cout << "boxR: " << boxR << std::endl;
+	// std::cout << "boxSize: " << boxSize << std::endl;
+	// std::cout << "jointShereRadius: " << jointShereRadius << std::endl;
+	// std::cout << "distance: " << distance << std::endl;
 
-    return distance -  jointShereRadius;
+    return -(distance -  jointShereRadius ); // because we want g<0
 }
 
 double BoxInequalityConstraint::compute_value(const Vec3& point, const double jointShereRadius)
@@ -59,7 +65,23 @@ double BoxInequalityConstraint::compute_value(const Vec3& point, const double jo
                         mBoxCenter,
                         mBoxR,
                         mBoxSize);
-    return distance -  jointShereRadius;
+	// std::cout << "point: " << point << std::endl;
+	// std::cout << "mBoxCenter: " << mBoxCenter << std::endl;
+	// std::cout << "mBoxR: " << mBoxR << std::endl;
+	// std::cout << "mBoxSize: " << mBoxSize << std::endl;
+	// std::cout << "jointShereRadius: " << jointShereRadius << std::endl;
+	// std::cout << "distance: " << distance << std::endl;
+    return -(distance -  jointShereRadius); // because we want g<0
+}
+
+Eigen::VectorXd BoxInequalityConstraint::compute_derivative(const VecX& point, const MatX& ppoint_pz)
+{
+    const double distance = computeDistance(point,
+                         mBoxCenter,
+                         mBoxR,
+                         mBoxSize,
+                         ppoint_pz);
+    return -pdistance_pz; // because we want g<0
 }
 
 Eigen::VectorXd BoxInequalityConstraint::compute_derivative(const VecX& point,
@@ -73,7 +95,7 @@ Eigen::VectorXd BoxInequalityConstraint::compute_derivative(const VecX& point,
                          boxR,
                          boxSize,
                          ppoint_pz);
-    return pdistance_pz;
+    return -pdistance_pz; // because we want g<0
 }
 
 
@@ -123,6 +145,9 @@ Eigen::Vector3d BoxInequalityConstraint::computeDifferenceWithClosestPoint(const
 
 	// Transform the closest point from the local frame to the global frame
 	Vec3 closestPoint = boxR * localClosestPoint + boxCenter;
+	// std::cout << "closestPoint: " << closestPoint << std::endl;
+	// std::cout << "boxR * localClosestPoint: " << boxR * localClosestPoint << std::endl;
+	// std::cout << "isInside: " << isInside << std::endl;
 
 	return point - closestPoint;
 }
@@ -220,10 +245,14 @@ double BoxInequalityConstraint::computeDistance(const Vec3& point,
                                              boxCenter,
                                              boxR,
                                              boxSize);
+	// std::cout << "diff: " << diff << std::endl;
+
     const double diffSquared = diff.dot(diff);
+	// std::cout << "diffSquared: " << diffSquared << std::endl;
     double distance = (diffSquared > Box::SQUARE_ROOT_THRESHOLD) ?
                             isInside * std::sqrt(diffSquared) : 
                             0.0;
+	// std::cout << "distance: " << distance << std::endl;
     return distance;
 }
 
@@ -265,6 +294,8 @@ double BoxInequalityConstraint::computeDistance(const Vec3& point,
     else {
         distance = 0.0;
         pdistance_pz.setZero();
+		// For debugging purposes
+		// pdistance_pz = isInside * diff.transpose() * pdiff_pz / (1e-6);
     }
 
     return distance;

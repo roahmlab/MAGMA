@@ -527,6 +527,8 @@ void AghfPybindWrapper::set_activated_box_obstacles(
   joint_sphere_radius_vec = joint_sphere_radius_vec_inp;
 
   int num_obstacles = box_center_mat_inp.size();
+  std::cout << "Box num_obstacles: " << num_obstacles << std::endl;
+
   for (int i = 0; i < num_obstacles; i++)
   {
     Vec3 rpy = box_orientation_mat_inp[i];
@@ -536,6 +538,7 @@ void AghfPybindWrapper::set_activated_box_obstacles(
     box_ineq_cons_vec.push_back(std::make_unique<BoxInequalityConstraint>(
       model, box_center_mat_inp[i], R, box_size_inp[i]) );
   }
+  std::cout << "box_ineq_cons_vec.size(): " << box_ineq_cons_vec.size() << std::endl;
 }
 
 void AghfPybindWrapper::set_obstacles(
@@ -3259,24 +3262,40 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
                                                                        // jth row correspond to jth joint, kth
                                                                        // column correpsond to kth obstacle
       const VecX &q = x_i.head(model.nv);
-      pino::forwardKinematics(model, data, q);
+      pino::forwardKinematics(model, data, q);      
       pino::updateFramePlacements(model, data);
+      
       for (int j = 1; j < model.joints.size(); j++)  // should this start from 0 or 1?
       {
         auto joint_id = j;
         const VecX frame_position = data.oMi[joint_id].translation();
 
+        pino::Data::Matrix6x J(6, model.nv); // move elsewhere soon
+        MatX dFK_dx = MatX::Zero(3, 2 * model.nv);
+        Eigen::VectorXd db_dx_obs = Eigen::VectorXd::Zero(2 * model.nv);
+        // Compute FK Jacobian
+        J.setZero();
+        pino::getJointJacobian(model, data, joint_id, pino::LOCAL_WORLD_ALIGNED, J);
+        // frame_position_jacobian = J.topRows(3);
+        dFK_dx.leftCols(model.nv) = J.topRows(3);
+
         for (int k = 0; k < box_ineq_cons_vec.size(); k++)  // num_obstacles == sphere_ineq_cons_vec.size()
         {
           curr_g = box_ineq_cons_vec[k]->compute_value(frame_position, joint_sphere_radius_vec[j-1]);
+          
+          // Compute dg/dx of the box inequality constraint
+          db_dx_obs = box_ineq_cons_vec[k]->compute_derivative(frame_position, dFK_dx);
 
+          // std::cout << "Box Obstacle gvalue = "<< curr_g << " : at node[" << i << "], frame[" << j
+          //           << "] violate obstacle[" << k << "]." << std::endl;
           joint_obs(j, k) = curr_g;  // store curr_g into the matrix
 
           if (curr_g > 0)
           {
             flag = false;
-            std::cout << "Box Obstacle Violated: at node[" << i << "], frame[" << j
-                      << "] violate obstacle[" << k << "]." << std::endl;
+            std::cout << "Obstacle Violated: at node[" << i << "], frame[" << j
+                      << "] violate obstacle[" << k << "]. curr_g: " << curr_g << std::endl;
+            std::cout << "db_dx_obs: " << db_dx_obs.transpose() << std::endl;
           }
         }
       }
@@ -3389,6 +3408,7 @@ bool AghfPybindWrapper::constraints_checker_beta(const Eigen::Ref<MatX> &q,
   g_value_for_upper_and_lower.clear();
   g_value_for_input_upper_and_lower.clear();
   g_value_for_box_obs.clear();
+
   bool flag = true;
   double curr_g = 0;
 
@@ -3437,7 +3457,7 @@ bool AghfPybindWrapper::constraints_checker_beta(const Eigen::Ref<MatX> &q,
           {
             flag = false;
             std::cout << "Obstacle Violated: at node[" << i << "], frame[" << j
-                      << "] violate obstacle[" << k << "]." << std::endl;
+                      << "] violate obstacle[" << k << "]. curr_g: " << curr_g << std::endl;
           }
         }
       }
@@ -3468,8 +3488,8 @@ bool AghfPybindWrapper::constraints_checker_beta(const Eigen::Ref<MatX> &q,
           if (curr_g > 0)
           {
             flag = false;
-            std::cout << "Box Obstacle Violated: at node[" << i << "], frame[" << j
-                      << "] violate obstacle[" << k << "]." << std::endl;
+            std::cout << "Obstacle Violated: at node[" << i << "], frame[" << j
+                      << "] violate obstacle[" << k << "]. curr_g: " << curr_g << std::endl;
           }
         }
       }

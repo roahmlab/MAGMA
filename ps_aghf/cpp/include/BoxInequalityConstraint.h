@@ -21,6 +21,7 @@ namespace pino = pinocchio;
 
 namespace Box {
 constexpr double SQUARE_ROOT_THRESHOLD = 1e-12;
+// constexpr double SQUARE_ROOT_THRESHOLD = 0.0;
 
 constexpr int HYPERPLANE_NUM = 6; // 3 * (3 - 1)
 constexpr int VERTICES_NUM = 8;
@@ -93,6 +94,8 @@ public:
                             const Mat3& boxR,
                             const Vec3& boxSize,
                             const MatX& ppoint_pz);
+
+    VecX compute_derivative(const VecX& point, const MatX& ppoint_pz);
 
     // Class members
     double minimumDistance = 0;

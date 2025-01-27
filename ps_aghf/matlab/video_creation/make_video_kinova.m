@@ -1,7 +1,14 @@
 function make_video_kinova(fp_mat, fp_urdf, fp_video, t_total, width_video, height_video)
     % Load data
     data = load(fp_mat);
-    obstacles = data.obs_mat_values;
+    
+    if isfield(data, "obs_mat_values")
+        obstacles = data.obs_mat_values;
+    else
+        obstacles = [];
+    end
+
+
     q_traj = data.q_traj;
     model = create_model_from_urdf(fp_urdf);
     robot = importrobot(fp_urdf, "DataFormat", "col");

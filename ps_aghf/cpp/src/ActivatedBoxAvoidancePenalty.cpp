@@ -54,12 +54,22 @@ double ActivatedBoxAvoidancePenalty::compute_value(const VecX& x, const VecX& xd
         const Vec3 frame_position = data.oMi[joint_id].translation();
         for (int j = 0; j < num_obstacles; j++)
         {
+            // std::cout << "joint: " << i << "obs: " << j << "frame_position: " << frame_position << std::endl;
+            // std::cout << "joint: " << i << "obs: " << j << "boxCenters[j]: " << boxCenters[j] << std::endl;
+            // std::cout << "joint: " << i << "obs: " << j << "boxR(j): " << boxR(j) << std::endl;
+            // std::cout << "joint: " << i << "obs: " << j << "boxSize[j]: " << boxSize[j] << std::endl;
+            // std::cout << "joint: " << i << "obs: " << j << "jointsSphereRadius: " << jointsSphereRadius[i] << std::endl;
+
+
             curr_g = box_ineq_cons->compute_value(frame_position, 
                                                   boxCenters[j],
                                                   boxR(j),
                                                   boxSize[j],
                                                   jointsSphereRadius[i]);
             curr_S = activation_ins->compute_value(curr_g);
+            // std::cout << "curr_g: "<< curr_g << std::endl;
+            // std::cout << "curr_S: " << curr_S << std::endl;
+
             total_penalty_value += k_cons * pow(curr_g, 2) * curr_S;
         }        
     }
@@ -97,7 +107,7 @@ std::pair<Eigen::VectorXd, Eigen::VectorXd> ActivatedBoxAvoidancePenalty::comput
         J.setZero();
         pino::getJointJacobian(model, data, joint_id, pino::LOCAL_WORLD_ALIGNED, J);
         // frame_position_jacobian = J.topRows(3);
-        dFK_dx.leftCols(model.nv) = J.topRows(3);
+        dFK_dx.leftCols(model.nv) = J.topRows(3); // the right columns are never modified
         for (int j = 0; j < num_obstacles; j++)
         {
             curr_g = box_ineq_cons->compute_value(frame_position, 

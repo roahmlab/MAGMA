@@ -253,7 +253,7 @@ class Cheb:
         q = X_spec_t[:, : self.N]
         qd = X_spec_t[:, self.N : ]
         qdd = Xd_spec_t[:, self.N : ]
-        ipdb.set_trace()
+        # ipdb.set_trace()
         return q, qd, qdd
 
     def generate_ps_traj_line(self):
