@@ -75,7 +75,7 @@ j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 scenario_name = "dummy"
 joint_spheres = [BUFFER_RADIUS] * N
 p = 12  # Number of Chebyshev nodes
-do_plot = False
+do_plot = True
 
 # Parameters for phase 1
 k_1 = 1e4  # Penalty parameter

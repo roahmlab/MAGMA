@@ -313,7 +313,7 @@ class PostProcessing:
 
         # create a dataframe that has the information along the way, this is useful for plotting
         df_all = pd.DataFrame(results)
-        save_to_pickle( df_all, os.path.join(self.fp_folder_output, fn_all) )
+        # save_to_pickle( df_all, os.path.join(self.fp_folder_output, fn_all) )
         return df, df_all
 
     def run_simple_csv(self, fn_table, max_workers=24):
@@ -772,6 +772,33 @@ class PostProcessingFwdSuccess():
                         flag_input = aghf_wrapper_input.constraints_checker_beta(q, qd, 
                                                                     U_actual.astype(dtype=np.double, order='F'), qdd_fake)
                         res_dict['post_fwd_sim_constraint_checker_input'] = int(flag_input)
+
+                    g_values_state = aghf_wrapper_state.get_g_value_for_upper_and_lower()
+                    x_upper = x_max_upper.reshape(-1, 1)
+                    x_lower = x_max_lower.reshape(-1, 1)
+                    denominator = np.concatenate((x_upper, abs(x_lower)), axis=1)
+                    max_percentage_state = 0
+                    sum_percentage_state = 0
+                    num_percentage_state = 0
+                    i = 0
+                    for i, node in enumerate(g_values_state):
+                        node[node < 0] = 0
+                        curr_max = np.max(node / denominator)
+                        sum_percentage_state += np.sum(node / denominator)
+                        num_percentage_state += np.count_nonzero(node)
+                        if curr_max > max_percentage_state:
+                            max_percentage_state = curr_max
+                            max_i = i
+                    
+                    res_dict['max_state_percentage_violation'] = max_percentage_state
+
+                    res_dict['number_state_percentage_violation'] = num_percentage_state
+
+                    if num_percentage_state == 0:
+                        res_dict['average_state_percentage_violation'] = 0
+                    else:
+                        res_dict['average_state_percentage_violation'] = sum_percentage_state / num_percentage_state
+                    
                     if cons_flag[6]:
                         flag_boxes = aghf_wrapper_boxes.constraints_checker_beta(q, qd, 
                                                                     U_actual.astype(dtype=np.double, order='F'), qdd_fake)
