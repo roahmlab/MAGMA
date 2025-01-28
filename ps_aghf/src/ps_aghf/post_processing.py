@@ -95,6 +95,7 @@ class PostProcessing:
         post_ph2_constraint_checker_obs = post_aghf.first_result.post_ph2_flag_obs
         post_ph2_constraint_checker_state = post_aghf.first_result.post_ph2_flag_state
         post_ph2_constraint_checker_input = post_aghf.first_result.post_ph2_flag_input
+        post_ph2_constraint_checker_boxes = post_aghf.first_result.post_ph2_flag_boxes
 
 
         #
@@ -140,6 +141,7 @@ class PostProcessing:
                 'post_ph2_constraint_checker_obs' : int(post_ph2_constraint_checker_obs),
                 'post_ph2_constraint_checker_state' : int(post_ph2_constraint_checker_state),
                 'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input),
+                'post_ph2_constraint_checker_boxes' : int(post_ph2_constraint_checker_boxes),
                 'IC_type': IC_type,
                 'min_acc_val': min_acc_val,
             }
@@ -181,6 +183,7 @@ class PostProcessing:
                 'post_ph2_constraint_checker_obs' : int(post_ph2_constraint_checker_obs),
                 'post_ph2_constraint_checker_state' : int(post_ph2_constraint_checker_state),
                 'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input),
+                'post_ph2_constraint_checker_boxes' : int(post_ph2_constraint_checker_boxes),
                 'IC_type': IC_type,
                 'min_acc_val': min_acc_val,                
             }
@@ -638,49 +641,70 @@ class PostProcessingFwdSuccess():
                     self.run_fwd_sim(fp_urdf, fp_pickle, s_query, k_p, k_v)
 
                 if solution is not None:
-                    if self.fp_folder_fwd_store is not None:
+                    # if self.fp_folder_fwd_store is not None:
                         
                         # We always require scenario_name in the data
-                        scenario_name = row_dict["scenario_name"] 
+                        # scenario_name = row_dict["scenario_name"] 
 
-                        # load obstacles
-                        fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"{scenario_name}.mat")
-                        pre_data_mat = loadmat(fp_scenario_mat)
+                        # # load obstacles
+                        # fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"{scenario_name}.mat")
+                        # pre_data_mat = loadmat(fp_scenario_mat)
 
-                        # Store fwd simulation solution
-                        # ipdb.set_trace()
-                        fn_old = extract_substring_after(row_dict["fp"], "name=")[:-4]
-                        fn_fwd_mat = fn_old + f"-k_p={k_p}-k_v={k_v}.mat"
-                        fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
+                        # # Store fwd simulation solution
+                        # # ipdb.set_trace()
+                        # fn_old = extract_substring_after(row_dict["fp"], "name=")[:-4]
+                        # fn_fwd_mat = fn_old + f"-k_p={k_p}-k_v={k_v}.mat"
+                        # fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
 
-                        if isinstance(pre_data_mat.get('obs_mat_values'), np.ndarray):
-                            data_mat = {
-                                "q_traj_ini_guess": pre_data_mat["q_traj"],
-                                "q_traj_fwd": solution.y[0:N, :],
-                                "obs_mat": pre_data_mat["obs_mat_values"],
-                                "U_sol": U_sol,
-                                "U_actual": U_actual,
-                                "solution_y": solution.y,
-                                "solution_t": solution.t,
-                                "X_spec_t": X_spec_t,         
-                            }
-                        else:
-                            data_mat = {
-                                "q_traj_ini_guess": pre_data_mat["q_traj"],
-                                "q_traj_fwd": solution.y[0:N, :],
-                                "U_sol": U_sol,
-                                "U_actual": U_actual,
-                                "solution_y": solution.y,
-                                "solution_t": solution.t,
-                                "X_spec_t": X_spec_t,
-                            }
+                        # if isinstance(pre_data_mat.get('obs_mat_values'), np.ndarray):
+                        #     data_mat = {
+                        #         "q_traj_ini_guess": pre_data_mat["q_traj"],
+                        #         "q_traj_fwd": solution.y[0:N, :],
+                        #         "obs_mat": pre_data_mat["obs_mat_values"],
+                        #         "U_sol": U_sol,
+                        #         "U_actual": U_actual,
+                        #         "solution_y": solution.y,
+                        #         "solution_t": solution.t,
+                        #         "X_spec_t": X_spec_t,         
+                        #     }
+                        # else:
+                        #     data_mat = {
+                        #         "q_traj_ini_guess": pre_data_mat["q_traj"],
+                        #         "q_traj_fwd": solution.y[0:N, :],
+                        #         "U_sol": U_sol,
+                        #         "U_actual": U_actual,
+                        #         "solution_y": solution.y,
+                        #         "solution_t": solution.t,
+                        #         "X_spec_t": X_spec_t,
+                        #     }
 
-                        res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
-                        savemat(fp_fwd_mat, data_mat)
+                        # res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
+                        # savemat(fp_fwd_mat, data_mat)
         
 
                     # need to add a constraint checker here
-                    cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower = get_constraints_info(pre_data_mat)
+                    # cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower = get_constraints_info(pre_data_mat)
+                    cons_flag = result.pset.cons_flag
+                    obs_mat = result.pset.obs_mat
+                    x_max_upper = result.pset.x_upper_state
+                    x_max_lower = result.pset.x_lower_state
+                    u_max_upper = result.pset.u_upper_input
+                    u_max_lower = result.pset.u_lower_input
+                    boxes = result.pset.boxes
+
+                #     if pset.cons_flag[6]:
+                    # # ipdb.set_trace()
+                    # print("setting activated box obstacles")
+                    # self.aghf_wrapper.set_activated_box_obstacles(
+                    #     pset.boxes.get_cpp_format("obstacle_centers"),
+                    #     pset.boxes.get_cpp_format("obstacle_rotations"),
+                    #     pset.boxes.get_cpp_format("obstacle_dimensions"),
+                    #     pset.joint_spheres,
+                    #     pset.c_cons_box,
+                    #     pset.k_cons_box
+                    # )
+
+                    
                     
                     #################################################################################################################
                     # transformer = Cheb(row_dict["p"], row_dict["N"], row_dict["x0"], row_dict["xf"]) # only using the encoder and decoder
@@ -696,6 +720,7 @@ class PostProcessingFwdSuccess():
                     aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
                     aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
                     aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
+                    aghf_wrapper_boxes = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
                     if cons_flag[0]:
                         obs_mat[:, 3] -= self.tol_obs
                         obs_mat = obs_mat.T.reshape(-1,4)
@@ -719,6 +744,15 @@ class PostProcessingFwdSuccess():
                         u_max_lower_tol = u_max_lower[:] - self.tol_input
                         u_max_upper_tol = u_max_upper[:] + self.tol_input
                         aghf_wrapper_input.set_activated_input_limits(u_max_lower, u_max_upper, 100, 100)
+                    if cons_flag[6]:
+                        aghf_wrapper_boxes.set_activated_box_obstacles(
+                            boxes.get_cpp_format("obstacle_centers"),
+                            boxes.get_cpp_format("obstacle_rotations"),
+                            boxes.get_cpp_format("obstacle_dimensions"),
+                            result.pset.joint_spheres,
+                            result.pset.c_cons_box,
+                            result.pset.k_cons_box
+                        )
                     # TO be implemented cons_flag[3], cons_flag[4]        
                 
                     
@@ -726,15 +760,18 @@ class PostProcessingFwdSuccess():
                     qd = solution.y[N:, :].T.astype(dtype=np.double, order='F')
                     qdd_fake = (qd * 0.0).astype(dtype=np.double, order='F')
                     # ipdb.set_trace()
-                    flag_obs = aghf_wrapper_obs.constraints_checker_beta(q, qd, 
-                                                                 U_actual.astype(dtype=np.double, order='F'), qdd_fake)
-                    flag_state = aghf_wrapper_state.constraints_checker_beta(q, qd, 
-                                                                 U_actual.astype(dtype=np.double, order='F'), qdd_fake)
-                    flag_input = aghf_wrapper_input.constraints_checker_beta(q, qd, 
-                                                                 U_actual.astype(dtype=np.double, order='F'), qdd_fake)
-                    res_dict['post_fwd_sim_constraint_checker_obs'] = int(flag_obs)
-                    res_dict['post_fwd_sim_constraint_checker_state'] = int(flag_state)
-                    res_dict['post_fwd_sim_constraint_checker_input'] = int(flag_input)
+                    if cons_flag[0]:
+                        flag_obs = aghf_wrapper_obs.constraints_checker_beta(q, qd, 
+                                                                    U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                        res_dict['post_fwd_sim_constraint_checker_obs'] = int(flag_obs)
+                    if cons_flag[1]:
+                        flag_state = aghf_wrapper_state.constraints_checker_beta(q, qd, 
+                                                                    U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                        res_dict['post_fwd_sim_constraint_checker_state'] = int(flag_state)
+                    if cons_flag[2]:
+                        flag_input = aghf_wrapper_input.constraints_checker_beta(q, qd, 
+                                                                    U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                        res_dict['post_fwd_sim_constraint_checker_input'] = int(flag_input)
 
                     g_values_state = aghf_wrapper_state.get_g_value_for_upper_and_lower()
                     x_upper = x_max_upper.reshape(-1, 1)
@@ -762,8 +799,10 @@ class PostProcessingFwdSuccess():
                     else:
                         res_dict['average_state_percentage_violation'] = sum_percentage_state / num_percentage_state
                     
-                    
-                    # When the flag is stored, make sure it is a 0 or 1, not a 'true' or 'false'
+                    if cons_flag[6]:
+                        flag_boxes = aghf_wrapper_boxes.constraints_checker_beta(q, qd, 
+                                                                    U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                        res_dict['post_fwd_sim_constraint_checker_boxes'] = int(flag_boxes)
                     
                     q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
                     qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])

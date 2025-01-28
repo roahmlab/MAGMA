@@ -294,7 +294,7 @@ data_mat = {
     "Xi_aghh_soln": Xi_aghh_soln,
 }
 
-fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_sparrows.mat")
+fp_mat = os.path.join(os.getcwd(), "../test_scripts/kinova/temp_storage/kinova_test_sparrows.mat")
 savemat(fp_mat, data_mat)
 
 plt.show()

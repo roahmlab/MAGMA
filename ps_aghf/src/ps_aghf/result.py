@@ -31,7 +31,7 @@ class ResultBase:
             pset_ph1 = copy.deepcopy(pset)
         
         # Verify that pset_ph1 and pset are consistent
-        if (pset_ph1.p != pset.p) or (pset_ph1.N != pset.N) or (not np.array_equal(pset_ph1.X0, pset.X0)) or (not np.array_equal(pset_ph1.Xf, pset.Xf)):
+        if (pset_ph1.p != pset.p) or (pset_ph1.N != pset.N) or (not np.array_equal(pset_ph1.X0, pset.X0)) or (not np.array_equal(pset_ph1.Xf, pset.Xf)) or (pset_ph1.scenario_name != pset.scenario_name):
             raise ValueError("pset_ph1 and pset are not consistent(difference in p or N or X0 or Xf)")        
                 
         self.sol = sol
