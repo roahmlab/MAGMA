@@ -6,6 +6,7 @@ import ipdb
 from dataclasses import fields
 from itertools import product
 import numpy as np
+import ipdb
 
 
 class ParameterSetBase(Cheb):
@@ -458,7 +459,13 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
             cons_flag = np.array([0, 0, 0, 0, 0, 0])
             if obs_mat is not None:
                 cons_flag[0] = 1
-                obs_mat = obs_mat.T.reshape(-1,4) # need to reformat the obs_mat so that the obs_mat in C++ works correctly
+                # we assume that the transpose is done outside
+                # here he will just check that obs_mat has the correct dimensions
+                # expected by c++
+                if obs_mat.shape[1] != 4:
+                    raise("Error in obs_mat dimension!")
+                # ipdb.set_trace()
+                # obs_mat = obs_mat.T.reshape(-1,4) # need to reformat the obs_mat so that the obs_mat in C++ works correctly
             if (x_max_lower is not None) and (x_max_upper is not None):
                 cons_flag[1] = 1
             if (u_max_lower is not None) and (u_max_upper is not None):
