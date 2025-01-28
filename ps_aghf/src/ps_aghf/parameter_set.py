@@ -455,7 +455,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
     elif class_cons == ParameterSetActivated:
         if (type(k_cons_v) == list) and (type(c_cons_v) == list):
 
-            cons_flag = np.array([0, 0, 0, 0, 0, 0])
+            cons_flag = np.array([0, 0, 0, 0, 0, 0, 0])
             if obs_mat is not None:
                 cons_flag[0] = 1
                 obs_mat = obs_mat.T.reshape(-1,4) # need to reformat the obs_mat so that the obs_mat in C++ works correctly
@@ -486,7 +486,7 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                  c_cons_state=None, k_cons_state=None, x_lower_state=None, x_upper_state=None,
                  c_cons_input=None, k_cons_input=None, u_lower_input=None, u_upper_input=None, q_traj=None):
                 '''
-                
+                # breakpoint()
                 curr_param_set = class_cons(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, 
                                             k=k, abs_tol=abs_tol, rel_tol=rel_tol, 
                                             method_name=method_name, max_steps=max_steps,

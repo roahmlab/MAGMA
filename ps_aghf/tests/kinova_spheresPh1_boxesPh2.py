@@ -83,14 +83,14 @@ k_1 = 1e4  # Penalty parameter
 k_cons_1 = 1e4
 c_cons_1 = 200
 s_max_1 = 100  # Maximum value of s
-cons_flag_1 = [1, 0, 0, 0, 0, 0, 0]
+cons_flag_1 = [1, 1, 1, 0, 0, 0, 0]
 
 # Parameters for phase 2
 k_2 = 1e4
 k_cons_2 = 1e6
 c_cons_2 = 200
 s_max_2 = 1
-cons_flag_2 = [0, 0, 0, 0, 0, 0, 1]
+cons_flag_2 = [0, 1, 1, 0, 0, 0, 1]
 
 # define state limit constraints
 joints_limit_lower = (2 * np.pi / 360) * np.array([-1e19, -128.9, -1e19, -147.8, -1e19, -120.3, -1e19])
@@ -294,7 +294,7 @@ data_mat = {
     "Xi_aghh_soln": Xi_aghh_soln,
 }
 
-fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_sparrows.mat")
+fp_mat = os.path.join(os.getcwd(), "../test_scripts/kinova/temp_storage/kinova_test_sparrows.mat")
 savemat(fp_mat, data_mat)
 
 plt.show()
