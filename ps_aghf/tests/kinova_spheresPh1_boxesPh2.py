@@ -75,7 +75,7 @@ j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 scenario_name = "dummy"
 joint_spheres = [BUFFER_RADIUS] * N
 p = 12  # Number of Chebyshev nodes
-do_plot = False
+do_plot = True
 
 # Parameters for phase 1
 k_1 = 1e4  # Penalty parameter
@@ -83,14 +83,14 @@ k_1 = 1e4  # Penalty parameter
 k_cons_1 = 1e4
 c_cons_1 = 200
 s_max_1 = 100  # Maximum value of s
-cons_flag_1 = [1, 0, 0, 0, 0, 0, 0]
+cons_flag_1 = [1, 1, 1, 0, 0, 0, 0]
 
 # Parameters for phase 2
 k_2 = 1e4
 k_cons_2 = 1e6
 c_cons_2 = 200
 s_max_2 = 1
-cons_flag_2 = [0, 0, 0, 0, 0, 0, 1]
+cons_flag_2 = [0, 1, 1, 0, 0, 0, 1]
 
 # define state limit constraints
 joints_limit_lower = (2 * np.pi / 360) * np.array([-1e19, -128.9, -1e19, -147.8, -1e19, -120.3, -1e19])
