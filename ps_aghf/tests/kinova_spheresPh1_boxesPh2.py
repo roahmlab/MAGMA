@@ -148,7 +148,8 @@ pset_ph2 = ParameterSetActivated(p, N, X0, Xf, run_name, s_max_2, k_2, abs_tol, 
                  boxes=boxes, k_cons_box=k_cons_2, c_cons_box=c_cons_2, joint_spheres=joint_spheres)
 
 exp = Experiment(pset_ph2, 100, False, ".", pset_ph1)
-result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=False, skip_ph1=False, force_ph2=True)
+# result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=True, skip_ph1=False, force_ph2=True)
+result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=True, skip_ph1=False, force_ph2=True)
 
 print(f"Finished solving in: {result.t_solve} seconds.")
 
