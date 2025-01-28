@@ -100,11 +100,12 @@ class Aghf(Cheb):
             self.aghf_wrapper.set_q_trajectory_penalty(pset.q_traj_ref, self.p-1, pset.k_cons)
         elif isinstance(pset, ParameterSetActivated):
             if pset.cons_flag[0]:
-                print("Setting activated obstacle constraints")
+                print("Setting activated sphere obstacle constraints")
+                # ipdb.set_trace()
                 if (pset.obs_mat is None):
                     raise Exception("Obstacle mat not set for obstacle constraints.")
                 # ipdb.set_trace()
-                self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
+                self.aghf_wrapper.set_activated_obstacles(pset.obs_mat.astype(dtype=np.double, order='F'), pset.c_cons_obs, pset.k_cons_obs)
             if pset.cons_flag[1]:
                 print("Setting activated state constraints")
                 if (pset.x_lower_state is None or pset.x_upper_state is None):
