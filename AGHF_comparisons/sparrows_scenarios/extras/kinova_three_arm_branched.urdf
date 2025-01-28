@@ -56,7 +56,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_1_rob1" type="continuous">
+  <joint name="joint_1_rob1" type="revolute">
     <origin rpy="3.1416 2.7629E-18 -4.9305E-36" xyz="0 0 0.15643"/>
     <parent link="base_link_rob1"/>
     <child link="shoulder_link_rob1"/>
@@ -114,7 +114,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_3_rob1" type="continuous">
+  <joint name="joint_3_rob1" type="revolute">
     <origin rpy="-1.5708 1.2326E-32 -2.9122E-16" xyz="0 -0.21038 -0.006375"/>
     <parent link="half_arm_1_link_rob1"/>
     <child link="half_arm_2_link_rob1"/>
@@ -172,7 +172,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_5_rob1" type="continuous">
+  <joint name="joint_5_rob1" type="revolute">
     <origin rpy="-1.5708 2.2204E-16 -6.373E-17" xyz="0 -0.20843 -0.006375"/>
     <parent link="forearm_link_rob1"/>
     <child link="spherical_wrist_1_link_rob1"/>
@@ -230,7 +230,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_7_rob1" type="continuous">
+  <joint name="joint_7_rob1" type="revolute">
     <origin rpy="-1.5708 -5.5511E-17 9.6396E-17" xyz="0 -0.10593 -0.00017505"/>
     <parent link="spherical_wrist_2_link_rob1"/>
     <child link="bracelet_link_rob1"/>
@@ -324,7 +324,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_1_rob2" type="continuous">
+  <joint name="joint_1_rob2" type="revolute">
     <origin rpy="3.1416 2.7629E-18 -4.9305E-36" xyz="0 0 0.15643"/>
     <parent link="base_link_rob2"/>
     <child link="shoulder_link_rob2"/>
@@ -382,7 +382,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_3_rob2" type="continuous">
+  <joint name="joint_3_rob2" type="revolute">
     <origin rpy="-1.5708 1.2326E-32 -2.9122E-16" xyz="0 -0.21038 -0.006375"/>
     <parent link="half_arm_1_link_rob2"/>
     <child link="half_arm_2_link_rob2"/>
@@ -440,7 +440,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_5_rob2" type="continuous">
+  <joint name="joint_5_rob2" type="revolute">
     <origin rpy="-1.5708 2.2204E-16 -6.373E-17" xyz="0 -0.20843 -0.006375"/>
     <parent link="forearm_link_rob2"/>
     <child link="spherical_wrist_1_link_rob2"/>
@@ -498,7 +498,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_7_rob2" type="continuous">
+  <joint name="joint_7_rob2" type="revolute">
     <origin rpy="-1.5708 -5.5511E-17 9.6396E-17" xyz="0 -0.10593 -0.00017505"/>
     <parent link="spherical_wrist_2_link_rob2"/>
     <child link="bracelet_link_rob2"/>
@@ -568,7 +568,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_1_rob3" type="continuous">
+  <joint name="joint_1_rob3" type="revolute">
     <origin rpy="3.1416 2.7629E-18 -4.9305E-36" xyz="0 0 0.15643"/>
     <parent link="base_link_rob3"/>
     <child link="shoulder_link_rob3"/>
@@ -626,7 +626,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_3_rob3" type="continuous">
+  <joint name="joint_3_rob3" type="revolute">
     <origin rpy="-1.5708 1.2326E-32 -2.9122E-16" xyz="0 -0.21038 -0.006375"/>
     <parent link="half_arm_1_link_rob3"/>
     <child link="half_arm_2_link_rob3"/>
@@ -684,7 +684,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_5_rob3" type="continuous">
+  <joint name="joint_5_rob3" type="revolute">
     <origin rpy="-1.5708 2.2204E-16 -6.373E-17" xyz="0 -0.20843 -0.006375"/>
     <parent link="forearm_link_rob3"/>
     <child link="spherical_wrist_1_link_rob3"/>
@@ -742,7 +742,7 @@
       </geometry>
     </collision>
   </link>
-  <joint name="joint_7_rob3" type="continuous">
+  <joint name="joint_7_rob3" type="revolute">
     <origin rpy="-1.5708 -5.5511E-17 9.6396E-17" xyz="0 -0.10593 -0.00017505"/>
     <parent link="spherical_wrist_2_link_rob3"/>
     <child link="bracelet_link_rob3"/>
