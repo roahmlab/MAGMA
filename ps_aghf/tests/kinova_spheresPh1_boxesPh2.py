@@ -41,6 +41,8 @@ import os
 from scipy.io import savemat, loadmat
 
 
+BUFFER_RADIUS = 0.05
+
 # scenario_idx = 4
 scenario_idx = 4
 # 1, 6 , 11
@@ -53,11 +55,12 @@ fp_scene = f'{folder_scenarios}/scene_{str(scenario_idx).zfill(3)}.csv' # Zero-p
 fp_spheres = f'{folder_scenarios}/sph_approx_sc_4.mat'
 fp_urdf = os.path.abspath(os.path.join(os.path.join(os.path.dirname(__file__), ".."), "urdfs/kinova-gen3/kinova.urdf"))
 
+# obs_mat_values_spheres = loadmat(fp_spheres)['obs_mat'].astype(dtype=np.double, order='F').T
+# obs_mat_values_spheres = obs_mat_values_spheres.astype(dtype=np.double, order='F')
+boxes = Boxes.from_fp(fp_scene, buffer_radius=BUFFER_RADIUS)
+obs_mat_values_spheres = boxes.get_sphere_over_approximation().astype(dtype=np.double, order='F')
+
 # ipdb.set_trace()
-obs_mat_values_spheres = loadmat(fp_spheres)['obs_mat'].astype(dtype=np.double, order='F').T
-obs_mat_values_spheres = obs_mat_values_spheres.astype(dtype=np.double, order='F')
-# ipdb.set_trace()
-boxes = Boxes.from_fp(fp_scene)
 
 # Common parameters for ph1/ph2
 abs_tol = 1e-4
@@ -70,9 +73,9 @@ dt = 1e-2  # Time step size for integrating the u^2
 N = 7  # Number of links (joint angles dimension)
 j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 scenario_name = "dummy"
-joint_spheres = [0.05] * N
+joint_spheres = [BUFFER_RADIUS] * N
 p = 12  # Number of Chebyshev nodes
-do_plot = False
+do_plot = True
 
 # Parameters for phase 1
 k_1 = 1e4  # Penalty parameter
@@ -80,14 +83,14 @@ k_1 = 1e4  # Penalty parameter
 k_cons_1 = 1e4
 c_cons_1 = 200
 s_max_1 = 100  # Maximum value of s
-cons_flag_1 = [1, 0, 0, 0, 0, 0, 0]
+cons_flag_1 = [1, 1, 1, 0, 0, 0, 0]
 
 # Parameters for phase 2
 k_2 = 1e4
 k_cons_2 = 1e6
 c_cons_2 = 200
 s_max_2 = 1
-cons_flag_2 = [0, 0, 0, 0, 0, 0, 1]
+cons_flag_2 = [0, 1, 1, 0, 0, 0, 1]
 
 # define state limit constraints
 joints_limit_lower = (2 * np.pi / 360) * np.array([-1e19, -128.9, -1e19, -147.8, -1e19, -120.3, -1e19])
@@ -119,6 +122,7 @@ print("k: ", k_1)
 print("c_cons: ", c_cons_1)
 print("k_cons: ", k_cons_1)
 
+# ipdb.set_trace()
 pset_ph1 = ParameterSetActivated(p, N, X0, Xf, run_name, s_max_1, k_1, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, cons_flag_1, scenario_name,
                  min_acc_val=None, IC_type=None,
@@ -148,7 +152,9 @@ pset_ph2 = ParameterSetActivated(p, N, X0, Xf, run_name, s_max_2, k_2, abs_tol, 
                  boxes=boxes, k_cons_box=k_cons_2, c_cons_box=c_cons_2, joint_spheres=joint_spheres)
 
 exp = Experiment(pset_ph2, 100, False, ".", pset_ph1)
-result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=False, skip_ph1=False, force_ph2=True)
+# result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=True, skip_ph1=False, force_ph2=True)
+result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=True, skip_ph1=False, force_ph2=True)
+# result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=False, skip_ph1=False, force_ph2=True)
 
 print(f"Finished solving in: {result.t_solve} seconds.")
 
