@@ -249,7 +249,7 @@ class Experiment:
                 flag_post_phase1 = aghf_ph1.aghf_wrapper.constraints_checker(X_post_phase1, Xd_post_phase1)
                 print("flag_post_phase1: ", flag_post_phase1)
                 
-                # ipdb.set_trace()
+                ipdb.set_trace()
                 
                 
                 #  breakpoint()
