@@ -3221,6 +3221,7 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
 
       const VecX &q = x_i.head(model.nv);
       pino::forwardKinematics(model, data, q);
+      pino::computeJointJacobians(model, data, q);
       pino::updateFramePlacements(model, data);
 
       for (int j = 1; j < model.joints.size(); j++)  // should this start from 0 or 1?
@@ -3262,7 +3263,8 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
                                                                        // jth row correspond to jth joint, kth
                                                                        // column correpsond to kth obstacle
       const VecX &q = x_i.head(model.nv);
-      pino::forwardKinematics(model, data, q);      
+      pino::forwardKinematics(model, data, q);     
+      pino::computeJointJacobians(model, data, q); 
       pino::updateFramePlacements(model, data);
       
       for (int j = 1; j < model.joints.size(); j++)  // should this start from 0 or 1?
@@ -3276,6 +3278,10 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
         // Compute FK Jacobian
         J.setZero();
         pino::getJointJacobian(model, data, joint_id, pino::LOCAL_WORLD_ALIGNED, J);
+        // std::cout << "J value before loop: " << J << std::endl;
+        // std::cout <<"q value before loop: " << q.transpose() << std::endl;
+        
+
         // frame_position_jacobian = J.topRows(3);
         dFK_dx.leftCols(model.nv) = J.topRows(3);
 
@@ -3296,6 +3302,10 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
             std::cout << "Obstacle Violated: at node[" << i << "], frame[" << j
                       << "] violate obstacle[" << k << "]. curr_g: " << curr_g << std::endl;
             std::cout << "db_dx_obs: " << db_dx_obs.transpose() << std::endl;
+            std::cout << "dFK_dx value: " << dFK_dx << std::endl;
+            std::cout << "frame_position: " << frame_position.transpose() << std::endl;
+            std::cout << "J value: " << J << std::endl;
+            std::cout << "q value: " << q.transpose() << std::endl;
           }
         }
       }

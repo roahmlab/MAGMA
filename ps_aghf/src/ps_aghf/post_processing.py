@@ -680,6 +680,46 @@ class PostProcessingFwdSuccess():
 
                         # res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
                         # savemat(fp_fwd_mat, data_mat)
+                        
+                    if self.fp_folder_fwd_store is not None:
+                        
+                        # We always require scenario_name in the data
+                        scenario_name = row_dict["scenario_name"] 
+
+                        # # load obstacles
+                        fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"{scenario_name}.mat")
+                        pre_data_mat = loadmat(fp_scenario_mat)
+
+                        # # Store fwd simulation solution
+                        # # ipdb.set_trace()
+                        fn_old = extract_substring_after(row_dict["fp"], "name=")[:-4]
+                        fn_fwd_mat = fn_old + f"-k_p={k_p}-k_v={k_v}.mat"
+                        fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
+
+                        # if isinstance(pre_data_mat.get('obs_mat_values'), np.ndarray):
+                        #     data_mat = {
+                        #         "q_traj_ini_guess": pre_data_mat["q_traj"],
+                        #         "q_traj_fwd": solution.y[0:N, :],
+                        #         "obs_mat": pre_data_mat["obs_mat_values"],
+                        #         "U_sol": U_sol,
+                        #         "U_actual": U_actual,
+                        #         "solution_y": solution.y,
+                        #         "solution_t": solution.t,
+                        #         "X_spec_t": X_spec_t,         
+                        #     }
+                        # else:
+                        data_mat = {
+                            "q_traj_ini_guess": pre_data_mat["q_traj"],
+                            "q_traj_fwd": solution.y[0:N, :],
+                            "U_sol": U_sol,
+                            "U_actual": U_actual,
+                            "solution_y": solution.y,
+                            "solution_t": solution.t,
+                            "X_spec_t": X_spec_t,
+                        }
+
+                        res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
+                        savemat(fp_fwd_mat, data_mat)
         
 
                     # need to add a constraint checker here

@@ -374,6 +374,10 @@ class ParameterSetActivated(ParameterSetBase):
         self.k_cons_box = k_cons_box
         self.c_cons_box = c_cons_box
         self.joint_spheres = joint_spheres
+        
+        if self.joint_spheres is not None:
+            self.obs_mat[:, 3] += max(joint_spheres)
+            # ipdb.set_trace()
     
     def __str__(self):
         return "ParameterSetActivated"
