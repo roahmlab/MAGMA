@@ -1,4 +1,5 @@
 
+addpath(genpath('../../ps_aghf/matlab/Waiter_experiments/waiter_utils'))
 %%
 baseDir = pwd;
 sourceDir = fullfile(baseDir, 'pendulum_from_aghf_soln/');
