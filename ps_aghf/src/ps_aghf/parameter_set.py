@@ -352,7 +352,8 @@ class ParameterSetActivated(ParameterSetBase):
         self.cons_flag = cons_flag
         self.c_cons_obs = c_cons_obs
         self.k_cons_obs = k_cons_obs
-        self.obs_mat = obs_mat
+        import copy
+        self.obs_mat = copy.deepcopy(obs_mat)
         self.scenario_name = scenario_name
         self.c_cons_state = c_cons_state
         self.k_cons_state = k_cons_state

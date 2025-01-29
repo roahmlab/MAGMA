@@ -812,6 +812,33 @@ class PostProcessingFwdSuccess():
                         flag_input = aghf_wrapper_input.constraints_checker_beta(q, qd, 
                                                                     U_actual.astype(dtype=np.double, order='F'), qdd_fake)
                         res_dict['post_fwd_sim_constraint_checker_input'] = int(flag_input)
+                    
+                    ##################################
+                    # obs
+                    max_g_obs = 0
+                    sum_g_obs_vio = 0
+                    num_g_obs_vio = 0
+                    g_values_obs = aghf_wrapper_obs.get_g_value_for_sphere_obs()
+                    
+                    for i, node in enumerate(g_values_obs):
+                        node = node[1:, :]
+                        node[node < 0] = 0
+                        curr_max = np.max(node)
+                        sum_g_obs_vio += np.sum(node)
+                        num_g_obs_vio += np.count_nonzero(node)
+                        if curr_max > max_g_obs:
+                            max_g_obs = curr_max
+                    
+                    res_dict['max_obs_vio'] = max_g_obs
+
+                    res_dict['number_obs_vio'] = num_g_obs_vio
+
+                    if num_g_obs_vio == 0:
+                        res_dict['average_obs_vio'] = 0
+                    else:
+                        res_dict['average_obs_vio'] = sum_g_obs_vio / num_g_obs_vio
+
+                    ##################################
 
                     g_values_state = aghf_wrapper_state.get_g_value_for_upper_and_lower()
                     x_upper = x_max_upper.reshape(-1, 1)
