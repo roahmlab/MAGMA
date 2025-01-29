@@ -101,17 +101,18 @@ j_type = (3 * np.ones(shape=(7, 1))).astype(dtype=np.double, order='F')
 
 
 ########################################################################
-FN_FOLDER = "paper_parallel_kinova_ph12_p7_all_timescaling=1_percentage_joint_spheres_k_cons=1e7_c_cons=200"
+FN_FOLDER = "paper_parallel_kinova_ph12_p7_all_joint_sphere"
 ########################################################################
 
-FP_FOLDER_STORE = os.path.join(base_dir, "ps_aghf/storage/", FN_FOLDER)
+FP_FOLDER_STORE = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp2_phase1_phase2/", FN_FOLDER)
 FN_FOLDER_OUTPUT = FN_FOLDER + "_csv"
-FP_FOLDER_OUTPUT = os.path.join(base_dir, "ps_aghf/storage/", FN_FOLDER_OUTPUT)
+FP_FOLDER_OUTPUT = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp2_phase1_phase2/", FN_FOLDER_OUTPUT)
 FN_TABLE = "result_" + FN_FOLDER + ".csv"
 FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 FN_FWD = "result_" + FN_FOLDER + "_fwd_success.csv"
+
 # for post processing
-FP_FOLDER_INPUT = os.path.join(base_dir, "ps_aghf/storage/", FN_FOLDER)
+FP_FOLDER_INPUT = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp2_phase1_phase2/", FN_FOLDER)
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
 FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
