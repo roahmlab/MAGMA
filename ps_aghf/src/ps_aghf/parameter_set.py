@@ -349,10 +349,12 @@ class ParameterSetActivated(ParameterSetBase):
         if len(cons_flag) != 7:
             print(f"cons_flag has wrong size = {len(cons_flag)}.")
             exit(1)
+        import copy
+        
         self.cons_flag = cons_flag
         self.c_cons_obs = c_cons_obs
         self.k_cons_obs = k_cons_obs
-        self.obs_mat = obs_mat
+        self.obs_mat = copy.deepcopy(obs_mat)
         self.scenario_name = scenario_name
         self.c_cons_state = c_cons_state
         self.k_cons_state = k_cons_state

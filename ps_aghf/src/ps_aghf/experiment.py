@@ -249,7 +249,7 @@ class Experiment:
                 flag_post_phase1 = aghf_ph1.aghf_wrapper.constraints_checker(X_post_phase1, Xd_post_phase1)
                 print("flag_post_phase1: ", flag_post_phase1)
                 
-                ipdb.set_trace()
+                # ipdb.set_trace()
                 
                 
                 #  breakpoint()
@@ -331,8 +331,11 @@ class Experiment:
 
             X_fin = transformer.encode(sol[-1])
             Xd_fin = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
-            # ipdb.set_trace()
             post_ph2_flag_obs, post_ph2_flag_state, post_ph2_flag_input, post_ph2_flag_boxes = self.check_traj(pset, X_fin, Xd_fin)
+            
+            # print("Flag post ph2 post_ph2_flag_boxes: ", post_ph2_flag_boxes)
+            
+            # ipdb.set_trace()
             
         except Exception as err:
             print("exception: ", err)
@@ -472,6 +475,8 @@ class Experiment:
             flag_boxes = aghf_wrapper_box.constraints_checker(X_fin, Xd_fin)
         else:
             print("currently check_phase2_solution in run single only works for ParameterSetActivated!")
+            
+        # ipdb.set_trace()
         
         if (flag_obs==True) and (flag_state==True) and (flag_input==True) and flag_boxes:
             print("The trajectory is feasible!")

@@ -43,9 +43,7 @@ from scipy.io import savemat, loadmat
 
 BUFFER_RADIUS = 0.05
 
-scenario_idx = 1
-# scenario_idx = 3
-# 1, 6 , 11
+scenario_idx = 3
 
 base_dir  = os.path.join(os.path.dirname(__file__), "..","..")
 
@@ -59,15 +57,7 @@ fp_urdf = os.path.abspath(os.path.join(os.path.join(os.path.dirname(__file__), "
 # obs_mat_values_spheres = obs_mat_values_spheres.astype(dtype=np.double, order='F')
 boxes = Boxes.from_fp(fp_scene, buffer_radius=BUFFER_RADIUS)
 
-# Artificially only consider obstacle #10
-# boxes.obstacle_centers = [boxes.obstacle_centers[10]]
-# boxes.obstacle_dimensions = [boxes.obstacle_dimensions[10]]
-# boxes.obstacle_rotations = [boxes.obstacle_rotations[10]]
-# boxes.n_obs = 1
-
 obs_mat_values_spheres = boxes.get_sphere_over_approximation().astype(dtype=np.double, order='F')
-
-# ipdb.set_trace()
 
 # Common parameters for ph1/ph2
 abs_tol = 1e-4
@@ -81,48 +71,45 @@ N = 7  # Number of links (joint angles dimension)
 j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 scenario_name = "dummy"
 joint_spheres = [BUFFER_RADIUS] * N
-p = 5
-do_plot = False
+p = 7
+do_plot = True
 
-# # Parameters scenario 1
-# #Parameters for phase 1
-# k_1 = 1e4  # Penalty parameter
-# # Set up constraint hyper-parameters
-# k_cons_1 = 1e4
-# c_cons_1 = 200
-# s_max_1 = 100  # Maximum value of s
-# cons_flag_1 = [1, 0, 0, 0, 0, 0, 0]
-# # Parameters for phase 2
-# k_2 = 1e4
-# k_cons_2 = 1e7
-# c_cons_2 = 200
-# s_max_2 = 10
-# cons_flag_2 = [0, 0, 0, 0, 0, 0, 1]
-# scaling_obs = 1
-
-# # Parameters scenario 4
 # Parameters for phase 1
-# k_1 = 1e4  # Penalty parameter
-# # Set up constraint hyper-parameters
-# k_cons_1 = 1e4
-# c_cons_1 = 200
-# s_max_1 = 100  # Maximum value of s
-# cons_flag_1 = [1, 1, 1, 0, 0, 0, 0]
-# Parameters for phase 2
-k_2 = 0
 # k_cons_2 = 1e3
-k_cons_2 = 1e2
+k_1 = 1e3
+# k_cons_1 = 1e2 # for scenario 1
+k_cons_1 = 1e6
+c_cons_1 = 200
+s_max_1 = 10
+cons_flag_1 = [1, 1, 1, 0, 0, 0, 0]
+scaling_obs = 1.0
+
+# Parameters for phase 2
+k_2 = 1e4
+k_cons_2 = 1e6
 c_cons_2 = 200
 s_max_2 = 1
-cons_flag_2 = [0, 0, 0, 0, 0, 0, 1]
+cons_flag_2 = [0, 1, 1, 0, 0, 0, 1]
 scaling_obs = 1.0
 
 # define state limit constraints
+# joints_limit_lower = (2 * np.pi / 360) * np.array([-1e19, -128.9, -1e19, -147.8, -1e19, -120.3, -1e19])
+# joints_limit_upper = (2 * np.pi / 360) * np.array([1e19, 128.9, 1e19, 147.8, 1e19, 120.3, 1e19])
+
+# velocity_limit_lower = (2 * np.pi / 360) * np.array([-100, -100, -100, -100, -180, -180, -180])
+# velocity_limit_upper = (2 * np.pi / 360) * np.array([100, 100, 100, 100, 180, 180, 180])
+
+# x_lower_state = np.concatenate((joints_limit_lower, velocity_limit_lower)).astype(dtype=np.double, order='F')
+# x_upper_state = np.concatenate((joints_limit_upper, velocity_limit_upper)).astype(dtype=np.double, order='F')
+# # define input constraints
+# torque_limit_lower = np.array([-56.7, -56.7, -56.7, -56.7, -29.4, -29.4, -29.4]).astype(dtype=np.double, order='F')
+# torque_limit_upper = np.array([56.7, 56.7, 56.7, 56.7, 29.4, 29.4, 29.4]).astype(dtype=np.double, order='F')
+
 joints_limit_lower = (2 * np.pi / 360) * np.array([-1e19, -128.9, -1e19, -147.8, -1e19, -120.3, -1e19])
 joints_limit_upper = (2 * np.pi / 360) * np.array([1e19, 128.9, 1e19, 147.8, 1e19, 120.3, 1e19])
 
 velocity_limit_lower = (2 * np.pi / 360) * np.array([-100, -100, -100, -100, -180, -180, -180])
-velocity_limit_upper = (2 * np.pi / 360) * np.array([100, 100, 100, 100, 180, 180, 180])
+velocity_limit_upper = (2 * np.pi / 360) * np.array([100, 100, 100, 100, 180, 180, 180]) 
 
 x_lower_state = np.concatenate((joints_limit_lower, velocity_limit_lower)).astype(dtype=np.double, order='F')
 x_upper_state = np.concatenate((joints_limit_upper, velocity_limit_upper)).astype(dtype=np.double, order='F')
@@ -139,34 +126,25 @@ qd_end = boxes.q_start * 0.0
 X0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F').reshape(-1, 1)
 Xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F').reshape(-1, 1)
 
-
-# print("Parameters: Phase 1 ")
-# print("p: ", p)
-# print("s_max: ", s_max_1)
-# print("k: ", k_1)
-# print("c_cons: ", c_cons_1)
-# print("k_cons: ", k_cons_1)
-
-# ipdb.set_trace()
-# pset_ph1 = ParameterSetActivated(p, N, X0, Xf, run_name, s_max_1, k_1, abs_tol, rel_tol, method_name, max_steps, 
-#                  ns_points, j_type, fp_urdf, cons_flag_1, scenario_name,
-#                  min_acc_val=None, IC_type=None,
-#                  c_cons_obs=c_cons_1, k_cons_obs=k_cons_1 * scaling_obs, obs_mat=obs_mat_values_spheres, 
-#                  c_cons_state=c_cons_1, k_cons_state=k_cons_1, x_lower_state=x_lower_state, x_upper_state=x_upper_state,
-#                  c_cons_input=c_cons_1, k_cons_input=k_cons_1, u_lower_input=torque_limit_lower, u_upper_input=torque_limit_upper, 
-#                  c_cons_input_endpoint=None, k_cons_input_endpoint=None, u_lower_input_endpoint=None, 
-#                  u_upper_input_endpoint=None,
-#                  c_cons_contact=None, k_cons_contact=None, 
-#                  k_cons_traj_tracking=None,
-#                  time_scaling_factor=1.0,
-#                  q_traj=None,
-#                  boxes=None, k_cons_box=None, c_cons_box=None, joint_spheres=None)
+pset_ph1 = ParameterSetActivated(p, N, X0, Xf, run_name, s_max_1, k_1, abs_tol, rel_tol, method_name, max_steps, 
+                 ns_points, j_type, fp_urdf, cons_flag_1, scenario_name,
+                 min_acc_val=None, IC_type=None,
+                 c_cons_obs=c_cons_1, k_cons_obs=k_cons_1, obs_mat=obs_mat_values_spheres, 
+                 c_cons_state=c_cons_1, k_cons_state=k_cons_1, x_lower_state=x_lower_state, x_upper_state=x_upper_state,
+                 c_cons_input=c_cons_1, k_cons_input=k_cons_1, u_lower_input=torque_limit_lower, u_upper_input=torque_limit_upper, 
+                 c_cons_input_endpoint=None, k_cons_input_endpoint=None, u_lower_input_endpoint=None, 
+                 u_upper_input_endpoint=None,
+                 c_cons_contact=None, k_cons_contact=None, 
+                 k_cons_traj_tracking=None,
+                 time_scaling_factor=1.0,
+                 q_traj=None,
+                 boxes=None, k_cons_box=None, c_cons_box=None, joint_spheres=joint_spheres)
 
 pset_ph2 = ParameterSetActivated(p, N, X0, Xf, run_name, s_max_2, k_2, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, cons_flag_2, scenario_name,
                  min_acc_val=None, IC_type=None,
                  c_cons_obs=None, k_cons_obs=None, obs_mat=None, 
-                 c_cons_state=c_cons_2, k_cons_state=k_cons_2*scaling_obs, x_lower_state=x_lower_state, x_upper_state=x_upper_state,
+                 c_cons_state=c_cons_2, k_cons_state=k_cons_2, x_lower_state=x_lower_state, x_upper_state=x_upper_state,
                  c_cons_input=c_cons_2, k_cons_input=k_cons_2, u_lower_input=torque_limit_lower, u_upper_input=torque_limit_upper, 
                  c_cons_input_endpoint=None, k_cons_input_endpoint=None, u_lower_input_endpoint=None, 
                  u_upper_input_endpoint=None,
@@ -176,12 +154,12 @@ pset_ph2 = ParameterSetActivated(p, N, X0, Xf, run_name, s_max_2, k_2, abs_tol, 
                  q_traj=None,
                  boxes=boxes, k_cons_box=k_cons_2, c_cons_box=c_cons_2, joint_spheres=joint_spheres)
 
-exp = Experiment(pset_ph2, 100, False, ".", pset_ph2)
+exp = Experiment(pset_ph2, 100, False, ".", pset_ph1)
 # result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=True, skip_ph1=False, force_ph2=True)
-result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph2, use_jacobian=True, skip_ph1=False, force_ph2=False)
-# result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=False, skip_ph1=False, force_ph2=True)
+result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=True, skip_ph1=False, force_ph2=True)
 
-# print(f"Finished solving in: {result.t_solve} seconds.")
+print(f"Finished solving in: {result.t_solve} seconds.")
+ipdb.set_trace()
 
 # Do post processing of AGHF solution to see evolution of things along s
 sol = result.sol

@@ -687,15 +687,23 @@ class PostProcessingFwdSuccess():
                         scenario_name = row_dict["scenario_name"] 
 
                         # # load obstacles
-                        fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"{scenario_name}.mat")
-                        pre_data_mat = loadmat(fp_scenario_mat)
+                        # fp_scenario_mat = os.path.join(self.fp_folder_scenarios, f"{scenario_name}.mat")
+                        # pre_data_mat = loadmat(fp_scenario_mat)
 
                         # # Store fwd simulation solution
-                        # # ipdb.set_trace()
+                        # ipdb.set_trace()
                         fn_old = extract_substring_after(row_dict["fp"], "name=")[:-4]
                         fn_fwd_mat = fn_old + f"-k_p={k_p}-k_v={k_v}.mat"
                         fp_fwd_mat = os.path.join(self.fp_folder_fwd_store, fn_fwd_mat)
 
+                        # generate initial guess
+                        if getattr(result.pset, "q_traj", None) is not None:
+                        # if result.pset.q_traj is not None:
+                            q_traj_ini_guess = result.pset.q_traj
+                        else:
+                            q_traj_ini_guess, _, _ = \
+                                result.pset.get_q_qd_qdd(result.pset.init_ps_values, np.linspace(-1, 1, int((2 / 1e-2) + 1) ) )
+                        
                         # if isinstance(pre_data_mat.get('obs_mat_values'), np.ndarray):
                         #     data_mat = {
                         #         "q_traj_ini_guess": pre_data_mat["q_traj"],
@@ -709,13 +717,14 @@ class PostProcessingFwdSuccess():
                         #     }
                         # else:
                         data_mat = {
-                            "q_traj_ini_guess": pre_data_mat["q_traj"],
+                            "q_traj_ini_guess": q_traj_ini_guess,
                             "q_traj_fwd": solution.y[0:N, :],
                             "U_sol": U_sol,
                             "U_actual": U_actual,
                             "solution_y": solution.y,
                             "solution_t": solution.t,
                             "X_spec_t": X_spec_t,
+                            "scenario_name": scenario_name,
                         }
 
                         res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
