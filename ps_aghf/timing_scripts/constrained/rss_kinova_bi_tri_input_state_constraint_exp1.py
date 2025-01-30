@@ -14,8 +14,8 @@ fp_folder_scenarios = os.path.join(base_dir, rel_path_scenarios, folder_name)
 
 N_to_fp_pkl = {
     # 7: "/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_21/paper_parallel_kinova_ph2_min_acc/name=1737568372802315008_aa2a383b-4afa-4f6b-b09b-a4c6ec18fae4.pkl",
-    14: "/mnt/ws-frb/projects/PHLAME/RSS_presolve_1_30/paper_kinova_bimanual/name=1738247536851186176_9d6b5878-e3d0-48ab-ace1-e42e014ecafb.pkl",
-    21: "/mnt/ws-frb/projects/PHLAME/RSS_presolve_1_30/paper_kinova_trimanual/name=1738248308293289472_a54da9b6-08e3-4fb7-9959-b5c8ff5bd217.pkl",
+    14: "/mnt/ws-frb/projects/PHLAME/RSS_presolve_1_30/paper_kinova_bimanual/name=1738271480876011008_3e55b103-c42a-4ea0-9aad-93b2f8bfb66f.pkl",
+    21: "/mnt/ws-frb/projects/PHLAME/RSS_presolve_1_30/paper_kinova_trimanual/name=1738271506057533696_b6abbc31-c7a3-45a8-9731-620afb0d24c1.pkl",
 }
 
 N_to_scenario_name = {
