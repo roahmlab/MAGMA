@@ -71,7 +71,7 @@ K_CONS_VEC_ph2 = [
 ]
 
 # Scenario stuff
-indices = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+indices = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 # indices = [15]
 # index_to_scenario_name= {ii: f"scene_{str(ii).zfill(3)}" for ii in range(1, 15)}
 
