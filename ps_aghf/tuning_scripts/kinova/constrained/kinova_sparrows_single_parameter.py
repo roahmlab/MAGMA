@@ -22,7 +22,7 @@ folder_scenarios = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
 
 # Parameters common to all runs
 N = 7
-BUFFER_RADIUS = 0.07
+BUFFER_RADIUS = 0.065
 joint_spheres = [BUFFER_RADIUS] * N
 PRINT_DEBUG = False
 NS_POINTS = int(1e2)
@@ -71,7 +71,7 @@ K_CONS_VEC_ph2 = [
 ]
 
 # Scenario stuff
-indices = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+indices = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 # indices = [15]
 # index_to_scenario_name= {ii: f"scene_{str(ii).zfill(3)}" for ii in range(1, 15)}
 
