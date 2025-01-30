@@ -135,7 +135,7 @@ def main():
         curr_psets_ph1 = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC_1, k_v=K_VEC_1, abs_tol_v=ABS_TOL_VEC, 
                                              rel_tol_v=REL_TOL_VEC, run_name=RUN_NAME, method_name=METHOD_NAME,
                                              max_steps=MAX_STEPS, ns_points=NS_POINTS, scenario_name=scenario_name, 
-                                             N=7, j_type=j_type, fp_urdf=fp_urdf, X0=X0, Xf=Xf, q_traj=None,
+                                             N=N, j_type=j_type, fp_urdf=fp_urdf, X0=X0, Xf=Xf, q_traj=None,
                                              x_max_lower= x_min,
                                              x_max_upper= x_max, 
                                              u_max_lower= u_min, 
@@ -150,7 +150,7 @@ def main():
         curr_psets_ph2 = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC_2, k_v=K_VEC_2, abs_tol_v=ABS_TOL_VEC, 
                                              rel_tol_v=REL_TOL_VEC, run_name=RUN_NAME, method_name=METHOD_NAME,
                                              max_steps=MAX_STEPS, ns_points=NS_POINTS, scenario_name=scenario_name, 
-                                             N=7, j_type=j_type, fp_urdf=fp_urdf, X0=X0, Xf=Xf, q_traj=None,
+                                             N=N, j_type=j_type, fp_urdf=fp_urdf, X0=X0, Xf=Xf, q_traj=None,
                                              x_max_lower= x_min,
                                              x_max_upper= x_max, 
                                              u_max_lower= u_min, 
@@ -158,7 +158,8 @@ def main():
                                              c_cons_v=C_CONS_VEC_ph2, 
                                              k_cons_v=K_CONS_VEC_ph2, 
                                              class_cons=ParameterSetActivated,
-                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC, boxes=boxes, joint_spheres=joint_spheres)
+                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC, boxes=boxes,
+                                             joint_spheres=joint_spheres)
         all_psets_ph1 += curr_psets_ph1
         all_psets_ph2 += curr_psets_ph2
     

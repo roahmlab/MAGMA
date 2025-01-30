@@ -821,6 +821,10 @@ class PostProcessingFwdSuccess():
                         flag_input = aghf_wrapper_input.constraints_checker_beta(q, qd, 
                                                                     U_actual.astype(dtype=np.double, order='F'), qdd_fake)
                         res_dict['post_fwd_sim_constraint_checker_input'] = int(flag_input)
+                    if cons_flag[6]:
+                        flag_boxes = aghf_wrapper_boxes.constraints_checker_beta(q, qd, 
+                                                                    U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                        res_dict['post_fwd_sim_constraint_checker_boxes'] = int(flag_boxes)
                     
                     ##################################
                     # sphere obs
@@ -867,10 +871,7 @@ class PostProcessingFwdSuccess():
                     else:
                         res_dict['average_state_percentage_violation'] = sum_percentage_state / num_percentage_state
                     
-                    if cons_flag[6]:
-                        flag_boxes = aghf_wrapper_boxes.constraints_checker_beta(q, qd, 
-                                                                    U_actual.astype(dtype=np.double, order='F'), qdd_fake)
-                        res_dict['post_fwd_sim_constraint_checker_boxes'] = int(flag_boxes)
+
                     
                     q_diff = np.abs(xf_des[:N].squeeze() - solution.y[:N, -1])
                     qd_diff = np.abs(xf_des[N:].squeeze() - solution.y[N:, -1])
