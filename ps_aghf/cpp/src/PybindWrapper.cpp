@@ -3617,4 +3617,10 @@ AghfPybindWrapper::get_g_value_for_input_upper_and_lower()
   return g_value_for_input_upper_and_lower;
 }
 
+std::vector<Eigen::MatrixXd>
+AghfPybindWrapper::get_g_value_for_box_obs()
+{
+  return g_value_for_box_obs;
+}
+
 #endif  // PYBIND_WRAPPER_CPP

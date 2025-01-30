@@ -823,29 +823,21 @@ class PostProcessingFwdSuccess():
                         res_dict['post_fwd_sim_constraint_checker_input'] = int(flag_input)
                     
                     ##################################
-                    # obs
-                    max_g_obs = 0
-                    sum_g_obs_vio = 0
-                    num_g_obs_vio = 0
+                    # sphere obs
                     g_values_obs = aghf_wrapper_obs.get_g_value_for_sphere_obs()
-
-                    for i, node in enumerate(g_values_obs):
-                        node = node[1:, :]
-                        node[node < 0] = 0
-                        curr_max = np.max(node)
-                        sum_g_obs_vio += np.sum(node)
-                        num_g_obs_vio += np.count_nonzero(node)
-                        if curr_max > max_g_obs:
-                            max_g_obs = curr_max
+                    max_g_obs, num_g_obs_vio, average_obs_vio = self.get_obstacle_violation_info(g_values_obs)
                     
-                    res_dict['max_obs_vio'] = max_g_obs
-
-                    res_dict['number_obs_vio'] = num_g_obs_vio
-
-                    if num_g_obs_vio == 0:
-                        res_dict['average_obs_vio'] = 0
-                    else:
-                        res_dict['average_obs_vio'] = sum_g_obs_vio / num_g_obs_vio
+                    res_dict['max_obs_sph_vio'] = max_g_obs
+                    res_dict['number_obs_sph_vio'] = num_g_obs_vio
+                    res_dict['average_obs_sph_vio'] = average_obs_vio
+                    
+                    ####################################
+                    # box obs
+                    g_value_box = aghf_wrapper_boxes.get_g_value_for_box_obs()
+                    max_g_box, num_g_box, average_box_vio = self.get_obstacle_violation_info(g_value_box)
+                    res_dict['max_box_obs_vio'] = max_g_box
+                    res_dict['number_box_obs_vio'] = num_g_box
+                    res_dict['average_box_obs_vio'] = average_box_vio
 
                     ##################################
 
@@ -904,6 +896,30 @@ class PostProcessingFwdSuccess():
                     res_dict["best_u_sq_aghf"][ii] = u_sq_aghf
         
         return res_dict
+    
+    def get_obstacle_violation_info(self, g_values_obs):
+        max_g_obs = 0
+        sum_g_obs_vio = 0
+        num_g_obs_vio = 0
+
+        for i, node in enumerate(g_values_obs):
+            node = node[1:, :]
+            node[node < 0] = 0
+            curr_max = np.max(node)
+            sum_g_obs_vio += np.sum(node)
+            num_g_obs_vio += np.count_nonzero(node)
+            if curr_max > max_g_obs:
+                max_g_obs = curr_max
+        
+        max_g_obs
+        num_g_obs_vio
+
+        if num_g_obs_vio == 0:
+            average_obs_vio = 0
+        else:
+            average_obs_vio = sum_g_obs_vio / num_g_obs_vio
+
+        return max_g_obs, num_g_obs_vio, average_obs_vio
 
     def create_df(self, list_res_dict: List[Dict[str, List[Any]]]) -> pd.DataFrame:
         """
