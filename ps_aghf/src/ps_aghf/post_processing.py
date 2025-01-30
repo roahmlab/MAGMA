@@ -716,6 +716,7 @@ class PostProcessingFwdSuccess():
                             "solution_y": solution.y,
                             "solution_t": solution.t,
                             "X_spec_t": X_spec_t,
+                            # "obs_mat": pre_data_mat["obs_mat_values"]
                         }
 
                         res_dict["fp_fwd_mat"][ii] = fp_fwd_mat
@@ -819,7 +820,7 @@ class PostProcessingFwdSuccess():
                     sum_g_obs_vio = 0
                     num_g_obs_vio = 0
                     g_values_obs = aghf_wrapper_obs.get_g_value_for_sphere_obs()
-                    
+
                     for i, node in enumerate(g_values_obs):
                         node = node[1:, :]
                         node[node < 0] = 0

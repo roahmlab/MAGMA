@@ -343,6 +343,8 @@ class Experiment:
             post_ph2_flag_state = False
             post_ph2_flag_input = False
         
+        print(f"post phase2 time solve: {t_solve_ph1 + t_solve_ph2}")
+        
         result = ResultBase(sol=sol, t_solve_ph1=t_solve_ph1, t_solve_ph2=t_solve_ph2, timeout=self.timeout, 
                             type_result=type_result, pset_ph1=pset_ph1, pset=pset,
                             post_ph2_flag_obs=post_ph2_flag_obs, post_ph2_flag_state=post_ph2_flag_state, 
