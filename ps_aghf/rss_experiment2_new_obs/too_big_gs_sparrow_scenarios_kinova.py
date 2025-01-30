@@ -220,8 +220,10 @@ def main():
     #                                          k_cons_v=K_CONS_VEC_ph1, 
     #                                          obs_mat=obs_mat_values_spheres,
     #                                          class_cons=ParameterSetActivated,
-    #                                          time_scaling_factor_v=TIME_SCALING_FACTOR_VEC)
-        
+    #                                          time_scaling_factor_v=TIME_SCALING_FACTOR_VEC,
+    #                                          joint_spheres=joint_spheres)
+    #
+    #
     #     curr_psets_ph2 = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC_2, k_v=K_VEC_2, abs_tol_v=ABS_TOL_VEC, 
     #                                          rel_tol_v=REL_TOL_VEC, run_name=RUN_NAME, method_name=METHOD_NAME,
     #                                          max_steps=MAX_STEPS, ns_points=NS_POINTS, scenario_name=scenario_name, 
