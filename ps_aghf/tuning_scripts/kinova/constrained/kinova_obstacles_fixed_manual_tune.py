@@ -17,9 +17,10 @@ from ps_aghf.parameter_set import generate_parameter_sets
 base_dir = os.path.join(os.path.dirname(__file__), "../../../../")
 FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/kinova_constrained_obs/kinova_obs_p_7/")
 
-base_storage = "/mnt/ws-frb/projects/PHLAME/RSS_1_24"
+# base_storage = "/mnt/ws-frb/projects/PHLAME/RSS_1_24"
+base_storage = "/home/cesarramos/repos/AGHF/ps_aghf/storage/exp2_kinova_sph"
 
-# N = 7
+N = 7
 # Parameters common to all runs
 PRINT_DEBUG = False
 NS_POINTS = int(1e2)
@@ -42,15 +43,15 @@ S_MAX_VEC = [10]
 TIME_SCALING_FACTOR_VEC = [1.0]
 K_VEC_1 = [1e4]
 K_VEC_2 = [1e4]
-P_VEC = [7]
+P_VEC = [12]
 TIMEOUT = 60 # time in seconds
 MAX_WORKERS_SOLVE = 40
 MAX_WORKERS_FWD = 40
 C_CONS_VEC = [
-    [100, 100, 100, None, None],
+    [100, 100, 100, None, None, None, None],
 ]
 K_CONS_VEC = [
-    [1e7, 1e6, 1e6, None, None, None],
+    [1e4, 1e4, 1e4, None, None, None, None, None],
 ]
 # S_MAX_VEC = [10]
 # TIME_SCALING_FACTOR_VEC = [1.0]
@@ -84,7 +85,7 @@ fp_urdf = os.path.join(base_dir, "AGHF_comparisons/urdfs/kinova-gen3/kinova.urdf
 j_type = (3 * np.ones(shape=(7, 1))).astype(dtype=np.double, order='F')
 
 ########################################################################
-FN_FOLDER = "paper_parallel_kinova_ph12_p7_all_timescaling=1_percentage"
+FN_FOLDER = "paper_parallel_kinova_ph12_p7_all_timescaling=1_percentage_jonint_sphere"
 ########################################################################
 
 # FP_FOLDER_STORE = os.path.join(base_dir, "ps_aghf/storage/", FN_FOLDER)
@@ -104,6 +105,9 @@ FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
 FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
 FP_FOLDER_PICKLES = FP_FOLDER_INPUT
+
+BUFFER_RADIUS = 0.05
+joint_spheres = [BUFFER_RADIUS] * N
 
 def main():
     cleanup_folder(FP_FOLDER_STORE)
@@ -145,7 +149,8 @@ def main():
                                              k_cons_v=K_CONS_VEC, 
                                              obs_mat=obs_mat,
                                              class_cons=ParameterSetActivated,
-                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC)
+                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC,
+                                             joint_spheres=joint_spheres)
         
         curr_psets_ph2 = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC_2, abs_tol_v=ABS_TOL_VEC, 
                                              rel_tol_v=REL_TOL_VEC, run_name=RUN_NAME, method_name=METHOD_NAME,
@@ -159,7 +164,8 @@ def main():
                                              k_cons_v=K_CONS_VEC, 
                                              obs_mat=obs_mat,
                                              class_cons=ParameterSetActivated,
-                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC)
+                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC,
+                                             joint_spheres=joint_spheres)
         # ipdb.set_trace()
         all_psets_ph1 += curr_psets_ph1
         all_psets_ph2 += curr_psets_ph2
@@ -180,8 +186,11 @@ def main():
     print("finished postprocessing")
     
     N_to_fp_urdf = {ii: fp_urdf for ii in range(1, 10)}
-    pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
-                                    fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS, method_int=METHOD_INT)
+    pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, 
+                                      K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
+                                      fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS,
+                                      tol_obs=0.0,
+                                      method_int=METHOD_INT)
     pp_fwd.run(MAX_WORKERS_FWD, debug=False)
     print("finished forward simulating")
 

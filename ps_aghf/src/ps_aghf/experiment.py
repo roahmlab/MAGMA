@@ -220,7 +220,6 @@ class Experiment:
         else:
             flag = aghf_pre.aghf_wrapper.constraints_checker(X_init, Xd_init)
 
-        # ipdb.set_trace()
         # Do phase 1 if required
         if not flag:
             
@@ -245,8 +244,12 @@ class Experiment:
                 sol = res.values.y
                 X_post_phase1 = transformer.encode(sol[-1])
                 Xd_post_phase1 = np.dot(pset.D, X_post_phase1).astype(dtype=np.double, order='F')
-                flag_post_phase1 = aghf_ph1.aghf_wrapper.constraints_checker(X_post_phase1, Xd_post_phase1)
                 
+                print("#"*50)
+                flag_post_phase1 = aghf_ph1.aghf_wrapper.constraints_checker(X_post_phase1, Xd_post_phase1)
+                print("flag_post_phase1: ", flag_post_phase1)
+                
+                # ipdb.set_trace()
                 
                 
                 #  breakpoint()
@@ -328,8 +331,12 @@ class Experiment:
 
             X_fin = transformer.encode(sol[-1])
             Xd_fin = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
-            # ipdb.set_trace()
             post_ph2_flag_obs, post_ph2_flag_state, post_ph2_flag_input, post_ph2_flag_boxes = self.check_traj(pset, X_fin, Xd_fin)
+            
+            # print("Flag post ph2 post_ph2_flag_boxes: ", post_ph2_flag_boxes)
+            
+            # ipdb.set_trace()
+            
         except Exception as err:
             print("exception: ", err)
             sol = []
@@ -338,6 +345,8 @@ class Experiment:
             post_ph2_flag_obs = False
             post_ph2_flag_state = False
             post_ph2_flag_input = False
+        
+        print(f"post phase2 time solve: {t_solve_ph1 + t_solve_ph2}")
         
         result = ResultBase(sol=sol, t_solve_ph1=t_solve_ph1, t_solve_ph2=t_solve_ph2, timeout=self.timeout, 
                             type_result=type_result, pset_ph1=pset_ph1, pset=pset,
@@ -468,6 +477,8 @@ class Experiment:
             flag_boxes = aghf_wrapper_box.constraints_checker(X_fin, Xd_fin)
         else:
             print("currently check_phase2_solution in run single only works for ParameterSetActivated!")
+            
+        # ipdb.set_trace()
         
         if (flag_obs==True) and (flag_state==True) and (flag_input==True) and flag_boxes:
             print("The trajectory is feasible!")

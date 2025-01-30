@@ -43,8 +43,8 @@ from scipy.io import savemat, loadmat
 
 BUFFER_RADIUS = 0.05
 
-# scenario_idx = 4
 scenario_idx = 4
+# scenario_idx = 3
 # 1, 6 , 11
 
 base_dir  = os.path.join(os.path.dirname(__file__), "..","..")
@@ -74,9 +74,26 @@ N = 7  # Number of links (joint angles dimension)
 j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 scenario_name = "dummy"
 joint_spheres = [BUFFER_RADIUS] * N
-p = 12  # Number of Chebyshev nodes
-do_plot = True
+p = 12
+do_plot = False
 
+# # Parameters scenario 1
+# #Parameters for phase 1
+# k_1 = 1e4  # Penalty parameter
+# # Set up constraint hyper-parameters
+# k_cons_1 = 1e4
+# c_cons_1 = 200
+# s_max_1 = 100  # Maximum value of s
+# cons_flag_1 = [1, 0, 0, 0, 0, 0, 0]
+# # Parameters for phase 2
+# k_2 = 1e4
+# k_cons_2 = 1e7
+# c_cons_2 = 200
+# s_max_2 = 10
+# cons_flag_2 = [0, 0, 0, 0, 0, 0, 1]
+# scaling_obs = 1
+
+# # Parameters scenario 4
 # Parameters for phase 1
 k_1 = 1e4  # Penalty parameter
 # Set up constraint hyper-parameters
@@ -84,13 +101,13 @@ k_cons_1 = 1e4
 c_cons_1 = 200
 s_max_1 = 100  # Maximum value of s
 cons_flag_1 = [1, 1, 1, 0, 0, 0, 0]
-
 # Parameters for phase 2
 k_2 = 1e4
 k_cons_2 = 1e6
 c_cons_2 = 200
 s_max_2 = 1
 cons_flag_2 = [0, 1, 1, 0, 0, 0, 1]
+scaling_obs = 1.0
 
 # define state limit constraints
 joints_limit_lower = (2 * np.pi / 360) * np.array([-1e19, -128.9, -1e19, -147.8, -1e19, -120.3, -1e19])
@@ -126,7 +143,7 @@ print("k_cons: ", k_cons_1)
 pset_ph1 = ParameterSetActivated(p, N, X0, Xf, run_name, s_max_1, k_1, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, cons_flag_1, scenario_name,
                  min_acc_val=None, IC_type=None,
-                 c_cons_obs=c_cons_1, k_cons_obs=k_cons_1, obs_mat=obs_mat_values_spheres, 
+                 c_cons_obs=c_cons_1, k_cons_obs=k_cons_1 * scaling_obs, obs_mat=obs_mat_values_spheres, 
                  c_cons_state=c_cons_1, k_cons_state=k_cons_1, x_lower_state=x_lower_state, x_upper_state=x_upper_state,
                  c_cons_input=c_cons_1, k_cons_input=k_cons_1, u_lower_input=torque_limit_lower, u_upper_input=torque_limit_upper, 
                  c_cons_input_endpoint=None, k_cons_input_endpoint=None, u_lower_input_endpoint=None, 
@@ -141,7 +158,7 @@ pset_ph2 = ParameterSetActivated(p, N, X0, Xf, run_name, s_max_2, k_2, abs_tol, 
                  ns_points, j_type, fp_urdf, cons_flag_2, scenario_name,
                  min_acc_val=None, IC_type=None,
                  c_cons_obs=None, k_cons_obs=None, obs_mat=None, 
-                 c_cons_state=c_cons_2, k_cons_state=k_cons_2, x_lower_state=x_lower_state, x_upper_state=x_upper_state,
+                 c_cons_state=c_cons_2, k_cons_state=k_cons_2*scaling_obs, x_lower_state=x_lower_state, x_upper_state=x_upper_state,
                  c_cons_input=c_cons_2, k_cons_input=k_cons_2, u_lower_input=torque_limit_lower, u_upper_input=torque_limit_upper, 
                  c_cons_input_endpoint=None, k_cons_input_endpoint=None, u_lower_input_endpoint=None, 
                  u_upper_input_endpoint=None,
@@ -156,7 +173,7 @@ exp = Experiment(pset_ph2, 100, False, ".", pset_ph1)
 result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=True, skip_ph1=False, force_ph2=True)
 # result = exp.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=False, skip_ph1=False, force_ph2=True)
 
-print(f"Finished solving in: {result.t_solve} seconds.")
+# print(f"Finished solving in: {result.t_solve} seconds.")
 
 # Do post processing of AGHF solution to see evolution of things along s
 sol = result.sol
@@ -282,6 +299,7 @@ inf_norm_vel = np.linalg.norm(dif_vel, ord=np.inf)
 print("Inf norm all: ", inf_norm_all)
 print("Inf norm pos: ", inf_norm_pos)
 print("Inf norm vel: ", inf_norm_vel)
+print(f"Finished solving in: {result.t_solve} seconds.")
 
 save_file = True
 data_mat = {
@@ -294,7 +312,7 @@ data_mat = {
     "Xi_aghh_soln": Xi_aghh_soln,
 }
 
-fp_mat = os.path.join(os.getcwd(), "../test_scripts/kinova/temp_storage/kinova_test_sparrows.mat")
+fp_mat = os.path.join("tests/temp_store/kinova_test_sparrows_fin.mat")
 savemat(fp_mat, data_mat)
 
 plt.show()

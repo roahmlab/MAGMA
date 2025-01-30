@@ -43,7 +43,7 @@ STOPPING_CRITERIA = "u_sq"
 
 
 S_MAX_VEC = [10]
-TIME_SCALING_FACTOR_VEC = [2.0]
+TIME_SCALING_FACTOR_VEC = [1.0]
 K_VEC_1 = [1e4]
 K_VEC_2 = [1e4]
 P_VEC = [7]
@@ -53,11 +53,11 @@ MAX_WORKERS_SOLVE = 40
 MAX_WORKERS_FWD = 40
 
 C_CONS_VEC = [
-    [100, 100, 100, None, None],
+    [200, 200, 200, None, None, None, None],
 ]
 
 K_CONS_VEC = [
-    [1e7, 1e6, 1e6, None, None, None],
+    [1e7, 1e6, 1e6, None, None, None, None],
 ]
 
 
@@ -101,21 +101,26 @@ j_type = (3 * np.ones(shape=(7, 1))).astype(dtype=np.double, order='F')
 
 
 ########################################################################
-FN_FOLDER = "paper_parallel_kinova_ph12_p7_all_timescaling=2_percentage"
+FN_FOLDER = "paper_parallel_kinova_ph12_p7_all_joint_sphere"
 ########################################################################
 
-FP_FOLDER_STORE = os.path.join(base_dir, "ps_aghf/storage/", FN_FOLDER)
+FP_FOLDER_STORE = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp2_phase1_phase2/", FN_FOLDER)
 FN_FOLDER_OUTPUT = FN_FOLDER + "_csv"
-FP_FOLDER_OUTPUT = os.path.join(base_dir, "ps_aghf/storage/", FN_FOLDER_OUTPUT)
+FP_FOLDER_OUTPUT = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp2_phase1_phase2/", FN_FOLDER_OUTPUT)
 FN_TABLE = "result_" + FN_FOLDER + ".csv"
 FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 FN_FWD = "result_" + FN_FOLDER + "_fwd_success.csv"
+
 # for post processing
-FP_FOLDER_INPUT = os.path.join(base_dir, "ps_aghf/storage/", FN_FOLDER)
+FP_FOLDER_INPUT = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp2_phase1_phase2/", FN_FOLDER)
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
 FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
 FP_FOLDER_PICKLES = FP_FOLDER_INPUT
+
+BUFFER_RADIUS = 0.05
+joint_spheres = [BUFFER_RADIUS] * 7
+
 
 def main():
     cleanup_folder(FP_FOLDER_STORE)
@@ -132,8 +137,8 @@ def main():
         q_end = q_traj[-1, :].reshape(7, 1)
         qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(7, 1)
         qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(7, 1)
-
-        obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').reshape(-1)
+        np.set_printoptions(linewidth=2000)
+        obs_mat = data_scenario['obs_mat_values'].T.astype(dtype=np.double, order='F')
         x_max = data_scenario['x_max'].astype(dtype=np.double, order='F').reshape(-1)
         u_max = data_scenario['u_max'].astype(dtype=np.double, order='F').reshape(-1)
         x_min = data_scenario['x_min'].astype(dtype=np.double, order='F').reshape(-1)
@@ -160,7 +165,8 @@ def main():
                                              k_cons_v=K_CONS_VEC, 
                                              obs_mat=obs_mat,
                                              class_cons=ParameterSetActivated,
-                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC)
+                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC,
+                                             joint_spheres=joint_spheres)
         
         curr_psets_ph2 = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC_1, abs_tol_v=ABS_TOL_VEC, 
                                              rel_tol_v=REL_TOL_VEC, run_name=RUN_NAME, method_name=METHOD_NAME,
@@ -174,7 +180,8 @@ def main():
                                              k_cons_v=K_CONS_VEC, 
                                              obs_mat=obs_mat,
                                              class_cons=ParameterSetActivated,
-                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC)
+                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC,
+                                             joint_spheres=joint_spheres)
         all_psets_ph1 += curr_psets_ph1
         all_psets_ph2 += curr_psets_ph2
     
@@ -190,7 +197,7 @@ def main():
         qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(7, 1)
         qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(7, 1)
 
-        obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').reshape(-1)
+        obs_mat = data_scenario['obs_mat_values'].T.astype(dtype=np.double, order='F')
         x_max = data_scenario['x_max'].astype(dtype=np.double, order='F').reshape(-1)
         u_max = data_scenario['u_max'].astype(dtype=np.double, order='F').reshape(-1)
         x_min = data_scenario['x_min'].astype(dtype=np.double, order='F').reshape(-1)
@@ -213,7 +220,8 @@ def main():
                                              k_cons_v=K_CONS_VEC, 
                                              obs_mat=obs_mat,
                                              class_cons=ParameterSetActivated,
-                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC)
+                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC,
+                                             joint_spheres=joint_spheres)
         
         curr_psets_ph2 = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC_1, abs_tol_v=ABS_TOL_VEC, 
                                              rel_tol_v=REL_TOL_VEC, run_name=RUN_NAME, method_name=METHOD_NAME,
@@ -227,11 +235,13 @@ def main():
                                              k_cons_v=K_CONS_VEC, 
                                              obs_mat=obs_mat,
                                              class_cons=ParameterSetActivated,
-                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC)
+                                             time_scaling_factor_v=TIME_SCALING_FACTOR_VEC,
+                                             joint_spheres=joint_spheres)
         all_psets_ph1 += curr_psets_ph1
         all_psets_ph2 += curr_psets_ph2
     print("number of cases for phase1: ", len(all_psets_ph1))
     print("number of cases for phase2: ", len(all_psets_ph2))
+
 
     experiment = Experiment(parameter_sets_ph1=all_psets_ph1, parameter_sets_ph2=all_psets_ph2, timeout=TIMEOUT, print_debug=PRINT_DEBUG, folder_store=FP_FOLDER_STORE)
     experiment.run_parallel(max_workers=int(MAX_WORKERS_SOLVE), debug=False, skip_ph1=False, force_ph2=True)
