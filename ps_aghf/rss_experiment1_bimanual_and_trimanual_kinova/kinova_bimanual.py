@@ -17,7 +17,7 @@ from ps_aghf.parameter_set import generate_parameter_sets
 
 base_dir = os.path.join(os.path.dirname(__file__), "../../")
 FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/bimanual_and_trimanual_kinova/")
-# N = 7
+N = 14
 
 # Parameters common to all runs
 PRINT_DEBUG = False
@@ -36,8 +36,8 @@ K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
 METHOD_INT = "BDF"
 
 # Real run
-ABS_TOL_VEC = [1e-10]
-REL_TOL_VEC = [1e-10]
+ABS_TOL_VEC = [1e-4]
+REL_TOL_VEC = [1e-4]
 STOPPING_CRITERIA = "u_sq"
 
 
@@ -72,16 +72,17 @@ j_type = (3 * np.ones(shape=(14, 1))).astype(dtype=np.double, order='F')
 ########################################################################
 FN_FOLDER = "paper_kinova_bimanual"
 ########################################################################
+abs_path_store = "/mnt/ws-frb/projects/PHLAME/RSS_presolve_1_30"
 
-FP_FOLDER_STORE = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp1_bimanual_trimanual/", FN_FOLDER)
+FP_FOLDER_STORE = os.path.join(abs_path_store, FN_FOLDER)
 FN_FOLDER_OUTPUT = FN_FOLDER + "_csv"
-FP_FOLDER_OUTPUT = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp1_bimanual_trimanual/", FN_FOLDER_OUTPUT)
+FP_FOLDER_OUTPUT = os.path.join(abs_path_store, FN_FOLDER_OUTPUT)
 FN_TABLE = "result_" + FN_FOLDER + ".csv"
 FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 FN_FWD = "result_" + FN_FOLDER + "_fwd_success.csv"
 
 # for post processing
-FP_FOLDER_INPUT = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp1_bimanual_trimanual/", FN_FOLDER)
+FP_FOLDER_INPUT = os.path.join(abs_path_store, FN_FOLDER)
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
 FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
@@ -123,7 +124,7 @@ def main():
     curr_psets_ph1 = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC_1, abs_tol_v=ABS_TOL_VEC, 
                                             rel_tol_v=REL_TOL_VEC, run_name=RUN_NAME, method_name=METHOD_NAME,
                                             max_steps=MAX_STEPS, ns_points=NS_POINTS, scenario_name=scenario_name, 
-                                            N=14, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj,
+                                            N=N, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj,
                                             x_max_lower= x_min,
                                             x_max_upper= x_max, 
                                             u_max_lower= u_min, 
@@ -136,7 +137,7 @@ def main():
     curr_psets_ph2 = generate_parameter_sets(p_v=P_VEC, s_max_v=S_MAX_VEC, k_v=K_VEC_1, abs_tol_v=ABS_TOL_VEC, 
                                             rel_tol_v=REL_TOL_VEC, run_name=RUN_NAME, method_name=METHOD_NAME,
                                             max_steps=MAX_STEPS, ns_points=NS_POINTS, scenario_name=scenario_name, 
-                                            N=14, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj,
+                                            N=N, j_type=j_type, fp_urdf=fp_urdf, X0=x0, Xf=xf, q_traj=q_traj,
                                             x_max_lower= x_min,
                                             x_max_upper= x_max, 
                                             u_max_lower= u_min, 

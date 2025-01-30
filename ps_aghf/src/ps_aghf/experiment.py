@@ -546,7 +546,8 @@ class Experiment:
                             callback = self.create_callback_mp(pset_ph1=pset_ph1, pset_ph2=pset_ph2) # MOdify this 
                             future.add_done_callback(callback)
 
-    def run_seq_and_store(self, use_jacobian=True, debug=False, skip_ph1=False):
+    def run_seq_and_store(self, use_jacobian=True, debug=False, skip_ph1=False, 
+                          force_ph2=False):
         """
         Runs a sequence of experiments using the provided parameter sets and stores the results.
 
@@ -559,7 +560,8 @@ class Experiment:
         #     self.store_experiment(result)
         if self.parameter_sets_ph1 is None:
             for pset_ph2 in self.parameter_sets_ph2:
-                result = self.run_single(pset_ph2, use_jacobian=use_jacobian, skip_ph1=skip_ph1)
+                result = self.run_single(pset_ph2, use_jacobian=use_jacobian, skip_ph1=skip_ph1,
+                                         force_ph2=force_ph2)
                 self.store_experiment(result)
                 
             

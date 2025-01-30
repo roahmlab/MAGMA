@@ -33,6 +33,8 @@ N_links = [7]
 N_to_fp_urdf = {7: os.path.join(base_dir, "ps_aghf/urdfs/kinova-gen3/kinova.urdf") }
 n_repeats = 10
 t_solve_list = []
+fp_folder_base = "/mnt/ws-frb/projects/PHLAME/RSS_timing_1_23/kinova_exp1_aghf"
+
 for N in N_links:
     # Test for the 5 link pendulum, t_solve should be ~0.1s
     data = pd.read_pickle(N_to_fp_pkl[N])
@@ -44,7 +46,8 @@ for N in N_links:
         data.pset.k_cons_input if cons_flag[2] == 1 else None,
         data.pset.k_cons_input_endpoint if cons_flag[3] == 1 else None,
         None, # will need to modify for contact constraints and traj tracking
-        None, 
+        None,
+        None
     ]
     c_cons = [
         data.pset.c_cons_obs if cons_flag[0] == 1 else None,
@@ -53,6 +56,7 @@ for N in N_links:
         data.pset.c_cons_input_endpoint if cons_flag[3] == 1 else None,
         None, # will need to modify for contact constraints and traj tracking
         None,
+        None
     ]
 
     param_dict = {
@@ -79,7 +83,7 @@ for N in N_links:
     timeout = 100
     method_int = "BDF"
     
-    fp_folder_base = "/mnt/ws-frb/projects/PHLAME/RSS_timing_1_23/kinova_exp1_aghf"
+    
     fp_urdf = N_to_fp_urdf[N]
     j_type = data.pset.j_type
     force_s_max = True
