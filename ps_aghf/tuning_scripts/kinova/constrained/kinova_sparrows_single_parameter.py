@@ -22,7 +22,7 @@ folder_scenarios = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
 
 # Parameters common to all runs
 N = 7
-BUFFER_RADIUS = 0.05
+BUFFER_RADIUS = 0.07
 joint_spheres = [BUFFER_RADIUS] * N
 PRINT_DEBUG = False
 NS_POINTS = int(1e2)
