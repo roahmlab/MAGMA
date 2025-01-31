@@ -22,7 +22,8 @@ folder_scenarios = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
 
 # Parameters common to all runs
 N = 7
-BUFFER_RADIUS = 0.065
+# BUFFER_RADIUS = 0.065
+BUFFER_RADIUS = 0.05
 joint_spheres = [BUFFER_RADIUS] * N
 PRINT_DEBUG = False
 NS_POINTS = int(1e2)
@@ -46,12 +47,36 @@ K_CONTROLLER_LIST = list( product(K_P_VEC, K_V_VEC) )
 METHOD_INT = "BDF"
 
 # Parameters for the experiment
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# STOPPING_CRITERIA = "u_sq"
+# S_MAX_VEC_1 = [10]
+# S_MAX_VEC_2 = [1]
+# K_VEC_1 = [1e3]
+# K_VEC_2 = [1e4]
+# P_VEC = [7]
+# C_CONS_VEC_ph1 = [
+#     [200, 200, 200, None, None, None, None],
+# ]
+
+# K_CONS_VEC_ph1 = [
+#     [1e6, 1e6, 1e6, None, None, None, None],
+# ]
+
+# C_CONS_VEC_ph2 = [
+#     [None, 200, 200, None, None, None, 200],
+# ]
+
+# K_CONS_VEC_ph2 = [
+#     [None, 1e6, 1e6, None, None, None, 1e6],
+# ]
+
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 STOPPING_CRITERIA = "u_sq"
-S_MAX_VEC_1 = [10]
+S_MAX_VEC_1 = [1]
 S_MAX_VEC_2 = [1]
-K_VEC_1 = [1e3]
+K_VEC_1 = [1e4]
 K_VEC_2 = [1e4]
 P_VEC = [7]
 C_CONS_VEC_ph1 = [
@@ -70,8 +95,9 @@ K_CONS_VEC_ph2 = [
     [None, 1e6, 1e6, None, None, None, 1e6],
 ]
 
+
 # Scenario stuff
-indices = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+indices = [21]
 # indices = [15]
 # index_to_scenario_name= {ii: f"scene_{str(ii).zfill(3)}" for ii in range(1, 15)}
 
