@@ -12,6 +12,7 @@ from ps_aghf.aghf import PostAghf
 from ps_aghf.experiment import Experiment
 from ps_aghf.parameter_set import ParameterSetBase
 from ps_aghf.parameter_set import ParameterSetActivated
+from ps_aghf.boxes import Boxes
 import pinocchio as pin
 
 import aghf_pybind
@@ -29,101 +30,54 @@ from scipy.io import savemat, loadmat
 
 
 
+def get_obstacle_violation_info(g_values_obs):
+    max_g_obs = 0
+    sum_g_obs_vio = 0
+    num_g_obs_vio = 0
 
-# # Parameter for ParameterSetBase
-# p = 9  # Number of Chebyshev nodes
-# k = 1e4  # Penalty parameter
-# s_max = 10  # Maximum value of s
+    for i, node in enumerate(g_values_obs):
+        node = node[1:, :]
+        node[node < 0] = 0
+        curr_max = np.max(node)
+        sum_g_obs_vio += np.sum(node)
+        num_g_obs_vio += np.count_nonzero(node)
+        if curr_max > max_g_obs:
+            max_g_obs = curr_max
+    
+    max_g_obs
+    num_g_obs_vio
 
-# # ode solver settings
-# abs_tol = 1e-4
-# rel_tol = 1e-4
-# method_name = "cvode"
-# max_steps = 1e8
-# ns_points = int(1e2)
-# run_name = "kinova-obstacles"  # Name of the run
+    if num_g_obs_vio == 0:
+        average_obs_vio = 0
+    else:
+        average_obs_vio = sum_g_obs_vio / num_g_obs_vio
 
-# dt = 1e-2  # Time step size for integrating the u^2
+    return max_g_obs, num_g_obs_vio, average_obs_vio
 
-# # Get base directory path
-# base_dir = os.path.join(os.path.dirname(__file__), "..")
+def create_df(list_res_dict: List[Dict[str, List[Any]]]) -> pd.DataFrame:
+    df = pd.DataFrame()
+    
+    for d in list_res_dict:
+        temp_df = pd.DataFrame(d)
+        df = pd.concat([df, temp_df], ignore_index=True)
+    
+    return df
 
-# # Set up number of bodies and urdf file
-# N = 7  # Number of links (joint angles dimension)
-# j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
-# fp_urdf = os.path.abspath(os.path.join(base_dir, "urdfs/kinova-gen3/kinova.urdf"))
+def load_and_compute_stats(file_path):
+    """Loads numeric values from a txt file and returns mean and standard deviation."""
+    with open(file_path, 'r') as file:
+        numbers = np.array([float(line.strip()) for line in file])
+    
+    return numbers.mean(), numbers.std()
 
-# # Set up constraint hyper-parameters
-# k_cons = 1e6
-# c_cons = 100
-
-# # Parameters for Experiment
-# do_plot = False # choose whether to plot the results 
-# timeout = 200 
-# print_debug = False
-
-# # Setup scenarios to load obstacle data and initial and final positions from
-# FOLDER_SCENARIOS = os.path.abspath( os.path.join( base_dir, "scenarios/kinova_obstacles" ) )
-# SCENARIO_NAME = f"kinova_example_obstacles"
-# FP_SCENARIO_IDX = os.path.join(FOLDER_SCENARIOS, f"{SCENARIO_NAME}.mat")
-
-# # Load the scenario data and obstacle data
-# data_scenario = loadmat(FP_SCENARIO_IDX)
-# obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double, order='F').T
-# # obs_mat = data_scenario['obs_mat_values'].astype(dtype=np.double).T
-
-# # sphere = np.array([-0.2974, -0.1361, 0.5690, 0.09]).reshape(1, -1)
-# sphere = np.array([-0.3432, -0.0619, 0.5208, 0.09]).reshape(1, -1)
-# obs_mat[3, :] = sphere
-
-
-# # define state limit constraints
-# joints_limit_lower = (2 * np.pi / 360) * np.array([-1e19, -128.9, -1e19, -147.8, -1e19, -120.3, -1e19])
-# joints_limit_upper = (2 * np.pi / 360) * np.array([1e19, 128.9, 1e19, 147.8, 1e19, 120.3, 1e19])
-
-# velocity_limit_lower = (2 * np.pi / 360) * np.array([-100, -100, -100, -100, -180, -180, -180])
-# velocity_limit_upper = (2 * np.pi / 360) * np.array([100, 100, 100, 100, 180, 180, 180])
-
-# x_lower_state = np.concatenate((joints_limit_lower, velocity_limit_lower)).astype(dtype=np.double, order='F')
-# x_upper_state = np.concatenate((joints_limit_upper, velocity_limit_upper)).astype(dtype=np.double, order='F')
-# # define input constraints
-# torque_limit_lower = np.array([-56.7, -56.7, -56.7, -56.7, -29.4, -29.4, -29.4]).astype(dtype=np.double, order='F')
-# torque_limit_upper = np.array([56.7, 56.7, 56.7, 56.7, 29.4, 29.4, 29.4]).astype(dtype=np.double, order='F')
-
-
-# # Setup the initial and final states
-# q_traj = data_scenario['q_traj'].astype(dtype=np.double, order='F')
-# q_start = q_traj[0, :].reshape(N, 1)
-# q_end = q_traj[-1, :].reshape(N, 1)
-# qd_start = data_scenario['qd_start'].astype(dtype=np.double, order='F').reshape(N, 1)
-# qd_end = data_scenario['qd_end'].astype(dtype=np.double, order='F').reshape(N, 1)
-# X0 = np.concatenate( ( q_start, qd_start ) ).astype(dtype=np.double, order='F')
-# Xf = np.concatenate( ( q_end, qd_end ) ).astype(dtype=np.double, order='F')
-
-# print("Parameters: ")
-# print("p: ", p)
-# print("s_max: ", s_max)
-# print("k: ", k)
-# print("c_cons: ", c_cons)
-# print("k_cons: ", k_cons)
-
-# pset = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
-#                                     max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=np.array([1, 1, 1, 0, 0, 0]),
-#                                     c_cons_obs=c_cons, k_cons_obs=k_cons, obs_mat=obs_mat, scenario_name=SCENARIO_NAME, 
-#                                     c_cons_state=c_cons, k_cons_state=k_cons, x_lower_state= x_lower_state, x_upper_state=x_upper_state, 
-#                                     c_cons_input=c_cons, k_cons_input=k_cons, u_lower_input=torque_limit_lower, u_upper_input=torque_limit_upper, q_traj=q_traj)
-# pset.obs_mat = pset.obs_mat.T.reshape(5,4)
-
-# result = Experiment.run_single_static_phase1_phase2(pset=pset, timeout=timeout, use_jacobian=False, print_debug=False)
-
-# print(f"Finished solving in: {result.t_solve} seconds.")
-
-# # Do post processing of AGHF solution to see evolution of things along s
-# sol = result.sol
-# post_aghf = PostAghf(result)
-
-# # Obtain the final solution
-# ps_values = sol[-1, :]
+def compute_U_sq(u_actual, dt):
+    if len(u_actual.shape) == 1:
+        u_sq = np.sum(u_actual * u_actual, axis=0) * dt
+    else:
+        norm_u_real = np.sum(u_actual * u_actual, axis=1)
+        # riemman sum to integrate
+        u_sq = dt * np.sum(norm_u_real)
+    return u_sq
 
 BUFFER_RADIUS = 0.05
 base_dir = os.path.join(os.path.dirname(__file__), "../../")
@@ -147,11 +101,12 @@ u_max_lower = np.array([-56.7, -56.7, -56.7, -56.7, -29.4, -29.4, -29.4]).astype
 u_max_upper = np.array([56.7, 56.7, 56.7, 56.7, 29.4, 29.4, 29.4]).astype(dtype=np.double, order='F')
 
 joint_spheres = [BUFFER_RADIUS] * 7
+indices = [2, 3, 4, 5, 16, 17, 18, 19, 20, 21]
+FP_BASE_MAT_FILES = "/home/cesarramos/Downloads/kinova_raptor/Kinova_obs_experiment2"
 
 all_res = []
 # for index in range(1,20):
-for index in [4]:
-
+for index in indices:
     SCENARIO_NAME = f'scene_{str(index).zfill(3)}'
     res_dict = {}
     res_dict["scenario_name"] = SCENARIO_NAME
@@ -159,16 +114,21 @@ for index in [4]:
     fp_scene = f'{FOLDER_SCENARIOS}/{SCENARIO_NAME}.csv' # Zero-pad scenario_idx to 3 digits
     boxes = Boxes.from_fp(fp_scene, buffer_radius=BUFFER_RADIUS)
     # obs_mat_values_spheres = boxes.get_sphere_over_approximation().astype(dtype=np.double, order='F')
-    fp_data_mat = os.path.join(os.path.dirname(__file__), "mat_files/")
+    
+    # fp_data_mat = os.path.join(os.path.dirname(__file__), "mat_files/")
+    fp_data_mat = os.path.join(FP_BASE_MAT_FILES, f"finer_trajectory-AGHF-Kinova_{SCENARIO_NAME}_trial=1.mat")
+    
+    
     data_mat = loadmat(fp_data_mat) # this data mat should be generated from matlab
     q = data_mat["q"]
     qd = data_mat["qd"]
     qdd = data_mat["qdd"]
-    U_sol = data_mat["u"]
+    U_sol = data_mat["u"].T
 
-    t_interp = np.linspace(-1, 1, int((2 / dt) + 1)) # might need to avoid this +1
+    # t_interp = np.linspace(-1, 1, int((2 / dt) + 1)) # might need to avoid this +1
+    t_interp = np.linspace(0, 2, int(2/dt) )
 
-    X_t = np.concatenate((q, qd), axis=1)
+    X_t = np.concatenate((q, qd), axis=0).T
 
     # # Compute u_sq of the aghf solution
     # X_aghf_t, _ = post_aghf.get_X_Xd_spec_t(ps_values, t_interp) # this is just concatenating q and qd NEED TO CHECK THIS
@@ -180,11 +140,12 @@ for index in [4]:
 
     model = pin.buildModelFromUrdf(fp_urdf)
 
-    lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, post_aghf.model, 
+    lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, model, 
                                             X_t, t_interp, k_pos, k_vel)
-    X0 = post_aghf.X0 # the first colum of [q, qd]
-    X0 = X_t[0]
+    # X0 = np.concatenate((q[:, 0], qd[:, 0]))
+    X0 = X_t[0, :].reshape(-1, 1)
     t_simul = [t_interp[0], t_interp[-1]]
+    # ipdb.set_trace()
     solution = solve_ivp(lam_ode, t_simul, X0.squeeze(), method=method_name_int, t_eval=t_interp)
 
     # Get actual u
@@ -216,7 +177,6 @@ for index in [4]:
     u_max_upper_tol = u_max_upper[:] + tol_input
     aghf_wrapper_input.set_activated_input_limits(u_max_lower_tol, u_max_upper_tol, 100, 100)
 
-
     aghf_wrapper_boxes.set_activated_box_obstacles(
         boxes.get_cpp_format("obstacle_centers"),
         boxes.get_cpp_format("obstacle_rotations"),
@@ -231,6 +191,8 @@ for index in [4]:
     q = solution.y[:N, :].T.astype(dtype=np.double, order='F')
     qd = solution.y[N:, :].T.astype(dtype=np.double, order='F')
     qdd_fake = (qd * 0.0).astype(dtype=np.double, order='F')
+    
+    # ipdb.set_trace()
 
 
 
@@ -283,119 +245,34 @@ for index in [4]:
     else:
         res_dict['average_state_percentage_violation'] = sum_percentage_state / num_percentage_state
     
+    # add mean solve time
+    fn_solve_time = f"solve_times-AGHF-Kinova_{SCENARIO_NAME}.txt"
+    fp_solve_time = os.path.join(FP_BASE_MAT_FILES, fn_solve_time)
+    mean_solve_time, std_solve_time = load_and_compute_stats(fp_solve_time)
+    res_dict['mean_solve_time'] = mean_solve_time
+    res_dict['std_solve_time'] = std_solve_time
+    
+    # add infinity norm
+    # ipdb.set_trace()
+    Xf_desired = np.concatenate((boxes.q_goal, np.zeros((N))))
+    Xf_int = np.concatenate((q[-1, :], qd[-1, :]))
+    res_dict['inf_norm'] = np.linalg.norm(Xf_desired - Xf_int, ord=np.inf)
+    
+    # Compute u_sq
+    res_dict['u_sq'] = compute_U_sq(U_actual, dt)
+    # ipdb.set_trace()
+    
     all_res = all_res + [res_dict]
 
+# ipdb.set_trace()
+
 print(f"num of results genereated: {len(all_res)}")
-fp_table_output = os.path.join(os.path.dirname(__file__), "result/")
-df_res = create_df(all_res)
+fp_table_output = os.path.join(os.path.dirname(__file__), "result/raptor_res.csv")
+# df_res = create_df(all_res)
+df_res = pd.DataFrame(all_res)
 df_res.to_csv(fp_table_output)
 
-# # Calculate number of rows needed
-# num_cols = 4
-# num_rows = math.ceil(post_aghf.N / num_cols)
+# df_res[ (df_res['inf_norm'] < 0.05 ) & ( df_res['average_box_obs_vio'] == 0)]\
+#     [['scenario_name', 'mean_solve_time', 'std_solve_time', 'inf_norm', 'post_fwd_sim_constraint_checker_input', 'average_state_percentage_violation']]
 
-# if do_plot:
-#     # Plot all trajectories (q)
-#     fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6 * num_rows))
-#     axs = axs.flatten()  # Flatten the array of axes for easy iteration
-#     for ii in range(post_aghf.N):
-#         ax = axs[ii]
-#         ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
-#         ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
-#         ax.legend()
-#     # Remove empty subplots
-#     for ax in axs[post_aghf.N:]:
-#         fig.delaxes(ax)
-#     plt.tight_layout()
-
-#     # Plot all velocities (qd)
-#     fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6 * num_rows))
-#     axs = axs.flatten()  # Flatten the array of axes for easy iteration
-#     for ii in range(post_aghf.N):
-#         ax = axs[ii]
-#         idx = ii + post_aghf.N  # Adjusted index for the second set of trajectories
-#         ax.plot(solution.t, solution.y[idx, :], label=f'Integrated Trajectory qd_{ii+1}')
-#         ax.plot(t_interp, X_aghf_t[:, idx], label=f'AGHF solution qd_{ii+1}')
-#         ax.legend()
-#     # Remove empty subplots
-#     for ax in axs[post_aghf.N:]:
-#         fig.delaxes(ax)
-#     plt.tight_layout()
-
-#     # Plot u at each joint
-#     fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6 * num_rows))
-#     axs = axs.flatten()
-#     for ii in range(post_aghf.N):
-#         ax = axs[ii]
-#         ax.plot(solution.t, U_actual[:, ii], label=f'u{ii}: Actual/real')
-#         ax.plot(solution.t, U_sol[:, ii], label=f'u{ii}: extracted from AGHF solution')
-#         ax.legend()
-#     for ax in axs[post_aghf.N:]:
-#         fig.delaxes(ax)
-#     plt.tight_layout()
-
-# norm_u_real = np.sum(U_actual * U_actual, axis=1)
-# u_sq_real = dt * np.sum(norm_u_real)
-# print("u^2 real when using a controller: ", u_sq_real)
-
-# # Obtain the inf norm
-# x_right_sol = solution.y[:, -1].reshape(-1, 1)
-# dif_bc = Xf - x_right_sol
-# dif_pos = Xf[:N, 0] - x_right_sol[:N, 0]
-# dif_vel = Xf[N:, 0] - x_right_sol[N:, 0]
-
-# # Get the norms of the dynamics violation
-# inf_norm_all = np.linalg.norm(dif_bc, ord=np.inf)
-# inf_norm_pos = np.linalg.norm(dif_pos, ord=np.inf)
-# inf_norm_vel = np.linalg.norm(dif_vel, ord=np.inf)
-
-# print("Inf norm all: ", inf_norm_all)
-# print("Inf norm pos: ", inf_norm_pos)
-# print("Inf norm vel: ", inf_norm_vel)
-
-# # Store in a mat file so we can check obstacle collision
-# data_mat = {
-#     "q_traj": solution.y[0:N, :],
-#     "solution_y": solution.y,
-#     "solution_t": solution.t,
-#     "U_sol": U_sol,
-#     "U_actual": U_actual,
-# }
-
-# fp_mat = os.path.join(os.getcwd(), "test_scripts/kinova/temp_storage/kinova_test_hard.mat")
-# savemat(fp_mat, data_mat)
-
-# plt.savefig("kinova_forward_simu.png")
-
-def get_obstacle_violation_info(g_values_obs):
-    max_g_obs = 0
-    sum_g_obs_vio = 0
-    num_g_obs_vio = 0
-
-    for i, node in enumerate(g_values_obs):
-        node = node[1:, :]
-        node[node < 0] = 0
-        curr_max = np.max(node)
-        sum_g_obs_vio += np.sum(node)
-        num_g_obs_vio += np.count_nonzero(node)
-        if curr_max > max_g_obs:
-            max_g_obs = curr_max
-    
-    max_g_obs
-    num_g_obs_vio
-
-    if num_g_obs_vio == 0:
-        average_obs_vio = 0
-    else:
-        average_obs_vio = sum_g_obs_vio / num_g_obs_vio
-
-    return max_g_obs, num_g_obs_vio, average_obs_vio
-
-def create_df(list_res_dict: List[Dict[str, List[Any]]]) -> pd.DataFrame:
-    df = pd.DataFrame()
-    
-    for d in list_res_dict:
-        temp_df = pd.DataFrame(d)
-        df = pd.concat([df, temp_df], ignore_index=True)
-    
-    return df
+ipdb.set_trace()
