@@ -39,7 +39,7 @@ TIME_SCALING_FACTOR_VEC = [1.0]
 
 # For forward simulation
 DT = 1e-2
-THS = [0.05, 0.1]
+THS = [0.05]
 T_TOTAL = 2.0
 K_P_VEC = [100]
 K_V_VEC = [100]
@@ -96,21 +96,204 @@ METHOD_INT = "BDF"
 #     [None, 1e6, 1e6, None, None, None, 1e6],
 # ]
 
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# STOPPING_CRITERIA = "u_sq"
+# S_MAX_VEC_1 = [1]
+# S_MAX_VEC_2 = [1]
+# K_VEC_1 = [1e4]
+# K_VEC_2 = [1e4]
+# P_VEC = [7]
+
+# C_CONS_VEC_ph1 = [
+#     [200, 200, 200, None, None, None, None],
+# ]
+
+# K_CONS_VEC_ph1 = [
+#     [1e6, 1e5, 1e5, None, None, None, None],
+# ]
+
+# C_CONS_VEC_ph2 = [
+#     [None, 200, 200, None, None, None, 200],
+# ]
+
+# K_CONS_VEC_ph2 = [
+#     [None, 1e4, 1e6, None, None, None, 1e6],
+# ]
+
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# STOPPING_CRITERIA = "u_sq"
+# S_MAX_VEC_1 = [10]
+# S_MAX_VEC_2 = [1]
+# K_VEC_1 = [1e4]
+# K_VEC_2 = [1e4]
+# P_VEC = [7]
+# C_CONS_VEC_ph1 = [
+#     [200, 200, 200, None, None, None, None],
+# ]
+
+# K_CONS_VEC_ph1 = [
+#     [1e5, 1e5, 1e5, None, None, None, None],
+# ]
+
+# C_CONS_VEC_ph2 = [
+#     [None, 200, 200, None, None, None, 200],
+# ]
+
+# K_CONS_VEC_ph2 = [
+#     [None, 1e6, 1e6, None, None, None, 1e6],
+# ]
+
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# STOPPING_CRITERIA = "u_sq"
+# S_MAX_VEC_1 = [10]
+# S_MAX_VEC_2 = [1]
+
+# K_VEC_1 = [1e3]
+# K_VEC_2 = [1e4]
+# P_VEC = [7]
+# C_CONS_VEC_ph1 = [
+#     [200, 200, 200, None, None, None, None],
+# ]
+
+# K_CONS_VEC_ph1 = [
+#     [1e6, 1e6, 1e6, None, None, None, None],
+# ]
+
+# C_CONS_VEC_ph2 = [
+#     [None, 200, 200, None, None, None, 200],
+# ]
+
+# K_CONS_VEC_ph2 = [
+#     [None, 1e6, 1e6, None, None, None, 1e6],
+# ]
+
+
+# 60% success, 2 fails are barely (3 and 4 collisions respectively)
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# STOPPING_CRITERIA = "u_sq"
+# S_MAX_VEC_1 = [5]
+# S_MAX_VEC_2 = [0.1]
+
+# K_VEC_1 = [1e4]
+# K_VEC_2 = [1e4]
+# P_VEC = [7]
+# C_CONS_VEC_ph1 = [
+#     [200, 200, 200, None, None, None, None],
+# ]
+
+# K_CONS_VEC_ph1 = [
+#     [1e6, 1e4, 1e4, None, None, None, None],
+# ]
+
+# C_CONS_VEC_ph2 = [
+#     [None, 200, 200, None, None, None, 200],
+# ]
+
+# K_CONS_VEC_ph2 = [
+#     [None, 1e4, 1e4, None, None, None, 1e6],
+# ]
+
+
+
+# 60% with reasonable violation of constraints
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# STOPPING_CRITERIA = "u_sq"
+# S_MAX_VEC_1 = [0.1]
+# S_MAX_VEC_2 = [0.1]
+
+# K_VEC_1 = [1e3]
+# K_VEC_2 = [1e4]
+# P_VEC = [12]
+# C_CONS_VEC_ph1 = [
+#     [200, 200, 200, None, None, None, None],
+# ]
+
+# K_CONS_VEC_ph1 = [
+#     [1e5, 1e5, 1e5, None, None, None, None],
+# ]
+
+# C_CONS_VEC_ph2 = [
+#     [None, 200, 200, None, None, None, 200],
+# ]
+
+# K_CONS_VEC_ph2 = [
+#     [None, 1e5, 1e5, None, None, None, 1e5],
+# ]
+
+
+# 60% and decent constraint satisfaction
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# STOPPING_CRITERIA = "u_sq"
+# S_MAX_VEC_1 = [0.1]
+# S_MAX_VEC_2 = [1]
+
+# K_VEC_1 = [1e3]
+# K_VEC_2 = [1e4]
+# P_VEC = [12]
+# C_CONS_VEC_ph1 = [
+#     [200, 200, 200, None, None, None, None],
+# ]
+
+# K_CONS_VEC_ph1 = [
+#     [1e5, 1e5, 1e5, None, None, None, None],
+# ]
+
+# C_CONS_VEC_ph2 = [
+#     [None, 200, 200, None, None, None, 200],
+# ]
+
+# K_CONS_VEC_ph2 = [
+#     [None, 1e5, 1e5, None, None, None, 1e5],
+# ]
+
+# 50% but good other constraint satisfaciton
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# STOPPING_CRITERIA = "u_sq"
+# S_MAX_VEC_1 = [0.1]
+# S_MAX_VEC_2 = [0.1]
+
+# K_VEC_1 = [1e4]
+# K_VEC_2 = [1e4]
+# P_VEC = [12]
+# C_CONS_VEC_ph1 = [
+#     [200, 200, 200, None, None, None, None],
+# ]
+
+# K_CONS_VEC_ph1 = [
+#     [1e4, 1e4, 1e4, None, None, None, None],
+# ]
+
+# C_CONS_VEC_ph2 = [
+#     [None, 200, 200, None, None, None, 200],
+# ]
+
+# K_CONS_VEC_ph2 = [
+#     [None, 1e4, 1e4, None, None, None, 1e4],
+# ]
+
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 STOPPING_CRITERIA = "u_sq"
-S_MAX_VEC_1 = [1]
-S_MAX_VEC_2 = [1]
+# S_MAX_VEC_1 = [0.5]
+S_MAX_VEC_1 = [0.5]
+S_MAX_VEC_2 = [0.5]
+
 K_VEC_1 = [1e4]
 K_VEC_2 = [1e4]
-P_VEC = [7]
-
+P_VEC = [12]
 C_CONS_VEC_ph1 = [
     [200, 200, 200, None, None, None, None],
 ]
 
 K_CONS_VEC_ph1 = [
-    [1e6, 1e6, 1e6, None, None, None, None],
+    [1e5, 1e4, 1e4, None, None, None, None],
 ]
 
 C_CONS_VEC_ph2 = [
@@ -118,8 +301,34 @@ C_CONS_VEC_ph2 = [
 ]
 
 K_CONS_VEC_ph2 = [
-    [None, 1e6, 1e6, None, None, None, 1e6],
+    [None, 1e4, 1e4, None, None, None, 1e5],
 ]
+
+# ABS_TOL_VEC = [1e-4]
+# REL_TOL_VEC = [1e-4]
+# STOPPING_CRITERIA = "u_sq"
+# S_MAX_VEC_1 = [2]
+# S_MAX_VEC_2 = [10]
+# K_VEC_1 = [1e3]
+# K_VEC_2 = [1e4]
+# P_VEC = [7]
+# C_CONS_VEC_ph1 = [
+#     [200, 200, 200, None, None, None, None],
+# ]
+
+# K_CONS_VEC_ph1 = [
+#     [1e6, 1e5, 1e5, None, None, None, None],
+# ]
+
+# C_CONS_VEC_ph2 = [
+#     [None, 200, 200, None, None, None, 200],
+# ]
+
+# K_CONS_VEC_ph2 = [
+#     [None, 1e6, 1e6, None, None, None, 1e6],
+# ]
+
+
 
 # Scenario stuff
 indices = [2, 3, 4, 5, 16, 17, 18, 19, 20, 21]

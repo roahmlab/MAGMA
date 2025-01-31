@@ -14,16 +14,17 @@ folder_name = "kinova_from_aghf_soln_exp3_joint_sphere"
 fp_folder = os.path.join(base_dir, rel_path_scenarios, folder_name)
 
 list_pkls = [
-    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738293930607232256_5147f5e2-b710-4bb5-b7f1-6f4bad11a58e.pkl",
-    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738293930390072576_89fc1419-2fa2-41b8-8574-823b1295228c.pkl",
-    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738293931759421952_dc97cbaf-d7e3-43f1-b10b-713fe1299535.pkl",
-    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738293930195155712_ea60307d-2c47-4fc1-8ce4-baccb553d794.pkl",
-    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738293930317519104_7070398d-1bec-4e6b-a1a1-b535ac7d074f.pkl",
-    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738293930303819520_dcff5ef1-49b3-419d-84af-73d89ad46761.pkl",
-    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738293930384510464_1197a5cd-2bfe-45d2-9330-37f742c423f1.pkl",
-    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738293954451861760_4a0aa6e4-9a53-4daf-8a65-d2d57ad39d8b.pkl",
-    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738293930790005504_4156a5a9-a010-4a6c-98b1-c400d176237d.pkl",
-    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738293930475292416_d184ed77-eb27-4a9e-a4a1-f687ae962234.pkl",
+    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738314613485805824_b0e32f9a-49ca-4519-96ba-14a877a6f6ca.pkl",
+    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738314612737941760_48c68020-0a8b-483d-8565-ea4332ac284f.pkl",
+    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738314613590906112_16c788f1-2196-49bd-9202-cd835bf4b2c5.pkl",
+    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738314614463171584_281a5722-1b42-4a51-8e20-e8bcbe652d76.pkl",
+    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738314613895893760_2dd2c771-fc41-4403-b568-8903437e7e46.pkl",
+    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738314613206029824_297e1a91-9783-4934-99a7-44f20e1b06dc.pkl",
+    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738314614201647104_99770214-b76f-4db3-8baf-1b36af2d5e84.pkl",
+    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738314613279535104_4c9a029c-090b-4ae8-ad55-0e095f08345f.pkl",
+    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738314613793329664_e3c84175-32c8-4020-8b79-4d767f1f8543.pkl",
+    "/home/cesarramos/repos/AGHF/ps_aghf/storage/kinova_single_scenario_single_parameter/name=1738314612645223936_1e066fa4-4b3a-401a-9cf9-15fb4a5ac3ab.pkl",
+
 ]
 
 N = 7
