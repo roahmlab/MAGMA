@@ -7,6 +7,8 @@ from dataclasses import fields
 from itertools import product
 import numpy as np
 import ipdb
+import copy
+import hashlib
 
 
 class ParameterSetBase(Cheb):
@@ -349,12 +351,10 @@ class ParameterSetActivated(ParameterSetBase):
         if len(cons_flag) != 7:
             print(f"cons_flag has wrong size = {len(cons_flag)}.")
             exit(1)
-        import copy
-        
+                
         self.cons_flag = cons_flag
         self.c_cons_obs = c_cons_obs
         self.k_cons_obs = k_cons_obs
-        import copy
         self.obs_mat = copy.deepcopy(obs_mat)
         self.scenario_name = scenario_name
         self.c_cons_state = c_cons_state
@@ -380,10 +380,27 @@ class ParameterSetActivated(ParameterSetBase):
         
         if (self.joint_spheres is not None) and (self.obs_mat is not None):
             self.obs_mat[:, 3] += max(joint_spheres)
-            # ipdb.set_trace()
     
     def __str__(self):
         return "ParameterSetActivated"
+    
+    def get_semi_unique_identifier(self):
+        """Generate a unique identifier based on specific parameter values."""
+        params = [
+            self.s_max, self.k, self.abs_tol, self.rel_tol, self.p, self.N,
+            self.X0.flatten().tolist(), self.Xf.flatten().tolist(),
+            self.scenario_name, self.c_cons_obs, self.k_cons_obs,
+            self.c_cons_state, self.k_cons_state, self.c_cons_input, self.k_cons_input,
+            self.k_cons_box, self.c_cons_box
+        ]
+        
+        # Convert to string representation, ensuring reproducibility
+        params_str = str(params)
+        
+        # Generate a hash
+        unique_id = hashlib.md5(params_str.encode()).hexdigest()
+        
+        return unique_id
 
 
 def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, method_name, 

@@ -6,6 +6,7 @@ import base64
 import zlib
 import ipdb
 import csv
+import hashlib
 
 CUSTOM_ALPHABET = b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 BASE64_TRANSLATION = bytes.maketrans(b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
@@ -248,3 +249,33 @@ def load_csv_obs_scenario(fp_scene):
     n_obs = len(obstacle_centers)
     return qstart, qgoal, obstacle_centers, obstacle_dimensions, obstacle_rotations, n_obs
     
+def get_semi_unique_identifier(instance):
+    """
+    Generate a unique identifier based on specific attributes of a ParameterSetActivated instance.
+
+    Args:
+        - instance: An instance of ParameterSetActivated
+
+    Returns:
+        - str: A unique identifier
+    """
+
+    # Extract relevant attributes
+    params = [
+        instance.s_max, instance.k, instance.abs_tol, instance.rel_tol, 
+        instance.p, instance.N, 
+        instance.X0.flatten().tolist(), instance.Xf.flatten().tolist(),
+        instance.scenario_name, 
+        instance.c_cons_obs, instance.k_cons_obs, 
+        instance.c_cons_state, instance.k_cons_state, 
+        instance.c_cons_input, instance.k_cons_input, 
+        instance.k_cons_box, instance.c_cons_box
+    ]
+
+    # Convert everything to a string representation
+    params_str = str(params)
+
+    # Generate a hash value
+    unique_id = hashlib.md5(params_str.encode()).hexdigest()
+
+    return unique_id
