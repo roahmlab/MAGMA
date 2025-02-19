@@ -19,7 +19,7 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         self.p = 11
         self.k = 1e8
         self.c_cons = 50
-        self.k_cons = 1e3
+        self.k_cons = 1e5
         self.s_max = 1.0
 
         self.abs_tol = 1e-4

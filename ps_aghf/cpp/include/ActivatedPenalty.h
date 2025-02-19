@@ -26,8 +26,8 @@ class ActivatedPenalty
   virtual std::pair<VecX, VecX> compute_derivatives(const VecX& x,
                                                     const VecX& xd,
                                                     const VecX& xdd, 
-                                                    const MatX& D, 
-                                                    const MatX& D_dot, 
+                                                    const MatX& H, 
+                                                    const MatX& H_dot, 
                                                     const VecX& C_dot) = 0;
 
   virtual std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>> compute_hessian(

@@ -8,6 +8,7 @@
 
 #include "ActivatedInputLimitsPenalty.h"
 #include "ActivatedInputLimitsEndpointPenalty.h"
+#include "ActivatedAccelLimitsEndpointPenalty.h"
 #include "ActivatedSphereAvoidancePenalty.h"
 #include "ActivatedBoxAvoidancePenalty.h"
 #include "ActivatedStateLimitsPenalty.h"
@@ -97,6 +98,8 @@ class AghfPybindWrapper
   std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_ineq_cons_vec;
   std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_input_ineq_cons_vec;
   std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_input_ineq_cons_vec;
+  std::vector<std::unique_ptr<LowerDifferenceInequalityConstraint>> lower_diff_input_endpoint_ineq_cons_vec;
+  std::vector<std::unique_ptr<UpperDifferenceInequalityConstraint>> upper_diff_input_endpoint_ineq_cons_vec;
 
   // vectors to store g values:
   std::vector<MatX>
@@ -109,6 +112,7 @@ class AghfPybindWrapper
                                     // state, for the third dimension, col 0 is
                                     // upper, col 1 is lower
   std::vector<MatX> g_value_for_input_upper_and_lower;
+  std::vector<MatX> g_value_for_input_endpoint_upper_and_lower;
   std::vector<MatX> g_value_for_box_obs;  // 3d, first dimension correpsond to ith node,
                                           // second dimension correspond to jth joint, the
                                           // third dimension correspond to kth obstacle
@@ -495,6 +499,19 @@ class AghfPybindWrapper
                                            const double c_cons_inp,
                                            const double k_cons_inp);
 
+                                           /**
+   * @brief Sets acceleration limit constraints on the endpoint nodes
+   * @param[in] accelLimitsLower_inp Lower input limits.
+   * @param[in] accelLimitsUpper_inp Upper input limits.
+   * @param[in] c_cons_inp Activation function sharpness parameter.
+   * @param[in] k_cons_inp Constraint Penalty parameter.
+   */
+
+  void set_activated_accel_limits_endpoint(const Eigen::Ref<VecX> accelLimitsEndpointLower_inp,
+                                           const Eigen::Ref<VecX> accelLimitsEndpointUpper_inp,
+                                           const double c_cons_inp,
+                                           const double k_cons_inp);
+
   /**
    * @brief Computes and updates the values of the mass matrix H and its
    * derivative H_dot using the chain rule in the Composite
@@ -852,6 +869,10 @@ class AghfPybindWrapper
   std::vector<MatX> get_g_value_for_upper_and_lower();
 
   std::vector<MatX> get_g_value_for_input_upper_and_lower();
+
+  std::vector<MatX> get_g_value_for_input_endpoint_upper_and_lower();
+
+  std::tuple<double, double, double> get_action_functional_values();
 };
 
 #endif  // PYBIND_WRAPPER_HPP

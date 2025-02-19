@@ -139,6 +139,14 @@ class Aghf(Cheb):
                     pset.c_cons_box,
                     pset.k_cons_box
                 )
+            if pset.cons_flag[7]:
+                print("setting activated accel endpoint constraints")
+                if (pset.a_lower_accel_endpoint is None or pset.a_upper_accel_endpoint is None):
+                    raise Exception("Accel endpoint limits not set for accel endpoint constraints.")
+                self.aghf_wrapper.set_activated_accel_limits_endpoint(pset.a_lower_accel_endpoint,
+                                                                      pset.a_upper_accel_endpoint,
+                                                                      pset.c_cons_accel_endpoint,
+                                                                      pset.k_cons_accel_endpoint)
 
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
         """
@@ -244,7 +252,8 @@ class Aghf(Cheb):
                 conditions
         """
         Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values)
-
+        print(f"s: {s}")
+        
         if self.mode == "general":
             # This is the code that will be used with the new formulation of the barrier function
             # Update with the new compute_AGHF_RHS, with scaling factor invovled
@@ -274,6 +283,7 @@ class Aghf(Cheb):
             with open(self.log_fn, 'a') as log_file:
                 print(log_string, file=log_file)
 
+        # import sys; exit(1)
         return d_ps_values_ds
     
     def compute_jacobian(self, s, ps_values, h=1e-8):

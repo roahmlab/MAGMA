@@ -658,7 +658,6 @@ class Experiment:
                     pset.k_cons_box
                 )
 
-
         print("Checking initial trajectory.")
         flag = aghf_wrapper.constraints_checker(X_init, Xd_init)
         # g_value_for_upper_and_lower = aghf_wrapper.get_g_value_for_upper_and_lower()
@@ -709,8 +708,10 @@ class Experiment:
                     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")"""
                 if flag_post_phase1:
                     print("Phase1 Success!")
+                    return
                 elif force_ph2:
                     print("Phase1 Failed but we are forcing Phase2!")
+                    return
                 else:
                     print("Phase1 failed!")
                     sol = []
@@ -743,6 +744,7 @@ class Experiment:
             X_post_phase1 = X_init
         
         print("Proceed to Phase2.")
+        import sys; exit(1)
         aghf = Aghf(pset=pset, mode=mode, print_debug=print_debug, use_jacobian=use_jacobian, scaling=scaling)
         X_post_phase1 = transformer.decode(X_post_phase1).reshape(-1)
         try:
