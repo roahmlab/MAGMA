@@ -454,7 +454,7 @@ class Experiment:
         if isinstance(pset, ParameterSetActivated):
             if pset.cons_flag[0]:
                 print("Setting activated obstacle constraints")
-                aghf_wrapper_obs.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
+                aghf_wrapper_obs.set_activated_obstacles(pset.obs_mat.astype(dtype=np.double, order='F'), pset.c_cons_obs, pset.k_cons_obs)
             if pset.cons_flag[1]:
                 print("Setting activated state constraints")
                 aghf_wrapper_state.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)

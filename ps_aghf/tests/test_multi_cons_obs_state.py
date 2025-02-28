@@ -112,128 +112,128 @@ pset = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max,
                                     c_cons_obs=c_cons, k_cons_obs=k_cons, obs_mat=obs_mat, 
                                     c_cons_state=c_cons, k_cons_state=k_cons, x_lower_state= x_lower_state, x_upper_state=x_upper_state, 
                                     q_traj=q_traj)
-pset.obs_mat = pset.obs_mat.T.reshape(5,4)
-
-result = Experiment.run_single_static_phase1_phase2(pset=pset, timeout=timeout, use_jacobian=False, print_debug=False)
+                                    
+experiment = Experiment([pset,], timeout, False, "")
+result = experiment.run_single(pset=pset, mode="general", use_jacobian=True, skip_ph1=False, force_ph2=True)
 
 print(f"Finished solving in: {result.t_solve} seconds.")
 
-# Do post processing of AGHF solution to see evolution of things along s
-sol = result.sol
-post_aghf = PostAghf(result)
+# # Do post processing of AGHF solution to see evolution of things along s
+# sol = result.sol
+# post_aghf = PostAghf(result)
 
-#### checking the initial traj
-ps_values_ini = pset.init_ps_values
-ps_values_post_p1 = sol[0, :]
-ps_values_fin = sol[-1, :]
-t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
-
-
-#breakpoint()
-
-X_cheb_ini = pset.encode(ps_values_ini)
-Xd_cheb_ini = np.dot(pset.D, X_cheb_ini).astype(dtype=np.double, order='F')
-X_cheb_post_p1 = pset.encode(ps_values_post_p1)
-Xd_cheb_post_p1 = np.dot(pset.D, X_cheb_post_p1).astype(dtype=np.double, order='F')
-X_cheb_fin = pset.encode(ps_values_fin)
-Xd_cheb_fin = np.dot(pset.D, X_cheb_fin).astype(dtype=np.double, order='F')
-
-# Compute u_sq of the aghf solution
-q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t_interp)
-q_post_p1, qd_post_p1, qdd_post_p1 = post_aghf.get_q_qd_qdd(ps_values_post_p1, t_interp)
-q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t_interp)
-
-aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type, pset.D, pset.D2, use_jacobian=False)
-aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
-aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
-# aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+# #### checking the initial traj
+# ps_values_ini = pset.init_ps_values
+# ps_values_post_p1 = sol[0, :]
+# ps_values_fin = sol[-1, :]
+# t_interp = np.linspace(-1, 1, int((2 / dt) + 1) )
 
 
-x_ini = np.array(np.concatenate((q_ini, qd_ini), axis=1), order='F')
-xd_ini = np.array(np.concatenate((qd_ini, qdd_ini), axis=1), order='F')
+# #breakpoint()
 
-x_post_p1 = np.array(np.concatenate((q_post_p1, qd_post_p1), axis=1), order='F')
-xd_post_p1 = np.array(np.concatenate((qd_post_p1, qdd_post_p1), axis=1), order='F')
+# X_cheb_ini = pset.encode(ps_values_ini)
+# Xd_cheb_ini = np.dot(pset.D, X_cheb_ini).astype(dtype=np.double, order='F')
+# X_cheb_post_p1 = pset.encode(ps_values_post_p1)
+# Xd_cheb_post_p1 = np.dot(pset.D, X_cheb_post_p1).astype(dtype=np.double, order='F')
+# X_cheb_fin = pset.encode(ps_values_fin)
+# Xd_cheb_fin = np.dot(pset.D, X_cheb_fin).astype(dtype=np.double, order='F')
 
-x_fin = np.array(np.concatenate((q_fin, qd_fin), axis=1), order='F')
-xd_fin = np.array(np.concatenate((qd_fin, qdd_fin), axis=1), order='F')
+# # Compute u_sq of the aghf solution
+# q_ini, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(ps_values_ini, t_interp)
+# q_post_p1, qd_post_p1, qdd_post_p1 = post_aghf.get_q_qd_qdd(ps_values_post_p1, t_interp)
+# q_fin, qd_fin, qdd_fin = post_aghf.get_q_qd_qdd(ps_values_fin, t_interp)
 
-
-print("\n***checking initial guess:")
-flag = aghf_wrapper.constraints_checker(X_cheb_ini, Xd_cheb_ini)
-if not flag:
-    print("initial guess violate the obstacles!")
-else:
-    print("initial guess is obstacle free!")
-
-print("\n***checking post phase1:")
-flag = aghf_wrapper.constraints_checker(X_cheb_post_p1, Xd_cheb_post_p1)
-if not flag:
-    print("post phase1 violate the obstacles!")
-else:
-    print("post phase1 is obstacle free!")
-
-print("\n***checking final trajectory:")
-flag = aghf_wrapper.constraints_checker(X_cheb_fin, Xd_cheb_fin)
-if not flag:
-    print("final trajectory violate the obstacles!")
-else:
-    print("final trajectory is obstacle free!")
+# aghf_wrapper = aghf_pybind.AghfPybindWrapper(fp_urdf, k, j_type, pset.D, pset.D2, use_jacobian=False)
+# aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons_obs, pset.k_cons_obs)
+# aghf_wrapper.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
+# # aghf_wrapper.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
 
 
-save_file = False
+# x_ini = np.array(np.concatenate((q_ini, qd_ini), axis=1), order='F')
+# xd_ini = np.array(np.concatenate((qd_ini, qdd_ini), axis=1), order='F')
 
+# x_post_p1 = np.array(np.concatenate((q_post_p1, qd_post_p1), axis=1), order='F')
+# xd_post_p1 = np.array(np.concatenate((qd_post_p1, qdd_post_p1), axis=1), order='F')
+
+# x_fin = np.array(np.concatenate((q_fin, qd_fin), axis=1), order='F')
+# xd_fin = np.array(np.concatenate((qd_fin, qdd_fin), axis=1), order='F')
+
+
+# print("\n***checking initial guess:")
+# flag = aghf_wrapper.constraints_checker(X_cheb_ini, Xd_cheb_ini)
+# if not flag:
+#     print("initial guess violate the obstacles!")
+# else:
+#     print("initial guess is obstacle free!")
+
+# print("\n***checking post phase1:")
+# flag = aghf_wrapper.constraints_checker(X_cheb_post_p1, Xd_cheb_post_p1)
+# if not flag:
+#     print("post phase1 violate the obstacles!")
+# else:
+#     print("post phase1 is obstacle free!")
+
+# print("\n***checking final trajectory:")
+# flag = aghf_wrapper.constraints_checker(X_cheb_fin, Xd_cheb_fin)
+# if not flag:
+#     print("final trajectory violate the obstacles!")
+# else:
+#     print("final trajectory is obstacle free!")
+
+
+# save_file = False
+
+
+# # data_mat = {
+# #     "q_traj": x_ini.T[0:N, :],
+# #     "obs_mat_values": obs_mat.T
+# # }
+# # fp_mat = os.path.join(os.getcwd(), "multi_cons_obs.mat")
+
+# # if save_file:
+# #     savemat(fp_mat, data_mat)
+
+# # data_mat = {
+# #     "q_traj": x_post_p1.T[0:N, :],
+# #     "obs_mat_values": obs_mat.T
+# # }
+# # fp_mat = os.path.join(os.getcwd(), "multi_cons_obs.mat")
+# # if save_file:
+# #     savemat(fp_mat, data_mat)
 
 # data_mat = {
-#     "q_traj": x_ini.T[0:N, :],
+#     "q_traj": x_fin.T[0:N, :],
 #     "obs_mat_values": obs_mat.T
 # }
-# fp_mat = os.path.join(os.getcwd(), "multi_cons_obs.mat")
-
+# fp_mat = os.path.join(os.getcwd(), "multi_cons_obs_state.mat")
 # if save_file:
 #     savemat(fp_mat, data_mat)
 
-# data_mat = {
-#     "q_traj": x_post_p1.T[0:N, :],
-#     "obs_mat_values": obs_mat.T
-# }
-# fp_mat = os.path.join(os.getcwd(), "multi_cons_obs.mat")
-# if save_file:
-#     savemat(fp_mat, data_mat)
-
-data_mat = {
-    "q_traj": x_fin.T[0:N, :],
-    "obs_mat_values": obs_mat.T
-}
-fp_mat = os.path.join(os.getcwd(), "multi_cons_obs_state.mat")
-if save_file:
-    savemat(fp_mat, data_mat)
 
 
+# # g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
 
-# g_value_for_sphere_obs = aghf_wrapper.get_g_value_for_sphere_obs()
+# # # breakpoint()
+
+# # curr_node = g_value_for_sphere_obs[0]
+
+# # for i in range(8):
+# #     for j in range(5):
+# #         print(f"{curr_node[i][j]}\t", end="")
+# #     print()
 
 # # breakpoint()
 
-# curr_node = g_value_for_sphere_obs[0]
 
-# for i in range(8):
-#     for j in range(5):
-#         print(f"{curr_node[i][j]}\t", end="")
-#     print()
+# # breakpoint()
+# # print("\ncomputed g_value_for_sphere_obs matrix:\n")
+# # for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
+# #     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
 
-# breakpoint()
-
-
-# breakpoint()
-# print("\ncomputed g_value_for_sphere_obs matrix:\n")
-# for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
-#     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
-
-# if (flag):
-#     print("\nAll clear, no node is violating the obstacles.\n")
-# else:
-#     print("\ncheck finished.\n")
+# # if (flag):
+# #     print("\nAll clear, no node is violating the obstacles.\n")
+# # else:
+# #     print("\ncheck finished.\n")
 
 
 
