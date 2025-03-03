@@ -1573,7 +1573,7 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
 
   }
 
-  std::cout << "AGHF RHS:\n" << AGHF_RHS << '\n';
+  // std::cout << "AGHF RHS:\n" << AGHF_RHS << '\n';
 }
 
 void AghfPybindWrapper::compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
@@ -3695,9 +3695,62 @@ AghfPybindWrapper::get_g_value_for_input_endpoint_upper_and_lower()
   return g_value_for_input_endpoint_upper_and_lower;
 }
 
-std::tuple<double, double, double> AghfPybindWrapper::get_action_functional_values() 
+// x, xd, and xdd should be the full X matrix
+std::tuple<double, double, double> AghfPybindWrapper::update_L_with_barrier(const Eigen::Ref<VecX> &x, const Eigen::Ref<VecX> &xd, bool compute_endpoint_penalty) 
 {
-  // implement here
+  
+  if (x.size() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  if (xd.size() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+
+  // initialize variables
+  pino::Data data = pino::Data(model);
+  VecX dx_minus_FD = VecX::Zero(2 * model.nv);
+  MatX G = MatX::Identity(2 * model.nv, 2 * model.nv);
+  MatX H = MatX::Identity(model.nv, model.nv);
+  G.topLeftCorner(model.nv, model.nv) = k_diag;
+
+  xp1 = x.head(model.nv);
+  xp2 = x.tail(model.nv);
+  xdp1 = xd.head(model.nv);
+  xdp2 = xd.tail(model.nv);
+
+  double L = 0;
+  double b = 0;
+
+  // compute acceleration
+  pino::aba(model, data, xp1, xp2, zero_vec);
+
+  // compute parts of the Lagrangian
+  dx_minus_FD.head(model.nv) = xdp1 - xp2;
+  dx_minus_FD.tail(model.nv) = xdp2 - data.ddq;
+
+  // compute the mass matrix and update G
+  pino::crba(model, data, xp1);
+  data.M.triangularView<Eigen::StrictlyLower>() = data.M.transpose().triangularView<Eigen::StrictlyLower>();
+  H = data.M;
+  G.bottomRightCorner(model.nv, model.nv) = H * H;
+  L = dx_minus_FD.transpose() * G * dx_minus_FD;
+
+  if (compute_endpoint_penalty) {
+    for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) {
+      b += activated_penalty_at_endpoint_vec[bid]->compute_value(x, xd);
+    }
+  }
+  else {
+    for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++) {
+      b += activated_penalty_vec[bid]->compute_value(x, xd);
+    }
+  }
+
+  return std::make_tuple(L, b, L + b);
+
 }
+
 
 #endif  // PYBIND_WRAPPER_CPP

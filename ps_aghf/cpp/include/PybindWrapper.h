@@ -36,6 +36,7 @@
 #include <vector>
 
 #include "pinocchio/algorithm/aba-derivatives.hpp"
+#include "pinocchio/algorithm/aba.hpp"
 #include "pinocchio/algorithm/crba.hpp"
 #include "pinocchio/algorithm/joint-configuration.hpp"
 #include "pinocchio/algorithm/rnea-derivatives.hpp"
@@ -872,7 +873,8 @@ class AghfPybindWrapper
 
   std::vector<MatX> get_g_value_for_input_endpoint_upper_and_lower();
 
-  std::tuple<double, double, double> get_action_functional_values();
+  std::tuple<double, double, double> update_L_with_barrier(const Eigen::Ref<VecX> &x, const Eigen::Ref<VecX> &xd, bool compute_endpoint_penalty);
+
 };
 
 #endif  // PYBIND_WRAPPER_HPP

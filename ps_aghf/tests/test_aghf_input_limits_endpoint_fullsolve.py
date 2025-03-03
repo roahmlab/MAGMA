@@ -18,10 +18,10 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
 
     def setUp(self):
         self.p = 5
-        self.k = 0
+        self.k = 1e5
         self.c_cons = 50
-        self.k_cons = 10
-        self.s_max = 1e-6
+        self.k_cons = 1e5
+        self.s_max = 1e-4
 
         self.abs_tol = 1e-4
         self.rel_tol = 1e-4
@@ -70,14 +70,14 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         #                                   max_steps=self.max_steps, ns_points=self.ns_points, j_type=self.j_type, fp_urdf=self.fp_urdf, c_cons=self.c_cons, k_cons=self.k_cons, u_lower=self.u_min,
         #                                   u_upper=self.u_max, q_traj=self.q_traj)
 
-        cons_flag = np.array([0, 0, 1, 0, 0, 0, 0, 0])
+        cons_flag = np.array([0, 0, 0, 1, 0, 0, 0, 0])
         # parameter set
         pset = ParameterSetActivated(p=self.p, N=self.N, X0=self.x0, Xf=self.xf, name=self.run_name, s_max=self.s_max, k=self.k, abs_tol=self.abs_tol, rel_tol=self.rel_tol, method_name=self.method_name,
                                     max_steps=self.max_steps, ns_points=self.ns_points, j_type=self.j_type, fp_urdf=self.fp_urdf, cons_flag=cons_flag, scenario_name=self.run_name,
                                     c_cons_input=self.c_cons, k_cons_input=self.k_cons, u_lower_input=-self.u_max, u_upper_input=self.u_max,
                                     c_cons_input_endpoint=self.c_cons, k_cons_input_endpoint=self.k_cons, u_lower_input_endpoint=-self.u_max, u_upper_input_endpoint=self.u_max, q_traj=self.q_traj)
 
-        result = Experiment.run_single_static_phase1_phase2(pset=pset, timeout=self.timeout, use_jacobian=False, print_debug=False)
+        result = Experiment.run_single_static(pset=pset, timeout=self.timeout, use_jacobian=False, print_debug=False)
 
         print(f"Finished solving in: {result.t_solve} seconds.")
 
@@ -109,12 +109,12 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         print("u^2 of the AGHF solution: ", u_sq_aghf)
 
         # Uncomment this block to plot the quantities along the s-span
-        action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+        action_functional_vec, barrier_vec, action_functional_with_barrier_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
             u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(self.dt, sol)
-        plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, accel_dif_vec, 
-            norm_dps_values_ds_vec, u_sq_vec, real_s_span)
-
-
+        print("finished getting action functional")
+        plot_along_s_span_from_vecs(action_functional_vec, barrier_vec, action_functional_with_barrier_vec, real_s_span)
+        print("finished plotting")
+        # import ipdb; ipdb.set_trace()
         # post processing: forward simulate the AGHF solution
         k_pos = 100
         k_vel = 100
