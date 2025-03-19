@@ -82,7 +82,7 @@ u_max = np.array([150, 500, 200, 50]).reshape(-1, 1).astype(dtype=np.double, ord
 
 # u_max = data_scenario["u_max"].astype(dtype=np.double, order='F').reshape(N, 1)
 # constraints
-cons_flag = np.array([0, 0, 1, 1, 0, 0])
+cons_flag = np.array([0, 0, 1, 1, 0, 0, 0, 0])
 # parameter set
 pset_ph1 = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max_ph1, k=k_ph1, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
                              max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=urdf_file, cons_flag=cons_flag, scenario_name=run_name, 

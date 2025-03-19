@@ -122,7 +122,7 @@ print("k_cons: ", k_cons)
 
 # pset parameters
 name = 'boxes'
-cons_flag = [0, 0, 0, 0, 0, 0, 1]
+cons_flag = [0, 0, 0, 0, 0, 0, 1, 0]
 scenario_name = "dummy"
 joint_spheres = [0.05] * N
 

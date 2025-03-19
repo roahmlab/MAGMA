@@ -116,25 +116,26 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         print("finished plotting")
         # import ipdb; ipdb.set_trace()
         # post processing: forward simulate the AGHF solution
-        k_pos = 100
-        k_vel = 100
-        method_name_int = 'BDF'
-        lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel)
-        x0 = post_aghf.X0
-        t_simul = [t_interp[0], t_interp[-1]]
-        solution = solve_ivp(lam_ode, t_simul, x0.squeeze(), method=method_name_int, t_eval=t_interp)
-        U_actual = np.zeros(shape=(t_interp.shape[0], post_aghf.N))
 
-        for ii in range(solution.y.shape[1]):
-            U_actual[ii, :] = get_u_curr(t_interp[ii], solution.y[:, ii], U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel)
-
-        num_cols = 4
-        num_rows = math.ceil(post_aghf.N / num_cols)
-
-        do_plot = True
+        do_plot = False
         
         if do_plot:
 
+            k_pos = 100
+            k_vel = 100
+            method_name_int = 'BDF'
+            lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel)
+            x0 = post_aghf.X0
+            t_simul = [t_interp[0], t_interp[-1]]
+            solution = solve_ivp(lam_ode, t_simul, x0.squeeze(), method=method_name_int, t_eval=t_interp)
+            U_actual = np.zeros(shape=(t_interp.shape[0], post_aghf.N))
+
+            for ii in range(solution.y.shape[1]):
+                U_actual[ii, :] = get_u_curr(t_interp[ii], solution.y[:, ii], U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel)
+
+            num_cols = 4
+            num_rows = math.ceil(post_aghf.N / num_cols)
+        
             # plot solution trajectories
             fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))
             axs = axs.flatten()

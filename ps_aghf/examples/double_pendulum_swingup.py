@@ -71,15 +71,26 @@ print("norm u^2 of the AGHF solution: ", u_fin)
 
 sol = post_aghf.first_result.sol
 
+# # Compute how the action functional, norm u^2 and other values evolved as the AGHF solves 
+# action_functional_vec, vel_dif_vec, accel_dif_vec, \
+#     norm_dps_values_ds_vec, u_sq_vec, real_s_span, _, _, _, _ = \
+#     post_aghf.compute_along_s(dt, sol)
+    
+# # Plot the evolution of the action functional,
+# # the dynamics errors (vel_dif = (xdp1-xp2), accel_dif = (xddp1 - xdp2)), 
+# # the norm of the ps_values (which is a proxy for dx/ds) and norm u^2
+# plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, 
+#                                 accel_dif_vec, norm_dps_values_ds_vec, 
+#                                 u_sq_vec, real_s_span)
+
 # Compute how the action functional, norm u^2 and other values evolved as the AGHF solves 
-action_functional_vec, vel_dif_vec, accel_dif_vec, \
-    norm_dps_values_ds_vec, u_sq_vec, real_s_span, _, _, _, _ = \
-    post_aghf.compute_along_s(dt, sol)
+action_functional_vec, barrier_vec, action_functional_with_barrier_vec, vel_dif_vec, accel_dif_vec, \
+norm_dps_values_ds_vec, u_sq_vec, real_s_span, _, _, _, _ = \
+post_aghf.compute_along_s(dt, sol)
     
 # Plot the evolution of the action functional,
 # the dynamics errors (vel_dif = (xdp1-xp2), accel_dif = (xddp1 - xdp2)), 
 # the norm of the ps_values (which is a proxy for dx/ds) and norm u^2
-plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, 
-                                accel_dif_vec, norm_dps_values_ds_vec, 
-                                u_sq_vec, real_s_span)
+plot_along_s_span_from_vecs(action_functional_vec, barrier_vec, action_functional_with_barrier_vec, real_s_span)
+
 plt.show()

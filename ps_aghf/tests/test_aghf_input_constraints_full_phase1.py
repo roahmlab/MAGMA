@@ -67,7 +67,7 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
     def test_run(self):
 
         pset = ParameterSetActivated(p=self.p, N=self.N, X0=self.x0, Xf=self.xf, name=self.run_name, s_max=self.s_max, k=self.k, abs_tol=self.abs_tol, rel_tol=self.rel_tol, method_name=self.method_name,
-                                    max_steps=self.max_steps, ns_points=self.ns_points, j_type=self.j_type, fp_urdf=self.fp_urdf, cons_flag=np.array([0, 0, 1, 1, 0, 0, 0]), scenario_name=self.scenario_name,
+                                    max_steps=self.max_steps, ns_points=self.ns_points, j_type=self.j_type, fp_urdf=self.fp_urdf, cons_flag=np.array([0, 0, 1, 1, 0, 0, 0, 0]), scenario_name=self.scenario_name,
                                     c_cons_input=self.c_cons, k_cons_input=self.k_cons, u_lower_input=self.u_min, u_upper_input=self.u_max,
                                     c_cons_input_endpoint=self.c_cons, k_cons_input_endpoint=self.k_cons, u_lower_input_endpoint=self.u_min, u_upper_input_endpoint=self.u_max, 
                                     q_traj=self.q_traj)

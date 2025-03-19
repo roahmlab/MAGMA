@@ -108,7 +108,7 @@ print("c_cons: ", c_cons)
 print("k_cons: ", k_cons)
 
 pset = ParameterSetActivated(p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, method_name=method_name,
-                                    max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=np.array([0, 1, 0, 0, 0, 0, 0]), scenario_name=SCENARIO_NAME, 
+                                    max_steps=max_steps, ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, cons_flag=np.array([0, 1, 0, 0, 0, 0, 0, 0]), scenario_name=SCENARIO_NAME, 
                                     c_cons_state=c_cons, k_cons_state=k_cons, x_lower_state= x_lower_state, x_upper_state=x_upper_state, 
                                     q_traj=q_traj)
 

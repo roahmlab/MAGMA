@@ -179,7 +179,7 @@ def plot_along_s_span_from_vecs(action_functional_vec, barrier_vec, action_funct
 
     plt.xlabel("s-value")  # Common x-axis label
     
-    plt.savefig("evolution_new.png")
+    # plt.savefig("evolution_new.png")
     
 def plot_data(x, y, xlabel=None, ylabel=None, title=None, 
               font_size=12, ylog=False, xlog=False, 
