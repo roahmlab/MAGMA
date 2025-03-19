@@ -50,6 +50,9 @@ if big_df['post_fwd_sim_constraint_checker_obs'].unique()[0] != 1:
 if big_df['inf_norm'].max() > 0.05:
     raise("wrong assumptions")
 
+# ipdb.set_trace()
+
+
 # do the intersection
 # scenario_names_int = ['scenario_h_4_p7_from_aghf', 'scenario_e_10_p7_from_aghf',
 #        'scenario_h_8_p7_from_aghf', 'scenario_e_5_p7_from_aghf',
@@ -73,13 +76,24 @@ if big_df['inf_norm'].max() > 0.05:
 #                         'scenario_e_7_p7_from_aghf']
 
 # Selection for time_budget = 1.0s
-scenario_names_int = ['scenario_h_3_p7_from_aghf', 'scenario_h_6_p7_from_aghf',
-                      'scenario_h_9_p7_from_aghf', 'scenario_e_4_p7_from_aghf', 
-                      'scenario_e_5_p7_from_aghf', 'scenario_e_1_p7_from_aghf', 
-                      'scenario_e_6_p7_from_aghf', 'scenario_h_8_p7_from_aghf', 
-                      'scenario_h_5_p7_from_aghf', 'scenario_h_7_p7_from_aghf',
-                        'scenario_e_10_p7_from_aghf', 'scenario_e_7_p7_from_aghf']
+# scenario_names_int = ['scenario_h_3_p7_from_aghf', 'scenario_h_6_p7_from_aghf',
+#                       'scenario_h_9_p7_from_aghf', 'scenario_e_4_p7_from_aghf', 
+#                       'scenario_e_5_p7_from_aghf', 'scenario_e_1_p7_from_aghf', 
+#                       'scenario_e_6_p7_from_aghf', 'scenario_h_8_p7_from_aghf', 
+#                       'scenario_h_5_p7_from_aghf', 'scenario_h_7_p7_from_aghf',
+#                         'scenario_e_10_p7_from_aghf', 'scenario_e_7_p7_from_aghf']
 
+# Consider all the scenarios
+scenario_names_int = ['scenario_e_9_p7_from_aghf', 'scenario_h_4_p7_from_aghf', 
+                        'scenario_h_3_p7_from_aghf', 'scenario_h_1_p7_from_aghf',
+                        'scenario_e_2_p7_from_aghf', 'scenario_h_9_p7_from_aghf',
+                        'scenario_e_1_p7_from_aghf', 'scenario_e_5_p7_from_aghf', 
+                        'scenario_h_5_p7_from_aghf', 'scenario_h_6_p7_from_aghf',
+                        'scenario_e_6_p7_from_aghf', 'scenario_h_8_p7_from_aghf', 
+                        'scenario_e_8_p7_from_aghf', 'scenario_h_2_p7_from_aghf',
+                        'scenario_h_10_p7_from_aghf', 'scenario_e_7_p7_from_aghf',
+                        'scenario_e_3_p7_from_aghf', 'scenario_e_10_p7_from_aghf', 
+                        'scenario_e_4_p7_from_aghf', 'scenario_h_7_p7_from_aghf']
 # ipdb.set_trace()
 
 # to only report the intersection
