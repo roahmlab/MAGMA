@@ -20,6 +20,8 @@ import pinocchio as pin
 import scipy.integrate as integrate
 import copy
 
+from numpy.testing import assert_allclose
+
 
 class Aghf(Cheb):
     def __init__(self, pset, print_debug=False, log_fn="log.txt", abs_tol_lagr=1e-10, 
@@ -139,6 +141,14 @@ class Aghf(Cheb):
                     pset.c_cons_box,
                     pset.k_cons_box
                 )
+            if pset.cons_flag[7]:
+                print("setting activated accel endpoint constraints")
+                if (pset.a_lower_accel_endpoint is None or pset.a_upper_accel_endpoint is None):
+                    raise Exception("Accel endpoint limits not set for accel endpoint constraints.")
+                self.aghf_wrapper.set_activated_accel_limits_endpoint(pset.a_lower_accel_endpoint,
+                                                                      pset.a_upper_accel_endpoint,
+                                                                      pset.c_cons_accel_endpoint,
+                                                                      pset.k_cons_accel_endpoint)
 
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
         """
@@ -244,7 +254,8 @@ class Aghf(Cheb):
                 conditions
         """
         Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values)
-
+        # print(f"s: {s}")
+        
         if self.mode == "general":
             # This is the code that will be used with the new formulation of the barrier function
             # Update with the new compute_AGHF_RHS, with scaling factor invovled
@@ -274,6 +285,7 @@ class Aghf(Cheb):
             with open(self.log_fn, 'a') as log_file:
                 print(log_string, file=log_file)
 
+        # import sys; exit(1)
         return d_ps_values_ds
     
     def compute_jacobian(self, s, ps_values, h=1e-8):
@@ -338,6 +350,46 @@ class Aghf(Cheb):
         J[:, :] = self.J_rhs[:, :]
         return 0
 
+    def get_action_functional_with_barrier(self, ps_values, dt):
+        """
+        Calculate the action functional with barriers for given Xi and dXi.
+
+        This method computes the action functional in 3 ways:
+        1. Only the action functional (excluding barriers)
+        2. Only the barriers
+        3. The entire action functional (including barriers)
+
+        Parameters:
+            - Xi (np.ndarray): The state variable for which the action functional is to be computed.
+            - dXi (np.ndarray): The derivative of the state variable Xi.
+            - dt (float): time step to use for the riemman sum
+
+        Returns
+            - computed action functional excluding barriers (float)
+            - computed barriers (float)
+            - computed action functional with barriers (float)
+        """
+        num_steps = int((2 / dt) + 1)
+        t = np.linspace(self.cheb_t[0], self.cheb_t[-1], num_steps)
+        X_spec_t, Xd_spec_t = self.get_X_Xd_spec_t(ps_values, t)
+
+        total_L, total_b, total_L_b = 0, 0, 0
+
+        for i in range(len(t)):
+            L, b, L_b = 0, 0, 0
+
+            if (t[i] == self.cheb_t[0] or t[i] == self.cheb_t[-1]):
+                L, b, L_b = self.aghf_wrapper.update_L_with_barrier(X_spec_t[i], Xd_spec_t[i], True)
+            else:
+                L, b, L_b = self.aghf_wrapper.update_L_with_barrier(X_spec_t[i], Xd_spec_t[i], False)
+
+            total_L += L * dt
+            total_b += b * dt
+            total_L_b += L_b * dt
+
+        return total_L, total_b, total_L_b
+    
+
     def get_action_functional(self, Xi, dXi):
         """
         Calculate the action functional for given Xi and dXi.
@@ -399,6 +451,8 @@ class Aghf(Cheb):
         data = self.model.createData()
         G[ : self.N, : self.N ] = K_diag
         num_samples = X.shape[0]
+
+        # import ipdb; ipdb.set_trace()
 
         for ii in range(num_samples):
             # Extract
@@ -605,6 +659,91 @@ class PostAghf(Aghf):
             u_sq = dt * np.sum(norm_u_real)
         return u_sq, u
 
+    # def compute_along_s(self, dt, sol):
+    #     """
+    #     Computes various metrics along the s_span for given trajectories.
+    #     Args:
+    #         - dt (float): Time step to use for the Riemann sum.
+    #         - sol (np.ndarray): Solution array containing the trajectories.
+    #     Returns:
+    #         - tuple: A tuple containing the following elements:
+    #             - action_functional_vec (np.ndarray): Array of action functional values for each trajectory.
+    #             - vel_dif_vec (np.ndarray): Array of velocity differences for each trajectory.
+    #             - accel_dif_vec (np.ndarray): Array of acceleration differences for each trajectory.
+    #             - norm_dps_values_ds_vec (np.ndarray): Array of norms of d_ps_values_ds for each trajectory.
+    #             - u_sq_vec (np.ndarray): Array of squared control inputs for each trajectory.
+    #             - real_s_span (np.ndarray): The real s_span corresponding to the number of trajectories.
+    #             - Q_mat (np.ndarray): Matrix of q values for each trajectory.
+    #             - Qd_mat (np.ndarray): Matrix of qd values for each trajectory.
+    #             - Qdd_mat (np.ndarray): Matrix of qdd values for each trajectory.
+    #             - U_mat (np.ndarray): Matrix of control inputs for each trajectory.
+    #     """
+        
+    #     # """
+    #     # Args:
+    #     #     dt: float: time step to use for the riemman sum
+    #     # """
+    #     # computes cout / actoin_function / vel_dif along s_span
+    #     # ipdb.set_trace()
+    #     num_trajectories = sol.shape[0]
+    #     s_span = self.s_span
+    #     real_s_span = s_span[ : num_trajectories]
+
+    #     action_functional_vec = np.zeros(num_trajectories)
+    #     vel_dif_vec = np.zeros(num_trajectories)
+    #     accel_dif_vec = np.zeros(num_trajectories)
+    #     norm_dps_values_ds_vec = np.zeros(num_trajectories)
+    #     u_sq_vec = np.zeros(num_trajectories)
+        
+
+    #     num_points = int((2 / dt) + 1)
+    #     t = np.linspace(-1, 1, num_points)
+
+    #     Q_mat = np.zeros(shape=(num_trajectories, num_points, self.N), dtype=np.double)
+    #     Qd_mat = np.zeros(shape=(num_trajectories, num_points, self.N), dtype=np.double)
+    #     Qdd_mat = np.zeros(shape=(num_trajectories, num_points, self.N), dtype=np.double)
+    #     U_mat = np.zeros(shape=(num_trajectories, num_points, self.N))
+
+    #     for ii in range(num_trajectories):
+    #         # print(f"{ii} /  {len(real_s_span)}")
+    #         ps_values = sol[ii, :]
+    #         Xi = self.encode(ps_values)
+    #         dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
+    #         ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
+    #         Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values)
+
+    #         # ------------------------------------------------------------ #
+    #         # NOTE: # NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:
+    #         # I commented this line because we didn't need this value
+    #         # for post processing and it was taking too much computation
+    #         # time
+            
+    #         action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
+
+    #         # NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:
+    #         # ------------------------------------------------------------ #
+
+    #         vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi_e, dXi_e)
+    #         accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi_e, ddXi_e)
+    #         d_ps_values_ds = self.compute_d_ps_values_ds(Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf)
+
+    #         # n_elems = d_ps_values_ds.size
+    #         # norm_dps_values_ds_vec[ii] = np.linalg.norm(d_ps_values_ds) / n_elems
+    #         norm_dps_values_ds_vec[ii] = np.linalg.norm(d_ps_values_ds, ord=np.inf)
+
+    #         q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
+    #         Q_mat[ii, :, :] = q
+    #         Qd_mat[ii, :, :] = qd
+    #         Qdd_mat[ii, :, :] = qdd
+    #         u_sq_U_mat = self.compute_u_sq(q, qd, qdd, dt)
+    #         u_sq_vec[ii] = u_sq_U_mat[0]
+    #         # ipdb.set_trace()
+    #         U_mat[ii, :, :] = u_sq_U_mat[1].reshape(-1, self.N)
+
+    #     return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+    #            u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat
+
+
     def compute_along_s(self, dt, sol):
         """
         Computes various metrics along the s_span for given trajectories.
@@ -636,6 +775,8 @@ class PostAghf(Aghf):
         real_s_span = s_span[ : num_trajectories]
 
         action_functional_vec = np.zeros(num_trajectories)
+        barrier_vec = np.zeros(num_trajectories)
+        action_functional_with_barrier_vec = np.zeros(num_trajectories)
         vel_dif_vec = np.zeros(num_trajectories)
         accel_dif_vec = np.zeros(num_trajectories)
         norm_dps_values_ds_vec = np.zeros(num_trajectories)
@@ -664,7 +805,8 @@ class PostAghf(Aghf):
             # for post processing and it was taking too much computation
             # time
             
-            action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
+            # action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
+            action_functional_vec[ii], barrier_vec[ii], action_functional_with_barrier_vec[ii] = self.get_action_functional_with_barrier(ps_values, dt)
 
             # NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:
             # ------------------------------------------------------------ #
@@ -686,7 +828,7 @@ class PostAghf(Aghf):
             # ipdb.set_trace()
             U_mat[ii, :, :] = u_sq_U_mat[1].reshape(-1, self.N)
 
-        return action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+        return action_functional_vec, barrier_vec, action_functional_with_barrier_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat
 
     def compute_along_s_doubleint(self, dt, sol):

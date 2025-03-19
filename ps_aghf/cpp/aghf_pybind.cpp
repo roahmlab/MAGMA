@@ -52,6 +52,8 @@ PYBIND11_MODULE(aghf_pybind, m)
            &AghfPybindWrapper::set_activated_input_limits)
       .def("set_activated_input_limits_endpoint",
            &AghfPybindWrapper::set_activated_input_limits_endpoint)
+     .def("set_activated_accel_limits_endpoint",
+           &AghfPybindWrapper::set_activated_accel_limits_endpoint)
       .def("set_activated_obstacles",
            &AghfPybindWrapper::set_activated_obstacles)
       .def("set_q_trajectory_penalty",
@@ -65,8 +67,12 @@ PYBIND11_MODULE(aghf_pybind, m)
            &AghfPybindWrapper::get_g_value_for_upper_and_lower)
       .def("get_g_value_for_input_upper_and_lower",
            &AghfPybindWrapper::get_g_value_for_input_upper_and_lower)
+      .def("get_g_value_for_input_endpoint_upper_and_lower",
+           &AghfPybindWrapper::get_g_value_for_input_endpoint_upper_and_lower)
      .def("set_activated_box_obstacles", 
           &AghfPybindWrapper::set_activated_box_obstacles)
      .def("get_g_value_for_box_obs",
-          &AghfPybindWrapper::get_g_value_for_box_obs);
+          &AghfPybindWrapper::get_g_value_for_box_obs)
+     .def("update_L_with_barrier",
+          &AghfPybindWrapper::update_L_with_barrier);
 }

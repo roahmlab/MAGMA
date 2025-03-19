@@ -729,19 +729,41 @@ void AghfPybindWrapper::set_activated_input_limits_endpoint(
   activated_penalty_at_endpoint_vec.push_back(std::make_unique<ActivatedInputLimitsEndpointPenalty>(
     model, data, inputLimitsEndpointLower_inp, c_cons_inp, k_cons_inp));
   
-  // for (int i = 0; i < inputLimitsLower_inp.size(); i++) {
-  // lower_diff_input_ineq_cons_vec.push_back(std::make_unique<LowerDifferenceInequalityConstraint>(
-  //   inputLimitsLower_inp(i)));
-  // }
+  for (int i = 0; i < inputLimitsEndpointLower_inp.size(); i++) {
+    lower_diff_input_endpoint_ineq_cons_vec.push_back(std::make_unique<LowerDifferenceInequalityConstraint>(inputLimitsEndpointLower_inp(i)));
+  }
 
   activated_penalty_at_endpoint_vec.push_back(std::make_unique<ActivatedInputLimitsEndpointPenalty>(
     model, data, inputLimitsEndpointUpper_inp, c_cons_inp, k_cons_inp));
 
-  // for (int i = 0; i < inputLimitsUpper_inp.size(); i++) {
-  // upper_diff_input_ineq_cons_vec.push_back(std::make_unique<UpperDifferenceInequalityConstraint>(
-  //   inputLimitsUpper_inp(i)));
-  // }
+  for (int i = 0; i < inputLimitsEndpointUpper_inp.size(); i++) {
+    upper_diff_input_endpoint_ineq_cons_vec.push_back(std::make_unique<UpperDifferenceInequalityConstraint>(inputLimitsEndpointUpper_inp(i)));
+  }
 
+}
+
+void AghfPybindWrapper::set_activated_accel_limits_endpoint(const Eigen::Ref<VecX> accelLimitsEndpointLower_inp,
+                                                            const Eigen::Ref<VecX> accelLimitsEndpointUpper_inp,
+                                                            const double c_cons_inp,
+                                                            const double k_cons_inp) 
+{
+  if (accelLimitsEndpointLower_inp.size() != model.nv || accelLimitsEndpointUpper_inp.size() != model.nv) {
+      throw std::invalid_argument("Lower accel limits or upper accel limits has wrong dimensions.");
+  }
+
+  if (c_cons_inp <= 0) {
+      throw std::invalid_argument("c_cons_inp must be positive!");
+  }
+
+  if (k_cons_inp <= 0) {
+      throw std::invalid_argument("k_cons_inp must be positive!");
+  }
+
+  activated_penalty_at_endpoint_vec.push_back(std::make_unique<ActivatedAccelLimitsEndpointPenalty>(
+    model, data, accelLimitsEndpointLower_inp, c_cons_inp, k_cons_inp));
+  
+  activated_penalty_at_endpoint_vec.push_back(std::make_unique<ActivatedAccelLimitsEndpointPenalty>(
+    model, data, accelLimitsEndpointUpper_inp, c_cons_inp, k_cons_inp));                                    
 }
 
 void AghfPybindWrapper::CRBA_D(const Eigen::Ref<VecX> xp1,
@@ -1399,6 +1421,12 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
     throw std::invalid_argument("AGHF_RHS has wrong dimensions!");
   }
 
+  // std::cout << "x:\n" << x << '\n';
+  // std::cout << "xd:\n" << xd << '\n';
+  // std::cout << "xdd:\n" << xdd << '\n';
+  // std::cout << "x0_x0d_x0dd:\n" << x0_x0d_x0dd << '\n';
+  // std::cout << "xf_xfd_xfdd:\n" << xf_xfd_xfdd << '\n';
+
   // compute endpoint penalties
   d_penalty0_dx.setZero();
   d_dt_d_penalty0_dxd.setZero();
@@ -1409,9 +1437,12 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
   x0dp1 = x0_x0d_x0dd.row(1).head(model.nv);
   CRBA_D(x0p1, x0dp1);
 
+  // int total_b0_value = 0;
+  // int total_bf_value = 0;
+
   for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
   {
-    
+    // total_b0_value += activated_penalty_at_endpoint_vec[bid]->compute_value(x0_x0d_x0dd.row(0), x0_x0d_x0dd.row(1));
     std::pair<VecX, VecX> derivatives_x0 = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(x0_x0d_x0dd.row(0), x0_x0d_x0dd.row(1), x0_x0d_x0dd.row(2), H, H_dot, C_dot);
     d_penalty0_dx += derivatives_x0.first;
 
@@ -1423,11 +1454,17 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
 
   for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) 
   {
-
+    // total_bf_value += activated_penalty_at_endpoint_vec[bid]->compute_value(xf_xfd_xfdd.row(0), xf_xfd_xfdd.row(1));
     std::pair<VecX, VecX> derivatives_xf = activated_penalty_at_endpoint_vec[bid]->compute_derivatives(xf_xfd_xfdd.row(0), xf_xfd_xfdd.row(1), xf_xfd_xfdd.row(2), H, H_dot, C_dot);
     d_penaltyf_dx += derivatives_xf.first;
 
   }
+
+  // std::cout << "b0_value: " << total_b0_value << '\n';
+  // std::cout << "bf_value: " << total_bf_value << '\n';
+
+  // std::cout << "overall db0_dxd: \n" << d_penalty0_dx << '\n';
+  // std::cout << "overall dbf_dxd: \n" << d_penaltyf_dx << '\n';
 
   for (size_t i = 0; i < num_samples; i++)
   {
@@ -1535,6 +1572,8 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
         G_inv * (d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes - i) * d_penaltyf_dx));
 
   }
+
+  // std::cout << "AGHF RHS:\n" << AGHF_RHS << '\n';
 }
 
 void AghfPybindWrapper::compute_PSAGHF_jac_PHASE1(const Eigen::Ref<MatX> x,
@@ -2564,7 +2603,7 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
         (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) + (d_dt_d_penalty_dxd - d_penalty_dx) + 
          (d_dt_d_penalty0_dxd - (D(Eigen::last, num_ps_nodes - i) * d_penalty0_dx)) +
          (d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes - i) * d_penaltyf_dx));
-
+    std::cout << "AGHF RHS:\n" << AGHF_RHS << '\n';
   }
 }
 
@@ -3202,6 +3241,7 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
   g_value_for_sphere_obs.clear();
   g_value_for_upper_and_lower.clear();
   g_value_for_input_upper_and_lower.clear();
+  g_value_for_input_endpoint_upper_and_lower.clear();
   g_value_for_box_obs.clear();
 
   bool flag = true;
@@ -3360,14 +3400,54 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
     }
 
     // lastly we deal with input constraints
-    if (!upper_diff_input_ineq_cons_vec.empty())
-    {
-      if (upper_diff_input_ineq_cons_vec.size() !=
-          lower_diff_input_ineq_cons_vec.size())
+
+
+    if ((i == 0 || i == x.rows() - 1) && !upper_diff_input_endpoint_ineq_cons_vec.empty()) {
+      if (upper_diff_input_endpoint_ineq_cons_vec.size() != lower_diff_input_endpoint_ineq_cons_vec.size()) {
+        throw std::invalid_argument("upper_diff_input_endpoint_ineq_cons_vec and lower_diff_input_endpoint_ineq_cons_vec have different sizes!");
+      }
+
+      MatX input_endpoint_upperlower(upper_diff_input_endpoint_ineq_cons_vec.size(), 2);
+
+      VecX q = x_i.head(model.nv);
+      VecX v = x_i.tail(model.nv);
+      VecX a = xd_i.tail(model.nv);
+      VecX u = pino::rnea(model, data, q, v, a);
+
+      for (size_t j = 0; j < upper_diff_input_endpoint_ineq_cons_vec.size(); j++)
       {
-        throw std::invalid_argument(
-            "upper_diff_input_ineq_cons_vec and lower_diff_input_ineq_cons_vec "
-            "have different size!");
+        double u_j = u(j);
+        curr_g = upper_diff_input_endpoint_ineq_cons_vec[j]->compute_value(u_j);
+        input_endpoint_upperlower(j, 0) = curr_g;
+        if (curr_g > 0)
+        {
+          flag = false;
+          std::cout << "Upper endpoint input limit violated: at node [" << i
+                    << "], input limit[" << j
+                    << "] violated. Actual u = " << u_j << ", u_upper_limit = "
+                    << upper_diff_input_endpoint_ineq_cons_vec[j]->upper_limit
+                    << std::endl;
+        }
+        curr_g = lower_diff_input_endpoint_ineq_cons_vec[j]->compute_value(u_j);
+        input_endpoint_upperlower(j, 1) = curr_g;
+        if (curr_g > 0)
+        {
+          flag = false;
+          std::cout << "Lower endpoint input limit violated: at node [" << i
+                    << "], input limit[" << j
+                    << "] violated. Actual u = " << u_j << ", u_lower_limit = "
+                    << lower_diff_input_endpoint_ineq_cons_vec[j]->lower_limit
+                    << std::endl;
+        }
+      }
+      g_value_for_input_endpoint_upper_and_lower.push_back(input_endpoint_upperlower);
+
+    }
+
+    if ((i > 0 && i < x.rows() - 1) && !upper_diff_input_ineq_cons_vec.empty()) {
+
+      if (upper_diff_input_ineq_cons_vec.size() != lower_diff_input_ineq_cons_vec.size()) {
+        throw std::invalid_argument("upper_diff_input_ineq_cons_vec and lower_diff_input_ineq_cons_vec have different sizes!");
       }
 
       MatX input_upperlower(upper_diff_input_ineq_cons_vec.size(), 2);
@@ -3404,7 +3484,9 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
         }
       }
       g_value_for_input_upper_and_lower.push_back(input_upperlower);
+
     }
+
   }
   return flag;
 }
@@ -3622,5 +3704,69 @@ AghfPybindWrapper::get_g_value_for_box_obs()
 {
   return g_value_for_box_obs;
 }
+
+std::vector<Eigen::MatrixXd>
+AghfPybindWrapper::get_g_value_for_input_endpoint_upper_and_lower()
+{
+  return g_value_for_input_endpoint_upper_and_lower;
+}
+
+// x, xd, and xdd should be the full X matrix
+std::tuple<double, double, double> AghfPybindWrapper::update_L_with_barrier(const Eigen::Ref<VecX> &x, const Eigen::Ref<VecX> &xd, bool compute_endpoint_penalty) 
+{
+  
+  if (x.size() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  if (xd.size() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+
+  // initialize variables
+  pino::Data data = pino::Data(model);
+  VecX dx_minus_FD = VecX::Zero(2 * model.nv);
+  MatX G = MatX::Identity(2 * model.nv, 2 * model.nv);
+  MatX H = MatX::Identity(model.nv, model.nv);
+  G.topLeftCorner(model.nv, model.nv) = k_diag;
+
+  xp1 = x.head(model.nv);
+  xp2 = x.tail(model.nv);
+  xdp1 = xd.head(model.nv);
+  xdp2 = xd.tail(model.nv);
+
+  double L = 0;
+  double b = 0;
+
+  // compute acceleration
+  pino::aba(model, data, xp1, xp2, zero_vec);
+
+  // compute parts of the Lagrangian
+  dx_minus_FD.head(model.nv) = xdp1 - xp2;
+  dx_minus_FD.tail(model.nv) = xdp2 - data.ddq;
+
+  // compute the mass matrix and update G
+  pino::crba(model, data, xp1);
+  data.M.triangularView<Eigen::StrictlyLower>() = data.M.transpose().triangularView<Eigen::StrictlyLower>();
+  H = data.M;
+  G.bottomRightCorner(model.nv, model.nv) = H * H;
+  L = dx_minus_FD.transpose() * G * dx_minus_FD;
+
+  if (compute_endpoint_penalty) {
+    for (size_t bid = 0; bid < activated_penalty_at_endpoint_vec.size(); bid++) {
+      b += activated_penalty_at_endpoint_vec[bid]->compute_value(x, xd);
+    }
+  }
+  else {
+    for (size_t bid = 0; bid < activated_penalty_vec.size(); bid++) {
+      b += activated_penalty_vec[bid]->compute_value(x, xd);
+    }
+  }
+
+  return std::make_tuple(L, b, L + b);
+
+}
+
 
 #endif  // PYBIND_WRAPPER_CPP

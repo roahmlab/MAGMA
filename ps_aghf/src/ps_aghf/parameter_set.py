@@ -73,6 +73,7 @@ class ParameterSetBase(Cheb):
         # update init_ps_values to match q_traj
         if q_traj is not None:
             self.q_traj = q_traj
+            # print("here in q_traj")
             self.init_ps_values = self.generate_ps_traj_from_q_traj(q_traj)
             self.validate_initial_trajectory()
         
@@ -314,7 +315,8 @@ class ParameterSetActivated(ParameterSetBase):
                  boxes=None,
                  k_cons_box=None,
                  c_cons_box=None,
-                 joint_spheres=None):
+                 joint_spheres=None,
+                 c_cons_accel_endpoint=None, k_cons_accel_endpoint=None, a_lower_accel_endpoint=None, a_upper_accel_endpoint=None):
         """
         Initializes the ParameterSetActivatedSimpleSphere class for trajectory generation problems with sphere obstacle avoidance constraints.
 
@@ -335,7 +337,7 @@ class ParameterSetActivated(ParameterSetBase):
             - fp_urdf (str): File path to the URDF file.
             - cons_flag (np.ndarray): an array of shape (6,) that contain 0s and 1s, to 
                 indicate the type of constraints that is taking into consideration, 1 = 
-                True, 0 = False. [obs, state_limit, input, input_endpoint, contact, trajectory_tracking]
+                True, 0 = False. [obs, state_limit, input, input_endpoint, contact, trajectory_tracking, box_obs, accel_endpoint]
             - c_cons (float): Constraint activation function coefficient controlling how sharply the penalty activates upon constraint violation.
             - k_cons (float): Constraint penalty parameter.
             - obs_mat (np.ndarray): Obstacle matrix (num_obstacles, 4) where each row is [x, y, z, r] (center and radius of the sphere).
@@ -348,7 +350,7 @@ class ParameterSetActivated(ParameterSetBase):
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
                          max_steps, ns_points, j_type, fp_urdf, q_traj=q_traj,
                          min_acc_val=min_acc_val, IC_type=IC_type)
-        if len(cons_flag) != 7:
+        if len(cons_flag) != 8:
             print(f"cons_flag has wrong size = {len(cons_flag)}.")
             exit(1)
                 
@@ -380,6 +382,10 @@ class ParameterSetActivated(ParameterSetBase):
         
         if (self.joint_spheres is not None) and (self.obs_mat is not None):
             self.obs_mat[:, 3] += max(joint_spheres)
+        self.c_cons_accel_endpoint = c_cons_accel_endpoint
+        self.k_cons_accel_endpoint = k_cons_accel_endpoint
+        self.a_lower_accel_endpoint = a_lower_accel_endpoint
+        self.a_upper_accel_endpoint = a_upper_accel_endpoint
     
     def __str__(self):
         return "ParameterSetActivated"

@@ -8,23 +8,24 @@ import math
 import matplotlib.pyplot as plt
 
 from ps_aghf.experiment import Experiment
-from ps_aghf.parameter_set import ParameterSetActivatedInputEndpoint
+from ps_aghf.parameter_set import ParameterSetActivatedInputEndpoint, ParameterSetActivated
 from ps_aghf.aghf import PostAghf
 from ps_aghf.fwd_simulation import ode_fwd_integrate
 from ps_aghf.fwd_simulation import get_u_curr
+from ps_aghf.plotting import plot_along_s_span_from_vecs
 
 class TestAghfInputConstraintsFullSolve(unittest.TestCase):
 
     def setUp(self):
-        self.p = 11
-        self.k = 1e8
+        self.p = 5
+        self.k = 1e5
         self.c_cons = 50
-        self.k_cons = 1e3
-        self.s_max = 1.0
+        self.k_cons = 1e5
+        self.s_max = 1e-4
 
         self.abs_tol = 1e-4
         self.rel_tol = 1e-4
-        self.timeout = 200
+        self.timeout = 5
         self.ns_points = 50
         self.run_name = "input-constraints-endpoint-fullsolve"
         self.method_name = "cvode"
@@ -56,8 +57,8 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         self.xf = np.concatenate((self.q_end, self.qd_end)).astype(dtype=np.double, order='F')
 
         # input limits
-        self.u_max = np.array([100, 30]).reshape(-1, 1).astype(dtype=np.double, order='F')
-        self.u_min = np.array([-100, -30]).reshape(-1, 1).astype(dtype=np.double, order='F')
+        self.u_max = np.array([15, 5]).reshape(-1, 1).astype(dtype=np.double, order='F')
+        self.u_min = np.array([-15, -5]).reshape(-1, 1).astype(dtype=np.double, order='F')
 
         print("Parameters: ")
         print("p: ", self.p)
@@ -65,9 +66,16 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         print("k: ", self.k)
 
     def test_run(self):
-        pset = ParameterSetActivatedInputEndpoint(p=self.p, N=self.N, X0=self.x0, Xf=self.xf, name=self.run_name, s_max=self.s_max, k=self.k, abs_tol=self.abs_tol, rel_tol=self.rel_tol, method_name=self.method_name,
-                                          max_steps=self.max_steps, ns_points=self.ns_points, j_type=self.j_type, fp_urdf=self.fp_urdf, c_cons=self.c_cons, k_cons=self.k_cons, u_lower=-self.u_min,
-                                          u_upper=self.u_max, q_traj=self.q_traj)
+        # pset = ParameterSetActivatedInputEndpoint(p=self.p, N=self.N, X0=self.x0, Xf=self.xf, name=self.run_name, s_max=self.s_max, k=self.k, abs_tol=self.abs_tol, rel_tol=self.rel_tol, method_name=self.method_name,
+        #                                   max_steps=self.max_steps, ns_points=self.ns_points, j_type=self.j_type, fp_urdf=self.fp_urdf, c_cons=self.c_cons, k_cons=self.k_cons, u_lower=self.u_min,
+        #                                   u_upper=self.u_max, q_traj=self.q_traj)
+
+        cons_flag = np.array([0, 0, 0, 1, 0, 0, 0, 0])
+        # parameter set
+        pset = ParameterSetActivated(p=self.p, N=self.N, X0=self.x0, Xf=self.xf, name=self.run_name, s_max=self.s_max, k=self.k, abs_tol=self.abs_tol, rel_tol=self.rel_tol, method_name=self.method_name,
+                                    max_steps=self.max_steps, ns_points=self.ns_points, j_type=self.j_type, fp_urdf=self.fp_urdf, cons_flag=cons_flag, scenario_name=self.run_name,
+                                    c_cons_input=self.c_cons, k_cons_input=self.k_cons, u_lower_input=-self.u_max, u_upper_input=self.u_max,
+                                    c_cons_input_endpoint=self.c_cons, k_cons_input_endpoint=self.k_cons, u_lower_input_endpoint=-self.u_max, u_upper_input_endpoint=self.u_max, q_traj=self.q_traj)
 
         result = Experiment.run_single_static(pset=pset, timeout=self.timeout, use_jacobian=False, print_debug=False)
 
@@ -100,6 +108,13 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         u_sq_aghf, _ = post_aghf.compute_u_sq(q, qd, qdd, self.dt)
         print("u^2 of the AGHF solution: ", u_sq_aghf)
 
+        # Uncomment this block to plot the quantities along the s-span
+        action_functional_vec, barrier_vec, action_functional_with_barrier_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+            u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = post_aghf.compute_along_s(self.dt, sol)
+        print("finished getting action functional")
+        plot_along_s_span_from_vecs(action_functional_vec, barrier_vec, action_functional_with_barrier_vec, real_s_span)
+        print("finished plotting")
+        # import ipdb; ipdb.set_trace()
         # post processing: forward simulate the AGHF solution
         k_pos = 100
         k_vel = 100
@@ -116,7 +131,7 @@ class TestAghfInputConstraintsFullSolve(unittest.TestCase):
         num_cols = 4
         num_rows = math.ceil(post_aghf.N / num_cols)
 
-        do_plot = False
+        do_plot = True
         
         if do_plot:
 

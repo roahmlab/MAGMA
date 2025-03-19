@@ -92,9 +92,55 @@ def print_results(df, fp_str, s_query):
     print("d_ps_values_ds(called cout before)")
     print(d_ps_values_ds)
     
-def plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, 
-                                accel_dif_vec, norm_dps_values_ds_vec, 
-                                u_sq_vec, real_s_span):
+# def plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec, 
+#                                 accel_dif_vec, norm_dps_values_ds_vec, 
+#                                 u_sq_vec, real_s_span):
+#     """
+#     Plots various metrics along the s-span.
+
+#     This function creates a figure with 5 subplots, each showing a different metric along the s-span.
+
+#     Args:
+#         - action_functional_vec (np.ndarray): Vector of action functional values.
+#         - vel_dif_vec (np.ndarray): Vector of velocity difference values.
+#         - accel_dif_vec (np.ndarray): Vector of acceleration difference values.
+#         - norm_dps_values_ds_vec (np.ndarray): Vector of norm of dps values ds.
+#         - u_sq_vec (np.ndarray): Vector of u squared values.
+#         - real_s_span (np.ndarray): Vector of s values.
+
+#     Returns:
+#         - None
+#     """
+
+#     fig, axs = plt.subplots(5, 1, sharex=True)  # 5 subplots in a vertical layout sharing the x-axis
+#     # ipdb.set_trace()
+#     axs[0].plot(real_s_span, action_functional_vec)
+#     axs[0].set_ylabel("Action Functional")
+#     # make the y log scale
+#     axs[0].set_yscale('log')
+#     # add grid
+#     axs[0].grid(True)
+
+#     axs[1].plot(real_s_span, vel_dif_vec)
+#     axs[1].set_ylabel("Vel Dif")
+#     axs[1].grid(True)
+
+#     axs[2].plot(real_s_span, accel_dif_vec)
+#     axs[2].set_ylabel("Accel Dif")
+#     axs[2].grid(True)
+
+#     axs[3].plot(real_s_span, norm_dps_values_ds_vec)
+#     axs[3].set_ylabel("Norm PS Values DS")
+#     axs[3].grid(True)
+
+#     axs[4].plot(real_s_span, u_sq_vec)
+#     axs[4].set_ylabel("U squared")
+#     axs[4].grid(True)
+#     plt.xlabel("s-value")  # Common x-axis label
+    
+#     plt.savefig("evolution.png")
+
+def plot_along_s_span_from_vecs(action_functional_vec, barrier_vec, action_functional_with_barrier_vec, real_s_span):
     """
     Plots various metrics along the s-span.
 
@@ -112,33 +158,28 @@ def plot_along_s_span_from_vecs(action_functional_vec, vel_dif_vec,
         - None
     """
 
-    fig, axs = plt.subplots(5, 1, sharex=True)  # 5 subplots in a vertical layout sharing the x-axis
+    fig, axs = plt.subplots(3, 1, sharex=True)  # 5 subplots in a vertical layout sharing the x-axis
     # ipdb.set_trace()
     axs[0].plot(real_s_span, action_functional_vec)
-    axs[0].set_ylabel("Action Functional")
+    axs[0].set_ylabel("L")
     # make the y log scale
     axs[0].set_yscale('log')
     # add grid
     axs[0].grid(True)
 
-    axs[1].plot(real_s_span, vel_dif_vec)
-    axs[1].set_ylabel("Vel Dif")
+    axs[1].plot(real_s_span, barrier_vec)
+    axs[1].set_ylabel("b")
+    axs[1].set_yscale('log')
     axs[1].grid(True)
 
-    axs[2].plot(real_s_span, accel_dif_vec)
-    axs[2].set_ylabel("Accel Dif")
+    axs[2].plot(real_s_span, action_functional_with_barrier_vec)
+    axs[2].set_ylabel("L + b")
+    axs[2].set_yscale('log')
     axs[2].grid(True)
 
-    axs[3].plot(real_s_span, norm_dps_values_ds_vec)
-    axs[3].set_ylabel("Norm PS Values DS")
-    axs[3].grid(True)
-
-    axs[4].plot(real_s_span, u_sq_vec)
-    axs[4].set_ylabel("U squared")
-    axs[4].grid(True)
     plt.xlabel("s-value")  # Common x-axis label
     
-    plt.savefig("evolution.png")
+    plt.savefig("evolution_new.png")
     
 def plot_data(x, y, xlabel=None, ylabel=None, title=None, 
               font_size=12, ylog=False, xlog=False, 

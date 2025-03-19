@@ -39,27 +39,27 @@ ABS_TOL_VEC = [1e-10]
 REL_TOL_VEC = [1e-10]
 STOPPING_CRITERIA = "u_sq"
 
-S_MAX_VEC = [1e-4, 1e-2, 1, 100]
+S_MAX_VEC = [1e-4]# 1e-2, 1, 100]
 TIME_SCALING_FACTOR_VEC = [1.0]
-K_VEC = [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
-P_VEC = [5, 7, 9]
+K_VEC = [1e3] #1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
+P_VEC = [5] #7, 9]
 
 TIMEOUT = 60 # time in seconds
-MAX_WORKERS_SOLVE = 80
-MAX_WORKERS_FWD = 80
+MAX_WORKERS_SOLVE = 100
+MAX_WORKERS_FWD = 100
 
 C_CONS_VEC = [
-    [None, 1, 1, None, None, None],
-    [None, 50, 50, None, None, None],
+    # [None, 1, 1, None, None, None],
+    # [None, 50, 50, None, None, None],
     [None, 200, 200, None, None, None]
 ]
 
 K_CONS_VEC = [
-    [None, 1e5, 1e5, None, None, None],
-    [None, 1e6, 1e6, None, None, None],
-    [None, 1e7, 1e7, None, None, None],
-    [None, 1e8, 1e8, None, None, None],
-    [None, 1e9, 1e9, None, None, None],
+    # [None, 1e5, 1e5, None, None, None],
+    # [None, 1e6, 1e6, None, None, None],
+    # [None, 1e7, 1e7, None, None, None],
+    # [None, 1e8, 1e8, None, None, None],
+    # [None, 1e9, 1e9, None, None, None],
     [None, 1e10, 1e10, None, None, None]
 ]
 
@@ -77,15 +77,15 @@ j_type = (3 * np.ones(shape=(N, 1))).astype(dtype=np.double, order='F')
 FN_FOLDER = "paper_parallel_kinova_ph2_min_acc"
 ########################################################################
 
-FP_FOLDER_STORE = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_21/", FN_FOLDER)
+FP_FOLDER_STORE = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_23/", FN_FOLDER)
 FN_FOLDER_OUTPUT = FN_FOLDER + "_csv"
-FP_FOLDER_OUTPUT = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_21/", FN_FOLDER_OUTPUT)
+FP_FOLDER_OUTPUT = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_23/", FN_FOLDER_OUTPUT)
 FN_TABLE = "result_" + FN_FOLDER + ".csv"
 FN_ALL = "result_" + FN_FOLDER + "_all.csv"
 FN_FWD = "result_" + FN_FOLDER + "_fwd_success.csv"
 
 # for post processing
-FP_FOLDER_INPUT = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_21/", FN_FOLDER)
+FP_FOLDER_INPUT = os.path.join("/mnt/ws-frb/projects/PHLAME/RSS_exp1_1_23/", FN_FOLDER)
 FP_TABLE_CSV = os.path.join(FP_FOLDER_OUTPUT, FN_TABLE)
 FP_TABLE_OUTPUT = os.path.join(FP_FOLDER_OUTPUT, FN_FWD)
 FP_FOLDER_FWD_STORE = FP_FOLDER_STORE
