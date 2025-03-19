@@ -62,15 +62,23 @@ if big_df['inf_norm'].max() > 0.05:
 # Choose the scenarios for the intersection
 
 # Selection for time_budget = 3.0s
-scenario_names_int = ['scenario_h_3_p7_from_aghf', 'scenario_h_6_p7_from_aghf', 
+# scenario_names_int = ['scenario_h_3_p7_from_aghf', 'scenario_h_6_p7_from_aghf', 
+#                       'scenario_h_9_p7_from_aghf', 'scenario_e_4_p7_from_aghf', 
+#                       'scenario_e_5_p7_from_aghf', 'scenario_e_8_p7_from_aghf', 
+#                       'scenario_e_1_p7_from_aghf', 'scenario_e_6_p7_from_aghf', 
+#                       'scenario_h_8_p7_from_aghf', 'scenario_e_3_p7_from_aghf', 
+#                       'scenario_e_2_p7_from_aghf', 'scenario_h_5_p7_from_aghf',
+#                         'scenario_h_7_p7_from_aghf', 
+#                         'scenario_e_10_p7_from_aghf', 
+#                         'scenario_e_7_p7_from_aghf']
+
+# Selection for time_budget = 1.0s
+scenario_names_int = ['scenario_h_3_p7_from_aghf', 'scenario_h_6_p7_from_aghf',
                       'scenario_h_9_p7_from_aghf', 'scenario_e_4_p7_from_aghf', 
-                      'scenario_e_5_p7_from_aghf', 'scenario_e_8_p7_from_aghf', 
-                      'scenario_e_1_p7_from_aghf', 'scenario_e_6_p7_from_aghf', 
-                      'scenario_h_8_p7_from_aghf', 'scenario_e_3_p7_from_aghf', 
-                      'scenario_e_2_p7_from_aghf', 'scenario_h_5_p7_from_aghf',
-                        'scenario_h_7_p7_from_aghf', 
-                        'scenario_e_10_p7_from_aghf', 
-                        'scenario_e_7_p7_from_aghf']
+                      'scenario_e_5_p7_from_aghf', 'scenario_e_1_p7_from_aghf', 
+                      'scenario_e_6_p7_from_aghf', 'scenario_h_8_p7_from_aghf', 
+                      'scenario_h_5_p7_from_aghf', 'scenario_h_7_p7_from_aghf',
+                        'scenario_e_10_p7_from_aghf', 'scenario_e_7_p7_from_aghf']
 
 # ipdb.set_trace()
 
@@ -90,7 +98,7 @@ columns_of_interest = [
     "average_state_percentage_violation"
 ]
 
-print(f"sucess rate: len(scenario_names_int)")
+# print(f"sucess rate: len(scenario_names_int)")
 # Compute the min and standard deviation
 mean_values = big_df[columns_of_interest].mean()
 std_values = big_df[columns_of_interest].std()
