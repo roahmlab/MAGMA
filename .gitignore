@@ -60,3 +60,6 @@
 
 # Ignore mac stuff
 **/.DS_Store
+
+# Ignore output blender files
+**.blend*
