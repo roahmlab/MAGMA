@@ -1,4 +1,0 @@
-kinova_constrained_id=0-sc_idx=scenario_step-k_cont=0.1-weight_x=1-weight_u=0.0001-weight_xf=0.0001-w_obs=None-w_obs_fin=Nonealpha_log-=None-dt=0.001-robot_name=digit_pinned
-kinova_constrained_id=1-sc_idx=scenario_step-k_cont=10.0-weight_x=1-weight_u=0.0001-weight_xf=0.0001-w_obs=None-w_obs_fin=Nonealpha_log-=None-dt=0.001-robot_name=digit_pinned
-kinova_constrained_id=2-sc_idx=scenario_step-k_cont=0.1-weight_x=0.0001-weight_u=0.0001-weight_xf=0.0001-w_obs=None-w_obs_fin=Nonealpha_log-=None-dt=0.001-robot_name=digit_pinned
-kinova_constrained_id=3-sc_idx=scenario_step-k_cont=10.0-weight_x=0.0001-weight_u=0.0001-weight_xf=0.0001-w_obs=None-w_obs_fin=Nonealpha_log-=None-dt=0.001-robot_name=digit_pinned
