@@ -15,7 +15,7 @@ folder_sym = "folder_sym";
 
 %% Parameters
 
-use_out_fcn = true;
+use_out_fcn = false;
 NB = 2;
 % obstacles = [-1.6, 0.574, 0, 0.4];
 % obstacles = [-1.9, 0.6, 0, 0.4];
@@ -36,7 +36,7 @@ rel_tol = 1e-4;
 x0 = [-pi/2; 0; 0; 0]; % initial angle and velocity at t = -1
 xf = [pi/2; 0; 0; 0];
 s_span_ph1 = [0 s_max_ph1];
-p = 11; % degree of the polynomial
+p = 40; % degree of the polynomial
 
 %% Generate the symbolic RHS
 mass_fn = "D_" + string(NB) + "link_Ac_cm";
@@ -126,7 +126,22 @@ x = [ xf'; aps_helper; x0' ];
 
 fk_end = get_fk_traj(p+1, x.', fk_fn);
 make_fk_plot(fk_end, obstacles, "End soln");
+%% Dense end effectro
 
+dt = 1e-2;  % Dense time vector for smooth visualization
+t = (-1 : dt : 1)';
+q = matlabFunction(chebyshevT([0 : p], r));
+q_mat = apply_func_to_vector(q, t);  % [length(t) × (p+1)]
+
+% Interpolate joint angles densely
+q1_dense = q_mat * chebinterp(x(:,1));  % [length(t)×1] - Joint 1 angles
+q2_dense = q_mat * chebinterp(x(:,2));  % [length(t)×1] - Joint 2 angles
+
+q_dense_mat = [q1_dense'; q2_dense']; 
+% Compute dense forward kinematics
+n_dense = length(t);
+fk_end_dense = get_fk_traj(n_dense, q_dense_mat, fk_fn);
+make_fk_plot(fk_end_dense, obstacles, "Dense End Solution");
 %% Get solution of each joint position and velocity
 
 

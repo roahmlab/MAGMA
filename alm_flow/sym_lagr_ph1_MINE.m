@@ -3,9 +3,6 @@ function [rhs_fn, fn_p1, fn_p2, fn_L, fn_B, fn_g_max, fn_db_dx] = ...
         folder_sym, mass_fn, cor_fn, gravity_fn, fk_fn, obstacles, g_fn, ...
         act_fn, barr_fn, fn_pre)
 
-% phase 1: just focus on collision avoidance
-% fk_fn: lambda, R^N -> R^3
-% act_fn: is a lambda : R -> R
 
 mass_func = str2func(string(mass_fn));
 cor_func = str2func(string(cor_fn));
@@ -24,9 +21,10 @@ u_s = sym('u', [1, 1], 'real'); % Dual variables at each time point
 n_obstacles = size(obstacles, 1);
 obstacle_matrix = obstacles;
 
+
 % First change, we set the component of G that corresponds to u^2 to 0
-G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( zeros( NB, 1 ) ) );
-% G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( ones( NB, 1 ) ) );
+%G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( zeros( NB, 1 ) ) );
+G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( ones( NB, 1 ) ) );
 
 D_s = mass_func(1, 1, x_s(1 : NB));
 Ce_s = cor_func(1, 1, x_s(1 : NB), x_s(NB + 1 : 2 * NB));

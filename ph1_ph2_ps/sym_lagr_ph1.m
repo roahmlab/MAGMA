@@ -65,7 +65,7 @@ db_dx = jacobian(barr_val, x_s);
 
 % Sum up the two lagrangians to get the total lagrangian
 L_prime = L + k_cons * barr_val;
-% L_prime = L;
+ %L_prime = L;
 
 % Compute the partials for phase 1 ()
 pLprime_px = jacobian(L_prime, x_s).';
