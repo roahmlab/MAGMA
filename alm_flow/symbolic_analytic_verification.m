@@ -4,7 +4,8 @@
 % NOTE: this is mostly a copy of
 % /AGHF/symbolic_math_AGHF/symbolic_verify_NM_cons.mlx
 % ("NM" in the name is a misnomer, it is actually NMT)
-%% MAY THE OMNISSIAH GUIDE MY HAND
+
+%% This script only verifies input constraints.
 close all;
 clear all;
 
@@ -163,22 +164,22 @@ L_cons = L_aug;
 
 %% Constraint Derivative Setup- MATLAB SYMBOLIC
 
-% Symbolic derivatives (MATLAB's calculation)
+% Symbolic derivatives (MATLAB)
 dL_aug_dx_sym = jacobian(L_aug, x_s).';
 dL_aug_dxd_sym = jacobian(L_aug, xd_s).';
 
-% Time derivative of momentum conjugate (symbolic)
+% Time derivative  (symbolic)
 dL_aug_dxd_f_sym = subs(dL_aug_dxd_sym, [x_s; xd_s], [X_t; Xd_t]);
 dt_dL_aug_dxd_f_sym = diff(dL_aug_dxd_f_sym, t);
 dt_dL_aug_dxd_sym = subs(dt_dL_aug_dxd_f_sym, diff_vars, new_vars);
 
-%% Analytical ∂L_aug/∂x (Force Conjugate) - Hand derived expressions that are probably wrong
+%% Analytical ∂L_aug/∂x (Force Conjugate) - Hand derived expressions/ Analytical
 % Original Lagrangian derivative
 dL_orig_dx = jacobian(L, x_s).';
 
 % Constraint gradient components
 
-du_dx = jacobian(u_s, x_s);    % Control Jacobian (∂H/∂x · q̈ + ∂C/∂x part)
+du_dx = jacobian(u_s, x_s);    % Control Jacobian 
 
 % Activation function derivatives
 dS_dg = @(g) 0.5 * k_step * sech(k_step * g).^2;
@@ -209,8 +210,8 @@ dL_aug_dx_ana = dL_orig_dx + ...
 dL_orig_dxd = jacobian(L, xd_s).';
 
 
-% Control constraint gradients w.r.t. ẋ (velocity)
-du_dxd = [zeros(NB,NB); H_s];  % They already have this!
+% Control constraint gradients w.r.t.x dot (velocity)
+du_dxd = [zeros(NB,NB); H_s]; 
 dg_ctrl1_dxd = -du_dxd(:, 1);
 dg_ctrl2_dxd = +du_dxd(:, 1);
 dg_ctrl3_dxd = -du_dxd(:, 2);
@@ -226,7 +227,7 @@ dL_aug_dxd_ana = dL_orig_dxd + ...
     2*k_cons * smooth_relu_ctrl2 * dsmooth_relu_dg(g_ctrl2) * dg_ctrl2_dxd + ...
     2*k_cons * smooth_relu_ctrl3 * dsmooth_relu_dg(g_ctrl3) * dg_ctrl3_dxd + ...
     2*k_cons * smooth_relu_ctrl4 * dsmooth_relu_dg(g_ctrl4) * dg_ctrl4_dxd;
-%% Analytical d/dt[∂L_aug/∂ẋ] - 99% Faith, 1% Chance
+%% Analytical d/dt[∂L_aug/∂ẋ] 
 % Original Lagrangian time derivative
 dL_orig_dxd_f = subs(dL_orig_dxd, [x_s; xd_s], [X_t; Xd_t]);
 dt_dL_orig_dxd_f = diff(dL_orig_dxd_f, t);
@@ -277,121 +278,11 @@ dt_dL_aug_dxd_ana = dt_dL_orig_dxd + ...
                 smooth_relu_ctrl4 * dsmooth_relu_dg(g_ctrl4) * dt_dg_ctrl4_dxd);
 
 
-% %% Building b, symbolic and analytical db_dxd, symbolic and analytical db_dx
-% 
-% % enforce constraints on the input (torques for each joint)
-% cons_idx = [1, 2];
-% 
-% b = 0;
-% 
-% du_dxd = [zeros(NB,NB); H_s];
-% du_dx = jacobian(u_s, x_s).';
-% 
-% db_dxd_ana = zeros(NB*2, 1);
-% db_dx_ana = zeros(NB*2, 1);
-% 
-% for ii = 1:length(cons_idx)
-%     b = b + b_low(u_s(cons_idx(ii)), - umax_s(cons_idx(ii)));
-%     b = b + b_up(u_s(cons_idx(ii)), umax_s(cons_idx(ii)));
-% 
-%     umin_temp = - umax_s(cons_idx(ii));
-%     umax_temp = umax_s(cons_idx(ii));
-%     u_temp = u_s(cons_idx(ii));
-% 
-%     dS_dg = diff(step_fun_s);
-%     
-%     dg_dxd_ana_low = du_dxd(:,cons_idx(ii)) * -1;
-%     dg_dxd_ana_high = du_dxd(:, cons_idx(ii)) * 1;
-%     
-%     dg_dx_ana_low = du_dx(:, cons_idx(ii)) * -1;
-%     dg_dx_ana_high = du_dx(:, cons_idx(ii)) * 1;
-%     
-%     g_u_ana_low = umin_temp - u_temp;
-%     g_u_ana_high = u_temp - umax_temp;
-%     
-%     db_dxd_ana = db_dxd_ana + k_cons * (dg_dxd_ana_low * 2 * g_u_ana_low * step_fun(umin_temp, u_temp) + dg_dxd_ana_low * subs(dS_dg, tt_diff_s, g_u_ana_low) * (g_u_ana_low).^2);
-%     db_dxd_ana = db_dxd_ana + k_cons * (dg_dxd_ana_high * 2 * g_u_ana_high * step_fun(u_temp, umax_temp) + dg_dxd_ana_high * subs(dS_dg, tt_diff_s, g_u_ana_high) * (g_u_ana_high).^2);
-%     
-%     db_dx_ana = db_dx_ana + k_cons * (dg_dx_ana_low * 2 * g_u_ana_low * step_fun(umin_temp, u_temp) + dg_dx_ana_low * subs(dS_dg, tt_diff_s, g_u_ana_low) * (g_u_ana_low).^2);
-%     db_dx_ana = db_dx_ana + k_cons * (dg_dx_ana_high * 2 * g_u_ana_high * step_fun(u_temp, umax_temp) + dg_dx_ana_high * subs(dS_dg, tt_diff_s, g_u_ana_high) * (g_u_ana_high).^2);
-% 
-% end
-% 
-% % L = (xd_s-Fd).'*G*(xd_s-Fd);
-% % L_cons  = L + b;
-% 
-% db_dx_sym = jacobian(b, x_s).';
-% db_dxd_sym = jacobian(b, xd_s).';
 
-% %% Building analytical d_dt_db_dxd
-% 
-% dt_db_dxd_ana = zeros(2*NB,1);
-% 
-% du_dxd = [zeros(NB,NB); H_s];
-% dt_du_dxd = [zeros(NB,NB); H_dot];
-% du_dt = H_dot * xd_s(NB+1:2*NB) + H_s * xdd_s(NB+1:2*NB) + C_dot;
-% 
-% for ii = 1:length(cons_idx)
-%     umin_temp = - umax_s(cons_idx(ii));
-%     umax_temp = umax_s(cons_idx(ii));
-%     u_temp = u_s(cons_idx(ii));
-%     
-%     g_u_low = umin_temp - u_temp;
-%     g_u_high = u_temp - umax_temp;
-%     
-%     dS_dg = diff(step_fun_s, tt_diff_s);
-%     
-%     dt_dg_dxd_low = (-1) * dt_du_dxd(:,cons_idx(ii));
-%     dg_dxd_low = (-1) * du_dxd(:,cons_idx(ii));
-%     dt_dS_dg_low = (-k_step) * (sech(k_step * g_u_low)).^2 * tanh(k_step * g_u_low) * (-1) * k_step * du_dt(cons_idx(ii));
-%     dg_dt_low = (-1) * du_dt(cons_idx(ii));
-%     dS_dt_low = dg_dt_low * subs(dS_dg, tt_diff_s, g_u_low);
-%     
-%     dt_dg_dxd_high = (1) * dt_du_dxd(:,cons_idx(ii));
-%     dg_dxd_high = (1) * du_dxd(:,cons_idx(ii));
-%     dt_dS_dg_high = (-k_step) * (sech(k_step * g_u_high)).^2 * tanh(k_step * g_u_high) * (1) * k_step * du_dt(cons_idx(ii));
-%     dg_dt_high = (1) * du_dt(cons_idx(ii));
-%     dS_dt_high = dg_dt_high * subs(dS_dg, tt_diff_s, g_u_high);
-%     
-%     dt_db_dxd_ana = dt_db_dxd_ana + k_cons * ((2 * dg_dt_low * dg_dxd_low * step_fun(umin_temp, u_temp) + 2 * g_u_low * dt_dg_dxd_low * step_fun(umin_temp, u_temp) + 2 * g_u_low * dg_dxd_low * dS_dt_low) + ...
-%                 (dt_dS_dg_low * dg_dxd_low * g_u_low.^2 + subs(dS_dg, tt_diff_s, g_u_low) * dt_dg_dxd_low * g_u_low.^2 + subs(dS_dg, tt_diff_s, g_u_low) * dg_dxd_low * 2 * g_u_low * dg_dt_low));
-%             
-%     dt_db_dxd_ana = dt_db_dxd_ana + k_cons * ((2 * dg_dt_high * dg_dxd_high * step_fun(u_temp, umax_temp) + 2 * g_u_high * dt_dg_dxd_high * step_fun(u_temp, umax_temp) + 2 * g_u_high * dg_dxd_high * dS_dt_high) + ...
-%                 (dt_dS_dg_high * dg_dxd_high * g_u_high.^2 + subs(dS_dg, tt_diff_s, g_u_high) * dt_dg_dxd_high * g_u_high.^2 + subs(dS_dg, tt_diff_s, g_u_high) * dg_dxd_high * 2 * g_u_high * dg_dt_high));
-% end
 
-% %% Build symbolic d_dt_db_dxd
-% 
-% db_dxd_sym = jacobian(b, xd_s).';
-% db_dxd_sym_f = subs(db_dxd_sym, [x_s; xd_s], [X_t; Xd_t]);
-% dt_db_dxd_sym_f = diff(db_dxd_sym_f, t);
-% dt_db_dxd_sym = subs(dt_db_dxd_sym_f, diff_vars, new_vars);
-% 
-% %% Building symbolic Ginv*d/dt(dL_barr/dxd)
-% dL_cons_dxd_sym = jacobian(L_cons, xd_s).';
-% dL_cons_dxd_f_sym = subs(dL_cons_dxd_sym, [x_s; xd_s], [X_t; Xd_t]);
-% dt_dL_cons_dxd_f_sym = diff(dL_cons_dxd_f_sym, t);
-% 
-% dt_dL_cons_dxd_sym = subs(dt_dL_cons_dxd_f_sym, diff_vars, new_vars);
-% G_inv = inv(G);
-% p1_v2 = G_inv * dt_dL_cons_dxd_sym;
-% 
-% %% Building analytical Ginv*d/dt(dL_barr/dxd)
-% dL_dxd_ana = jacobian(L, xd_s).';
-% dL_dxd_f_ana = subs(dL_dxd_ana, [x_s; xd_s], [X_t; Xd_t]);
-% dt_dL_dxd_f_ana = diff(dL_dxd_f_ana, t);
-% 
-% dt_dL_dxd_ana = subs(dt_dL_dxd_f_ana, diff_vars, new_vars);
-% G_inv = inv(G);
-% p1_ana = G_inv * dt_dL_dxd_ana + G_inv * dt_db_dxd_ana;
-% 
-% %% Building symbolic Ginv*(dL_barr/dx)
-% dL_cons_dx_sym = jacobian(L_cons, x_s).';
-% p2_v2 = G_inv * dL_cons_dx_sym;
-% 
-% %% Building analytical Ginv*(dL_barr/dx)
-% dL_cons_dx_ana = jacobian(L, x_s).' + db_dx_ana;
-% p2_ana = G_inv * dL_cons_dx_ana;
+
+
+
 
 %% Verification - Augmented Lagrangian Analytical vs Symbolic
 
@@ -458,18 +349,18 @@ fprintf('Verifying ∂L_aug/∂ẋ...\n');
 diff_dL_dxd = double(subs(dL_aug_dxd_ana - dL_aug_dxd_sym, var_list, val_list));
 fprintf('Max numerical difference: %.2e\n', max(abs(diff_dL_dxd)));
 if max(abs(diff_dL_dxd)) < 1e-10
-    fprintf('✓ ∂L_aug/∂ẋ: PASSED!\n');
+    fprintf(' ∂L_aug/∂ẋ: PASSED!\n');
 else
-    fprintf('❌ ∂L_aug/∂ẋ: FAILED!\n');
+    fprintf(' ∂L_aug/∂ẋ: FAILED!\n');
 end
 
 fprintf('Verifying d/dt[∂L_aug/∂ẋ]...\n');
 diff_dt_dL_dxd = double(subs(dt_dL_aug_dxd_ana - dt_dL_aug_dxd_sym, var_list, val_list));
 fprintf('Max numerical difference: %.2e\n', max(abs(diff_dt_dL_dxd)));
 if max(abs(diff_dt_dL_dxd)) < 1e-10
-    fprintf('✓ d/dt[∂L_aug/∂ẋ]: PASSED!\n');
+    fprintf(' d/dt[∂L_aug/∂ẋ]: PASSED!\n');
 else
-    fprintf('❌ d/dt[∂L_aug/∂ẋ]: FAILED!\n');
+    fprintf(' d/dt[∂L_aug/∂ẋ]: FAILED!\n');
 end
 
 fprintf('Verifying Full AGHF RHS...\n');
@@ -478,10 +369,14 @@ AGHF_RHS_sym = dt_dL_aug_dxd_sym - dL_aug_dx_sym;
 diff_AGHF_RHS = double(subs(AGHF_RHS_ana - AGHF_RHS_sym, var_list, val_list));
 fprintf('Max numerical difference: %.2e\n', max(abs(diff_AGHF_RHS)));
 if max(abs(diff_AGHF_RHS)) < 1e-10
-    fprintf('✓ Full AGHF RHS: PASSED!\n');
+    fprintf('Full AGHF RHS: PASSED!\n');
 else
-    fprintf('❌ Full AGHF RHS: FAILED!\n');
+    fprintf(' Full AGHF RHS: FAILED!\n');
 end
+% Important: simplify command doesnt work with these derivatives and simply
+% taking the difference between symbolic and analytic results in a non-zero
+% value, hence the numerical verification above
+
 % Test 1: Verify ∂L_aug/∂x (Force Conjugate)
 % fprintf('Verifying ∂L_aug/∂x...\n');
 % %diff_dL_dx = simplify(dL_aug_dx_ana - dL_aug_dx_sym, 'Steps', 10);
