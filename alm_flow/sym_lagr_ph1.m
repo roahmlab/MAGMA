@@ -1,11 +1,13 @@
-function [rhs_fn, fn_p1, fn_p2, fn_L, fn_B, fn_g_max, fn_db_dx] = ...
+function [rhs_fn, fn_p1, fn_p2, fn_L, fn_B, fn_g_max, fn_db_dx, fn_u_c, fn_u_c_effort, fn_L_dynamics, fn_aug_constraints] = ...
     sym_lagr_ph1(NB, ...
         folder_sym, mass_fn, cor_fn, gravity_fn, fk_fn, obstacles, g_fn, ...
-        act_fn, barr_fn, fn_pre)
+        act_fn, barr_fn, fn_pre, G_diag, u_cmin_vals, u_cmax_vals)
 
-% phase 1: just focus on collision avoidance
+% phase 1: focus on collision avoidance + control constraints using barrier methods
 % fk_fn: lambda, R^N -> R^3
 % act_fn: is a lambda : R -> R
+% G_diag: user-defined diagonal matrix for metric tensor
+% u_cmin_vals, u_cmax_vals: control limits
 
 mass_func = str2func(string(mass_fn));
 cor_func = str2func(string(cor_fn));
@@ -23,9 +25,8 @@ syms c_cons real
 n_obstacles = size(obstacles, 1);
 obstacle_matrix = obstacles;
 
-% First change, we set the component of G that corresponds to u^2 to 0
-G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( zeros( NB, 1 ) ) );
-% G_diag = blkdiag( diag( k *ones(NB, 1) ), diag( ones( NB, 1 ) ) );
+% Use the passed G_diag instead of hardcoded one
+G_diag = G_diag;
 
 D_s = mass_func(1, 1, x_s(1 : NB));
 Ce_s = cor_func(1, 1, x_s(1 : NB), x_s(NB + 1 : 2 * NB));
@@ -38,16 +39,23 @@ G = F_bar_inv' * G_diag * F_bar_inv;
 
 L = (xd_s - Fd) .' * G * ( xd_s - Fd);
 
+%% Control Recovery (added from augmented Lagrangian version)
+control_extract = [zeros(NB,NB),eye(NB)]; % based on [0_{N×N}  I_{N×N}]
+u_c = control_extract*F_bar_inv*(xd_s - Fd);
+u_c_cost = u_c.'*u_c;
+
 % Now we compute the lagrangian portion that corresponds to the 
-% barrier/penalty on being
-% inside an obstacles.
+% barrier/penalty on being inside obstacles and violating control limits
 q_s = x_s(1 : NB, 1);
 
 % Note: we will extend this to handle multiple fks, i.e, different frames
 fk_val = fk_fn( q_s );
 barr_val = 0;
-g_vec = sym( zeros( n_obstacles, 1 ) );
+total_constraints = n_obstacles + 2*NB;  % obstacles + control constraints
+g_vec = sym( zeros( total_constraints, 1 ) );
+constraint_idx = 1;
 
+%% Obstacle Barriers
 for ii = 1 : n_obstacles
     obs_pos = obstacle_matrix(ii, 1 : 3).';
     obs_rad = obstacle_matrix(ii, 4);
@@ -55,27 +63,42 @@ for ii = 1 : n_obstacles
     S_val = act_fn(g_val, c_cons);
     curr_barr_val = barr_fn(g_val, S_val, k_cons);
     barr_val = barr_val + curr_barr_val;
-    g_vec(ii) = g_val;
+    g_vec(constraint_idx) = g_val;
+    constraint_idx = constraint_idx + 1;
 end
+% 
+% %% Control Constraint Barriers (added)
+% for joint = 1:NB
+%     % Lower bound barrier: u_cmin - u_c <= 0, so barrier when u_c approaches u_cmin
+%     g1_val = u_cmin_vals(joint) - u_c(joint);  % Violation when positive
+%     S1_val = act_fn(g1_val, c_cons);
+%     curr_barr_val1 = barr_fn(g1_val, S1_val, k_cons);
+%     barr_val = barr_val + curr_barr_val1;
+%     g_vec(constraint_idx) = g1_val;
+%     constraint_idx = constraint_idx + 1;
+%     
+%     % Upper bound barrier: u_c - u_cmax <= 0, so barrier when u_c approaches u_cmax  
+%     g2_val = u_c(joint) - u_cmax_vals(joint);  % Violation when positive
+%     S2_val = act_fn(g2_val, c_cons);
+%     curr_barr_val2 = barr_fn(g2_val, S2_val, k_cons);
+%     barr_val = barr_val +curr_barr_val2;
+%     g_vec(constraint_idx) = g2_val;
+%     constraint_idx = constraint_idx + 1;
+% end
 
 % Obtain the maximum violation
-g_max = max( g_vec );
+g_max = g_vec;  % Return vector  do max if want singular value later on  
 
 db_dx = jacobian(barr_val, x_s);
 
 % Sum up the two lagrangians to get the total lagrangian
 L_prime = L + k_cons * barr_val;
- %L_prime = L;
 
-% Compute the partials for phase 1 ()
+% Compute the partials for phase 1
 pLprime_px = jacobian(L_prime, x_s).';
-% Ginv_pL_px = G_inv * pL_px;
 pLprime_pxd = jacobian(L_prime, xd_s).';
 
 % Compute the RHS of the AGHF
-% x_s = sym('x', [2*NB, 1], 'real');
-% xd_s = sym('x_d', [2*NB, 1], 'real');
-
 syms t 'real';
 X_t = sym(zeros(2 * NB, 1));
 Xd_t = sym(zeros(2 * NB, 1));
@@ -103,50 +126,84 @@ end
 diff_vars = [diff_vars; X_t; Xd_t; Xdd_t];
 new_vars = [xd_s; xdd_s; x_s; xd_s; xdd_s];
 
-% replace the vars in pLprime_pxd since we will be traking d/dt of it
+% replace the vars in pLprime_pxd since we will be taking d/dt of it
 pLprime_pxd_f = subs(pLprime_pxd, [x_s; xd_s], [X_t; Xd_t]);
 % derivative with respect to time
-dt_pLprime_pxd_f = simplify(diff(pLprime_pxd_f, t));
+dt_pLprime_pxd_f = (diff(pLprime_pxd_f, t));
 % replace back with the symbols that correspond to the derivatives
 dt_pLprime_pxd = subs(dt_pLprime_pxd_f, diff_vars, new_vars);
 
 %% Compute the RHS
-rhs_aghf = dt_pLprime_pxd - pLprime_px;
+if rank(G) == 4
+    rhs_aghf = inv(G)*(dt_pLprime_pxd - pLprime_px);
+else
+    rhs_aghf = (dt_pLprime_pxd - pLprime_px);
+end
 
-% store the phase one derivatives.
-rhs_fn = fn_pre + "_" + "aghf_rhs_ph1_" + string(NB) + "link_arm_cm";
+
+%% Generate MATLAB Functions
+
+% Main RHS function
+rhs_fn = fn_pre + "_" + "aghf_rhs_" + string(NB) + "link_arm_cm";
 fp_rhs = string(folder_sym) + "/" + rhs_fn;
 matlabFunction(rhs_aghf, 'File', fp_rhs, 'Vars', ...
     {x_s, xd_s, xdd_s, k, scaling, k_cons, c_cons} );
 
-fn_p1 = fn_pre + "_" + "dL_dx_ph1_" + string(NB) + "link_arm_cm";
+% Partial derivatives
+fn_p1 = fn_pre + "_" + "dL_dx_" + string(NB) + "link_arm_cm";
 fp_1 = string(folder_sym) + "/" + fn_p1;
 matlabFunction(pLprime_px, 'File', fp_1, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, c_cons});
 
-fn_p2 = fn_pre + "_" + "dL_dxd_ph1_" + string(NB) + "link_arm_cm";
+fn_p2 = fn_pre + "_" + "dL_dxd_" + string(NB) + "link_arm_cm";
 fp_2 = string(folder_sym) + "/" + fn_p2;
 matlabFunction(pLprime_pxd, 'File', fp_2, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, c_cons});
 
-fn_L = fn_pre + "_" + "L_prime_ph1_" + string(NB) + "link_arm_cm";
+% Lagrangian
+fn_L = fn_pre + "_" + "L_prime_" + string(NB) + "link_arm_cm";
 fp_L = string(folder_sym) + "/" + fn_L;
 matlabFunction(L_prime, 'File', fp_L, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, c_cons});
 
-fn_B = fn_pre + "_" + "b_val_ph1_" + string(NB) + "link_arm_cm";
+% Barrier function
+fn_B = fn_pre + "_" + "b_val_" + string(NB) + "link_arm_cm";
 fp_B = string(folder_sym) + "/" + fn_B;
 matlabFunction(barr_val, 'File', fp_B, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, c_cons});
 
-fn_g_max = fn_pre + "_" + "g_max_ph1_" + string(NB) + "link_arm_cm";
+% Constraint violations
+fn_g_max = fn_pre + "_" + "g_max_" + string(NB) + "link_arm_cm";
 fp_g_max = string(folder_sym) + "/" + fn_g_max;
 matlabFunction( g_max, 'File', fp_g_max, 'Vars', ...
     {x_s, xd_s, k, scaling, k_cons, c_cons});
 
-fn_db_dx = fn_pre + "_" + "db_dx_ph1_" + string(NB) + "link_arm_cm";
+fn_db_dx = fn_pre + "_" + "db_dx_" + string(NB) + "link_arm_cm";
 fp_db_dx = string(folder_sym) + "/" + fn_db_dx;
 matlabFunction(db_dx, 'File', fp_db_dx, 'Vars', ...
-    {x_s(1:2), c_cons, k_cons});
+    {x_s, xd_s, xdd_s, k, scaling, k_cons, c_cons});
+
+%% Additional Functions (from augmented Lagrangian version)
+
+% Control recovery function
+fn_u_c = fn_pre + "_" + "control_recovery_" + string(NB) + "link_arm_cm";
+fp_u_c = string(folder_sym) + "/" + fn_u_c;
+matlabFunction(u_c, 'File', fp_u_c, 'Vars', {x_s, xd_s, xdd_s, scaling});
+
+% Control effort function  
+fn_u_c_effort = fn_pre + "_" + "control_effort_" + string(NB) + "link_arm_cm";
+fp_u_c_effort = string(folder_sym) + "/" + fn_u_c_effort;
+matlabFunction(u_c_cost, 'File', fp_u_c_effort, 'Vars', {x_s, xd_s, xdd_s, scaling});
+
+% Split Lagrangian functions (dynamics only)
+fn_L_dynamics = fn_pre + "_" + "L_dynamics_" + string(NB) + "link_arm_cm";
+fp_L_dynamics = string(folder_sym) + "/" + fn_L_dynamics;
+matlabFunction(L, 'File', fp_L_dynamics, 'Vars', {x_s, xd_s, k, scaling});
+
+% Constraint terms only (barrier part)
+fn_aug_constraints = fn_pre + "_" + "barrier_constraints_" + string(NB) + "link_arm_cm";
+fp_aug_constraints = string(folder_sym) + "/" + fn_aug_constraints;
+matlabFunction(k_cons * barr_val, 'File', fp_aug_constraints, 'Vars', ...
+    {x_s, xd_s, k_cons, c_cons, scaling});
 
 end
