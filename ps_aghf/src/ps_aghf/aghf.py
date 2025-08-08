@@ -7,13 +7,18 @@ from .parameter_set import ParameterSetActivatedInputEndpoint
 from .parameter_set import ParameterSetState
 from .parameter_set import ParameterSetPositionTracking
 from .parameter_set import ParameterSetActivated
+from .parameter_set import ParameterSetActivatedInputALM
+from .parameter_set import ParameterSetActivatedObstaclesALM
+from .parameter_set import ParameterSetActivatedStateLimitsALM
+from .parameter_set import ParameterSetActivatedCompositeALM
+
 from .utils import load_from_pickle
 import aghf_pybind
 from .result import ResultBase
 from .control_extraction import compute_u_matrix_static
 from .control_extraction import compute_u_sq_doubleint
 from .control_extraction import compute_u_sq_spiral
-
+#from .aghf import ALMConstraintBuilder  # Import your builder
 import ipdb
 import numpy as np
 import pinocchio as pin
@@ -21,6 +26,106 @@ import scipy.integrate as integrate
 import copy
 
 from numpy.testing import assert_allclose
+
+class ALMConstraintBuilder:
+    "tiny helper class to build constraints that feed into c++ backend for unit-tests"
+
+    def __init__ (self, fp_urdf, k, j_type, D, D2, scaling=1.0, use_jacobian=True):
+        self.fp_urdf = fp_urdf
+        self.k = k  
+        self.j_type = j_type
+        self.D = D
+        self.D2 = D2
+        self.scaling = scaling
+        self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type,
+                                                              self.D, self.D2, scaling_val=self.scaling, use_jacobian=use_jacobian)
+        self.constraints = []
+        self.total_constraints = 0
+
+    def add_input_constraints(self, u_lower, u_upper, c_cons=100, k_cons=100):
+        """Add input torque constraints"""
+        constraint = {
+            "type": "input",
+            "u_lower": np.array(u_lower).reshape(-1, 1).astype(dtype=np.double, order='F'),
+            "u_upper": np.array(u_upper).reshape(-1, 1).astype(dtype=np.double, order='F'),
+            "c_cons": c_cons,
+            "k_cons": k_cons
+        }
+        self.constraints.append(constraint)
+        self.total_constraints += 2 * len(u_lower)  # 2 bounds per joint, can also use u_upper here
+        print(f"Added input constraints: {len(u_lower)} joints, {2 * len(u_lower)} constraints")
+        return self
+    
+    def add_obstacle_constraints(self, obstacles_info, c_cons=1000, k_cons=100):
+        """Add SPHERICAL obstacle constraints"""
+        obstacles_array = np.array(obstacles_info).astype(dtype=np.double, order='F')
+
+        if obstacles_array.ndim == 1:
+            obstacles_array = obstacles_array.reshape(1, -1)
+
+        constraint = {
+            "type": "obstacles", 
+            "obstacles_info": obstacles_array,
+            "c_cons": c_cons,
+            "k_cons": k_cons
+        }
+
+        self.constraints.append(constraint)
+        #Double pend in Pinochhio has two joint frames
+        self.total_constraints += 2 * obstacles_array.shape[0]
+        print(f"Added obstacle constraints: {obstacles_array.shape[0]} obstacles, {2 * obstacles_array.shape[0]} constraints")
+        return self
+    
+    def add_state_constraints(self, x_lower, x_upper, c_cons=1000, k_cons=100):
+        """Add state limit constraints"""  
+        constraint = {
+            "type": "state",
+            "x_lower": np.array(x_lower).reshape(-1, 1).astype(dtype=np.double, order='F'),
+            "x_upper": np.array(x_upper).reshape(-1, 1).astype(dtype=np.double, order='F'),
+            "c_cons": c_cons,
+            "k_cons": k_cons
+        }
+        self.constraints.append(constraint)
+        self.total_constraints += 2 * len(x_lower)  # 2 bounds per state
+        print(f"Added state constraints: {len(x_lower)} states, {2 * len(x_lower)} constraints")
+        return self
+    
+    def build(self):
+        """Build the composite constraint system"""
+        if not self.constraints:
+            raise ValueError("No constraints added! Use add_*_constraints() methods first.")
+        
+        print(f"\nBuilding composite ALM with {len(self.constraints)} constraint types, {self.total_constraints} total constraints")
+        # Create the composite system
+        self.aghf_wrapper.create_composite_ALM_constraints()
+        
+        # Add each constraint type
+        for constraint in self.constraints:
+            if constraint["type"] == "input":
+                self.aghf_wrapper.add_input_constraints_to_composite(
+                    constraint["u_lower"], constraint["u_upper"],
+                    constraint["c_cons"], constraint["k_cons"]
+                )
+            elif constraint["type"] == "state":
+                self.aghf_wrapper.add_state_constraints_to_composite(
+                    constraint["x_lower"], constraint["x_upper"], 
+                    constraint["c_cons"], constraint["k_cons"]
+                )
+            elif constraint["type"] == "obstacles":
+                self.aghf_wrapper.add_obstacle_constraints_to_composite(
+                    constraint["obstacles_info"],
+                    constraint["c_cons"], constraint["k_cons"]
+                )
+
+        # Verify the constraint count
+        actual_count = self.aghf_wrapper.get_composite_constraint_count()
+        if actual_count != self.total_constraints:
+            print(f"Warning: Expected {self.total_constraints} constraints, got {actual_count}")
+
+        print(f"Composite ALM built successfully with {actual_count} constraints")
+        return self.constraints, actual_count
+
+
 
 
 class Aghf(Cheb):
@@ -52,7 +157,7 @@ class Aghf(Cheb):
 
         self.dXi_e_ds = np.zeros(shape=(self.p-1, 2*self.N), dtype=np.double, order='F')
         self.J_rhs = np.zeros(shape=( (self.p-1) * 2 * self.N, (self.p-1) * 2 * self.N ), order='F')
-
+        self.pset = pset
         self.print_debug = print_debug
         self.k = pset.k
         self.fp_urdf = pset.fp_urdf
@@ -60,18 +165,36 @@ class Aghf(Cheb):
         self.mode = mode
         self.scaling= scaling
 
+        if mode == "ALM":
+            # self.dmu_e_ds = np.zeros(shape=(self.p-1, 2*self.N), dtype=np.double, order='F')
+            # print(f" ALM mode: initialized multiplier storage [{self.p-1} x {2*self.N}]")
+
+            # Get the actual number of multipliers from the parameter set
+            if hasattr(pset, 'get_dimensions'):
+                n_multipliers = pset.get_dimensions()['n_multipliers']
+            else:
+                # Fallback to input constraints size
+                n_multipliers = 2 * self.N
+            
+            self.dmu_e_ds = np.zeros(shape=(self.p-1, n_multipliers), dtype=np.double, order='F')
+            print(f" ALM mode: initialized multiplier storage [{self.p-1} x {n_multipliers}]")
+
         if hasattr(pset, 'k_cons'):
             # This is the code that will be used with the new formulation of the barrier function
             # b_i(x) = k_cons * g_i(x)^2 * S( g_i( x ) )
             self.k_cons = pset.k_cons
 
+        if mode in ["general","phase1","ALM"]:
+            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type,
+                                                              self.D, self.D2, scaling_val=self.scaling, use_jacobian=use_jacobian)
+
         if mode in ["general", "phase1"]:
             # This mode is used when solving the OCP for a .urdf
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type,
                                                               self.D, self.D2, scaling_val=self.scaling, use_jacobian=use_jacobian)
-        elif mode in ["spiral", "doubleint", "doubleint_vel_cons"]:
+        if mode in ["spiral", "doubleint", "doubleint_vel_cons"]:
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
-        else:
+        elif mode not in ["general", "phase1", "ALM", "spiral", "doubleint", "doubleint_vel_cons"]:
             raise ValueError('''mode has to be "general" or in ["spiral", "doubleint", 
                              "doubleint_vel_cons"].''')
 
@@ -86,6 +209,18 @@ class Aghf(Cheb):
             print("Setting activated state constraints")
             self.aghf_wrapper.set_activated_state_limits(pset.x_lower, pset.x_upper, pset.c_cons, 
                                                          self.k_cons)
+        elif isinstance(pset, ParameterSetActivatedInputALM):
+            print("Setting ALM input limit constraints")
+            self.aghf_wrapper.set_activated_input_limits_ALM(pset.u_lower, pset.u_upper, pset.c_cons, pset.k_cons)
+        elif isinstance(pset, ParameterSetActivatedObstaclesALM):
+            print("Setting ALM spherical obstacle constraints")
+            self.aghf_wrapper.set_activated_obstacles_ALM(pset.obstacles, pset.c_cons, pset.k_cons)
+        elif isinstance(pset, ParameterSetActivatedCompositeALM):  # ADD THIS CASE
+            print("Setting ALM composite constraints")
+            self._setup_composite_constraints(pset)
+        elif isinstance(pset,ParameterSetActivatedStateLimitsALM):
+            print("Settinng ALM state constraints")
+            self.aghf_wrapper.set_activated_state_limits_ALM(pset.state_lower, pset.state_upper, pset.c_cons, pset.k_cons)
         elif isinstance(pset, ParameterSetActivatedSimpleSphere):
             print("Setting activated obstacle constraints")
             self.aghf_wrapper.set_activated_obstacles(pset.obs_mat, pset.c_cons, pset.k_cons)
@@ -150,6 +285,70 @@ class Aghf(Cheb):
                                                                       pset.c_cons_accel_endpoint,
                                                                       pset.k_cons_accel_endpoint)
 
+    def _setup_composite_constraints(self, pset):
+        """Set up composite constraints using the constraint builder approach"""
+        
+        
+        print(f"Building composite constraints with {len(pset.constraint_list)} constraint types")
+        
+        # Create constraint builder using the existing wrapper
+        # Note: We need to create the composite system on the existing wrapper
+        self.aghf_wrapper.create_composite_ALM_constraints()
+        
+        # Add each constraint type from the parameter set
+        # for constraint in pset.constraint_list:
+        #     if constraint["type"] == "input":
+        #         print(f"  Adding input constraints: c_cons={constraint['c_cons']}, k_cons={constraint['k_cons']}")
+        #         self.aghf_wrapper.add_input_constraints_to_composite(
+        #             constraint["u_lower"], constraint["u_upper"],
+        #             constraint["c_cons"], constraint["k_cons"]
+        #         )
+        #     elif constraint["type"] == "state":
+        #         print(f"  Adding state constraints: c_cons={constraint['c_cons']}, k_cons={constraint['k_cons']}")
+        #         self.aghf_wrapper.add_state_constraints_to_composite(
+        #             constraint["x_lower"], constraint["x_upper"], 
+        #             constraint["c_cons"], constraint["k_cons"]
+        #         )
+        #     elif constraint["type"] == "obstacles":
+        #         print(f"  Adding obstacle constraints: c_cons={constraint['c_cons']}, k_cons={constraint['k_cons']}")
+        #         self.aghf_wrapper.add_obstacle_constraints_to_composite(
+        #             constraint["obstacles_info"],
+        #             constraint["c_cons"], constraint["k_cons"]
+        #         )
+        #     else:
+        #         raise ValueError(f"Unknown constraint type: {constraint['type']}")
+
+        for constraint in pset.constraint_list:
+            if constraint["type"] == "state":
+                print(f"  Adding state constraints: c_cons={constraint['c_cons']}, k_cons={constraint['k_cons']}")
+                self.aghf_wrapper.add_state_constraints_to_composite(
+                    constraint["x_lower"], constraint["x_upper"], 
+                    constraint["c_cons"], constraint["k_cons"]
+                )
+            elif constraint["type"] == "input":
+                print(f"  Adding input constraints: c_cons={constraint['c_cons']}, k_cons={constraint['k_cons']}")
+                self.aghf_wrapper.add_input_constraints_to_composite(
+                    constraint["u_lower"], constraint["u_upper"],
+                    constraint["c_cons"], constraint["k_cons"]
+                )
+            elif constraint["type"] == "obstacles":
+                print(f"  Adding obstacle constraints: c_cons={constraint['c_cons']}, k_cons={constraint['k_cons']}")
+                self.aghf_wrapper.add_obstacle_constraints_to_composite(
+                    constraint["obstacles_info"],
+                    constraint["c_cons"], constraint["k_cons"]
+                )
+            else:
+                raise ValueError(f"Unknown constraint type: {constraint['type']}")
+        
+        # Verify the constraint count matches
+        actual_count = self.aghf_wrapper.get_composite_constraint_count()
+        expected_count = pset.get_dimensions()['n_multipliers']
+        
+        if actual_count != expected_count:
+            raise RuntimeError(f"Constraint count mismatch: expected {expected_count}, got {actual_count}")
+        
+        print(f" Composite constraints built successfully: {actual_count} total constraints")
+    
     def rhs_pde_scikits(self, s, ps_values, d_ps_values_ds_sk):
         """
         This function is intended to be called to debug, specially to compare between the timescaled version with factor one and the un-scaled version.
@@ -218,6 +417,152 @@ class Aghf(Cheb):
 
         return d_ps_values_ds
 
+    def rhs_pde_scikits_timescaling_ALM(self, s, ps_values_combined, d_ps_values_ds_sk):
+        """Args:
+        s: float: deformation parameter value
+        ps_values_combined: np.ndarray: flattened [states; multipliers] of shape ((p-1) * (2*N + 2*N),)
+        d_ps_values_ds_sk: np.ndarray: output derivatives (modified in-place)"""
+        #ipdb.set_trace()
+        if np.isnan(ps_values_combined[0]):
+            return -1
+        #ipdb.set_trace()
+        d_ps_values_ds_combined = self.rhs_pde_timescaling_ALM(s, ps_values_combined)#<-THIS LINE THROWS IT
+        #ipdb.set_trace()
+        d_ps_values_ds_sk[:] = d_ps_values_ds_combined.flatten()
+
+        return 0
+    
+    
+    def rhs_pde_timescaling_ALM(self, s, ps_values_combined):
+        """Args:
+        s: float: deformation parameter value  
+        ps_values_combined: np.ndarray: flattened [states; multipliers] 
+    
+        Returns:
+        d_ps_values_ds_combined: np.ndarray: combined derivatives [dstates/ds; dmu/ds]"""
+
+       
+        # Extract dimensions
+        
+        n_states = 2 * self.N
+        n_multipliers =self.pset.get_dimensions()['n_multipliers']
+        
+        interior_nodes = self.p -1
+
+        
+
+        
+        n_states_flat = interior_nodes * n_states # <-dynamic variant that should hypothetically work better
+        ps_values_states_only = ps_values_combined[:n_states_flat]
+        ps_values_mu_only = ps_values_combined[n_states_flat:]
+        
+        Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values_states_only.reshape(-1,1))
+        
+        
+        mu_e, dmu_e, ddmu_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.get_mu_dmu_ddmu_evol(ps_values_mu_only.reshape(-1,1))
+        #ipdb.set_trace()
+        self.aghf_wrapper.compute_AGHF_RHS_ALM(
+        Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
+        X0_dX0_ddX0, Xf_dXf_ddXf,
+        self.dXi_e_ds, self.dmu_e_ds  # Both state and multiplier derivatives
+        )
+        
+        d_ps_values_states_ds = self.decode_evol(self.dXi_e_ds)
+
+        # Decode multiplier derivatives  
+        d_ps_values_multipliers_ds = self.decode_mu_evol(self.dmu_e_ds)
+        #ipdb.set_trace()
+        d_ps_values_ds_combined = np.vstack([d_ps_values_states_ds, d_ps_values_multipliers_ds])
+        
+        #ipdb.set_trace()
+        if self.print_debug:
+            Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values_states_only)
+            action_functional = self.get_action_functional(Xi, dXi)
+            mu_norm = np.linalg.norm(ps_values_mu_only)
+            
+            log_string = "s: %f norm(dxds): %f norm(dmu/ds): %f Action: %f mu_norm: %f" % \
+                (s, np.linalg.norm(d_ps_values_states_ds), np.linalg.norm(d_ps_values_multipliers_ds), 
+                action_functional, mu_norm)
+            print(log_string)
+            with open(self.log_fn, 'a') as log_file:
+                print(log_string, file=log_file)
+            
+
+
+        #ipdb.set_trace()
+        return d_ps_values_ds_combined
+   
+    def decode_mu_evol(self,mu_e):
+        return mu_e.T.flatten().reshape(-1, 1)
+    
+
+    def get_mu_dmu_ddmu_evol(self, ps_values_multipliers):
+        """
+        Args:
+        ps_values_multipliers: np.ndarray: [n_multipliers, p-1] -if we are modelling this after x,dx evol, then we will take in a vector
+
+        Returns:
+        mu_e: np.ndarray: [p-1, n_multipliers] multipliers (interior only)
+        dmu_e: np.ndarray: [p-1, n_multipliers] first derivatives (interior only)  
+        ddmu_e: np.ndarray: [p-1, n_multipliers] second derivatives (interior only)
+        mu0_dmu0_ddmu0: np.ndarray: [3, n_multipliers] boundary conditions at initial point
+        muf_dmuf_ddmuf: np.ndarray: [3, n_multipliers] boundary conditions at final point
+        """
+        #ps_values_multipliers_reshaped = ps_values_multipliers.T.reshape(-1, 1)  # [(p-1)*2*N, 1]
+
+        mu_full = self.encode_mu(ps_values_multipliers)  
+
+        mu_max = np.max(np.abs(mu_full))
+        # print(f"Max |mu|: {mu_max:.2e}")
+        
+        if mu_max > 1e6:
+            print("WARNING: Extreme multiplier values detected!")
+        n_multipliers = self.pset.get_dimensions()['n_multipliers']
+        # Check differentiation matrix conditioning
+        # D_cond = np.linalg.cond(self.D)
+        # print(f"D matrix condition number: {D_cond:.2e}")
+        dmu_full = np.dot(self.D, mu_full).astype(dtype=np.double, order='F')   # [p+1, 2*N]
+        ddmu_full = np.dot(self.D2, mu_full).astype(dtype=np.double, order='F') # [p+1, 2*N]
+
+        # Extract interior nodes only (excluding boundaries)
+        mu_e = np.asfortranarray(mu_full[1:-1, :]) 
+        #ipdb.set_trace()   # [p-1, 2*N]
+        dmu_e = np.asfortranarray(dmu_full[1:-1, :])  # [p-1, 2*N] 
+        ddmu_e = np.asfortranarray(ddmu_full[1:-1, :]) # [p-1, 2*N]
+
+        mu0 = np.asfortranarray(mu_full[-1, :])   # Initial point (last row)
+        dmu0 = np.asfortranarray(dmu_full[-1, :])
+        ddmu0 = np.asfortranarray(ddmu_full[-1, :])
+        muf = np.asfortranarray(mu_full[0, :])    # Final point (first row)
+        dmuf = np.asfortranarray(dmu_full[0, :]) 
+        ddmuf = np.asfortranarray(ddmu_full[0, :])
+        mu0_dmu0_ddmu0 = np.vstack((mu0, dmu0, ddmu0)).astype(dtype=np.double, order='F')
+        muf_dmuf_ddmuf = np.vstack((muf, dmuf, ddmuf)).astype(dtype=np.double, order='F')
+        
+        
+        return mu_e, dmu_e, ddmu_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf
+    
+    def encode_mu(self,ps_values_multipliers):
+        """
+        Args:
+        ps_values_multipliers: np.ndarray: [(p-1)*n_multipliers, 1] multiplier ps_values
+
+        Returns:
+        mu_full: np.ndarray: [p+1, n_multipliers] full multiplier trajectory 
+        """
+        n_multipliers = self.pset.get_dimensions()['n_multipliers']
+        # Reshape to matrix form (same as aps_helper in encode)
+        amu_helper = np.reshape(ps_values_multipliers, (self.p - 1, n_multipliers), 'F')
+        # For multipliers, use zero boundary conditions, TEMP FIX
+        # (Multipliers typically start and end at zero or small values)
+        mu_boundary_f = np.zeros((1, n_multipliers))  # Final boundary
+        mu_boundary_0 = np.zeros((1, n_multipliers))  # Initial boundary
+
+        # Stack in same order as encode: [final; interior; initial]
+        mu_full = np.vstack([mu_boundary_f, amu_helper, mu_boundary_0]) 
+
+        return mu_full
+    
     def rhs_pde_scikits_timescaling(self, s, ps_values, d_ps_values_ds_sk):
         """
         This function is called by the scikits ODE solver to compute the right hand side of the 
@@ -260,7 +605,12 @@ class Aghf(Cheb):
             # This is the code that will be used with the new formulation of the barrier function
             # Update with the new compute_AGHF_RHS, with scaling factor invovled
             self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
-        elif self.mode == "phase1": # need to scale this phase1 
+        if self.mode == "alm":
+            # This is the code that will be used with the new formulation of the barrier function
+            # Update with the new compute_AGHF_RHS, with scaling factor invovled
+            print(f"Access \n")
+            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds, self.dmu_ds)
+        elif self.mode == "phase1": # need to scale this phase1
             self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
         elif self.mode == "spiral":
             self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1, self.dXi_e_ds)
@@ -271,6 +621,7 @@ class Aghf(Cheb):
                                                             self.dXi_e_ds)
 
         d_ps_values_ds = self.decode_evol(self.dXi_e_ds)
+
 
         if self.print_debug:
             # ipdb.set_trace()

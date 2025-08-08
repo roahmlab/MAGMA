@@ -71,6 +71,24 @@ PYBIND11_MODULE(aghf_pybind, m)
            &AghfPybindWrapper::get_g_value_for_input_endpoint_upper_and_lower)
      .def("set_activated_box_obstacles", 
           &AghfPybindWrapper::set_activated_box_obstacles)
+     .def("set_activated_input_limits_ALM",
+             &AghfPybindWrapper::set_activated_input_limits_ALM)
+     .def("set_activated_obstacles_ALM", 
+          &AghfPybindWrapper::set_activated_obstacles_ALM)
+     .def("set_activated_state_limits_ALM", 
+          &AghfPybindWrapper::set_activated_state_limits_ALM)
+     .def("create_composite_ALM_constraints",
+     &AghfPybindWrapper::create_composite_ALM_constraints)
+     .def("add_input_constraints_to_composite",
+     &AghfPybindWrapper::add_input_constraints_to_composite)
+     .def("add_state_constraints_to_composite",
+     &AghfPybindWrapper::add_state_constraints_to_composite)
+     .def("add_obstacle_constraints_to_composite",
+     &AghfPybindWrapper::add_obstacle_constraints_to_composite)
+     .def("get_composite_constraint_count",
+     &AghfPybindWrapper::get_composite_constraint_count)
+     .def("compute_AGHF_RHS_ALM",
+             &AghfPybindWrapper::compute_AGHF_RHS_ALM)
      .def("get_g_value_for_box_obs",
           &AghfPybindWrapper::get_g_value_for_box_obs)
      .def("update_L_with_barrier",

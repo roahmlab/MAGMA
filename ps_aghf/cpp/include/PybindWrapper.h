@@ -6,6 +6,10 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
+#include "ActivatedAugmentedLagrangianComposite.h"
+#include "ActivatedAugmentedLagrangianSphereAvoidancePenalty.h"
+#include "ActivatedAugmentedLagrangianInputPenalty.h"
+#include "ActivatedAugmentedLagrangianStateConstraints.h"
 #include "ActivatedInputLimitsPenalty.h"
 #include "ActivatedInputLimitsEndpointPenalty.h"
 #include "ActivatedAccelLimitsEndpointPenalty.h"
@@ -57,6 +61,28 @@ class AghfPybindWrapper
   using Vec3 = Eigen::Vector3d;
   using Mat3 = Eigen::Matrix3d;
 
+  // Augmented Lagrangian Parameters
+  VecX inputLimitsLower_ALM, inputLimitsUpper_ALM;
+  std::unique_ptr<ActivatedAugmentedLagrangianInputPenalty> alm_input_penalty;
+  std::unique_ptr<ActivatedAugmentedLagrangianSphereAvoidancePenalty> alm_sphere_penalty;
+  std::unique_ptr<ActivatedAugmentedLagrangianStateConstraints> alm_state_penalty;
+  ActivatedPenaltyAugLag* alm_penalty = nullptr;
+  double c_cons_ALM, k_cons_ALM;
+  bool use_ALM_constraints;
+
+  // Composite ALM methods
+  void create_composite_ALM_constraints();
+  void add_input_constraints_to_composite(
+    const Eigen::Ref<VecX> u_lower, const Eigen::Ref<VecX> u_upper,
+    const double c_cons, const double k_cons);
+  void add_state_constraints_to_composite(
+    const Eigen::Ref<VecX> x_lower, const Eigen::Ref<VecX> x_upper,
+    const double c_cons, const double k_cons);
+  void add_obstacle_constraints_to_composite(
+    const py::array_t<double> obstacles_info,
+    const double c_cons, const double k_cons);
+  int get_composite_constraint_count();
+  std::unique_ptr<ActivatedAugmentedLagrangianComposite> alm_composite_penalty;
   pino::Model model;
   pino::Data data;
 
@@ -483,6 +509,36 @@ class AghfPybindWrapper
                                   const double c_cons_inp,
                                   const double k_cons_inp);
 
+  void set_activated_input_limits_ALM(
+    const Eigen::Ref<VecX> inputLimitsLower_inp,
+    const Eigen::Ref<VecX> inputLimitsUpper_inp,
+    const double c_cons_inp,
+    const double k_cons_inp
+  );
+
+
+
+  
+
+  
+
+  void set_activated_obstacles_ALM(
+  const py::array_t<double> obstaclesInfo_inp,
+  const double c_cons_inp,
+  const double k_cons_inp
+);
+void set_activated_state_limits_ALM(const Eigen::Ref<VecX> stateLimitsLower_inp,
+    const Eigen::Ref<VecX> stateLimitsUpper_inp,
+    const double c_cons_inp,
+    const double k_cons_inp);
+
+void compute_ALM_penalty_terms(
+        const VecX& x, const VecX& xd, const VecX& xdd, const VecX& mu,
+        VecX& d_penalty_dx, VecX& d_dt_d_penalty_dxd);
+    
+  VecX compute_ALM_multiplier_rhs(
+        const VecX& x, const VecX& xd, const VecX& mu);
+
   void set_q_trajectory_penalty(const Eigen::Ref<MatX> q_traj_inp,
                                 int num_samples,
                                 double k_cons_inp);
@@ -717,6 +773,20 @@ class AghfPybindWrapper
    * @param[out] AGHF_RHS Matrix storing the RHS of the AGHF, with dimensions
    * (num_samples, 2 * N).
    */
+  
+   void compute_AGHF_RHS_ALM(
+    const Eigen::Ref<MatX> x, // [num_tests × 4] states, for double pendu
+    const Eigen::Ref<MatX> xd, //state derivatives 
+    const Eigen::Ref<MatX> xdd, // state second derivatives
+    const Eigen::Ref<MatX> mu, // multipliers
+    const int num_samples,
+    const Eigen::Ref<MatX> x0_x0d_x0dd,
+    const Eigen::Ref<MatX> xf_xfd_xfdd,
+    Eigen::Ref<MatX> AGHF_RHS_x, //old output
+    Eigen::Ref<MatX> AGHF_RHS_mu //throw out mu rhs as well
+  );
+
+
   void compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
                                 const Eigen::Ref<MatX> xd,
                                 const Eigen::Ref<MatX> xdd,

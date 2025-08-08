@@ -1419,6 +1419,264 @@ void AghfPybindWrapper::get_Cdot_D(Eigen::Ref<VecX> xdp1,
                TensorVectorMult_3Dwith1D(xdp2, ddC_ddv, 1);
 }
 
+void AghfPybindWrapper::create_composite_ALM_constraints() {
+    alm_composite_penalty = std::make_unique<ActivatedAugmentedLagrangianComposite>(model, data);
+    use_ALM_constraints = true;
+    std::cout << "Created composite ALM constraint system" << std::endl;
+}
+
+void AghfPybindWrapper::add_input_constraints_to_composite(
+    const Eigen::Ref<VecX> u_lower, const Eigen::Ref<VecX> u_upper,
+    const double c_cons, const double k_cons) {
+    
+    if (!alm_composite_penalty) {
+        throw std::runtime_error("Must call create_composite_ALM_constraints() first!");
+    }
+    
+    alm_composite_penalty->add_input_constraints(u_lower, u_upper, c_cons, k_cons);
+    
+    // Update the main ALM penalty pointer to use composite
+    alm_penalty = alm_composite_penalty.get();
+    
+    std::cout << "Added input constraints to composite ALM" << std::endl;
+  }
+
+void AghfPybindWrapper::add_state_constraints_to_composite(
+    const Eigen::Ref<VecX> x_lower, const Eigen::Ref<VecX> x_upper,
+    const double c_cons, const double k_cons) {
+    
+    if (!alm_composite_penalty) {
+        throw std::runtime_error("Must call create_composite_ALM_constraints() first!");
+    }
+    
+    alm_composite_penalty->add_state_constraints(x_lower, x_upper, c_cons, k_cons);
+    
+    // Update the main ALM penalty pointer to use composite
+    alm_penalty = alm_composite_penalty.get();
+    
+    std::cout << "Added state constraints to composite ALM" << std::endl;
+}
+void AghfPybindWrapper::add_obstacle_constraints_to_composite(
+    const py::array_t<double> obstacles_info,
+    const double c_cons, const double k_cons) {
+    
+    if (!alm_composite_penalty) {
+        throw std::runtime_error("Must call create_composite_ALM_constraints() first!");
+    }
+    
+    // Convert Python array to Eigen matrix (same logic as existing obstacle methods)
+    py::buffer_info info = obstacles_info.request();
+    
+    if (info.ndim != 2) {
+        throw std::invalid_argument("obstacles_info has wrong dimensions!");
+    }
+    if (info.shape[1] != 4) {
+        throw std::invalid_argument("obstacles_info must have 4 columns!");
+    }
+    
+    MatX obstacles_matrix = MatX::Map((double *)info.ptr, info.shape[0], info.shape[1]);
+    
+    alm_composite_penalty->add_obstacle_constraints(obstacles_matrix, c_cons, k_cons);
+    
+    // Update the main ALM penalty pointer to use composite
+    alm_penalty = alm_composite_penalty.get();
+    
+    std::cout << "Added obstacle constraints to composite ALM" << std::endl;
+}
+
+int AghfPybindWrapper::get_composite_constraint_count() {
+    if (!alm_composite_penalty) {
+        return 0;
+    }
+    return alm_composite_penalty->get_total_constraints();
+}
+void AghfPybindWrapper::set_activated_obstacles_ALM(
+  const py::array_t<double> obstaclesInfo_inp,
+  const double c_cons_inp,
+  const double k_cons_inp
+)
+{
+  //Run a few checks
+  py::buffer_info info = obstaclesInfo_inp.request();
+
+  if (info.ndim != 2) {
+        throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
+    }
+
+    if (info.shape[1] != 4) {
+        throw std::invalid_argument("obstaclesInfo has wrong column dimensions!");
+    }
+
+  MatX obstaclesInfo = MatX::Map((double *)info.ptr, info.shape[0], info.shape[1]);
+  alm_sphere_penalty = std::make_unique<ActivatedAugmentedLagrangianSphereAvoidancePenalty>(
+        model, data, k_cons_inp, c_cons_inp, obstaclesInfo);
+
+
+  
+  use_ALM_constraints = true;
+
+  std::cout << "ALM Obstacles Info:" << std::endl;
+  std::cout << obstaclesInfo << std::endl;
+}
+
+void AghfPybindWrapper::set_activated_state_limits_ALM(
+    const Eigen::Ref<VecX> stateLimitsLower_inp,
+    const Eigen::Ref<VecX> stateLimitsUpper_inp,
+    const double c_cons_inp,
+    const double k_cons_inp)
+{
+    if (stateLimitsLower_inp.size() != 2 * model.nv || 
+        stateLimitsUpper_inp.size() != 2 * model.nv) {
+        throw std::invalid_argument("State limits have wrong dimensions for the Augmented Lagrangian.");
+    }
+    
+    alm_state_penalty = std::make_unique<ActivatedAugmentedLagrangianStateConstraints>(
+        model, data, stateLimitsLower_inp, stateLimitsUpper_inp, 
+        c_cons_inp, k_cons_inp);
+    
+    use_ALM_constraints = true;
+    
+    std::cout << "ALM State Limits:" << std::endl;
+    std::cout << "Lower: " << stateLimitsLower_inp.transpose() << std::endl;
+    std::cout << "Upper: " << stateLimitsUpper_inp.transpose() << std::endl;
+}
+
+void AghfPybindWrapper::set_activated_input_limits_ALM(
+  const Eigen::Ref<VecX> inputLimitsLower_inp,
+  const Eigen::Ref<VecX> inputLimitsUpper_inp,
+  const double c_cons_inp,
+  const double k_cons_inp)
+{
+  if (inputLimitsLower_inp.size() != model.nv || inputLimitsUpper_inp.size() != model.nv ){
+    throw std::invalid_argument("Input limits have wrong dimensions for the Augmented Lagrangian.");
+  }
+  alm_input_penalty = std::make_unique<ActivatedAugmentedLagrangianInputPenalty>(
+        model, data, inputLimitsLower_inp, inputLimitsUpper_inp, 
+        c_cons_inp, k_cons_inp);
+    
+    
+    
+  use_ALM_constraints = true;
+
+
+}
+
+// *****************
+void AghfPybindWrapper::compute_AGHF_RHS_ALM(
+    const Eigen::Ref<MatX> x,
+    const Eigen::Ref<MatX> xd,
+    const Eigen::Ref<MatX> xdd,
+    const Eigen::Ref<MatX> mu,
+    const int num_samples,
+    const Eigen::Ref<MatX> x0_x0d_x0dd,
+    const Eigen::Ref<MatX> xf_xfd_xfdd,
+    Eigen::Ref<MatX> AGHF_RHS_x,
+    Eigen::Ref<MatX> AGHF_RHS_mu)
+{
+  //Checks
+  if(x.rows() != num_samples || x.cols() != 2*model.nv){
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  // if (mu.rows() != num_samples || mu.cols() != 2 * model.nv) {
+  //   throw std::invalid_argument("mu has wrong dimensions!");
+  // }
+  //TO-DO, more robust dimension checking
+  if (mu.cols() < 1 || mu.cols() > 10 * model.nv) {  // Reasonable bounds
+    std::cout << "mu.cols() = " << mu.cols() << ", seems unreasonable for model.nv = " << model.nv << std::endl;
+    throw std::invalid_argument("mu has unexpected number of constraints!");
+}
+  if (!use_ALM_constraints) {
+    throw std::invalid_argument("ALM constraints not initialized!");
+  }
+
+  // temporarily skip endpoint penalties
+  #pragma omp parallel for
+  for(size_t i=0; i<num_samples; i++){
+    xp1 = x.row(i).head(model.nv);
+    xp2 = x.row(i).tail(model.nv);
+    xdp1 = xd.row(i).head(model.nv);
+    xdp2 = xd.row(i).tail(model.nv);
+    xddp1 = xdd.row(i).head(model.nv);
+    xddp2 = xdd.row(i).tail(model.nv);
+    d_penalty_dx.setZero();           // Clear member variable
+    d_dt_d_penalty_dxd.setZero();
+
+    VecX mu_i = mu.row(i);  //mutliplier at the ith sample
+    
+    // Compute dynamics terms (SAME as original)
+    CRBA_D(xp1, xdp1);
+    nonLinearEffects(model, data, xp1, xp2);
+    C = data.nle;
+    pino::computeRNEADerivatives(model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
+    C_dot = dC_dq * xdp1 + dC_dv * xdp2;
+    pino::computeABADerivatives(model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
+    FD_0 = data.ddq;
+    // Compute Omega terms (SAME as original)
+    HTH = H.transpose() * H;
+    HinvTHinv = H_inv.transpose() * H_inv;
+    G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
+    
+    Omega_1.head(model.nv) = 2 * (xddp1 - xdp2 * scaling);
+    Omega_1.tail(model.nv) = 2 * HinvTHinv * 
+        (H_dot * H * xdp2 + H.transpose() * H_dot * xdp2 + HTH * xddp2 + 
+          (scaling) * (H_dot * C + H.transpose() * C_dot));
+    
+    Omega_2.head(model.nv) = -2 * k_inv_diag * dFD_dq.transpose() * 
+        (H * C + (1 / scaling) * HTH * xdp2);
+    Omega_2.tail(model.nv) = -2 * (pow(scaling, 2)) * HinvTHinv * 
+        dFD_dv.transpose() * (H * C + (1 / scaling) * HTH * xdp2);
+    
+    Omega_3.tail(model.nv) = 2 * k * (pow(scaling, 4)) * HinvTHinv * 
+        ((1 / scaling) * xdp1 - xp2);
+    
+    model.gravity.setZero();
+    pino::computeRNEADerivatives(model, data, xp1, zero_vec, 
+        (1 / scaling) * xdp2 - FD_0, dID_dq, dID_dv, dID_da);
+    Omega_4.head(model.nv) = k_inv_diag * (2 * dID_dq.transpose() * 
+        (H * ((1 / scaling) * xdp2 - FD_0)));
+    model.gravity.linear()(2) = -9.81;
+
+    //Addition-Compute ALM Penalties
+
+    std::pair<VecX, VecX> alm_derivatives = 
+            alm_penalty->compute_derivatives_with_multipliers(
+                x.row(i), xd.row(i), xdd.row(i), mu.row(i),
+                H, H_dot, C_dot);
+
+    
+
+    VecX d_penalty_dx = alm_derivatives.first;
+    VecX d_dt_d_penalty_dxd = alm_derivatives.second;
+
+    // VecX d_penalty_dx = VecX::Zero(2 * model.nv);
+    // VecX d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
+
+    
+
+    // Assemble trajectory RHS
+    AGHF_RHS_x.row(i) = (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) +
+                            G_inv * (d_dt_d_penalty_dxd - d_penalty_dx);
+
+    // AGHF_RHS_x.row(i) = G*(Omega_1 - (Omega_2 - Omega_3 + Omega_4)) +
+    //                          (d_dt_d_penalty_dxd - d_penalty_dx);<---better?
+    //AGHF_RHS_x.row(i) = (Omega_1 - (Omega_2 - Omega_3 + Omega_4));
+    //AGHF_RHS_x.row(i) = (Omega_1 - (Omega_2 - Omega_3 + Omega_4));
+    //AGHF_RHS_x.row(i) = VecX::Zero(2 * model.nv);
+    //Compute multiplier RHS
+    //AGHF_RHS_mu.row(i) = compute_ALM_multiplier_rhs(x.row(i), xd.row(i), mu_i);
+    AGHF_RHS_mu.row(i) = alm_penalty->compute_multiplier_rhs(
+        x.row(i), xd.row(i), mu.row(i));
+    //AGHF_RHS_mu.row(i) = VecX::Zero(2 * model.nv);
+
+
+
+  }
+
+
+}
+// *****************
+
+
 void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
                                          const Eigen::Ref<MatX> xd,
                                          const Eigen::Ref<MatX> xdd,
