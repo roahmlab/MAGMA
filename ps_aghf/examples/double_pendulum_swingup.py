@@ -90,7 +90,8 @@ post_aghf.compute_along_s(dt, sol)
     
 # Plot the evolution of the action functional,
 # the dynamics errors (vel_dif = (xdp1-xp2), accel_dif = (xddp1 - xdp2)), 
-# the norm of the ps_values (which is a proxy for dx/ds) and norm u^2
-plot_along_s_span_from_vecs(action_functional_vec, barrier_vec, action_functional_with_barrier_vec, real_s_span)
+# the norm of the ps_values (which is a proxy for dx/ds) and norm u^
+# ipdb.set_trace()
+plot_along_s_span_from_vecs(action_functional_vec, barrier_vec+1, action_functional_with_barrier_vec, real_s_span)
 
 plt.show()

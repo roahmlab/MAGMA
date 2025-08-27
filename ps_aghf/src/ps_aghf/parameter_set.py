@@ -11,6 +11,9 @@ import copy
 import hashlib
 
 
+
+
+                                    
 class ParameterSetBase(Cheb):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, min_acc_val=None, IC_type = None, q_traj=None, scenario_name=None):   
@@ -258,7 +261,622 @@ class ParameterSetState(ParameterSetBase):
     def __str__(self):
         return "ParameterSetState"
 
+
+class ParameterSetActivatedInputALM(ParameterSetBase):
+    """
+    Parameter set for Augmented Lagrangian Method with input constraints.
+    Extends ParameterSetActivatedInput to include multiplier initialization and warm start.
+    """
+
+    def __init__ (self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                 ns_points, j_type, fp_urdf, c_cons, k_cons, u_lower, u_upper, 
+                 mu_warm_start=None, IC_type=None, q_traj=None, scenario_name=None):
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
+                        max_steps, ns_points, j_type, fp_urdf, IC_type=IC_type, 
+                        q_traj=q_traj, scenario_name=scenario_name)
+        # ALM-specific parameters
+        self.c_cons = c_cons
+        self.k_cons = k_cons
+        self.u_lower = u_lower
+        self.u_upper = u_upper
+        self.mu_warm_start = mu_warm_start
+        self.n_input_constraints = 2 * N  # Upper + lower for each joint
+        self.n_states = 2 * N              # Position + velocity for each joint
+        self.total_dim = self.n_states + self.n_input_constraints
+        # Override init_ps_values to include multipliers
+        self.init_ps_values = self._generate_ps_values_with_multipliers()
     
+    def decode_mu(self, mu_full):
+        """
+        Convert full multiplier trajectory to ps_values format.
+        Same pattern as decode() but for multipliers.
+        
+        Args:
+            mu_full: np.ndarray: [p+1, n_multipliers] full multiplier trajectory
+        
+        Returns:
+            mu_ps_values: np.ndarray: [(p-1)*n_multipliers, 1] ps_values format
+        """
+        
+        # Remove boundary rows (first and last), same as decode does
+        mu_interior = mu_full[1:-1, :]  # [p-1, n_multipliers]
+        
+        # Flatten to ps_values format  
+        mu_ps_values = mu_interior.T.flatten().reshape(-1, 1)
+        
+        return mu_ps_values
+    def _generate_ps_values_with_multipliers(self):
+        #Initialize states and multipliers
+        # Get base trajectory from parent class
+        # Get base state trajectory from parent class methods
+        if self.IC_type is None:
+            base_ps_values = self.generate_ps_traj_line()
+        elif self.IC_type == 'low_acc':
+            base_ps_values = self.generate_ps_traj_min_accel_v2()
+        elif self.IC_type == "low_acc_constrained":
+            base_ps_values = self.generate_ps_traj_min_accel_v3(self.min_acc_val)
+        elif self.IC_type == "straight_line_no_manifold":
+            base_ps_values = self.generate_ps_traj_line_no_manifold()
+        else:
+            raise ValueError(f"IC_type: {self.IC_type} not recognized")
+        
+        # Initialize multipliers
+        if self.mu_warm_start is not None:
+            # Use provided warm start
+            if self.mu_warm_start.shape != (self.n_input_constraints, self.p):
+                raise ValueError(f"mu_warm_start shape {self.mu_warm_start.shape} "
+                               f"doesn't match expected {(self.n_input_constraints, self.p)}")
+            mu_ps_values = self.mu_warm_start.copy()
+            print(f"Using warm start multipliers with shape {mu_ps_values.shape}")
+        else:
+            # Cold start - small random positive values
+            np.random.seed(42)  # For reproducibility
+            mu_ps_matrix = 0.0* np.random.rand(self.p + 1, self.n_input_constraints)
+            print(f"Cold start: initialized {self.n_input_constraints} multipliers")
+
+        #  Use decode to convert to ps_values format (same as states)
+        mu_ps_values = self.decode_mu(mu_ps_matrix)  # Should give [24, 1]
+    
+        print(f"Multiplier ps_values shape: {mu_ps_values.shape}")
+    
+        # Now both are the same format and can be vstacked
+        combined_ps_values = np.vstack([base_ps_values, mu_ps_values])  # [48, 1]
+        
+        print(f"Total ps_values shape: {combined_ps_values.shape}")
+        print(f"  - States: {base_ps_values.shape}")
+        # print(f"  - Multipliers: {mu_ps_values.shape}")
+        
+        return combined_ps_values
+
+        
+        
+    def get_dimensions(self):
+        """Return dimension information for easy access"""
+        return {
+            'n_states': self.n_states,
+            'n_multipliers': self.n_input_constraints,
+            'total_dim': self.total_dim,
+            'p': self.p,
+            'N': self.N
+        }
+
+    def extract_states_and_multipliers(self, ps_values):
+        """Extract state and multiplier components from ps_values"""
+        if ps_values.shape[0] != self.total_dim:
+            raise ValueError(f"ps_values shape {ps_values.shape} doesn't match total_dim {self.total_dim}")
+        
+        states = ps_values[:self.n_states, :]      # First 2*N rows
+        multipliers = ps_values[self.n_states:, :] # Last 2*N rows
+        
+        return states, multipliers
+    
+    def extract_final_multipliers(self, solution_matrix):
+        """Extract final multiplier values from solution for warm start"""
+        # Solution matrix shape: [ns_points, total_dim]
+        # Final multipliers are in the last 2*N rows of the final solution
+        final_solution = solution_matrix[-1, :]  # Last time point
+        mu_final = final_solution[2*self.N:].reshape(self.n_input_constraints, -1)
+        mu_warm = np.tile(mu_final, (1, self.p))
+        return mu_warm
+    
+    def create_warm_start_copy(self, previous_result, new_name_suffix="_warm"):
+        """Create a new parameter set with warm start from previous solution"""
+        mu_warm = self.extract_final_multipliers(previous_result.sol)
+        
+        return ParameterSetActivatedInputALM(
+            p=self.p, N=self.N, X0=self.X0, Xf=self.Xf, 
+            name=self.name + new_name_suffix,
+            s_max=self.s_max, k=self.k, abs_tol=self.abs_tol, rel_tol=self.rel_tol, 
+            method_name=self.method_name, max_steps=self.max_steps, ns_points=self.ns_points,
+            j_type=self.j_type, fp_urdf=self.fp_urdf,
+            c_cons=self.c_cons, k_cons=self.k_cons, u_lower=self.u_lower, u_upper=self.u_upper,
+            mu_warm_start=mu_warm, IC_type=self.IC_type, q_traj=self.q_traj, 
+            scenario_name=self.scenario_name
+        )
+    def __str__(self):
+        return "ParameterSetActivatedInputALM"
+
+class ParameterSetActivatedCompositeALM(ParameterSetBase):
+    """
+    Parameter set for Augmented Lagrangian Method with multiple constraint types.
+    Supports any combination of input, state, and obstacle constraints, hopefully
+    """
+    def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                 ns_points, j_type, fp_urdf, constraint_list, 
+                 mu_warm_start=None, IC_type=None, q_traj=None, scenario_name=None):
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
+                        max_steps, ns_points, j_type, fp_urdf, IC_type=IC_type, 
+                        q_traj=q_traj, scenario_name=scenario_name)
+        
+        self.constraint_list = constraint_list
+        self.mu_warm_start = mu_warm_start
+
+        self._calculate_dimensions()
+
+        # Store constraint metadata for easy access
+        self._setup_constraint_metadata()
+        print(f"Composite ALM setup:")
+        print(f"  - Constraint types: {len(self.constraint_list)}")
+        print(f"  - Total constraints: {self.n_total_constraints}")
+        print(f"  - State dimensions: {self.n_states}")
+        print(f"  - Total dimensions: {self.total_dim}")
+
+        self.init_ps_values = self._generate_ps_values_with_multipliers()
+    def _calculate_dimensions(self):
+        """Calculate all dimension information from constraint list"""
+        self.n_states = 2 * self.N  # Always position + velocity for each joint
+        self.n_total_constraints = 0
+
+        # Count constraints for each type
+        self.n_input_constraints = 0
+        self.n_state_constraints = 0 
+        self.n_obstacle_constraints = 0
+
+        for constraint in self.constraint_list:
+            if constraint["type"] == "input":
+                count = 2 * self.N  # Upper + lower for each joint
+                self.n_input_constraints += count
+            elif constraint["type"] == "state":
+                count = 4 * self.N  # Upper + lower for each state (assuming 4 states for double pendulum)
+                self.n_state_constraints += count
+            elif constraint["type"] == "obstacles":
+                num_obstacles = constraint["obstacles_info"].shape[0]
+                count = 2 * num_obstacles  # 2 frames per obstacle for double pendulum
+                self.n_obstacle_constraints += count
+            else:
+                raise ValueError(f"Unknown constraint type: {constraint['type']}")
+            
+            self.n_total_constraints += count
+        self.total_dim = self.n_states + self.n_total_constraints
+    def _setup_constraint_metadata(self):
+        """Create metadata for constraint indexing and access"""
+        self.constraint_metadata = []
+        current_index = 0
+
+        for i, constraint in enumerate(self.constraint_list):
+            constraint_type = constraint["type"]
+
+            if constraint_type == "input":
+                count = 2 * self.N
+            elif constraint_type == "state":
+                count = 4 * self.N
+            elif constraint_type == "obstacles":
+                count = 2 * constraint["obstacles_info"].shape[0]
+            
+            metadata = {
+                "type": constraint_type,
+                "start_index": current_index,
+                "count": count,
+                "end_index": current_index + count,
+                "constraint_config": constraint
+            }
+
+            self.constraint_metadata.append(metadata)
+            current_index += count
+    
+    def decode_mu(self, mu_full):
+        """Convert full multiplier trajectory to ps_values format"""
+        mu_interior = mu_full[1:-1, :]  # [p-1, n_total_constraints]
+        mu_ps_values = mu_interior.T.flatten().reshape(-1, 1)
+        return mu_ps_values
+    
+    def _generate_ps_values_with_multipliers(self):
+        """Initialize states and multipliers for composite system"""
+        
+        # Get base state trajectory from parent class
+        if self.IC_type is None:
+            base_ps_values = self.generate_ps_traj_line()
+        elif self.IC_type == 'low_acc':
+            base_ps_values = self.generate_ps_traj_min_accel_v2()
+        elif self.IC_type == "low_acc_constrained":
+            base_ps_values = self.generate_ps_traj_min_accel_v3(self.min_acc_val)
+        elif self.IC_type == "straight_line_no_manifold":
+            base_ps_values = self.generate_ps_traj_line_no_manifold()
+        else:
+            raise ValueError(f"IC_type: {self.IC_type} not recognized")
+        
+        # Initialize multipliers
+        if self.mu_warm_start is not None:
+            # Use provided warm start
+            if self.mu_warm_start.shape != (self.n_total_constraints, self.p):
+                raise ValueError(f"mu_warm_start shape {self.mu_warm_start.shape} "
+                               f"doesn't match expected {(self.n_total_constraints, self.p)}")
+            mu_ps_matrix = self.mu_warm_start.copy()
+            print(f"Using warm start multipliers with shape {mu_ps_matrix.shape}")
+        else:
+            # Cold start - small random positive values
+            np.random.seed(42)
+            #mu_ps_matrix =  0.0*np.random.rand(self.p + 1, self.n_total_constraints) #keep it zero
+            mu_ps_matrix = np.zeros((self.p + 1, self.n_total_constraints))
+            print(f"Cold start: initialized {self.n_total_constraints} multipliers")
+        
+        # Convert to ps_values format
+        mu_ps_values = self.decode_mu(mu_ps_matrix)
+        
+        print(f"Multiplier ps_values shape: {mu_ps_values.shape}")
+        
+        # Combine states and multipliers
+        combined_ps_values = np.vstack([base_ps_values, mu_ps_values])
+        
+        print(f"Total ps_values shape: {combined_ps_values.shape}")
+        print(f"  - States: {base_ps_values.shape}")
+        print(f"  - Multipliers: {mu_ps_values.shape}")
+        
+        return combined_ps_values
+    
+    def get_dimensions(self):
+        """Return dimension information for easy access"""
+        return {
+            'n_states': self.n_states,
+            'n_multipliers': self.n_total_constraints,
+            'total_dim': self.total_dim,
+            'p': self.p,
+            'N': self.N,
+            'n_input_constraints': self.n_input_constraints,
+            'n_state_constraints': self.n_state_constraints,
+            'n_obstacle_constraints': self.n_obstacle_constraints,
+            'constraint_metadata': self.constraint_metadata
+        }
+
+    def extract_states_and_multipliers(self, ps_values):
+        """Extract state and multiplier components from ps_values"""
+        if ps_values.shape[0] != self.total_dim:
+            raise ValueError(f"ps_values shape {ps_values.shape} doesn't match total_dim {self.total_dim}")
+        
+        states = ps_values[:self.n_states, :]  # First n_states rows
+        multipliers = ps_values[self.n_states:, :]  # Remaining rows
+        
+        return states, multipliers
+    
+    def extract_multipliers_by_type(self, multipliers):
+        """Extract multipliers by constraint type for analysis"""
+        results = {}
+        
+        for metadata in self.constraint_metadata:
+            constraint_type = metadata["type"]
+            start_idx = metadata["start_index"]
+            end_idx = metadata["end_index"]
+            
+            type_multipliers = multipliers[start_idx:end_idx, :]
+            
+            if constraint_type not in results:
+                results[constraint_type] = []
+            results[constraint_type].append(type_multipliers)
+        
+        return results
+    
+    def extract_final_multipliers(self, solution_matrix):
+        """Extract final multiplier values from solution for warm start"""
+        final_solution = solution_matrix[-1, :]  # Last time point
+        mu_final = final_solution[self.n_states:].reshape(self.n_total_constraints, -1)
+        mu_warm = np.tile(mu_final, (1, self.p))
+        return mu_warm
+    
+    def create_warm_start_copy(self, previous_result, new_name_suffix="_warm"):
+        """Create a new parameter set with warm start from previous solution"""
+        mu_warm = self.extract_final_multipliers(previous_result.sol)
+        
+        return ParameterSetActivatedCompositeALM(
+            p=self.p, N=self.N, X0=self.X0, Xf=self.Xf, 
+            name=self.name + new_name_suffix,
+            s_max=self.s_max, k=self.k, abs_tol=self.abs_tol, rel_tol=self.rel_tol, 
+            method_name=self.method_name, max_steps=self.max_steps, ns_points=self.ns_points,
+            j_type=self.j_type, fp_urdf=self.fp_urdf,
+            constraint_list=self.constraint_list,  # Reuse same constraints
+            mu_warm_start=mu_warm, IC_type=self.IC_type, q_traj=self.q_traj, 
+            scenario_name=self.scenario_name
+        )
+    
+    def print_constraint_summary(self):
+        """Print a detailed summary of all constraints"""
+        print(f"\n=== Constraint Summary for {self.name} ===")
+        print(f"Total constraint types: {len(self.constraint_list)}")
+        print(f"Total constraints: {self.n_total_constraints}")
+        print()
+        
+        for i, metadata in enumerate(self.constraint_metadata):
+            constraint = metadata["constraint_config"]
+            print(f"Constraint {i+1}: {metadata['type'].upper()}")
+            print(f"  Indices: {metadata['start_index']} to {metadata['end_index']-1} ({metadata['count']} constraints)")
+            
+            if metadata['type'] == 'input':
+                print(f"  u_lower: {constraint['u_lower'].flatten()}")
+                print(f"  u_upper: {constraint['u_upper'].flatten()}")
+            elif metadata['type'] == 'state':
+                print(f"  x_lower: {constraint['x_lower'].flatten()}")
+                print(f"  x_upper: {constraint['x_upper'].flatten()}")
+            elif metadata['type'] == 'obstacles':
+                print(f"  obstacles: {constraint['obstacles_info'].shape[0]} obstacles")
+                for j, obs in enumerate(constraint['obstacles_info']):
+                    print(f"    Obstacle {j+1}: center=({obs[0]:.2f}, {obs[1]:.2f}, {obs[2]:.2f}), radius={obs[3]:.2f}")
+            
+            print(f"  c_cons: {constraint['c_cons']}, k_cons: {constraint['k_cons']}")
+            print()
+        
+        def __str__(self):
+            return f"ParameterSetActivatedCompositeALM({len(self.constraint_list)} types, {self.n_total_constraints} constraints)"
+
+class ParameterSetActivatedStateLimitsALM(ParameterSetBase):
+    """
+    Parameter set for Augmented Lagrangian Method with state limit constraints.
+    Extends ParameterSetBase to include multiplier initialization and warm start for state limits.
+    """
+    def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                 ns_points, j_type, fp_urdf, c_cons, k_cons, state_lower, state_upper, 
+                 mu_warm_start=None, IC_type=None, q_traj=None, scenario_name=None):
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
+                        max_steps, ns_points, j_type, fp_urdf, IC_type=IC_type, 
+                        q_traj=q_traj, scenario_name=scenario_name)
+        # ALM-specific parameters
+        self.c_cons = c_cons
+        self.k_cons = k_cons
+        self.state_lower = state_lower  # [4 × 1] state limits
+        self.state_upper = state_upper  # [4 × 1] state limits
+        self.mu_warm_start = mu_warm_start
+        # Calculate constraint dimensions
+        self.n_state_constraints = 4 * N  # 2 bounds per state (4 states × 2 = 8 for double pendulum)
+        self.n_states = 2 * N  # Position + velocity for each joint
+        self.total_dim = self.n_states + self.n_state_constraints
+        print(f"State constraints setup:")
+        print(f"  - Number of states: {2 * N}")
+        print(f"  - State constraints per state: 2 (upper/lower)")
+        print(f"  - Total state constraints: {self.n_state_constraints}")
+        print(f"  - State dimensions: {self.n_states}")
+        print(f"  - Total dimensions: {self.total_dim}")
+
+        # Override init_ps_values to include multipliers
+        self.init_ps_values = self._generate_ps_values_with_multipliers()
+    
+    def decode_mu(self, mu_full):
+        """Convert full multiplier trajectory to ps_values format."""
+        mu_interior = mu_full[1:-1, :]  # [p-1, n_multipliers]
+        mu_ps_values = mu_interior.T.flatten().reshape(-1, 1)
+        return mu_ps_values
+    
+    def _generate_ps_values_with_multipliers(self):
+        """Initialize states and multipliers"""
+        if self.IC_type is None:
+            base_ps_values = self.generate_ps_traj_line()
+        elif self.IC_type == 'low_acc':
+            base_ps_values = self.generate_ps_traj_min_accel_v2()
+        elif self.IC_type == "low_acc_constrained":
+            base_ps_values = self.generate_ps_traj_min_accel_v3(self.min_acc_val)
+        elif self.IC_type == "straight_line_no_manifold":
+            base_ps_values = self.generate_ps_traj_line_no_manifold()
+        else:
+            raise ValueError(f"IC_type: {self.IC_type} not recognized")
+        
+        # Initialize multipliers
+        if self.mu_warm_start is not None:
+            # Use provided warm start
+            if self.mu_warm_start.shape != (self.n_state_constraints, self.p):
+                raise ValueError(f"mu_warm_start shape {self.mu_warm_start.shape} "
+                               f"doesn't match expected {(self.n_state_constraints, self.p)}")
+            mu_ps_matrix = self.mu_warm_start.copy()
+            print(f"Using warm start multipliers with shape {mu_ps_matrix.shape}")
+        else:
+            # Cold start - small random positive values
+            np.random.seed(42)  # For reproducibility
+            mu_ps_matrix = 0.0 * np.random.rand(self.p + 1, self.n_state_constraints)
+            print(f"Cold start: initialized {self.n_state_constraints} multipliers")
+        # Use decode to convert to ps_values format (same as states)
+        mu_ps_values = self.decode_mu(mu_ps_matrix)
+        print(f"Multiplier ps_values shape: {mu_ps_values.shape}")
+
+        # Combine states and multipliers
+        combined_ps_values = np.vstack([base_ps_values, mu_ps_values])
+
+        print(f"Total ps_values shape: {combined_ps_values.shape}")
+        print(f"  - States: {base_ps_values.shape}")
+        print(f"  - Multipliers: {mu_ps_values.shape}")
+        
+        return combined_ps_values
+    
+    def get_dimensions(self):
+        """Return dimension information for easy access"""
+        return {
+            'n_states': self.n_states,
+            'n_multipliers': self.n_state_constraints,
+            'total_dim': self.total_dim,
+            'p': self.p,
+            'N': self.N
+        }
+    
+    def extract_states_and_multipliers(self, ps_values):
+        """Extract state and multiplier components from ps_values"""
+        if ps_values.shape[0] != self.total_dim:
+            raise ValueError(f"ps_values shape {ps_values.shape} doesn't match total_dim {self.total_dim}")
+        
+        states = ps_values[:self.n_states, :]      # First 4 rows (states)
+        multipliers = ps_values[self.n_states:, :] # Last 8 rows (multipliers)
+        
+        return states, multipliers
+    
+    def extract_final_multipliers(self, solution_matrix):
+        """Extract final multiplier values from solution for warm start"""
+        final_solution = solution_matrix[-1, :]  # Last time point
+        mu_final = final_solution[self.n_states:].reshape(self.n_state_constraints, -1)
+        mu_warm = np.tile(mu_final, (1, self.p))
+        return mu_warm
+    
+    def create_warm_start_copy(self, previous_result, new_name_suffix="_warm"):
+        """Create a new parameter set with warm start from previous solution"""
+        mu_warm = self.extract_final_multipliers(previous_result.sol)
+        
+        return ParameterSetActivatedStateLimitsALM(
+            p=self.p, N=self.N, X0=self.X0, Xf=self.Xf, 
+            name=self.name + new_name_suffix,
+            s_max=self.s_max, k=self.k, abs_tol=self.abs_tol, rel_tol=self.rel_tol, 
+            method_name=self.method_name, max_steps=self.max_steps, ns_points=self.ns_points,
+            j_type=self.j_type, fp_urdf=self.fp_urdf,
+            c_cons=self.c_cons, k_cons=self.k_cons, 
+            state_lower=self.state_lower, state_upper=self.state_upper,
+            mu_warm_start=mu_warm, IC_type=self.IC_type, q_traj=self.q_traj, 
+            scenario_name=self.scenario_name
+        )
+    
+    def __str__(self):
+        return "ParameterSetActivatedStateLimitsALM"
+
+class ParameterSetActivatedObstaclesALM(ParameterSetBase):
+    """
+    Parameter set for Augmented Lagrangian Method with obstacle constraints.
+    Extends ParameterSetBase to include multiplier initialization and warm start for sphere obstacles.
+    """
+    def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
+                 ns_points, j_type, fp_urdf, c_cons, k_cons, obstacles_info, 
+                 mu_warm_start=None, IC_type=None, q_traj=None, scenario_name=None):
+        super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
+                        max_steps, ns_points, j_type, fp_urdf, IC_type=IC_type, 
+                        q_traj=q_traj, scenario_name=scenario_name)
+        # ALM-specific parameters
+        self.c_cons = c_cons
+        self.k_cons = k_cons
+        self.obstacles = obstacles_info  # [num_obstacles × 4] array
+        self.mu_warm_start = mu_warm_start
+
+        self.num_obstacles = obstacles_info.shape[0]
+        self.num_active_frames = N  # For double pendulum: 2 joints
+        self.n_obstacle_constraints = self.num_active_frames * self.num_obstacles  # e.g., 2 * 1 = 2
+        self.n_states = 2 * N  # Position + velocity for each joint
+        self.total_dim = self.n_states + self.n_obstacle_constraints
+
+        print(f"Obstacle constraints setup:")
+        print(f"  - Number of obstacles: {self.num_obstacles}")
+        print(f"  - Number of active frames: {self.num_active_frames}")
+        print(f"  - Total obstacle constraints: {self.n_obstacle_constraints}")
+        print(f"  - State dimensions: {self.n_states}")
+        print(f"  - Total dimensions: {self.total_dim}")
+
+        # Override init_ps_values to include multipliers
+        self.init_ps_values = self._generate_ps_values_with_multipliers()
+    def decode_mu(self, mu_full):
+        """
+        Convert full multiplier trajectory to ps_values format.
+        Same pattern as decode() but for multipliers.
+        
+        Args:
+            mu_full: np.ndarray: [p+1, n_multipliers] full multiplier trajectory
+        
+        Returns:
+            mu_ps_values: np.ndarray: [(p-1)*n_multipliers, 1] ps_values format
+        """
+        # Remove boundary rows (first and last), same as decode does
+        mu_interior = mu_full[1:-1, :]  # [p-1, n_multipliers]
+        mu_ps_values = mu_interior.T.flatten().reshape(-1, 1)
+        return mu_ps_values
+    def _generate_ps_values_with_multipliers(self):
+        """Initialize states and multipliers"""
+        # Get base state trajectory from parent class methods
+        if self.IC_type is None:
+            base_ps_values = self.generate_ps_traj_line()#<-tests being done with this thing
+        elif self.IC_type == 'low_acc':
+            base_ps_values = self.generate_ps_traj_min_accel_v2()
+        elif self.IC_type == "low_acc_constrained":
+            base_ps_values = self.generate_ps_traj_min_accel_v3(self.min_acc_val)
+        elif self.IC_type == "straight_line_no_manifold":
+            base_ps_values = self.generate_ps_traj_line_no_manifold()
+        else:
+            raise ValueError(f"IC_type: {self.IC_type} not recognized")
+        # Initialize multipliers
+        if self.mu_warm_start is not None:
+            # Use provided warm start, if doing Phase 1- Phase 2
+            if self.mu_warm_start.shape != (self.n_obstacle_constraints, self.p):
+                raise ValueError(f"mu_warm_start shape {self.mu_warm_start.shape} "
+                               f"doesn't match expected {(self.n_obstacle_constraints, self.p)}")
+            mu_ps_matrix = self.mu_warm_start.copy()
+            print(f"Using warm start multipliers with shape {mu_ps_matrix.shape}")
+        else:
+            # Cold start - small random positive values, or just zeroes
+            np.random.seed(42)  # For reproducibility
+            mu_ps_matrix = 0.0 * np.random.rand(self.p + 1, self.n_obstacle_constraints)
+            print(f"Cold start: initialized {self.n_obstacle_constraints} multipliers")
+        # Use decode to convert to ps_values format (same as states)
+        mu_ps_values = self.decode_mu(mu_ps_matrix)
+        print(f"Multiplier ps_values shape: {mu_ps_values.shape}")
+
+        # Combine states and multipliers
+        combined_ps_values = np.vstack([base_ps_values, mu_ps_values])
+
+        print(f"Total ps_values shape: {combined_ps_values.shape}")
+        print(f"  - States: {base_ps_values.shape}")
+        print(f"  - Multipliers: {mu_ps_values.shape}")
+        return combined_ps_values
+    
+    def get_dimensions(self):
+        """Return dimension information for easy access"""
+        return {
+            'n_states': self.n_states,
+            'n_multipliers': self.n_obstacle_constraints,
+            'total_dim': self.total_dim,
+            'p': self.p,
+            'N': self.N,
+            'num_obstacles': self.num_obstacles,
+            'num_active_frames': self.num_active_frames
+        }
+    
+    def extract_states_and_multipliers(self, ps_values):
+        """Extract state and multiplier components from ps_values"""
+        if ps_values.shape[0] != self.total_dim:
+            raise ValueError(f"ps_values shape {ps_values.shape} doesn't match total_dim {self.total_dim}")
+        
+        states = ps_values[:self.n_states, :]      # First 2*N rows
+        multipliers = ps_values[self.n_states:, :] # Last n_obstacle_constraints rows
+        
+        return states, multipliers
+    
+    def extract_final_multipliers(self, solution_matrix):
+        """Extract final multiplier values from solution for warm start"""
+        # Solution matrix shape: [ns_points, total_dim]
+        # Final multipliers are in the last n_obstacle_constraints rows of the final solution
+        final_solution = solution_matrix[-1, :]  # Last time point
+        mu_final = final_solution[self.n_states:].reshape(self.n_obstacle_constraints, -1)
+        mu_warm = np.tile(mu_final, (1, self.p))
+        return mu_warm
+    
+    def create_warm_start_copy(self, previous_result, new_name_suffix="_warm"):
+        """Create a new parameter set with warm start from previous solution"""
+        mu_warm = self.extract_final_multipliers(previous_result.sol)
+        
+        return ParameterSetActivatedObstaclesALM(
+            p=self.p, N=self.N, X0=self.X0, Xf=self.Xf, 
+            name=self.name + new_name_suffix,
+            s_max=self.s_max, k=self.k, abs_tol=self.abs_tol, rel_tol=self.rel_tol, 
+            method_name=self.method_name, max_steps=self.max_steps, ns_points=self.ns_points,
+            j_type=self.j_type, fp_urdf=self.fp_urdf,
+            c_cons=self.c_cons, k_cons=self.k_cons, obstacles_info=self.obstacles_info,
+            mu_warm_start=mu_warm, IC_type=self.IC_type, q_traj=self.q_traj, 
+            scenario_name=self.scenario_name
+        )
+    
+    def __str__(self):
+        return "ParameterSetActivatedObstaclesALM"
+    
+
+
+
+
+
 class ParameterSetActivatedSimpleSphere(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps, 
                  ns_points, j_type, fp_urdf, c_cons, k_cons, obs_mat, scenario_name, q_traj=None):
@@ -546,7 +1164,27 @@ def generate_parameter_sets(p_v, s_max_v, k_v, abs_tol_v, rel_tol_v, run_name, m
                                             joint_spheres=joint_spheres)
                                             
                 parameter_sets.append(curr_param_set)
+    elif class_cons == ParameterSetActivatedInputALM:
+        if (type(k_cons_v) == list) and (type(c_cons_v) == list):
+            for p, s_max, k, abs_tol, rel_tol, k_cons, c_cons in product(p_v, s_max_v, k_v, 
+                                                                         abs_tol_v, rel_tol_v, 
+                                                                         k_cons_v, c_cons_v):
+                if k_cons is None:
+                    k_cons=k
+                curr_param_set = class_cons(
+                    p=p, N=N, X0=X0, Xf=Xf, name=run_name, s_max=s_max, 
+                    k=k, abs_tol=abs_tol, rel_tol=rel_tol, 
+                    method_name=method_name, max_steps=max_steps,
+                    ns_points=ns_points, j_type=j_type, fp_urdf=fp_urdf, 
+                    c_cons=c_cons, k_cons=k_cons, 
+                    u_lower=u_max_lower, u_upper=u_max_upper,
+                    IC_type=IC_type, q_traj=q_traj, scenario_name=scenario_name
+                )
+                parameter_sets.append(curr_param_set)
+
+
     else:
         raise("Class: ", class_cons, " is not supported")
+    
     
     return parameter_sets

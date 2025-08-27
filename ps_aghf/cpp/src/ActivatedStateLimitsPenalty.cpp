@@ -1,88 +1,88 @@
-#ifndef ACTIVATED_STATE_LIMITS_PENALTY_CPP
-#define ACTIVATED_STATE_LIMITS_PENALTY_CPP
+  #ifndef ACTIVATED_STATE_LIMITS_PENALTY_CPP
+  #define ACTIVATED_STATE_LIMITS_PENALTY_CPP
 
-#include "ActivatedStateLimitsPenalty.h"
+  #include "ActivatedStateLimitsPenalty.h"
 
-#include "LowerDifferenceInequalityConstraint.h"
-#include "TanhActivation.h"
-#include "UpperDifferenceInequalityConstraint.h"
+  #include "LowerDifferenceInequalityConstraint.h"
+  #include "TanhActivation.h"
+  #include "UpperDifferenceInequalityConstraint.h"
 
-ActivatedStateLimitsPenalty::ActivatedStateLimitsPenalty(
-    const VecX& stateLimits_inp,
-    const double c_cons_inp,
-    const double k_cons_inp)
-{
-  stateLimits = stateLimits_inp;
-  c_cons = c_cons_inp;
-  k_cons = k_cons_inp;
-  activation_ins = std::make_unique<TanhActivation>(c_cons_inp);
-
-  if (stateLimits(0) < 0)
+  ActivatedStateLimitsPenalty::ActivatedStateLimitsPenalty(
+      const VecX& stateLimits_inp,
+      const double c_cons_inp,
+      const double k_cons_inp)
   {
-    ineq_cons_ins = std::make_unique<LowerDifferenceInequalityConstraint>();
-  }
-  else
-  {
-    ineq_cons_ins = std::make_unique<UpperDifferenceInequalityConstraint>();
-  }
-}
+    stateLimits = stateLimits_inp;
+    c_cons = c_cons_inp;
+    k_cons = k_cons_inp;
+    activation_ins = std::make_unique<TanhActivation>(c_cons_inp);
 
-double ActivatedStateLimitsPenalty::compute_value(const VecX& x, const VecX& xd)
-{
-  if (x.size() != stateLimits.size())
-  {
-    throw std::invalid_argument(
-        "x has wrong row dimensions or state limits not initialized!");
-  }
-  double total_penalty_value = 0;
-  double curr_g = 0;
-  double curr_S = 0;
-  for (int ii = 0; ii < x.size(); ii++)
-  {
-    curr_g = ineq_cons_ins->compute_value(x(ii), stateLimits(ii));
-    curr_S = activation_ins->compute_value(curr_g);
-    total_penalty_value += k_cons * pow(curr_g, 2) * curr_S;
-  }
-  return total_penalty_value;
-}
-
-// VecX
-std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedStateLimitsPenalty::compute_derivatives(
-  const VecX& x, const VecX& xd, const VecX& xdd, const MatX& D, const MatX& D_dot, const VecX& C_dot)
-{
-  if (x.size() != stateLimits.size())
-  {
-    throw std::invalid_argument(
-        "x has wrong row dimensions or state limits not initialized!");
+    if (stateLimits(0) < 0)
+    {
+      ineq_cons_ins = std::make_unique<LowerDifferenceInequalityConstraint>();
+    }
+    else
+    {
+      ineq_cons_ins = std::make_unique<UpperDifferenceInequalityConstraint>();
+    }
   }
 
-  VecX penalty_derivative = VecX::Zero(x.size());
-  double curr_g = 0.0;
-  double curr_S = 0.0;
-  double dg_dx = 0.0;
-  double dS_dg = 0.0;
-  for (int ii = 0; ii < x.size(); ii++)
+  double ActivatedStateLimitsPenalty::compute_value(const VecX& x, const VecX& xd)
   {
-    curr_g = ineq_cons_ins->compute_value(x(ii), stateLimits(ii));
-    curr_S = activation_ins->compute_value(curr_g);
-    dg_dx = ineq_cons_ins->compute_derivative(x(ii), stateLimits(ii));
-    dS_dg = activation_ins->compute_derivative(curr_g);
-    // Print iteration value, curr_g, curr_S, dg_dx, dS_dg
-    // std::cout << "Iteration: " << ii << " curr_g: " << curr_g << " curr_S: "
-    // << curr_S << " dg_dx: " << dg_dx << " dS_dg: " << dS_dg << std::endl;
-
-    penalty_derivative(ii) =
-        k_cons * (curr_g * (2.0 * dg_dx * curr_S + curr_g * dS_dg * dg_dx));
-
-    // print the value of penalty_derivative(ii) and also the data type
-    // std::cout << "penalty_derivative(ii): " << penalty_derivative(ii) << "
-    // data type: " << typeid(penalty_derivative(ii)).name() << std::endl;
-
-    // penalty_derivative(ii) = k_cons * ( curr_g * dg_dx * ( 2.0 * curr_S +
-    // (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
+    if (x.size() != stateLimits.size())
+    {
+      throw std::invalid_argument(
+          "x has wrong row dimensions or state limits not initialized!");
+    }
+    double total_penalty_value = 0;
+    double curr_g = 0;
+    double curr_S = 0;
+    for (int ii = 0; ii < x.size(); ii++)
+    {
+      curr_g = ineq_cons_ins->compute_value(x(ii), stateLimits(ii));
+      curr_S = activation_ins->compute_value(curr_g);
+      total_penalty_value += k_cons * pow(curr_g, 2) * curr_S;
+    }
+    return total_penalty_value;
   }
-  return std::make_pair(penalty_derivative, VecX::Zero(x.size()));
-}
+
+  // VecX
+  std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX> ActivatedStateLimitsPenalty::compute_derivatives(
+    const VecX& x, const VecX& xd, const VecX& xdd, const MatX& D, const MatX& D_dot, const VecX& C_dot)
+  {
+    if (x.size() != stateLimits.size())
+    {
+      throw std::invalid_argument(
+          "x has wrong row dimensions or state limits not initialized!");
+    }
+
+    VecX penalty_derivative = VecX::Zero(x.size());
+    double curr_g = 0.0;
+    double curr_S = 0.0;
+    double dg_dx = 0.0;
+    double dS_dg = 0.0;
+    for (int ii = 0; ii < x.size(); ii++)
+    {
+      curr_g = ineq_cons_ins->compute_value(x(ii), stateLimits(ii));
+      curr_S = activation_ins->compute_value(curr_g);
+      dg_dx = ineq_cons_ins->compute_derivative(x(ii), stateLimits(ii));
+      dS_dg = activation_ins->compute_derivative(curr_g);
+      // Print iteration value, curr_g, curr_S, dg_dx, dS_dg
+      // std::cout << "Iteration: " << ii << " curr_g: " << curr_g << " curr_S: "
+      // << curr_S << " dg_dx: " << dg_dx << " dS_dg: " << dS_dg << std::endl;
+
+      penalty_derivative(ii) =
+          k_cons * (curr_g * (2.0 * dg_dx * curr_S + curr_g * dS_dg * dg_dx));
+
+      // print the value of penalty_derivative(ii) and also the data type
+      // std::cout << "penalty_derivative(ii): " << penalty_derivative(ii) << "
+      // data type: " << typeid(penalty_derivative(ii)).name() << std::endl;
+
+      // penalty_derivative(ii) = k_cons * ( curr_g * dg_dx * ( 2.0 * curr_S +
+      // (c_cons / 2.0) * curr_g * pow( sech( c_cons * curr_g ), 2 ) ) );
+    }
+    return std::make_pair(penalty_derivative, VecX::Zero(x.size()));
+  }
 
 std::pair<std::pair<ActivatedPenalty::VecX, ActivatedPenalty::VecX>, std::tuple<ActivatedPenalty::MatX, ActivatedPenalty::MatX, ActivatedPenalty::MatX>> ActivatedStateLimitsPenalty::compute_hessian(
     const VecX& x, const VecX& xd, const VecX& xdd, const MatX& H, const MatX& H_dot, const VecX& C_dot,

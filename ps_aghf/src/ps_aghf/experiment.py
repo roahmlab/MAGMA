@@ -182,6 +182,145 @@ class Experiment:
                             pset=pset)
         return result
 
+    
+    def run_ALM(self,pset,mode="ALM",use_jacobian=False,return_separate_results=False):
+        print(f"Starting augmented lagrangian solver")
+        # if not hasattr(pset, 'c_cons') or not hasattr(pset, 'k_cons'):
+        #     raise ValueError("Parameter set must be ALM-compatible with c_cons and k_cons")
+        dims=pset.get_dimensions()
+        print(f"ALM dimensions: {dims}")
+        try:
+            aghf_alm = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian, 
+                        scaling=getattr(pset, "time_scaling_factor", 1.0))
+            print(f"ALM solver initialized")
+        except Exception as e:
+            print(f"Failed to initialize ALM solver: {e}")
+            sol = []
+            t_solve = 0.0
+            type_result = ResultType.CVODE_ERROR
+            result = ResultBase(sol=sol, t_solve=t_solve, timeout=self.timeout, 
+                            type_result=type_result, pset=pset)
+            return result
+        
+        # Get initial conditions (includes states + multipliers)
+        y0_alm = pset.init_ps_values.reshape(-1)
+        #ipdb.set_trace()
+        print(f"Initial conditions shape: {y0_alm.shape}")
+        print(f"Expected total dimension: {dims['total_dim'] * (pset.p-1)}")
+        if y0_alm.shape[0] != dims['total_dim'] * (pset.p-1):
+            raise ValueError(f"Initial conditions dimension {y0_alm.shape[0]} "
+                        f"doesn't match expected {dims['total_dim'] * pset.p}")
+        
+        #SOLVE!
+        try:
+            t_ini = time.time()
+            #put this thing in an if-else if jacobians are coming
+            # ipdb.set_trace()
+            res = odeint(rhsfun=aghf_alm.rhs_pde_scikits_timescaling_ALM, 
+                        tout=pset.s_span,
+                        y0=y0_alm,
+                        method=pset.method_name, max_steps=pset.max_steps,
+                        atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False,
+                        )
+            t_solve = time.time() - t_ini
+            sol = res.values.y
+            type_result = ResultType.SUCCESS
+            print(f"ALM integration completed in {t_solve:.2f} seconds")
+            print(f"Solution shape: {sol.shape}")
+            
+            # Extract final solution for analysis
+            transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf)
+            #ipdb.set_trace()
+            # Final solution includes both states and multipliers
+            final_solution = sol[-1].reshape(-1, 1)  # [total_dim * p, 1]
+            
+            #Extract states for constraint checking
+            final_states = final_solution[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
+            X_fin = transformer.encode(final_states)
+            Xd_fin = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
+            post_alm_flag_obs, post_alm_flag_state, post_alm_flag_input, post_alm_flag_boxes = \
+                self.check_traj(pset, X_fin, Xd_fin)
+            # Extract final multipliers for analysis
+            final_matrix = final_solution.reshape(dims['total_dim'], pset.p - 1)
+            states_fin, mu_fin = pset.extract_states_and_multipliers(final_matrix)
+            print(f"Final multiplier range: [{np.min(mu_fin):.3e}, {np.max(mu_fin):.3e}]")
+            # Log constraint satisfaction
+            # constraint_flags = {
+            # 'obstacles': post_alm_flag_obs,
+            # 'state_limits': post_alm_flag_state, 
+            # 'input_limits': post_alm_flag_input,
+            # 'box_obstacles': post_alm_flag_boxes
+            #  }
+            # print(f"Final constraint satisfaction: {constraint_flags}")
+
+        except  Exception as err:
+            print(f" In experiment.py, ALM integration failed: {err}")
+            sol = []
+            t_solve = self.timeout
+            type_result = ResultType.CVODE_ERROR
+            post_alm_flag_obs = False
+            post_alm_flag_state = False  
+            post_alm_flag_input = False
+            post_alm_flag_boxes = False
+
+        result_full = ResultBase(
+        sol=sol, 
+        t_solve=t_solve,  # Single phase, so total time
+        timeout=self.timeout,
+        type_result=type_result, 
+        pset=pset,
+        # ALM-specific flags
+        post_ph2_flag_obs=post_alm_flag_obs,
+        post_ph2_flag_state=post_alm_flag_state, 
+        post_ph2_flag_input=post_alm_flag_input,
+        post_ph2_flag_boxes=post_alm_flag_boxes
+        )
+
+        if return_separate_results:
+            # Extract states-only and multipliers-only solutions
+            if len(sol) > 0:  # Only if we have a successful solution
+                states_sol = sol[:, :dims['n_states'] * (pset.p-1)]
+                multipliers_sol = sol[:, dims['n_states'] * (pset.p-1):]
+                
+                # Create states-only result
+                result_states = ResultBase(
+                    sol=states_sol,
+                    t_solve=t_solve,
+                    timeout=self.timeout,
+                    type_result=type_result,
+                    pset=pset,
+                    post_ph2_flag_obs=post_alm_flag_obs,
+                    post_ph2_flag_state=post_alm_flag_state,
+                    post_ph2_flag_input=post_alm_flag_input,
+                    post_ph2_flag_boxes=post_alm_flag_boxes
+                )
+                
+                # Create multipliers-only result
+                result_multipliers = ResultBase(
+                    sol=multipliers_sol,
+                    t_solve=t_solve,
+                    timeout=self.timeout,
+                    type_result=type_result,
+                    pset=pset,
+                    post_ph2_flag_obs=post_alm_flag_obs,
+                    post_ph2_flag_state=post_alm_flag_state,
+                    post_ph2_flag_input=post_alm_flag_input,
+                    post_ph2_flag_boxes=post_alm_flag_boxes
+                )
+                
+                return result_states, result_multipliers
+            else:
+                # If no solution, return the same error result for both
+                return result_full, result_full
+    
+        return result_full
+
+
+
+        
+
+
+
     def run_single(self, pset, pset_ph1=None, mode="general", use_jacobian=True, skip_ph1=False, force_ph2=False):
         """
         Solves the AGHF.
