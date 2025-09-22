@@ -14,6 +14,7 @@ from .parameter_set import ParameterSetActivatedState
 from .parameter_set import ParameterSetActivatedSimpleSphere
 from .parameter_set import ParameterSetState
 from .parameter_set import ParameterSetActivated
+from .parameter_set import ParameterSetActivatedCompositeALM
 ## end of newly imported
 
 from concurrent.futures import TimeoutError
@@ -27,9 +28,9 @@ from scikits.odes.odeint import odeint
 from scipy.io import savemat
 import time
 from typing import List
-
+import matplotlib.pyplot as plt
 class Experiment:
-    def __init__(self, parameter_sets_ph2, timeout, print_debug, folder_store, parameter_sets_ph1=None):
+    def __init__(self, parameter_sets_ph2, timeout, print_debug, folder_store, stop_criteria = None, parameter_sets_ph1=None):
         """
         Initializes the Experiment class.
 
@@ -44,6 +45,21 @@ class Experiment:
         self.timeout = timeout
         self.print_debug = print_debug
         self.folder_store = folder_store
+        self.use_roots = False if stop_criteria is None else True
+
+        self.stop_criteria_value = stop_criteria['value'] if stop_criteria is not None else None
+        self.stop_criteria_type = stop_criteria['type'] if stop_criteria is not None else None
+        self.curr_aghf = None
+        self.roots = {'rootfn' : self.rootfn, 'nr_rootfns' : 1} if self.use_roots else {}
+        self.is_phase1 = True
+        self.curr_pset = None
+        self.ph2_truncate_s = None
+        self.ph2_truncate_AF = None
+        self.captured = False
+        self.curr_min_AF = np.inf
+        self.curr_min_s = 0
+        self.curr_min_ps_values = None
+        self.curr_truncate_ps_values = None
     
     def process_result(self, result, fp_file):
         """
@@ -60,7 +76,7 @@ class Experiment:
             
             post_aghf = PostAghf(result)
             q_traj_ini, q_traj_fin = post_aghf.get_q_traj_ini_fin(result.sol)
-            # ipdb.set_trace()
+            # 
             if hasattr(result, "obs_mat") and (result.obs_mat is not None):
                 if len(result.sol > 0):
                     # If cvode 
@@ -93,7 +109,7 @@ class Experiment:
                 unique_name = result[0].generate_uniquename() + ".pkl"
             else:
                 unique_name = result.generate_uniquename() + ".pkl"
-
+            
             fp_file = os.path.join(self.folder_store, unique_name)
             save_to_pickle(result, fp_file)
             
@@ -102,7 +118,7 @@ class Experiment:
             if isinstance(result, list):
                 self.process_result(result[0], fp_file)
             else:
-                # ipdb.set_trace()
+                # 
                 self.process_result(result, fp_file)
 
     @staticmethod
@@ -182,6 +198,530 @@ class Experiment:
                             pset=pset)
         return result
 
+    def plot_constraint_evolution(self, s_values, max_g_evolution):
+        """
+        Plot how maximum constraint violations evolve during ALM integration
+        """
+        plt.figure(figsize=(15, 10))
+        # Plot individual constraint types
+        plt.subplot(2, 1, 1)
+        
+        if np.any(max_g_evolution['state_limits']):
+            plt.semilogy(s_values, np.maximum(max_g_evolution['state_limits'], 1e-12), 
+                        'b-', linewidth=2, label='State limits', marker='o')
+        if np.any(max_g_evolution['input_limits']):
+            plt.semilogy(s_values, np.maximum(max_g_evolution['input_limits'], 1e-12), 
+                        'g-', linewidth=2, label='Input limits', marker='s')
+        if np.any(max_g_evolution['box_obstacles']):
+            plt.semilogy(s_values, np.maximum(max_g_evolution['box_obstacles'], 1e-12), 
+                        'r-', linewidth=2, label='Box obstacles', marker='^')
+        
+        plt.axhline(y=0, color='red', linestyle='--', alpha=0.7, label='Feasible region (g ≤ 0)')
+        plt.xlabel('Integration parameter s')
+        plt.ylabel('max(g) - Individual constraints')
+        plt.title('Constraint Violation Evolution During ALM Integration')
+        plt.legend()
+        plt.grid(True, alpha=0.3)
+        # Plot overall maximum
+        plt.subplot(2, 1, 2)
+        plt.semilogy(s_values, np.maximum(max_g_evolution['overall'], 1e-12), 
+                    'k-', linewidth=3, label='Overall max(g)', marker='D')
+        plt.axhline(y=0, color='red', linestyle='--', alpha=0.7, label='Feasible region (g ≤ 0)')
+        plt.xlabel('Integration parameter s')
+        plt.ylabel('max(g) - Overall')
+        plt.title('Overall Maximum Constraint Violation')
+        plt.legend()
+        plt.grid(True, alpha=0.3)
+
+        plt.tight_layout()
+        plt.savefig('constraint_violation_evolution_ALM.png', dpi=300, bbox_inches='tight')
+        
+
+        # Print summary statistics
+        print(f"\nConstraint violation summary:")
+        print(f"Initial max(g): {max_g_evolution['overall'][0]:.3e}")
+        print(f"Final max(g): {max_g_evolution['overall'][-1]:.3e}")
+        print(f"Maximum max(g) during integration: {np.max(max_g_evolution['overall']):.3e}")
+        print(f"Minimum max(g) during integration: {np.min(max_g_evolution['overall']):.3e}")
+    
+    def get_obstacle_violation_info(self, g_values_obs):
+        max_g_obs = 0
+        sum_g_obs_vio = 0
+        num_g_obs_vio = 0
+
+        for i, node in enumerate(g_values_obs):
+            node = node[1:, :]
+            node[node < 0] = 0
+            curr_max = np.max(node)
+            sum_g_obs_vio += np.sum(node)
+            num_g_obs_vio += np.count_nonzero(node)
+            if curr_max > max_g_obs:
+                max_g_obs = curr_max
+        
+        max_g_obs
+        num_g_obs_vio
+
+        if num_g_obs_vio == 0:
+            average_obs_vio = 0
+        else:
+            average_obs_vio = sum_g_obs_vio / num_g_obs_vio
+
+        return max_g_obs, num_g_obs_vio, average_obs_vio
+    
+
+    def get_detailed_constraint_analysis(self, pset, X_curr, Xd_curr):
+        """
+        Extract detailed constraint violation analysis
+        Returns all the metrics you want to track
+        """
+        if not isinstance(pset, ParameterSetActivatedCompositeALM):
+            return {
+                'max_g_obs': 0, 'num_g_obs_vio': 0, 'average_obs_vio': 0,
+                'max_g_box': 0, 'num_g_box': 0, 'average_box_vio': 0,
+                'max_percentage_state': 0, 'num_percentage_state': 0, 'sum_percentage_state': 0,
+                'max_g_input': 0, 'num_g_input': 0, 'average_input_vio': 0
+            }
+        
+        # Create wrappers (same as before)
+        aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_box = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        
+        aghf_wrapper_obs.create_composite_ALM_constraints()
+        aghf_wrapper_state.create_composite_ALM_constraints()
+        aghf_wrapper_input.create_composite_ALM_constraints()
+        aghf_wrapper_box.create_composite_ALM_constraints()
+        
+        has_obs = False
+        has_state = False
+        has_input = False
+        has_boxes = False
+        x_lower_orig = None
+        x_upper_orig = None
+        
+        # Add constraints to wrappers
+        for constraint in pset.constraint_list:
+            if constraint["type"] == "input":
+                aghf_wrapper_input.add_input_constraints_to_composite(
+                    constraint["u_lower"], constraint["u_upper"],
+                    constraint["c_cons_input"], constraint["k_cons_input"]
+                )
+                has_input = True
+            elif constraint["type"] == "state":
+                x_lower_orig = constraint["x_lower"].copy()
+                x_upper_orig = constraint["x_upper"].copy()
+                aghf_wrapper_state.add_state_constraints_to_composite(
+                    constraint["x_lower"], constraint["x_upper"], 
+                    constraint["c_cons_state"], constraint["k_cons_state"]
+                )
+                has_state = True
+            elif constraint["type"] == "obstacles":
+                aghf_wrapper_obs.add_obstacle_constraints_to_composite(
+                    constraint["obstacles_info"],
+                    constraint["c_cons_obs"], constraint["k_cons_obs"]
+                )
+                has_obs = True
+            elif constraint["type"] == "boxes":
+                boxes_data = constraint["boxes_data"]
+                joint_radii = constraint["joint_radii"]
+                box_centers, box_orientations, box_sizes, joint_radii_cpp = \
+                    boxes_data.get_box_constraint_format(joint_radii)
+                
+                aghf_wrapper_box.add_box_constraints_to_composite(
+                    box_centers, box_orientations, box_sizes, joint_radii_cpp,
+                    constraint["c_cons_boxes"], constraint["k_cons_boxes"]
+                )
+                has_boxes = True
+        
+        # Run constraint checkers
+        if has_obs:
+            aghf_wrapper_obs.constraints_checker(X_curr, Xd_curr)
+        if has_state:
+            aghf_wrapper_state.constraints_checker(X_curr, Xd_curr)
+        if has_input:
+            aghf_wrapper_input.constraints_checker(X_curr, Xd_curr)
+        if has_boxes:
+            aghf_wrapper_box.constraints_checker(X_curr, Xd_curr)
+        
+        # Initialize results
+        results = {
+            'max_g_obs': 0, 'num_g_obs_vio': 0, 'average_obs_vio': 0,
+            'max_g_box': 0, 'num_g_box': 0, 'average_box_vio': 0,
+            'max_percentage_state': 0, 'num_percentage_state': 0, 'sum_percentage_state': 0,
+            'max_g_input': 0, 'num_g_input': 0, 'average_input_vio': 0
+        }
+        #ipdb.set_trace()
+        # Analyze obstacle violations
+        if has_obs:
+            g_values_obs = aghf_wrapper_obs.get_g_value_for_sphere_obs()
+            results['max_g_obs'], results['num_g_obs_vio'], results['average_obs_vio'] = \
+                self.get_obstacle_violation_info(g_values_obs)
+        #ipdb.set_trace()
+        # Analyze box violations
+        if has_boxes:
+            g_value_box = aghf_wrapper_box.get_g_value_for_box_obs()
+            results['max_g_box'], results['num_g_box'], results['average_box_vio'] = \
+                self.get_obstacle_violation_info(g_value_box)
+        
+        # Analyze state violations (detailed percentage analysis)
+        if has_state and x_upper_orig is not None and x_lower_orig is not None:
+            g_values_state = aghf_wrapper_state.get_g_value_for_upper_and_lower()
+            x_upper = x_upper_orig.reshape(-1, 1)
+            x_lower = x_lower_orig.reshape(-1, 1)
+            denominator = np.concatenate((x_upper, abs(x_lower)), axis=1)
+            
+            max_percentage_state = 0
+            sum_percentage_state = 0
+            num_percentage_state = 0
+            
+            for i, node in enumerate(g_values_state):
+                node_positive = node.copy()
+                node_positive[node_positive < 0] = 0  # Only consider violations (g > 0)
+                
+                # Avoid division by zero
+                safe_denominator = np.where(denominator == 0, 1e-10, denominator)
+                curr_percentage = node_positive / safe_denominator
+                
+                curr_max = np.max(curr_percentage)
+                sum_percentage_state += np.sum(curr_percentage)
+                num_percentage_state += np.count_nonzero(node_positive)
+                
+                if curr_max > max_percentage_state:
+                    max_percentage_state = curr_max
+            
+            results['max_percentage_state'] = max_percentage_state
+            results['sum_percentage_state'] = sum_percentage_state
+            results['num_percentage_state'] = num_percentage_state
+        
+        # Analyze input violations 
+        if has_input:
+            # g_values_input = aghf_wrapper_input.get_g_value_for_input_upper_and_lower()
+            # Implement input analysis similar to obstacles when needed
+            pass
+        
+        return results
+    
+    
+
+    def compute_detailed_constraint_evolution(self, sol, s_values, dims, pset, transformer, phase_name):
+        """
+        Compute detailed constraint evolution for ini and fin
+        """
+        detailed_metrics = {
+            'ini': {}, 'fin': {}
+        }
+        
+        # Analyze initial trajectory (index 0)
+        current_solution_ini = sol[0].reshape(-1, 1)
+        current_states_ini = current_solution_ini[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
+        X_ini = transformer.encode(current_states_ini)
+        Xd_ini = np.dot(pset.D, X_ini).astype(dtype=np.double, order='F')
+        #ipdb.set_trace()
+        detailed_metrics['ini'] = self.get_detailed_constraint_analysis(pset, X_ini, Xd_ini)
+        
+        # Analyze final trajectory (index -1)  
+        current_solution_fin = sol[-1].reshape(-1, 1)
+        current_states_fin = current_solution_fin[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
+        X_fin = transformer.encode(current_states_fin)
+        Xd_fin = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
+        
+        detailed_metrics['fin'] = self.get_detailed_constraint_analysis(pset, X_fin, Xd_fin)
+        
+        #print(f"\n{phase_name} Detailed Constraint Analysis:")
+        # print(f"  INITIAL - max_g_box: {detailed_metrics['ini']['max_g_box']:.3e}, "
+        #     f"num_g_box: {detailed_metrics['ini']['num_g_box']}, "
+        #     f"max_percentage_state: {detailed_metrics['ini']['max_percentage_state']:.3e}")
+        # print(f"  FINAL   - max_g_box: {detailed_metrics['fin']['max_g_box']:.3e}, "
+        #     f"num_g_box: {detailed_metrics['fin']['num_g_box']}, "
+        #     f"max_percentage_state: {detailed_metrics['fin']['max_percentage_state']:.3e}")
+        
+        return detailed_metrics
+    
+
+    def get_constraint_violations(self, pset, X_fin, Xd_fin):
+        """
+        Extract actual constraint violation values using the C++ API
+        """
+        if isinstance(pset, ParameterSetActivatedCompositeALM):
+            # Create wrapper for constraint checking
+            aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+            aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+            aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+            aghf_wrapper_box = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+            aghf_wrapper_obs.create_composite_ALM_constraints()
+            aghf_wrapper_state.create_composite_ALM_constraints()
+            aghf_wrapper_input.create_composite_ALM_constraints()
+            aghf_wrapper_box.create_composite_ALM_constraints()
+           
+            for constraint in pset.constraint_list:
+                if constraint["type"] == "input":
+                    
+                    aghf_wrapper_input.add_input_constraints_to_composite(
+                        constraint["u_lower"], constraint["u_upper"],
+                        constraint["c_cons_input"], constraint["k_cons_input"]
+                    )
+                    has_input = True
+                elif constraint["type"] == "state":
+                    x_lower_orig = constraint["x_lower"].copy()
+                    x_upper_orig = constraint["x_upper"].copy()
+                    aghf_wrapper_state.add_state_constraints_to_composite(
+                        constraint["x_lower"], constraint["x_upper"], 
+                        constraint["c_cons_state"], constraint["k_cons_state"]
+                    )
+                    has_state = True
+                elif constraint["type"] == "obstacles":
+                    obstacles_info = constraint["obstacles_info"].copy(order='F')
+                    obstacles_info[:, -1] -= 0.05
+                    aghf_wrapper_obs.add_obstacle_constraints_to_composite(
+                        obstacles_info,
+                        constraint["c_cons_obs"], constraint["k_cons_obs"]
+                    )
+                    has_obs = True
+                elif constraint["type"] == "boxes":
+                    boxes_data = constraint["boxes_data"]
+                    joint_radii = constraint["joint_radii"]
+                    box_centers, box_orientations, box_sizes, joint_radii_cpp = \
+                        boxes_data.get_box_constraint_format(joint_radii)
+                    
+                    aghf_wrapper_box.add_box_constraints_to_composite(
+                        box_centers, box_orientations, box_sizes, joint_radii_cpp,
+                        constraint["c_cons_boxes"], constraint["k_cons_boxes"]
+                    )
+                    has_boxes = True
+            #ipdb.set_trace()
+            # First call constraints_checker to compute the violations
+            flag_obs = aghf_wrapper_obs.constraints_checker(X_fin, Xd_fin)
+            flag_state = aghf_wrapper_state.constraints_checker(X_fin, Xd_fin)
+            flag_input = aghf_wrapper_input.constraints_checker(X_fin, Xd_fin)
+            flag_boxes = aghf_wrapper_box.constraints_checker(X_fin, Xd_fin)
+            
+            # Then get the actual violation values
+            #state_violations, input_violations, box_violations = aghf_wrapper_obs.get_constraint_violations()
+            g_values_obs = aghf_wrapper_obs.get_g_value_for_sphere_obs()
+            max_g_obs, num_g_obs_vio, average_obs_vio = self.get_obstacle_violation_info(g_values_obs)
+            
+            g_values_box = aghf_wrapper_box.get_g_value_for_box_obs()
+            max_g_box, num_g_box, average_box_vio = self.get_obstacle_violation_info(g_values_box)
+            
+            g_values_state = aghf_wrapper_state.get_g_value_for_upper_and_lower()
+            # x_upper = x_upper_orig.reshape(-1, 1)
+            # x_lower = x_lower_orig.reshape(-1, 1)
+            # denominator = np.concatenate((x_upper, abs(x_lower)), axis=1)
+            # max_percentage_state = 0
+            # sum_percentage_state = 0
+            # num_percentage_state = 0
+            # i = 0
+            # for i, node in enumerate(g_values_state):
+            #     node[node < 0] = 0
+            #     curr_max = np.max(node / denominator)
+            #     sum_percentage_state += np.sum(node / denominator)
+            #     num_percentage_state += np.count_nonzero(node)
+            #     if curr_max > max_percentage_state:
+            #         max_percentage_state = curr_max
+            #         max_i = i
+            #ipdb.set_trace()
+            # Extract maximum violations for each constraint type
+            g_state = []
+            g_input = []
+            g_boxes = []
+            g_obs = []
+            #ipdb.set_trace()
+            for sph_matrix in g_values_obs:
+                print(f"HERE")  # One matrix per time step
+                max_violation = np.max(sph_matrix)
+                print(f"HERE2")
+                if max_violation > 0:
+                    g_obs.append(max_violation)
+            print(f"made it")
+            #ipdb.set_trace()
+            # Process state violations
+            #ipdb.set_trace()
+            if len(g_values_state)>0:
+
+                for state_matrix in g_values_state:  # One matrix per time step
+                    print(f"HERE IN STATE_MATRIX")
+                    max_violation = np.max(state_matrix)
+                    if max_violation > 0:
+                        g_state.append(max_violation)
+            else:
+                print("g_values_state is empty, skipping processing")
+           
+            # Process input violations  
+            # for input_matrix in input_violations:  # One matrix per time step
+            #     max_violation = np.max(input_matrix)
+            #     if max_violation > 0:
+            #         g_input.append(max_violation)
+                  
+            # Process box violations
+            if len(g_values_box)>0:
+                for box_matrix in g_values_box:  # One matrix per time step
+                    max_violation = np.max(box_matrix)
+                    if max_violation > 0:
+                        g_boxes.append(max_violation)
+            else:
+                print("g_values_box is empty, skipping processing")
+            #ipdb.set_trace()
+            return (np.array([g_obs]), np.array(g_state), np.array(g_input), np.array(g_boxes))
+       
+        else:
+            return (np.array([]), np.array([]), np.array([]), np.array([]))
+
+
+    
+    def get_constraint_violations123(self, pset, X_fin, Xd_fin):
+
+        if isinstance(pset, ParameterSetActivatedCompositeALM):
+            q = X_fin.T.astype(dtype=np.double, order='F')  # Transpose to get correct shape
+            qd = Xd_fin.T.astype(dtype=np.double, order='F')
+            qdd_fake = (qd * 0.0).astype(dtype=np.double, order='F')
+
+            #U_sol = np.zeros((pset.m, q.shape[1])).astype(dtype=np.double, order='F')
+
+            # Create separate wrappers for each constraint type
+            aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, 
+                                                            pset.D, pset.D2, use_jacobian=False)
+            aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, 
+                                                            pset.D, pset.D2, use_jacobian=False)
+            aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, 
+                                                            pset.D, pset.D2, use_jacobian=False)
+            aghf_wrapper_box = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, 
+                                                            pset.D, pset.D2, use_jacobian=False)
+            
+            aghf_wrapper_obs.create_composite_ALM_constraints()
+            aghf_wrapper_state.create_composite_ALM_constraints()
+            aghf_wrapper_input.create_composite_ALM_constraints()
+            aghf_wrapper_box.create_composite_ALM_constraints()
+
+            # Track which constraint types are present and add constraints to respective wrappers
+            has_obs = False
+            has_state = False
+            has_input = False
+            has_boxes = False
+            for constraint in pset.constraint_list:
+                if constraint["type"] == "input":
+                    aghf_wrapper_input.add_input_constraints_to_composite(
+                    constraint["u_lower"], constraint["u_upper"],
+                    constraint["c_cons_input"], constraint["k_cons_input"]
+                )
+                    has_input = True
+                elif constraint["type"] == "state":
+                    aghf_wrapper_state.add_state_constraints_to_composite(
+                        constraint["x_lower"], constraint["x_upper"], 
+                        constraint["c_cons_state"], constraint["k_cons_state"]
+                    )
+                    has_state = True
+                elif constraint["type"] == "obstacles":
+                    aghf_wrapper_obs.add_obstacle_constraints_to_composite(
+                        constraint["obstacles_info"],
+                        constraint["c_cons_obs"], constraint["k_cons_obs"]
+                    )
+                    has_obs = True
+                elif constraint["type"] == "boxes":
+                    boxes_data = constraint["boxes_data"]
+                    joint_radii = constraint["joint_radii"]
+                    box_centers, box_orientations, box_sizes, joint_radii_cpp = \
+                        boxes_data.get_box_constraint_format(joint_radii)
+                    
+                    aghf_wrapper_box.add_box_constraints_to_composite(
+                        box_centers, box_orientations, box_sizes, joint_radii_cpp,
+                        constraint["c_cons_boxes"], constraint["k_cons_boxes"]
+                    )
+                    has_boxes = True
+            
+            # Run constraint checkers
+            if has_obs:
+                aghf_wrapper_obs.constraints_checker_beta(q, qd, U_sol, qdd_fake)
+            if has_state:
+                aghf_wrapper_state.constraints_checker_beta(q, qd, U_sol, qdd_fake)
+            if has_input:
+                aghf_wrapper_input.constraints_checker_beta(q, qd, U_sol, qdd_fake)
+            if has_boxes:
+                aghf_wrapper_box.constraints_checker_beta(q, qd, U_sol, qdd_fake)
+            violation_results = {}
+
+            # Obstacle violations (sphere)
+            if has_obs:
+                g_values_obs = aghf_wrapper_obs.get_g_value_for_sphere_obs()
+                max_g_obs, num_g_obs, avg_g_obs = self.get_obstacle_violation_info(g_values_obs)
+                violation_results['obs'] = {
+                    'max': max_g_obs,
+                    'num': num_g_obs,
+                    'avg': avg_g_obs
+                }
+            else:
+                violation_results['obs'] = {'max': 0, 'num': 0, 'avg': 0}
+
+            if has_state:
+                g_values_state = aghf_wrapper_state.get_g_value_for_upper_and_lower()
+                # Find the corresponding state constraint to get bounds
+                state_constraint = next((c for c in pset.constraint_list if c["type"] == "state"), None)
+                if state_constraint:
+                    x_upper = state_constraint["x_upper"].reshape(-1, 1)
+                    x_lower = state_constraint["x_lower"].reshape(-1, 1)
+                    denominator = np.concatenate((x_upper, abs(x_lower)), axis=1)
+                    max_percentage_state = 0
+                    sum_percentage_state = 0
+                    num_percentage_state = 0
+                    for node in g_values_state:
+                        node[node < 0] = 0
+                        curr_max = np.max(node / denominator)
+                        sum_percentage_state += np.sum(node / denominator)
+                        num_percentage_state += np.count_nonzero(node)
+                        if curr_max > max_percentage_state:
+                            max_percentage_state = curr_max
+                    
+                    avg_percentage_state = sum_percentage_state / num_percentage_state if num_percentage_state > 0 else 0
+                
+                    violation_results['state'] = {
+                    'max': max_percentage_state,
+                    'num': num_percentage_state,
+                    'avg': avg_percentage_state
+                    }
+                else:
+                    violation_results['state'] = {'max': 0, 'num': 0, 'avg': 0}
+            else:
+                violation_results['state'] = {'max': 0, 'num': 0, 'avg': 0}
+            
+            violation_results['input'] = {'max': 0, 'num': 0, 'avg': 0}
+            # Box violations
+            if has_boxes:
+                g_value_box = aghf_wrapper_box.get_g_value_for_box_obs()
+                max_g_box, num_g_box, avg_g_box = self.get_obstacle_violation_info(g_value_box)
+                violation_results['boxes'] = {
+                    'max': max_g_box,
+                    'num': num_g_box,
+                    'avg': avg_g_box
+                }
+            else:
+                violation_results['boxes'] = {'max': 0, 'num': 0, 'avg': 0}
+
+            violation_results['input'] = {'max': 0, 'num': 0, 'avg': 0}
+
+            g_obs = np.array([violation_results['obs']['max'], 
+                         violation_results['obs']['num'], 
+                         violation_results['obs']['avg']]) if violation_results['obs']['max'] > 0 else np.array([])
+        
+            g_state = np.array([violation_results['state']['max'], 
+                            violation_results['state']['num'], 
+                            violation_results['state']['avg']]) if violation_results['state']['max'] > 0 else np.array([])
+            
+            g_input = np.array([violation_results['input']['max'], 
+                            violation_results['input']['num'], 
+                            violation_results['input']['avg']]) if violation_results['input']['max'] > 0 else np.array([])
+            
+            g_boxes = np.array([violation_results['boxes']['max'], 
+                            violation_results['boxes']['num'], 
+                            violation_results['boxes']['avg']]) if violation_results['boxes']['max'] > 0 else np.array([])
+
+            return (g_obs, g_state, g_input, g_boxes)
+        else:
+            return (np.array([]), np.array([]), np.array([]), np.array([]))
+
+
+
+                
+
     
     def run_ALM(self,pset,mode="ALM",use_jacobian=False,return_separate_results=False):
         print(f"Starting augmented lagrangian solver")
@@ -204,18 +744,26 @@ class Experiment:
         
         # Get initial conditions (includes states + multipliers)
         y0_alm = pset.init_ps_values.reshape(-1)
-        #ipdb.set_trace()
+        #
         print(f"Initial conditions shape: {y0_alm.shape}")
         print(f"Expected total dimension: {dims['total_dim'] * (pset.p-1)}")
         if y0_alm.shape[0] != dims['total_dim'] * (pset.p-1):
             raise ValueError(f"Initial conditions dimension {y0_alm.shape[0]} "
                         f"doesn't match expected {dims['total_dim'] * pset.p}")
+        print(f"Checking initial guess feasibility")
+        y0_check = y0_alm.reshape(-1,1)
+        initial_states = y0_check[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
+        transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf)
+        X_fin_init = transformer.encode(initial_states)
+        Xd_fin_init = np.dot(pset.D, X_fin_init).astype(dtype=np.double, order='F')
+        post_alm_flag_obs, post_alm_flag_state, post_alm_flag_input, post_alm_flag_boxes = \
+                self.check_traj(pset, X_fin_init, Xd_fin_init)
         
         #SOLVE!
         try:
             t_ini = time.time()
             #put this thing in an if-else if jacobians are coming
-            # ipdb.set_trace()
+            
             res = odeint(rhsfun=aghf_alm.rhs_pde_scikits_timescaling_ALM, 
                         tout=pset.s_span,
                         y0=y0_alm,
@@ -228,9 +776,43 @@ class Experiment:
             print(f"ALM integration completed in {t_solve:.2f} seconds")
             print(f"Solution shape: {sol.shape}")
             
+            s_values = res.values.t
+            max_g_evolution = {
+                'state_limits': [],
+                'input_limits': [], 
+                'box_obstacles': [],
+                'overall': []
+            }
+            print("Computing constraint violations over integration path...")
+            # Sample every 5th point to avoid too much computation
+            
+            sample_indices = np.arange(0, len(s_values), 1)
+            if sample_indices[-1] != len(s_values) - 1:
+                sample_indices = np.append(sample_indices, len(s_values) - 1)
+            for idx, i in enumerate(sample_indices):
+                if idx % 2 == 0:  # Print progress
+                    print(f"Processing step {idx+1}/{len(sample_indices)}")
+                current_solution = sol[i].reshape(-1, 1)
+                current_states = current_solution[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
+                # Transform to physical coordinates
+                X_curr = transformer.encode(current_states)
+                Xd_curr = np.dot(pset.D, X_curr).astype(dtype=np.double, order='F')
+                g_obs, g_state, g_input, g_boxes = self.get_constraint_violations123(pset, X_curr, Xd_curr)
+                # Store maximum violations
+                if len(g_obs) > 0:
+                    max_obs, num_obs, avg_obs = g_obs[0], g_obs[1], g_obs[2]
+                else:
+                    max_obs, num_obs, avg_obs = 0, 0, 0
+
+                if len(g_state) > 0:
+                    max_state, num_state, avg_state = g_state[0], g_state[1], g_state[2]
+                else:
+                    max_state, num_state, avg_state = 0, 0, 0
+            
+            self.plot_constraint_evolution(s_values[sample_indices], max_g_evolution)
             # Extract final solution for analysis
-            transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf)
-            #ipdb.set_trace()
+            # transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf)
+            #
             # Final solution includes both states and multipliers
             final_solution = sol[-1].reshape(-1, 1)  # [total_dim * p, 1]
             
@@ -294,6 +876,7 @@ class Experiment:
                     post_ph2_flag_input=post_alm_flag_input,
                     post_ph2_flag_boxes=post_alm_flag_boxes
                 )
+                #self.store_experiment(result_states)
                 
                 # Create multipliers-only result
                 result_multipliers = ResultBase(
@@ -317,8 +900,552 @@ class Experiment:
 
 
 
-        
+    def rootfn(self, s ,ps_values, g, user_data=None):
+        try:
+            interior_nodes = self.curr_pset.p -1
+            n_states = 2 * self.curr_pset.N
+            
+            n_states_flat = interior_nodes * n_states 
+            ps_values_mu = ps_values[n_states_flat:]
+            ps_values_states = ps_values[:n_states_flat]
+            #ipdb.set_trace()
+            _, curr_AF, _ = self.curr_aghf.get_action_functional_with_ALM(
+                        ps_values_states, ps_values_mu, 1e-2,self.is_phase1
+                    )
 
+            
+            print(f"curr_AF={curr_AF} at s={s}, percentage_dec = {abs(self.curr_min_AF - curr_AF) / curr_AF}")
+            # if AF encounter a flat
+            if s - self.curr_min_s > 2.5 and abs(self.curr_min_AF - curr_AF) / curr_AF < 0.025:
+                self.curr_truncate_s = s
+                self.curr_truncate_AF = curr_AF
+                self.curr_truncate_ps_values = ps_values
+                # breakpoint()
+                g[0] = -1
+            # else it is not a flat
+            elif curr_AF < self.curr_min_AF:
+                self.curr_min_s = s
+                self.curr_min_AF = curr_AF
+                self.curr_min_ps_values = ps_values
+                g[0] = 1
+            # if AF increase by RHS percent from the most recent minumum
+            elif (curr_AF - self.curr_min_AF) / self.curr_min_AF > 0.01:
+                self.curr_truncate_s = s
+                self.curr_truncate_AF = curr_AF
+                self.curr_truncate_ps_values = ps_values
+                # breakpoint()
+                g[0] = -1
+            else:
+                g[0] = 1
+            
+            if s > 490:
+                self.curr_truncate_s = s
+                self.curr_truncate_AF = curr_AF
+                self.curr_truncate_ps_values = ps_values
+                g[0] = -1
+        except Exception as e:
+            print(f"Error in rootfn at s={s}: {e}")
+            g[0] = -1.0  # Stop integration on error
+
+    def run_ALM_two_phase(self, pset, pset_ph1=None, mode="ALM", use_jacobian=False, 
+                      skip_ph1=False, force_ph2=False, return_separate_results=False,phase1_only=False):
+        """
+            Two-phase Augmented Lagrangian Method solver.
+            
+            Args:
+                pset: Full problem parameter set for Phase 2
+                pset_ph1: Phase 1 parameter set (if None, uses copy of pset)
+                mode: Mode for Phase 2 ("ALM")
+                use_jacobian: Whether to use Jacobian
+                skip_ph1: Skip Phase 1 entirely
+                force_ph2: Force Phase 2 even if Phase 1 fails
+                return_separate_results: Return separate states/multipliers results
+            
+            Returns:
+                result: ResultBase object with two-phase timing and flags
+            """
+       
+        
+        #ipdb.set_trace() 
+        if pset_ph1 is None:
+            pset_ph1 = copy.deepcopy(pset)
+        #ipdb.set_trace()
+        #ipdb.set_trace()
+        flag_boxes_ph1 = None
+        flag_input_ph1 = None
+        flag_obs_ph1 = None
+        flag_state_ph1 = None
+        action_functional_start_ph1 = None
+        penalty_start_ph1 = None
+        action_functional_with_penalty_start_ph1 = None
+        action_functional_end_ph1 = None
+        penalty_end_ph1 = None
+        action_functional_with_penalty_end_ph1 = None
+        max_g_ph1_ini = None
+        max_g_ph1_fin = None
+        max_g_ph2_ini = None
+        max_g_ph2_fin = None
+        norm_dps_values_ds_ini = None
+        norm_dps_values_ds_fin = None
+        # detailed_ph1 = []
+        # detailed_ph2 = []
+        interior_nodes = pset.p -1
+        n_states = 2 * pset.N
+        dt = 1e-2
+        n_states_flat = interior_nodes * n_states 
+        DUMMY_TIMEOUT_PH1 = 0.0
+        if (pset_ph1.p != pset.p) or (pset_ph1.N != pset.N) or \
+            (not np.array_equal(pset_ph1.X0, pset.X0)) or (not np.array_equal(pset_ph1.Xf, pset.Xf)):
+            raise ValueError("pset_ph1 and pset are not consistent (difference in p or N or X0 or Xf)")
+        transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf)
+        # Get dimensions
+        dims = pset.get_dimensions()
+        print(f"ALM dimensions: {dims}")
+        # =================== INITIAL FEASIBILITY CHECK ===================
+        if skip_ph1:
+            flag = True
+            y0_alm_ph2 = pset.init_ps_values.reshape(-1)
+            t_solve_ph1 = 0
+            print("Feasibility check on initial guess was skipped.")
+        elif phase1_only:
+            # Skip feasibility check when only running Phase 1
+            flag = False
+            print("Running Phase 1 only - skipping feasibility check.")
+        else:
+            initial_states_flat = pset.init_ps_values[:dims['n_states'] * (pset.p-1)]
+            initial_states_matrix = initial_states_flat.reshape(dims['n_states'], (pset.p-1))
+            X_init = transformer.encode(initial_states_matrix)
+            Xd_init = np.dot(pset.D, X_init).astype(dtype=np.double, order='F')
+            flag_obs, flag_state, flag_input, flag_boxes = self.check_traj(pset_ph1, X_init, Xd_init)
+            flag = flag_obs and flag_state and flag_input and flag_boxes
+
+            print(f"Initial guess feasibility check: {flag}")
+            if flag:
+                print("Initial guess is feasible. Phase 1 skipped!")
+                y0_alm_ph2 = pset.init_ps_values.reshape(-1)
+                t_solve_ph1 = 0
+        #------------------------------------------PHASE 1----------------------------------
+        if not flag or phase1_only:
+            print("Initial guess not feasible. Starting Phase 1...")
+            try:
+                self.is_phase1 = "phase1"
+                aghf_alm_ph1 = Aghf(pset=pset_ph1, mode="ALM_phase1", use_jacobian=use_jacobian,
+                               scaling=getattr(pset_ph1, "time_scaling_factor", 1.0))
+                print("Phase 1 ALM solver initialized")
+                self.curr_aghf = aghf_alm_ph1
+                # Phase 1 initial conditions
+                y0_alm_ph1 = pset_ph1.init_ps_values.reshape(-1)
+                print(f"Phase 1 initial conditions shape: {y0_alm_ph1.shape}")
+
+                expected_dim = dims['total_dim'] * (pset.p-1)
+                if y0_alm_ph1.shape[0] != expected_dim:
+                    raise ValueError(f"Phase 1 initial conditions dimension {y0_alm_ph1.shape[0]} "
+                                f"doesn't match expected {expected_dim}")
+                #ipdb.set_trace()
+                t_ini_ph1 = time.time()
+                self.curr_pset = pset_ph1
+                res_ph1 = odeint(rhsfun=aghf_alm_ph1.rhs_pde_scikits_timescaling_ALM,
+                           tout=pset_ph1.s_span,
+                           y0=y0_alm_ph1,
+                           method=pset_ph1.method_name, 
+                           max_steps=pset_ph1.max_steps,
+                           atol=pset_ph1.abs_tol, 
+                           rtol=pset_ph1.rel_tol, 
+                           old_api=False, **self.roots)
+            
+                t_solve_ph1 = time.time() - t_ini_ph1
+                sol_ph1 = res_ph1.values.y
+                s_values = res_ph1.values.t
+                print(f"Phase 1 integration completed in {t_solve_ph1:.2f} seconds")
+                #ipdb.set_trace()
+
+                ##-----act func comp
+                ps_values_states_ph1 = sol_ph1[:,:n_states_flat]
+                ps_values_mu_ph1 = sol_ph1[:, n_states_flat:]
+                  
+                ps_values_states_start = ps_values_states_ph1[0, :]
+                ps_values_mu_start = ps_values_mu_ph1[0, :]
+
+                action_functional_start_ph1, penalty_start_ph1, action_functional_with_penalty_start_ph1 = aghf_alm_ph1.get_action_functional_with_ALM(
+                    ps_values_states_start, ps_values_mu_start, dt, "phase1"
+                )
+
+                ps_values_states_end = ps_values_states_ph1[-1, :]  # or [num_trajectories_ph1-1, :]
+                ps_values_mu_end = ps_values_mu_ph1[-1, :]
+
+                action_functional_end_ph1, penalty_end_ph1, action_functional_with_penalty_end_ph1 = aghf_alm_ph1.get_action_functional_with_ALM(
+                    ps_values_states_end, ps_values_mu_end, dt , "phase1"
+                )
+
+                # Compute for initial trajectory (index 0)
+                ps_values_states_only_ini = ps_values_states_ph1[0,:]
+                ps_values_mu_only_ini = ps_values_mu_ph1[0,:]
+
+                Xi_e_ini, dXi_e_ini, ddXi_e_ini, X0_dX0_ddX0_ini, Xf_dXf_ddXf_ini = aghf_alm_ph1.get_Xi_dXi_ddXi_evol(ps_values_states_only_ini)
+                mu_e_ini, dmu_e_ini, ddmu_e_ini, mu0_dmu0_ddmu0_ini, muf_dmuf_ddmuf_ini = aghf_alm_ph1.get_mu_dmu_ddmu_evol(ps_values_mu_only_ini.reshape(-1,1))
+
+                d_ps_values_ds_ini = aghf_alm_ph1.compute_d_ps_values_ds(Xi_e_ini, mu_e_ini, dXi_e_ini, ddXi_e_ini, X0_dX0_ddX0_ini, Xf_dXf_ddXf_ini)
+                norm_dps_values_ds_ini = np.linalg.norm(d_ps_values_ds_ini, ord=np.inf)
+
+                # Compute for final trajectory (index -1)
+                ps_values_states_only_fin = ps_values_states_ph1[-1,:]
+                ps_values_mu_only_fin = ps_values_mu_ph1[-1,:]
+
+                Xi_e_fin, dXi_e_fin, ddXi_e_fin, X0_dX0_ddX0_fin, Xf_dXf_ddXf_fin = aghf_alm_ph1.get_Xi_dXi_ddXi_evol(ps_values_states_only_fin)
+                mu_e_fin, dmu_e_fin, ddmu_e_fin, mu0_dmu0_ddmu0_fin, muf_dmuf_ddmuf_fin = aghf_alm_ph1.get_mu_dmu_ddmu_evol(ps_values_mu_only_fin.reshape(-1,1))
+
+                d_ps_values_ds_fin = aghf_alm_ph1.compute_d_ps_values_ds(Xi_e_fin, mu_e_fin, dXi_e_fin, ddXi_e_fin, X0_dX0_ddX0_fin, Xf_dXf_ddXf_fin)
+                norm_dps_values_ds_fin = np.linalg.norm(d_ps_values_ds_fin, ord=np.inf)
+                detailed_ph1 = self.compute_detailed_constraint_evolution(
+                    sol_ph1, s_values, dims, pset_ph1, transformer, "PHASE 1"
+                )
+                max_g_evolution = {
+                'state_limits': [],
+                'input_limits': [], 
+                'box_obstacles': [],
+                'sph_obstacles':[],
+                'overall': []
+                }
+                
+                sample_indices = np.arange(0, len(s_values), 1)
+                if sample_indices[-1] != len(s_values) - 1:
+                    sample_indices = np.append(sample_indices, len(s_values) - 1)
+                
+                for  idx,i in enumerate(sample_indices):
+                    current_solution = sol_ph1[i].reshape(-1, 1)
+                    current_states = current_solution[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
+                    # Transform to physical coordinates
+                    X_curr = transformer.encode(current_states)
+                    Xd_curr = np.dot(pset.D, X_curr).astype(dtype=np.double, order='F')
+                    g_obs, g_state, g_input, g_boxes = self.get_constraint_violations(pset, X_curr, Xd_curr)
+                    #ipdb.set_trace()
+                    # Store maximum violations
+                    # State limits
+                    # State limits
+                    if g_state.size > 0:
+                        max_g_evolution['state_limits'].append(np.max(g_state))
+                    else:
+                        max_g_evolution['state_limits'].append(0)
+
+                    # Input limits
+                    if g_input.size > 0:
+                        max_g_evolution['input_limits'].append(np.max(g_input))
+                    else:
+                        max_g_evolution['input_limits'].append(0)
+
+                    # Box obstacles
+                    if g_boxes.size > 0:
+                        max_g_evolution['box_obstacles'].append(np.max(g_boxes))
+                    else:
+                        max_g_evolution['box_obstacles'].append(0)
+
+                    # Spherical obstacles
+                    if g_obs.size > 0:
+                        max_g_evolution['sph_obstacles'].append(np.max(g_obs))
+                    else:
+                        max_g_evolution['sph_obstacles'].append(0)
+                    all_violations = []
+                    
+                    if g_state.size > 0: all_violations.extend(g_state)
+                    if g_input.size > 0: all_violations.extend(g_input)
+                    if g_boxes.size > 0: all_violations.extend(g_boxes)
+                    if g_obs.size > 0: all_violations.extend(g_obs)
+                    
+                    max_g_evolution['overall'].append(np.max(all_violations) if len(all_violations) > 0 else 0)
+                    #ipdb.set_trace()
+                #ipdb.set_trace()
+                max_g_ph1_ini = max_g_evolution['overall'][0]
+                max_g_ph1_fin = max_g_evolution['overall'][-1]
+                #ipdb.set_trace()
+                if phase1_only:
+                    print("Phase 1 only mode - returning Phase 1 results")
+                    result_ph1 = ResultBase(
+                        sol=sol_ph1,
+                        t_solve_ph1=t_solve_ph1,
+                        t_solve_ph2=0.0,
+                        timeout=self.timeout,
+                        type_result=ResultType.SUCCESS,
+                        pset=pset,
+                        pset_ph1=pset_ph1,
+                        post_ph2_flag_obs=False,  # Set to False since we're not running Phase 2
+                        post_ph2_flag_state=False,
+                        post_ph2_flag_input=False,
+                        post_ph2_flag_boxes=False
+                        )
+                    if return_separate_results:
+                        if len(sol_ph1) > 0:
+                            states_sol = sol_ph1[:, :dims['n_states'] * (pset.p-1)]
+                            multipliers_sol = sol_ph1[:, dims['n_states'] * (pset.p-1):]
+                            result_states = ResultBase(
+                                sol=states_sol, t_solve_ph1=t_solve_ph1, t_solve_ph2=0.0,
+                                timeout=self.timeout, type_result=ResultType.SUCCESS, pset=pset, pset_ph1=pset_ph1,
+                                post_ph2_flag_obs=False, post_ph2_flag_state=False,
+                                post_ph2_flag_input=False, post_ph2_flag_boxes=False
+                                )
+                            result_multipliers = ResultBase(
+                                sol=multipliers_sol, t_solve_ph1=t_solve_ph1, t_solve_ph2=0.0,
+                                timeout=self.timeout, type_result=ResultType.SUCCESS, pset=pset, pset_ph1=pset_ph1,
+                                post_ph2_flag_obs=False, post_ph2_flag_state=False,
+                                post_ph2_flag_input=False, post_ph2_flag_boxes=False
+                                )
+                            return result_states, result_multipliers
+                    else:
+                        return result_ph1, result_ph1
+                    return result_ph1
+
+
+                # Extract final Phase 1 solution and check feasibility
+                final_solution_ph1 = sol_ph1[-1].reshape(-1, 1)
+                final_states_ph1 = final_solution_ph1[:dims['n_states'] * (pset.p-1)]
+                final_states_matrix = final_states_ph1.reshape(dims['n_states'], (pset.p-1))
+                # Transform to physical coordinates
+                X_post_phase1 = transformer.encode(final_states_matrix)
+                Xd_post_phase1 = np.dot(pset.D, X_post_phase1).astype(dtype=np.double, order='F')
+                #ipdb.set_trace()
+                # Use your existing check_traj function - same as run_single!
+                flag_obs_ph1, flag_state_ph1, flag_input_ph1, flag_boxes_ph1 = \
+                    self.check_traj(pset_ph1, X_post_phase1, Xd_post_phase1)
+                
+                flag_post_phase1 = flag_obs_ph1 and flag_state_ph1 and flag_input_ph1 and flag_boxes_ph1
+                
+                print("#"*50)
+                print("flag_post_phase1: ", flag_post_phase1)
+                if flag_post_phase1:
+                    print("Phase 1 Success!")
+                    y0_alm_ph2 = sol_ph1[-1]  # Use Phase 1 solution as Phase 2 initial guess
+                elif force_ph2:
+                    print("Phase 1 Failed but forcing Phase 2!")
+                    y0_alm_ph2 = sol_ph1[-1]
+                else:
+                    print("Phase 1 failed!")
+                    result = ResultBase(sol=[], t_solve_ph1=t_solve_ph1, t_solve_ph2=0.0,
+                                  timeout=DUMMY_TIMEOUT_PH1, type_result=ResultType.CVODE_ERROR,
+                                  pset=pset, pset_ph1=pset_ph1)
+                    if return_separate_results:
+                        return result, result
+                    return result
+
+            except Exception as e:
+                print(f"Phase 1 ALM integration failed: {e}")
+                result = ResultBase(sol=[], t_solve_ph1=DUMMY_TIMEOUT_PH1, t_solve_ph2=0.0,
+                              timeout=DUMMY_TIMEOUT_PH1, type_result=ResultType.CVODE_ERROR,
+                              pset=pset, pset_ph1=pset_ph1)
+                if return_separate_results:
+                    return result, result
+                return result
+        
+        print("Starting Phase 2 with full ALM...")
+        try:
+            #ipdb.set_trace()
+            self.is_phase1 = "phase2"
+            self.curr_pset = pset
+            aghf_alm_ph2 = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian,
+                           scaling=getattr(pset, "time_scaling_factor", 1.0))
+            print("Phase 2 ALM solver initialized")
+            print(f"Phase 2 initial conditions shape: {y0_alm_ph2.shape}")
+            expected_dim = dims['total_dim'] * (pset.p-1)
+            if y0_alm_ph2.shape[0] != expected_dim:
+                raise ValueError(f"Phase 2 initial conditions dimension {y0_alm_ph2.shape[0]} "
+                            f"doesn't match expected {expected_dim}")
+            t_ini_ph2 = time.time()
+            res_ph2 = odeint(rhsfun=aghf_alm_ph2.rhs_pde_scikits_timescaling_ALM,
+                            tout=pset.s_span,
+                            y0=y0_alm_ph2,
+                            method=pset.method_name, max_steps=pset.max_steps,
+                            atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False,**self.roots)
+            ipdb.set_trace()
+            t_solve_ph2 = time.time() - t_ini_ph2
+            sol_full = res_ph2.values.y
+            s_values_full = res_ph2.values.t
+            best_idx = np.clip(int(np.round(self.curr_min_s)), 0, len(sol_full) - 1)
+            print(f"Best index: {best_idx}")  # Should be 28
+
+            # Take all trajectories from 0 up to (but not including) best_idx
+            sol = sol_full[:best_idx+1, :]
+            print(f"sol_best shape: {sol.shape}")
+            type_result = ResultType.SUCCESS
+            ipdb.set_trace()
+            print(f"Phase 2 integration completed in {t_solve_ph2:.2f} seconds")
+            print(f"Total solve time: {t_solve_ph1 + t_solve_ph2:.2f} seconds")
+            #ipdb.set_trace()
+            detailed_ph2 = self.compute_detailed_constraint_evolution(
+                sol, s_values, dims, pset, transformer, "PHASE 2"
+            )
+            s_values = s_values_full[:best_idx + 1]
+            
+            sample_indices = np.arange(0, len(s_values), 1)
+            max_g_evolution_ph2 = {
+                'state_limits': [],
+                'input_limits': [], 
+                'box_obstacles': [],
+                'sph_obstacles':[],
+                'overall': []
+                }
+            if sample_indices[-1] != len(s_values) - 1:
+                sample_indices = np.append(sample_indices, len(s_values) - 1)
+            for  idx,i in enumerate(sample_indices):
+                current_solution = sol[i].reshape(-1, 1)
+                current_states = current_solution[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
+                # Transform to physical coordinates
+                X_curr = transformer.encode(current_states)
+                Xd_curr = np.dot(pset.D, X_curr).astype(dtype=np.double, order='F')
+                g_obs, g_state, g_input, g_boxes = self.get_constraint_violations(pset, X_curr, Xd_curr)
+                # Store maximum violations
+                # max_g_evolution_ph2['state_limits'].append(np.max(g_state) if len(g_state) > 0 else 0)
+                # max_g_evolution_ph2['input_limits'].append(np.max(g_input) if len(g_input) > 0 else 0)
+                # max_g_evolution_ph2['box_obstacles'].append(np.max(g_boxes) if len(g_boxes) > 0 else 0)
+                # max_g_evolution['sph_obstacles'].append(np.max(g_obs) if len(g_obs) > 0 else 0)
+
+                # all_violations = []
+                # if len(g_state) > 0: all_violations.extend(g_state)
+                # if len(g_input) > 0: all_violations.extend(g_input)
+                # if len(g_boxes) > 0: all_violations.extend(g_boxes)
+                # if len(g_obs) > 0: all_violations.extend(g_obs)
+                # State limits
+                if g_state.size > 0:
+                    max_g_evolution_ph2['state_limits'].append(np.max(g_state))
+                else:
+                    max_g_evolution_ph2['state_limits'].append(0)
+
+                # Input limits
+                if g_input.size > 0:
+                    max_g_evolution_ph2['input_limits'].append(np.max(g_input))
+                else:
+                    max_g_evolution_ph2['input_limits'].append(0)
+
+                # Box obstacles
+                if g_boxes.size > 0:
+                    max_g_evolution_ph2['box_obstacles'].append(np.max(g_boxes))
+                else:
+                    max_g_evolution_ph2['box_obstacles'].append(0)
+
+                # Spherical obstacles
+                if g_obs.size > 0:
+                    max_g_evolution_ph2['sph_obstacles'].append(np.max(g_obs))
+                else:
+                    max_g_evolution_ph2['sph_obstacles'].append(0)
+                
+                all_violations = []
+                if g_state.size > 0: all_violations.extend(g_state)
+                if g_input.size > 0: all_violations.extend(g_input)
+                if g_boxes.size > 0: all_violations.extend(g_boxes)
+                if g_obs.size > 0: all_violations.extend(g_obs)
+                
+                max_g_evolution_ph2['overall'].append(np.max(all_violations) if len(all_violations) > 0 else 0)
+            ipdb.set_trace()
+            max_g_ph2_ini = max_g_evolution_ph2['overall'][0]
+            max_g_ph2_fin = max_g_evolution_ph2['overall'][-1]
+            # Final solution analysis using your existing check_traj
+            final_solution = sol[-1].reshape(-1, 1)
+            final_states = final_solution[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
+            X_fin = transformer.encode(final_states)
+            Xd_fin = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
+            #ipdb.set_trace()
+            post_ph2_flag_obs, post_ph2_flag_state, post_ph2_flag_input, post_ph2_flag_boxes = \
+            self.check_traj(pset, X_fin, Xd_fin,True)
+            # Extract final multipliers
+            final_matrix = final_solution.reshape(dims['total_dim'], pset.p - 1)
+            states_fin, mu_fin = pset.extract_states_and_multipliers(final_matrix)
+            print(f"Final multiplier range: [{np.min(mu_fin):.3e}, {np.max(mu_fin):.3e}]")
+        except Exception as err:
+            print(f"Phase 2 ALM integration failed: {err}")
+            sol = []
+            t_solve_ph2 = self.timeout
+            type_result = ResultType.CVODE_ERROR
+            post_ph2_flag_obs = False
+            post_ph2_flag_state = False
+            post_ph2_flag_input = False
+            post_ph2_flag_boxes = False
+        
+        #ipdb.set_trace()
+        result_full = ResultBase(
+        sol=sol_full,
+        t_solve_ph1=t_solve_ph1,
+        t_solve_ph2=t_solve_ph2,
+        timeout=self.timeout,
+        type_result=type_result,
+        pset=pset,
+        pset_ph1=pset_ph1,
+        post_ph2_flag_obs=post_ph2_flag_obs,
+        post_ph2_flag_state=post_ph2_flag_state,
+        post_ph2_flag_input=post_ph2_flag_input,
+        post_ph2_flag_boxes=post_ph2_flag_boxes,
+        # Existing action functional values
+        action_functional_start_ph1=action_functional_start_ph1,
+        penalty_start_ph1=penalty_start_ph1,
+        action_functional_with_penalty_start_ph1=action_functional_with_penalty_start_ph1,
+        action_functional_end_ph1=action_functional_end_ph1,
+        penalty_end_ph1=penalty_end_ph1,
+        action_functional_with_penalty_end_ph1=action_functional_with_penalty_end_ph1,
+        # Add the new max_g values
+        max_g_ph1_ini=max_g_ph1_ini,
+        max_g_ph1_fin=max_g_ph1_fin,
+        max_g_ph2_ini=max_g_ph2_ini,
+        max_g_ph2_fin=max_g_ph2_fin,
+        norm_dps_values_ds_ini=norm_dps_values_ds_ini,
+        norm_dps_values_ds_fin=norm_dps_values_ds_fin,
+        flag_obs_ph1=flag_obs_ph1,
+        flag_state_ph1=flag_state_ph1,
+        flag_input_ph1=flag_input_ph1, 
+        flag_boxes_ph1 = flag_boxes_ph1,
+
+        max_g_box_ph1_ini=detailed_ph1['ini']['max_g_box'] if 'detailed_ph1' in locals() else None,
+        num_g_box_ph1_ini=detailed_ph1['ini']['num_g_box'] if 'detailed_ph1' in locals() else None,
+        average_box_vio_ph1_ini=detailed_ph1['ini']['average_box_vio'] if 'detailed_ph1' in locals() else None,
+        max_percentage_state_ph1_ini=detailed_ph1['ini']['max_percentage_state'] if 'detailed_ph1' in locals() else None,
+        num_percentage_state_ph1_ini=detailed_ph1['ini']['num_percentage_state'] if 'detailed_ph1' in locals() else None,
+        
+        max_g_box_ph1_fin=detailed_ph1['fin']['max_g_box'] if 'detailed_ph1' in locals() else None,
+        num_g_box_ph1_fin=detailed_ph1['fin']['num_g_box'] if 'detailed_ph1' in locals() else None,
+        average_box_vio_ph1_fin=detailed_ph1['fin']['average_box_vio'] if 'detailed_ph1' in locals() else None,
+        max_percentage_state_ph1_fin=detailed_ph1['fin']['max_percentage_state'] if 'detailed_ph1' in locals() else None,
+        num_percentage_state_ph1_fin=detailed_ph1['fin']['num_percentage_state'] if 'detailed_ph1' in locals() else None,
+        
+        # Phase 2 metrics
+        max_g_box_ph2_ini=detailed_ph2['ini']['max_g_box'] if 'detailed_ph2' in locals() else None,
+        num_g_box_ph2_ini=detailed_ph2['ini']['num_g_box'] if 'detailed_ph2' in locals() else None,
+        average_box_vio_ph2_ini=detailed_ph2['ini']['average_box_vio'] if 'detailed_ph2' in locals() else None,
+        max_percentage_state_ph2_ini=detailed_ph2['ini']['max_percentage_state'] if 'detailed_ph2' in locals() else None,
+        num_percentage_state_ph2_ini=detailed_ph2['ini']['num_percentage_state'] if 'detailed_ph2' in locals() else None,
+        
+        max_g_box_ph2_fin=detailed_ph2['fin']['max_g_box'] if 'detailed_ph2' in locals() else None,
+        num_g_box_ph2_fin=detailed_ph2['fin']['num_g_box'] if 'detailed_ph2' in locals() else None,
+        average_box_vio_ph2_fin=detailed_ph2['fin']['average_box_vio'] if 'detailed_ph2' in locals() else None,
+        max_percentage_state_ph2_fin=detailed_ph2['fin']['max_percentage_state'] if 'detailed_ph2' in locals() else None,
+        num_percentage_state_ph2_fin=detailed_ph2['fin']['num_percentage_state'] if 'detailed_ph2' in locals() else None
+        )
+        self.store_experiment(result_full)
+
+        if return_separate_results:
+            if len(sol) > 0:
+                states_sol = sol[:, :dims['n_states'] * (pset.p-1)]
+                multipliers_sol = sol[:, dims['n_states'] * (pset.p-1):]
+                
+                result_states = ResultBase(
+                    sol=states_sol, t_solve_ph1=t_solve_ph1, t_solve_ph2=t_solve_ph2,
+                    timeout=self.timeout, type_result=type_result, pset=pset, pset_ph1=pset_ph1,
+                    post_ph2_flag_obs=post_ph2_flag_obs, post_ph2_flag_state=post_ph2_flag_state,
+                    post_ph2_flag_input=post_ph2_flag_input, post_ph2_flag_boxes=post_ph2_flag_boxes
+                )
+                result_multipliers = ResultBase(
+                sol=multipliers_sol, t_solve_ph1=t_solve_ph1, t_solve_ph2=t_solve_ph2,
+                timeout=self.timeout, type_result=type_result, pset=pset, pset_ph1=pset_ph1,
+                post_ph2_flag_obs=post_ph2_flag_obs, post_ph2_flag_state=post_ph2_flag_state,
+                post_ph2_flag_input=post_ph2_flag_input, post_ph2_flag_boxes=post_ph2_flag_boxes
+                )
+                
+                return result_states, result_multipliers
+            else:
+                return result_full,result_full
+        
+        return result_full
+
+
+
+
+
+        
+        
 
 
     def run_single(self, pset, pset_ph1=None, mode="general", use_jacobian=True, skip_ph1=False, force_ph2=False):
@@ -388,7 +1515,7 @@ class Experiment:
                 flag_post_phase1 = aghf_ph1.aghf_wrapper.constraints_checker(X_post_phase1, Xd_post_phase1)
                 print("flag_post_phase1: ", flag_post_phase1)
                 
-                # ipdb.set_trace()
+                # 
                 
                 
                 #  breakpoint()
@@ -407,9 +1534,9 @@ class Experiment:
                 # for node in g_value_for_sphere_obs: # because there is only one obstacle in the test case, the each 'node' matrix would only have 1 dimension
                 #     print(f"{node[0][0]}    {node[1][0]}    {node[2][0]}")
                 
-                # ipdb.set_trace()
+                # 
                 
-                # ipdb.set_trace()
+                # 
 
                 if flag_post_phase1:
                     print("Phase1 Success!")
@@ -474,7 +1601,7 @@ class Experiment:
             
             # print("Flag post ph2 post_ph2_flag_boxes: ", post_ph2_flag_boxes)
             
-            # ipdb.set_trace()
+            # 
             
         except Exception as err:
             print("exception: ", err)
@@ -578,48 +1705,178 @@ class Experiment:
         return flag_obs, flag_state, flag_input, flag_boxes
 
     
-    def check_traj(self, pset, X_fin, Xd_fin): 
+    def check_traj(self, pset, X_fin, Xd_fin,post_ph2=False): 
+        print("checking ALM solution") 
+    
+        # if isinstance(pset, ParameterSetActivatedCompositeALM):
+        #     # Create a single wrapper for composite constraint checking
+        #     aghf_wrapper = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, 
+        #                                                 pset.D, pset.D2, use_jacobian=False)
+            
+        #     # Set up the same composite constraints as used during optimization
+        #     aghf_wrapper.create_composite_ALM_constraints()
+            
+        #     for constraint in pset.constraint_list:
+        #         if constraint["type"] == "input":
+        #             aghf_wrapper.add_input_constraints_to_composite(
+        #                 constraint["u_lower"], constraint["u_upper"],
+        #                 constraint["c_cons"], constraint["k_cons"]
+        #             )
+        #         elif constraint["type"] == "state":
+        #             aghf_wrapper.add_state_constraints_to_composite(
+        #                 constraint["x_lower"], constraint["x_upper"], 
+        #                 constraint["c_cons"], constraint["k_cons"]
+        #             )
+        #         elif constraint["type"] == "obstacles":
+        #             aghf_wrapper.add_obstacle_constraints_to_composite(
+        #                 constraint["obstacles_info"],
+        #                 constraint["c_cons"], constraint["k_cons"]
+        #             )
+        #         elif constraint["type"] == "boxes":
+        #             boxes_data = constraint["boxes_data"]
+        #             joint_radii = constraint["joint_radii"]
+        #             box_centers, box_orientations, box_sizes, joint_radii_cpp = \
+        #                 boxes_data.get_box_constraint_format(joint_radii)
+                    
+        #             aghf_wrapper.add_box_constraints_to_composite(
+        #                 box_centers, box_orientations, box_sizes, joint_radii_cpp,
+        #                 constraint["c_cons"], constraint["k_cons"]
+        #             )
+            
+        #     # Check all constraints with a single call
+           
+        #     flag_all = aghf_wrapper.constraints_checker(X_fin, Xd_fin)
+            
+        #     # For now, return the same flag for all constraint types
+        #     # TODO: Could be enhanced to check individual constraint types separately
+        #     flag_obs = flag_all
+        #     flag_state = flag_all  
+        #     flag_input = flag_all
+        #     flag_boxes = flag_all
+        
+        
         print("checking phase2 solution") 
-        aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
-        aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
-        aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
-        aghf_wrapper_box = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_obscheck = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_statecheck = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_inputcheck = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
+        aghf_wrapper_boxcheck = aghf_pybind.AghfPybindWrapper(pset.fp_urdf, pset.k, pset.j_type, pset.D, pset.D2, use_jacobian=False)
 
         flag_obs = True
         flag_state = True
         flag_input = True
         flag_boxes = True
+        aghf_wrapper_obscheck.create_composite_ALM_constraints()
+        aghf_wrapper_statecheck.create_composite_ALM_constraints()
+        aghf_wrapper_inputcheck.create_composite_ALM_constraints()
+        aghf_wrapper_boxcheck.create_composite_ALM_constraints()
 
-        if isinstance(pset, ParameterSetActivated):
-            if pset.cons_flag[0]:
-                print("Setting activated obstacle constraints")
-                aghf_wrapper_obs.set_activated_obstacles(pset.obs_mat.astype(dtype=np.double, order='F'), pset.c_cons_obs, pset.k_cons_obs)
-            if pset.cons_flag[1]:
-                print("Setting activated state constraints")
-                aghf_wrapper_state.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
-            if pset.cons_flag[2]:
-                print("Setting activated input constraints")
-                aghf_wrapper_input.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
-            if pset.cons_flag[6]:
-                aghf_wrapper_box.set_activated_box_obstacles(
-                    pset.boxes.get_cpp_format("obstacle_centers"),
-                    pset.boxes.get_cpp_format("obstacle_rotations"),
-                    pset.boxes.get_cpp_format("obstacle_dimensions"),
-                    pset.joint_spheres,
-                    pset.c_cons_box,
-                    pset.k_cons_box
-                )                
+        for constraint in pset.constraint_list:
+            if constraint["type"] == "input":
+                aghf_wrapper_inputcheck.add_input_constraints_to_composite(
+                    constraint["u_lower"], constraint["u_upper"],
+                    constraint["c_cons_input"], constraint["k_cons_input"]
+                )
+            elif constraint["type"] == "state":
+                
+                if post_ph2:
+                    x_lower = constraint["x_lower"] - 0.05
+                    x_upper = constraint["x_upper"] + 0.05
+                aghf_wrapper_statecheck.add_state_constraints_to_composite(
+                    constraint["x_lower"], constraint["x_upper"],
+                    constraint["c_cons_state"], constraint["k_cons_state"]
+                )
+            elif constraint["type"] == "obstacles":
+                
+                if post_ph2:
+                    # print("BEFORE modification:")
+                    # print("Original obstacles_info shape:", constraint["obstacles_info"].shape)
+                    # print("Original radius column:", constraint["obstacles_info"][:, -1])
+                    obstacles_info = constraint["obstacles_info"].copy(order='F')
+                    obstacles_info[:, -1] -= 0.00 # Decrease each obstacle radius by RHS
+                    # print("AFTER modification:")
+                    # print("Modified radius column:", obstacles_info[:, -1])
+                    # print("Are all radii the same?", np.allclose(obstacles_info[:, -1], obstacles_info[0, -1]))
+                    # print("#############")
+                    # print("Original memory layout:", constraint["obstacles_info"].flags)
+                    # print("Copy memory layout:", obstacles_info.flags)
+                    # print("#############")
+                    # print("Right before C++ call:")
+                    # print("Matrix shape:", obstacles_info.shape)
+                    # print("All rows:")
+                    #ipdb.set_trace()
+                    aghf_wrapper_obscheck.add_obstacle_constraints_to_composite(
+                    obstacles_info,
+                    constraint["c_cons_obs"], constraint["k_cons_obs"]
+                    )
+                else:   
+                    aghf_wrapper_obscheck.add_obstacle_constraints_to_composite(
+                        constraint["obstacles_info"],
+                        constraint["c_cons_obs"], constraint["k_cons_obs"]
+                    )
+            elif constraint["type"] == "boxes":
+                boxes_data = constraint["boxes_data"]
+                joint_radii = constraint["joint_radii"]
+                #ipdb.set_trace()
+                #original_dimensions = boxes_data.obstacle_dimensions.copy()
+                if post_ph2:
+                    # ipdb.set_trace()
+                    # for j in range(len(joint_radii)):
+                    #     joint_radii[j] -= 0.0001
+                    for i in range(len(boxes_data.obstacle_dimensions)):
+                        for j in range(len(boxes_data.obstacle_dimensions[i])):
+                            boxes_data.obstacle_dimensions[i][j] -= 0.05
+                    
+                        
+                
+                box_centers, box_orientations, box_sizes, joint_radii_cpp = \
+                    boxes_data.get_box_constraint_format(joint_radii)
+                
+                aghf_wrapper_boxcheck.add_box_constraints_to_composite(
+                    box_centers, box_orientations, box_sizes, joint_radii_cpp,
+                    constraint["c_cons_boxes"], constraint["k_cons_boxes"]
+                )
+        # if post_ph2:           
+        #     ipdb.set_trace()
+        flag_obs = aghf_wrapper_obscheck.constraints_checker(X_fin, Xd_fin)
+        # if post_ph2:
+        #     ipdb.set_trace()
+        flag_state = aghf_wrapper_statecheck.constraints_checker(X_fin, Xd_fin)
+        flag_input = aghf_wrapper_inputcheck.constraints_checker(X_fin, Xd_fin)
+        #ipdb.set_trace()
+        flag_boxes = aghf_wrapper_boxcheck.constraints_checker(X_fin, Xd_fin)
+        #ipdb.set_trace()
+
+
+        # if isinstance(pset, ParameterSetActivated):
+        #     if pset.cons_flag[0]:
+        #         print("Setting activated obstacle constraints")
+        #         aghf_wrapper_obs.set_activated_obstacles(pset.obs_mat.astype(dtype=np.double, order='F'), pset.c_cons_obs, pset.k_cons_obs)
+        #     if pset.cons_flag[1]:
+        #         print("Setting activated state constraints")
+        #         aghf_wrapper_state.set_activated_state_limits(pset.x_lower_state, pset.x_upper_state, pset.c_cons_state, pset.k_cons_state)
+        #     if pset.cons_flag[2]:
+        #         print("Setting activated input constraints")
+        #         aghf_wrapper_input.set_activated_input_limits(pset.u_lower_input, pset.u_upper_input, pset.c_cons_input, pset.k_cons_input)
+        #     if pset.cons_flag[6]:
+        #         aghf_wrapper_box.set_activated_box_obstacles(
+        #             pset.boxes.get_cpp_format("obstacle_centers"),
+        #             pset.boxes.get_cpp_format("obstacle_rotations"),
+        #             pset.boxes.get_cpp_format("obstacle_dimensions"),
+        #             pset.joint_spheres,
+        #             pset.c_cons_box,
+        #             pset.k_cons_box
+        #         )                
             
-            flag_obs = aghf_wrapper_obs.constraints_checker(X_fin, Xd_fin)
-            flag_state = aghf_wrapper_state.constraints_checker(X_fin, Xd_fin)
-            flag_input = aghf_wrapper_input.constraints_checker(X_fin, Xd_fin)
-            flag_boxes = aghf_wrapper_box.constraints_checker(X_fin, Xd_fin)
-        else:
-            print("currently check_phase2_solution in run single only works for ParameterSetActivated!")
+        #     flag_obs = aghf_wrapper_obs.constraints_checker(X_fin, Xd_fin)
+        #     flag_state = aghf_wrapper_state.constraints_checker(X_fin, Xd_fin)
+        #     flag_input = aghf_wrapper_input.constraints_checker(X_fin, Xd_fin)
+        #     flag_boxes = aghf_wrapper_box.constraints_checker(X_fin, Xd_fin)
+        # else:
+        #     print("currently check_phase2_solution in run single only works for ParameterSetActivated!")
             
-        # ipdb.set_trace()
-        
-        if (flag_obs==True) and (flag_state==True) and (flag_input==True) and flag_boxes:
+        #
+        #boxes_data.obstacle_dimensions = original_dimensions
+        if (flag_obs==True) and (flag_state==True) and (flag_input==True) and (flag_boxes==True):
             print("The trajectory is feasible!")
         else:
             print("The trajectory VIOLATES the constraint!")
@@ -659,7 +1916,7 @@ class Experiment:
 
             # for pset_ph1, pset_ph2 in zip(self.parameter_sets_ph1, self.parameter_sets_ph2):
             #         res = self.run_single(pset=pset_ph2, pset_ph1=pset_ph1, use_jacobian=use_jacobian, skip_ph1=skip_ph1)
-            #     # ipdb.set_trace()
+            #     # 
             #         self.store_experiment(res)
         else:
             if self.parameter_sets_ph1 is None:
@@ -800,7 +2057,7 @@ class Experiment:
             if pset.cons_flag[5]:
                 print("TBD: Implement tracking constraints")
             if pset.cons_flag[6]:
-                # ipdb.set_trace()
+                # 
                 aghf_wrapper.set_activated_box_obstacles(
                     pset.boxes.get_cpp_format("obstacle_centers"),
                     pset.boxes.get_cpp_format("obstacle_rotations"),
