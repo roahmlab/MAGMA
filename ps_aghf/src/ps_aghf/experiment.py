@@ -5,7 +5,7 @@ from .error import CustomError
 from .parameter_set import ParameterSetBase
 from .result import ResultBase
 from .utils import save_to_pickle
-
+from .control_extraction import compute_u_matrix_static
 ## newly imported:
 from .cheb import Cheb
 import aghf_pybind
@@ -28,6 +28,7 @@ from scikits.odes.odeint import odeint
 from scipy.io import savemat
 import time
 from typing import List
+import pinocchio as pin
 import matplotlib.pyplot as plt
 class Experiment:
     def __init__(self, parameter_sets_ph2, timeout, print_debug, folder_store, stop_criteria = None, parameter_sets_ph1=None):
@@ -60,6 +61,7 @@ class Experiment:
         self.curr_min_s = 0
         self.curr_min_ps_values = None
         self.curr_truncate_ps_values = None
+        self.model = pin.buildModelFromUrdf(parameter_sets_ph2[0].fp_urdf)
     
     def process_result(self, result, fp_file):
         """
@@ -351,13 +353,13 @@ class Experiment:
             'max_percentage_state': 0, 'num_percentage_state': 0, 'sum_percentage_state': 0,
             'max_g_input': 0, 'num_g_input': 0, 'average_input_vio': 0
         }
-        #ipdb.set_trace()
+        #
         # Analyze obstacle violations
         if has_obs:
             g_values_obs = aghf_wrapper_obs.get_g_value_for_sphere_obs()
             results['max_g_obs'], results['num_g_obs_vio'], results['average_obs_vio'] = \
                 self.get_obstacle_violation_info(g_values_obs)
-        #ipdb.set_trace()
+        #
         # Analyze box violations
         if has_boxes:
             g_value_box = aghf_wrapper_box.get_g_value_for_box_obs()
@@ -417,7 +419,7 @@ class Experiment:
         current_states_ini = current_solution_ini[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
         X_ini = transformer.encode(current_states_ini)
         Xd_ini = np.dot(pset.D, X_ini).astype(dtype=np.double, order='F')
-        #ipdb.set_trace()
+        #
         detailed_metrics['ini'] = self.get_detailed_constraint_analysis(pset, X_ini, Xd_ini)
         
         # Analyze final trajectory (index -1)  
@@ -425,7 +427,7 @@ class Experiment:
         current_states_fin = current_solution_fin[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
         X_fin = transformer.encode(current_states_fin)
         Xd_fin = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
-        
+        #
         detailed_metrics['fin'] = self.get_detailed_constraint_analysis(pset, X_fin, Xd_fin)
         
         #print(f"\n{phase_name} Detailed Constraint Analysis:")
@@ -472,7 +474,7 @@ class Experiment:
                     has_state = True
                 elif constraint["type"] == "obstacles":
                     obstacles_info = constraint["obstacles_info"].copy(order='F')
-                    obstacles_info[:, -1] -= 0.05
+                    #obstacles_info[:, -1] -= 0.00
                     aghf_wrapper_obs.add_obstacle_constraints_to_composite(
                         obstacles_info,
                         constraint["c_cons_obs"], constraint["k_cons_obs"]
@@ -489,15 +491,17 @@ class Experiment:
                         constraint["c_cons_boxes"], constraint["k_cons_boxes"]
                     )
                     has_boxes = True
-            #ipdb.set_trace()
+            #
             # First call constraints_checker to compute the violations
             flag_obs = aghf_wrapper_obs.constraints_checker(X_fin, Xd_fin)
+            #
             flag_state = aghf_wrapper_state.constraints_checker(X_fin, Xd_fin)
+            #
             flag_input = aghf_wrapper_input.constraints_checker(X_fin, Xd_fin)
             flag_boxes = aghf_wrapper_box.constraints_checker(X_fin, Xd_fin)
             
             # Then get the actual violation values
-            #state_violations, input_violations, box_violations = aghf_wrapper_obs.get_constraint_violations()
+            state_violations, input_violations, box_violations = aghf_wrapper_input.get_constraint_violations()
             g_values_obs = aghf_wrapper_obs.get_g_value_for_sphere_obs()
             max_g_obs, num_g_obs_vio, average_obs_vio = self.get_obstacle_violation_info(g_values_obs)
             
@@ -520,13 +524,13 @@ class Experiment:
             #     if curr_max > max_percentage_state:
             #         max_percentage_state = curr_max
             #         max_i = i
-            #ipdb.set_trace()
+            #
             # Extract maximum violations for each constraint type
             g_state = []
             g_input = []
             g_boxes = []
             g_obs = []
-            #ipdb.set_trace()
+            #
             for sph_matrix in g_values_obs:
                 print(f"HERE")  # One matrix per time step
                 max_violation = np.max(sph_matrix)
@@ -534,9 +538,9 @@ class Experiment:
                 if max_violation > 0:
                     g_obs.append(max_violation)
             print(f"made it")
-            #ipdb.set_trace()
+            #
             # Process state violations
-            #ipdb.set_trace()
+            #
             if len(g_values_state)>0:
 
                 for state_matrix in g_values_state:  # One matrix per time step
@@ -548,10 +552,10 @@ class Experiment:
                 print("g_values_state is empty, skipping processing")
            
             # Process input violations  
-            # for input_matrix in input_violations:  # One matrix per time step
-            #     max_violation = np.max(input_matrix)
-            #     if max_violation > 0:
-            #         g_input.append(max_violation)
+            for input_matrix in input_violations:  # One matrix per time step
+                max_violation = np.max(input_matrix)
+                if max_violation > 0:
+                    g_input.append(max_violation)
                   
             # Process box violations
             if len(g_values_box)>0:
@@ -561,8 +565,8 @@ class Experiment:
                         g_boxes.append(max_violation)
             else:
                 print("g_values_box is empty, skipping processing")
-            #ipdb.set_trace()
-            return (np.array([g_obs]), np.array(g_state), np.array(g_input), np.array(g_boxes))
+            #
+            return (np.array(g_obs), np.array(g_state), np.array(g_input), np.array(g_boxes))
        
         else:
             return (np.array([]), np.array([]), np.array([]), np.array([]))
@@ -908,14 +912,16 @@ class Experiment:
             n_states_flat = interior_nodes * n_states 
             ps_values_mu = ps_values[n_states_flat:]
             ps_values_states = ps_values[:n_states_flat]
-            #ipdb.set_trace()
-            _, curr_AF, _ = self.curr_aghf.get_action_functional_with_ALM(
+            #mu_e, dmu_e, ddmu_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.curr_aghf.get_mu_dmu_ddmu_evol(ps_values_mu.reshape(-1,1))
+            #
+            _, _, curr_AF = self.curr_aghf.get_action_functional_with_ALM(
                         ps_values_states, ps_values_mu, 1e-2,self.is_phase1
                     )
 
-            
-            print(f"curr_AF={curr_AF} at s={s}, percentage_dec = {abs(self.curr_min_AF - curr_AF) / curr_AF}")
-            # if AF encounter a flat
+            #cd
+            print(f"curr_AF={curr_AF} at s={s}, with curr_min_AF={self.curr_min_AF}")
+            #print(f"curr_AF={curr_AF} at s={s}, with mu_e max equal to {np.max(mu_e)} and mu_e min equal to {np.min(mu_e)}")
+            # # if AF encounter a flat
             if s - self.curr_min_s > 2.5 and abs(self.curr_min_AF - curr_AF) / curr_AF < 0.025:
                 self.curr_truncate_s = s
                 self.curr_truncate_AF = curr_AF
@@ -929,7 +935,7 @@ class Experiment:
                 self.curr_min_ps_values = ps_values
                 g[0] = 1
             # if AF increase by RHS percent from the most recent minumum
-            elif (curr_AF - self.curr_min_AF) / self.curr_min_AF > 0.01:
+            elif (curr_AF - self.curr_min_AF) / self.curr_min_AF > 0.2:
                 self.curr_truncate_s = s
                 self.curr_truncate_AF = curr_AF
                 self.curr_truncate_ps_values = ps_values
@@ -966,11 +972,11 @@ class Experiment:
             """
        
         
-        #ipdb.set_trace() 
+        # 
         if pset_ph1 is None:
             pset_ph1 = copy.deepcopy(pset)
-        #ipdb.set_trace()
-        #ipdb.set_trace()
+        #
+        #
         flag_boxes_ph1 = None
         flag_input_ph1 = None
         flag_obs_ph1 = None
@@ -1016,6 +1022,7 @@ class Experiment:
             initial_states_matrix = initial_states_flat.reshape(dims['n_states'], (pset.p-1))
             X_init = transformer.encode(initial_states_matrix)
             Xd_init = np.dot(pset.D, X_init).astype(dtype=np.double, order='F')
+            #
             flag_obs, flag_state, flag_input, flag_boxes = self.check_traj(pset_ph1, X_init, Xd_init)
             flag = flag_obs and flag_state and flag_input and flag_boxes
 
@@ -1041,7 +1048,7 @@ class Experiment:
                 if y0_alm_ph1.shape[0] != expected_dim:
                     raise ValueError(f"Phase 1 initial conditions dimension {y0_alm_ph1.shape[0]} "
                                 f"doesn't match expected {expected_dim}")
-                #ipdb.set_trace()
+                #
                 t_ini_ph1 = time.time()
                 self.curr_pset = pset_ph1
                 res_ph1 = odeint(rhsfun=aghf_alm_ph1.rhs_pde_scikits_timescaling_ALM,
@@ -1052,13 +1059,17 @@ class Experiment:
                            atol=pset_ph1.abs_tol, 
                            rtol=pset_ph1.rel_tol, 
                            old_api=False, **self.roots)
-            
+                #
                 t_solve_ph1 = time.time() - t_ini_ph1
                 sol_ph1 = res_ph1.values.y
                 s_values = res_ph1.values.t
+                # 
+                # best_idx = np.clip(int(np.round(self.curr_min_s)), 0, len(sol_ph1) - 1)
+                # sol_ph1 = sol_ph1[:best_idx, :]
+                # s_values= s_values[:best_idx]
                 print(f"Phase 1 integration completed in {t_solve_ph1:.2f} seconds")
+                
                 #ipdb.set_trace()
-
                 ##-----act func comp
                 ps_values_states_ph1 = sol_ph1[:,:n_states_flat]
                 ps_values_mu_ph1 = sol_ph1[:, n_states_flat:]
@@ -1099,6 +1110,7 @@ class Experiment:
                 detailed_ph1 = self.compute_detailed_constraint_evolution(
                     sol_ph1, s_values, dims, pset_ph1, transformer, "PHASE 1"
                 )
+                
                 max_g_evolution = {
                 'state_limits': [],
                 'input_limits': [], 
@@ -1110,7 +1122,7 @@ class Experiment:
                 sample_indices = np.arange(0, len(s_values), 1)
                 if sample_indices[-1] != len(s_values) - 1:
                     sample_indices = np.append(sample_indices, len(s_values) - 1)
-                
+                #
                 for  idx,i in enumerate(sample_indices):
                     current_solution = sol_ph1[i].reshape(-1, 1)
                     current_states = current_solution[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
@@ -1118,7 +1130,8 @@ class Experiment:
                     X_curr = transformer.encode(current_states)
                     Xd_curr = np.dot(pset.D, X_curr).astype(dtype=np.double, order='F')
                     g_obs, g_state, g_input, g_boxes = self.get_constraint_violations(pset, X_curr, Xd_curr)
-                    #ipdb.set_trace()
+
+                    #
                     # Store maximum violations
                     # State limits
                     # State limits
@@ -1151,12 +1164,14 @@ class Experiment:
                     if g_boxes.size > 0: all_violations.extend(g_boxes)
                     if g_obs.size > 0: all_violations.extend(g_obs)
                     
+                    
                     max_g_evolution['overall'].append(np.max(all_violations) if len(all_violations) > 0 else 0)
-                    #ipdb.set_trace()
-                #ipdb.set_trace()
+                    
+                    #
+                #
                 max_g_ph1_ini = max_g_evolution['overall'][0]
                 max_g_ph1_fin = max_g_evolution['overall'][-1]
-                #ipdb.set_trace()
+                #
                 if phase1_only:
                     print("Phase 1 only mode - returning Phase 1 results")
                     result_ph1 = ResultBase(
@@ -1201,7 +1216,7 @@ class Experiment:
                 # Transform to physical coordinates
                 X_post_phase1 = transformer.encode(final_states_matrix)
                 Xd_post_phase1 = np.dot(pset.D, X_post_phase1).astype(dtype=np.double, order='F')
-                #ipdb.set_trace()
+                #
                 # Use your existing check_traj function - same as run_single!
                 flag_obs_ph1, flag_state_ph1, flag_input_ph1, flag_boxes_ph1 = \
                     self.check_traj(pset_ph1, X_post_phase1, Xd_post_phase1)
@@ -1236,7 +1251,16 @@ class Experiment:
         
         print("Starting Phase 2 with full ALM...")
         try:
-            #ipdb.set_trace()
+            #
+            self.prev_AF = np.inf
+            
+            
+            self.curr_truncate_s = 0
+            self.curr_truncate_ps_values = None
+            self.curr_truncate_AF = np.inf
+            self.curr_min_s = 0
+            self.curr_min_ps_values = None
+            self.curr_min_AF = np.inf
             self.is_phase1 = "phase2"
             self.curr_pset = pset
             aghf_alm_ph2 = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian,
@@ -1248,30 +1272,70 @@ class Experiment:
                 raise ValueError(f"Phase 2 initial conditions dimension {y0_alm_ph2.shape[0]} "
                             f"doesn't match expected {expected_dim}")
             t_ini_ph2 = time.time()
+            self.curr_aghf = aghf_alm_ph2
             res_ph2 = odeint(rhsfun=aghf_alm_ph2.rhs_pde_scikits_timescaling_ALM,
                             tout=pset.s_span,
                             y0=y0_alm_ph2,
                             method=pset.method_name, max_steps=pset.max_steps,
                             atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False,**self.roots)
-            ipdb.set_trace()
+            
             t_solve_ph2 = time.time() - t_ini_ph2
-            sol_full = res_ph2.values.y
-            s_values_full = res_ph2.values.t
-            best_idx = np.clip(int(np.round(self.curr_min_s)), 0, len(sol_full) - 1)
-            print(f"Best index: {best_idx}")  # Should be 28
+            sol = res_ph2.values.y
+            s_values = res_ph2.values.t
+            best_idx = np.clip(int(np.round(self.curr_min_s)), 0, len(sol) - 1)
+            # if best_idx == 0:
+            #     sol = sol[:1, :]
+            #     s_values = s_values[:1]
+            #     print("Edge case: taking first trajectory since best_idx = 0")
+            # else:
 
-            # Take all trajectories from 0 up to (but not including) best_idx
-            sol = sol_full[:best_idx+1, :]
-            print(f"sol_best shape: {sol.shape}")
+            #     sol = sol[:best_idx, :]
+            #     s_values= s_values[:best_idx]
             type_result = ResultType.SUCCESS
-            ipdb.set_trace()
+            ps_values_states_ph2 = sol[:,:n_states_flat]
+            ps_values_mu_ph2 = sol[:, n_states_flat:]
+
+            ##
+            num_points = int((2 / dt) + 1)
+            t = np.linspace(-1, 1, num_points)
+            # Compute for initial trajectory (index 0)
+            ps_values_states_only_ini = ps_values_states_ph2[0,:]
+            ps_values_mu_only_ini = ps_values_mu_ph2[0,:]
+
+            Xi_e_ini, dXi_e_ini, ddXi_e_ini, X0_dX0_ddX0_ini, Xf_dXf_ddXf_ini = aghf_alm_ph2.get_Xi_dXi_ddXi_evol(ps_values_states_only_ini)
+            mu_e_ini, dmu_e_ini, ddmu_e_ini, mu0_dmu0_ddmu0_ini, muf_dmuf_ddmuf_ini = aghf_alm_ph2.get_mu_dmu_ddmu_evol(ps_values_mu_only_ini.reshape(-1,1))
+            
+
+            # Add u_sq computation for initial trajectory
+            q_ini, qd_ini, qdd_ini = aghf_alm_ph2.get_q_qd_qdd(ps_values_states_only_ini, t)
+            u_sq_U_mat_ini = self.compute_u_sq(q_ini, qd_ini, qdd_ini, dt)
+            u_sq_ini = u_sq_U_mat_ini[0]
+            print("Norm U ini:",u_sq_ini)
+
+            # Compute for final trajectory (index -1)
+            ps_values_states_only_fin = ps_values_states_ph2[-1,:]
+            ps_values_mu_only_fin = ps_values_mu_ph2[-1,:]
+
+            Xi_e_fin, dXi_e_fin, ddXi_e_fin, X0_dX0_ddX0_fin, Xf_dXf_ddXf_fin = aghf_alm_ph2.get_Xi_dXi_ddXi_evol(ps_values_states_only_fin)
+            mu_e_fin, dmu_e_fin, ddmu_e_fin, mu0_dmu0_ddmu0_fin, muf_dmuf_ddmuf_fin = aghf_alm_ph2.get_mu_dmu_ddmu_evol(ps_values_mu_only_fin.reshape(-1,1))
+
+            
+
+            # Add u_sq computation for final trajectory
+            q_fin, qd_fin, qdd_fin = aghf_alm_ph2.get_q_qd_qdd(ps_values_states_only_fin, t)
+            u_sq_U_mat_fin = self.compute_u_sq(q_fin, qd_fin, qdd_fin, dt)
+            u_sq_fin = u_sq_U_mat_fin[0]
+            print("Norm U fin:",u_sq_fin)
+            
+            ##
+            #
             print(f"Phase 2 integration completed in {t_solve_ph2:.2f} seconds")
             print(f"Total solve time: {t_solve_ph1 + t_solve_ph2:.2f} seconds")
-            #ipdb.set_trace()
+            
+            ipdb.set_trace()
             detailed_ph2 = self.compute_detailed_constraint_evolution(
                 sol, s_values, dims, pset, transformer, "PHASE 2"
             )
-            s_values = s_values_full[:best_idx + 1]
             
             sample_indices = np.arange(0, len(s_values), 1)
             max_g_evolution_ph2 = {
@@ -1283,6 +1347,7 @@ class Experiment:
                 }
             if sample_indices[-1] != len(s_values) - 1:
                 sample_indices = np.append(sample_indices, len(s_values) - 1)
+            #
             for  idx,i in enumerate(sample_indices):
                 current_solution = sol[i].reshape(-1, 1)
                 current_states = current_solution[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
@@ -1332,7 +1397,8 @@ class Experiment:
                 if g_obs.size > 0: all_violations.extend(g_obs)
                 
                 max_g_evolution_ph2['overall'].append(np.max(all_violations) if len(all_violations) > 0 else 0)
-            ipdb.set_trace()
+            
+            #
             max_g_ph2_ini = max_g_evolution_ph2['overall'][0]
             max_g_ph2_fin = max_g_evolution_ph2['overall'][-1]
             # Final solution analysis using your existing check_traj
@@ -1340,7 +1406,7 @@ class Experiment:
             final_states = final_solution[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
             X_fin = transformer.encode(final_states)
             Xd_fin = np.dot(pset.D, X_fin).astype(dtype=np.double, order='F')
-            #ipdb.set_trace()
+            #
             post_ph2_flag_obs, post_ph2_flag_state, post_ph2_flag_input, post_ph2_flag_boxes = \
             self.check_traj(pset, X_fin, Xd_fin,True)
             # Extract final multipliers
@@ -1349,6 +1415,7 @@ class Experiment:
             print(f"Final multiplier range: [{np.min(mu_fin):.3e}, {np.max(mu_fin):.3e}]")
         except Exception as err:
             print(f"Phase 2 ALM integration failed: {err}")
+            
             sol = []
             t_solve_ph2 = self.timeout
             type_result = ResultType.CVODE_ERROR
@@ -1357,9 +1424,9 @@ class Experiment:
             post_ph2_flag_input = False
             post_ph2_flag_boxes = False
         
-        #ipdb.set_trace()
+        #
         result_full = ResultBase(
-        sol=sol_full,
+        sol=sol,
         t_solve_ph1=t_solve_ph1,
         t_solve_ph2=t_solve_ph2,
         timeout=self.timeout,
@@ -1440,8 +1507,40 @@ class Experiment:
         
         return result_full
 
+    def compute_u_sq(self, q, qd, qdd, dt):
+        """
+        Args:
+            - q (np.ndarray): (len(t), N)
+            - qd (np.ndarray): (len(t), N)
+            - qdd (np.ndarray): (len(t), N)
+            - dt (float): time step to use for the riemman sum
+        Returns:
+            - u_sq (float): value of the riemmann sum of the norm of the torques squared
+        """
+        u = self.compute_u_matrix(q, qd, qdd)
 
+        # compute u_sq
+        if len(u.shape) == 1:
+            u_sq = np.sum(u * u, axis=0) * dt
+        else:
+            norm_u_real = np.sum(u * u, axis=1)
+            # riemman sum to integrate
+            u_sq = dt * np.sum(norm_u_real)
+        return u_sq, u
 
+    def compute_u_matrix(self, q, qd, qdd, num_threads=1):
+        """
+        Computes the torques for the given position, velocity, and acceleration profiles.
+        Args:
+            - q (np.ndarray): (len(t), N)
+            - qd (np.ndarray): (len(t), N)
+            - qdd (np.ndarray): (len(t), N)
+            - num_threads (int): number of threads to use in the computation
+        Returns:
+            - u (np.ndarray): (len(t), N)
+        """
+        u = compute_u_matrix_static(q, qd, qdd, self.model, num_threads)
+        return u
 
 
         
@@ -1705,7 +1804,7 @@ class Experiment:
         return flag_obs, flag_state, flag_input, flag_boxes
 
     
-    def check_traj(self, pset, X_fin, Xd_fin,post_ph2=False): 
+    def check_traj(self, pset, X_fin, Xd_fin,post_ph2=False,buff = 0.05): 
         print("checking ALM solution") 
     
         # if isinstance(pset, ParameterSetActivatedCompositeALM):
@@ -1779,20 +1878,28 @@ class Experiment:
             elif constraint["type"] == "state":
                 
                 if post_ph2:
-                    x_lower = constraint["x_lower"] - 0.05
-                    x_upper = constraint["x_upper"] + 0.05
-                aghf_wrapper_statecheck.add_state_constraints_to_composite(
-                    constraint["x_lower"], constraint["x_upper"],
+                    #
+                    # x_lower = -10000000
+                    # x_upper = 100000000
+                    x_lower = constraint["x_lower"] - 0.00
+                    x_upper = constraint["x_upper"] + 0.00
+                    aghf_wrapper_statecheck.add_state_constraints_to_composite(
+                    x_lower, x_upper,
                     constraint["c_cons_state"], constraint["k_cons_state"]
-                )
+                    )
+                else:
+                    aghf_wrapper_statecheck.add_state_constraints_to_composite(
+                        constraint["x_lower"], constraint["x_upper"],
+                        constraint["c_cons_state"], constraint["k_cons_state"]
+                    )
             elif constraint["type"] == "obstacles":
-                
+                #
                 if post_ph2:
                     # print("BEFORE modification:")
                     # print("Original obstacles_info shape:", constraint["obstacles_info"].shape)
                     # print("Original radius column:", constraint["obstacles_info"][:, -1])
                     obstacles_info = constraint["obstacles_info"].copy(order='F')
-                    obstacles_info[:, -1] -= 0.00 # Decrease each obstacle radius by RHS
+                    obstacles_info[:, -1] -= 0.1 # Decrease each obstacle radius by RHS
                     # print("AFTER modification:")
                     # print("Modified radius column:", obstacles_info[:, -1])
                     # print("Are all radii the same?", np.allclose(obstacles_info[:, -1], obstacles_info[0, -1]))
@@ -1803,7 +1910,7 @@ class Experiment:
                     # print("Right before C++ call:")
                     # print("Matrix shape:", obstacles_info.shape)
                     # print("All rows:")
-                    #ipdb.set_trace()
+                    #
                     aghf_wrapper_obscheck.add_obstacle_constraints_to_composite(
                     obstacles_info,
                     constraint["c_cons_obs"], constraint["k_cons_obs"]
@@ -1816,15 +1923,15 @@ class Experiment:
             elif constraint["type"] == "boxes":
                 boxes_data = constraint["boxes_data"]
                 joint_radii = constraint["joint_radii"]
-                #ipdb.set_trace()
+                #
                 #original_dimensions = boxes_data.obstacle_dimensions.copy()
                 if post_ph2:
-                    # ipdb.set_trace()
+                    # 
                     # for j in range(len(joint_radii)):
                     #     joint_radii[j] -= 0.0001
                     for i in range(len(boxes_data.obstacle_dimensions)):
                         for j in range(len(boxes_data.obstacle_dimensions[i])):
-                            boxes_data.obstacle_dimensions[i][j] -= 0.05
+                            boxes_data.obstacle_dimensions[i][j] -= 0.1
                     
                         
                 
@@ -1836,15 +1943,19 @@ class Experiment:
                     constraint["c_cons_boxes"], constraint["k_cons_boxes"]
                 )
         # if post_ph2:           
-        #     ipdb.set_trace()
+        #     
+        #
         flag_obs = aghf_wrapper_obscheck.constraints_checker(X_fin, Xd_fin)
+        #
         # if post_ph2:
-        #     ipdb.set_trace()
+        #     
+        
         flag_state = aghf_wrapper_statecheck.constraints_checker(X_fin, Xd_fin)
+        
         flag_input = aghf_wrapper_inputcheck.constraints_checker(X_fin, Xd_fin)
-        #ipdb.set_trace()
+        #
         flag_boxes = aghf_wrapper_boxcheck.constraints_checker(X_fin, Xd_fin)
-        #ipdb.set_trace()
+        #
 
 
         # if isinstance(pset, ParameterSetActivated):

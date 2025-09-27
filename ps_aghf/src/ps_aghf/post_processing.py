@@ -26,6 +26,7 @@ import math
 from .constants import ResultType
 import aghf_pybind
 from .cheb import Cheb
+from .aghf import Aghf
 
 # import importlib
 # To avoid circular imports
@@ -91,13 +92,59 @@ class PostProcessing:
         scenario_name = post_aghf.pset.scenario_name
         IC_type = getattr(post_aghf.pset, "IC_type", "default")
         min_acc_val = getattr(post_aghf.pset, "min_acc_val", -1)
+        action_functional_start_ph1 = post_aghf.first_result.action_functional_start_ph1
+        penalty_start_ph1 = post_aghf.first_result.penalty_start_ph1
+        action_functional_with_penalty_start_ph1 = post_aghf.first_result.action_functional_with_penalty_start_ph1
+        action_functional_end_ph1 = post_aghf.first_result.action_functional_end_ph1
+        penalty_end_ph1 = post_aghf.first_result.penalty_end_ph1
+        action_functional_with_penalty_end_ph1 = post_aghf.first_result.action_functional_with_penalty_end_ph1
 
         post_ph2_constraint_checker_obs = post_aghf.first_result.post_ph2_flag_obs
         post_ph2_constraint_checker_state = post_aghf.first_result.post_ph2_flag_state
         post_ph2_constraint_checker_input = post_aghf.first_result.post_ph2_flag_input
         post_ph2_constraint_checker_boxes = post_aghf.first_result.post_ph2_flag_boxes
 
+        post_ph1_constraint_checker_obs = post_aghf.first_result.flag_obs_ph1
+        post_ph1_constraint_checker_state = post_aghf.first_result.flag_state_ph1
+        post_ph1_constraint_checker_input = post_aghf.first_result.flag_input_ph1
+        post_ph1_constraint_checker_boxes = post_aghf.first_result.flag_boxes_ph1
 
+        max_g_ph1_ini = post_aghf.first_result.max_g_ph1_ini
+        max_g_ph1_fin = post_aghf.first_result.max_g_ph1_fin
+        max_g_ph2_ini = post_aghf.first_result.max_g_ph2_ini
+        max_g_ph2_fin = post_aghf.first_result.max_g_ph2_fin
+
+        norm_dps_values_ds_ini = post_aghf.first_result.norm_dps_values_ds_ini
+        norm_dps_values_ds_fin = post_aghf.first_result.norm_dps_values_ds_fin
+
+        # Add the 20 new detailed metrics
+        # Phase 1 ini metrics
+        max_g_box_ph1_ini = post_aghf.first_result.max_g_box_ph1_ini
+        num_g_box_ph1_ini = post_aghf.first_result.num_g_box_ph1_ini
+        average_box_vio_ph1_ini = post_aghf.first_result.average_box_vio_ph1_ini
+        max_percentage_state_ph1_ini = post_aghf.first_result.max_percentage_state_ph1_ini
+        num_percentage_state_ph1_ini = post_aghf.first_result.num_percentage_state_ph1_ini
+
+        # Phase 1 fin metrics
+        max_g_box_ph1_fin = post_aghf.first_result.max_g_box_ph1_fin
+        num_g_box_ph1_fin = post_aghf.first_result.num_g_box_ph1_fin
+        average_box_vio_ph1_fin = post_aghf.first_result.average_box_vio_ph1_fin
+        max_percentage_state_ph1_fin = post_aghf.first_result.max_percentage_state_ph1_fin
+        num_percentage_state_ph1_fin = post_aghf.first_result.num_percentage_state_ph1_fin
+
+        # Phase 2 ini metrics
+        max_g_box_ph2_ini = post_aghf.first_result.max_g_box_ph2_ini
+        num_g_box_ph2_ini = post_aghf.first_result.num_g_box_ph2_ini
+        average_box_vio_ph2_ini = post_aghf.first_result.average_box_vio_ph2_ini
+        max_percentage_state_ph2_ini = post_aghf.first_result.max_percentage_state_ph2_ini
+        num_percentage_state_ph2_ini = post_aghf.first_result.num_percentage_state_ph2_ini
+
+        # Phase 2 fin metrics
+        max_g_box_ph2_fin = post_aghf.first_result.max_g_box_ph2_fin
+        num_g_box_ph2_fin = post_aghf.first_result.num_g_box_ph2_fin
+        average_box_vio_ph2_fin = post_aghf.first_result.average_box_vio_ph2_fin
+        max_percentage_state_ph2_fin = post_aghf.first_result.max_percentage_state_ph2_fin
+        num_percentage_state_ph2_fin = post_aghf.first_result.num_percentage_state_ph2_fin
         #
         # k_cons = getattr(post_aghf.pset, "k_cons", None)
         # c_cons = getattr(post_aghf.pset, "c_cons", None)
@@ -146,46 +193,142 @@ class PostProcessing:
                 'min_acc_val': min_acc_val,
             }
         else:
-            action_functional_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec,\
+            
+            action_functional_vec,penalty_vec,action_functional_with_penalty,vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec,\
                 u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = \
                     post_aghf.compute_along_s(self.dt, sol)
             
-            name_to_data = {'action_functional': action_functional_vec, 'vel_dif': vel_dif_vec,
+            name_to_data = {'action_functional': action_functional_vec, 'penalty_vec':penalty_vec,'action_func_with_penaty':action_functional_with_penalty,'vel_dif': vel_dif_vec,
                             'accel_dif': accel_dif_vec, 'norm_dps_values_ds': norm_dps_values_ds_vec,
                             'u_sq': u_sq_vec}
+            # data_dict = {
+            #     'p': p,
+            #     's_max': s_max,
+            #     'k': k,
+            #     'abs_tol': abs_tol,
+            #     'rel_tol': rel_tol,
+            #     'N': N,
+            #     't_solve_ph1': t_solve_ph1,
+            #     't_solve_ph2': t_solve_ph2,
+            #     't_solve': t_solve,
+            #     'action_functional_ini': action_functional_vec[0],
+            #     'action_functional_fin': action_functional_vec[-1],
+            #     'penalty_func_ini': penalty_vec[0],
+            #     'penalty_func_fin': penalty_vec[-1],
+            #     'action_plus_penalty_func_ini': action_functional_with_penalty[0],
+            #     'action_plus_penalty_func_fin': action_functional_with_penalty[-1],
+            #     'vel_dif_ini': vel_dif_vec[0],
+            #     'vel_dif_fin': vel_dif_vec[-1],
+            #     'accel_dif_ini': accel_dif_vec[0],
+            #     'accel_dif_fin': accel_dif_vec[-1],
+            #     'norm_ps_values_ds_ini': norm_dps_values_ds_vec[0],
+            #     'norm_ps_values_ds_fin': norm_dps_values_ds_vec[-1],
+            #     'norm_u2_ini': u_sq_vec[0],
+            #     'norm_u2_fin': u_sq_vec[-1],
+            #     'fp': fp,
+            #     'real_s_span': real_s_span,
+            #     'name': run_name,
+            #     'ic_type': ic_type,
+            #     'x0': str(post_aghf.X0),
+            #     'xf': str(post_aghf.Xf),       
+            #     'scenario_name': scenario_name,
+            #     'post_ph2_constraint_checker_obs' : int(post_ph2_constraint_checker_obs),
+            #     'post_ph2_constraint_checker_state' : int(post_ph2_constraint_checker_state),
+            #     'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input),
+            #     'post_ph2_constraint_checker_boxes' : int(post_ph2_constraint_checker_boxes),
+            #     'IC_type': IC_type,
+            #     'min_acc_val': min_acc_val,                
+            # }
+            # post_ph1_constraint_checker_obs = post_ph1_constraint_checker_obs[0]
+            # post_ph1_constraint_checker_state = post_ph1_constraint_checker_state[0]
+            # post_ph1_constraint_checker_input = post_ph1_constraint_checker_input[0]
+            #post_ph1_constraint_checker_boxes = post_ph1_constraint_checker_boxes[0]
+            # print(f"post_ph1_constraint_checker_obs",post_ph1_constraint_checker_obs)
+            # print(f"post_ph1_constraint_checker_state",post_ph1_constraint_checker_state)
+            # print(f"post_ph1_constraint_checker_input",post_ph1_constraint_checker_input)
+            # print(f"post_ph1_constraint_checker_boxes",post_ph1_constraint_checker_boxes)
+            
             data_dict = {
-                'p': p,
-                's_max': s_max,
-                'k': k,
-                'abs_tol': abs_tol,
-                'rel_tol': rel_tol,
-                'N': N,
-                't_solve_ph1': t_solve_ph1,
-                't_solve_ph2': t_solve_ph2,
-                't_solve': t_solve,
-                'action_functional_ini': action_functional_vec[0],
-                'action_functional_fin': action_functional_vec[-1],
-                'vel_dif_ini': vel_dif_vec[0],
-                'vel_dif_fin': vel_dif_vec[-1],
-                'accel_dif_ini': accel_dif_vec[0],
-                'accel_dif_fin': accel_dif_vec[-1],
-                'norm_ps_values_ds_ini': norm_dps_values_ds_vec[0],
-                'norm_ps_values_ds_fin': norm_dps_values_ds_vec[-1],
-                'norm_u2_ini': u_sq_vec[0],
-                'norm_u2_fin': u_sq_vec[-1],
-                'fp': fp,
-                'real_s_span': real_s_span,
-                'name': run_name,
-                'ic_type': ic_type,
-                'x0': str(post_aghf.X0),
-                'xf': str(post_aghf.Xf),       
-                'scenario_name': scenario_name,
-                'post_ph2_constraint_checker_obs' : int(post_ph2_constraint_checker_obs),
-                'post_ph2_constraint_checker_state' : int(post_ph2_constraint_checker_state),
-                'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input),
-                'post_ph2_constraint_checker_boxes' : int(post_ph2_constraint_checker_boxes),
-                'IC_type': IC_type,
-                'min_acc_val': min_acc_val,                
+            'name': run_name,
+            'scenario_name': scenario_name,
+            'p': p,
+            's_max': s_max,
+            'k': k,
+            'abs_tol': abs_tol,
+            'rel_tol': rel_tol,
+            'N': N,
+            't_solve_ph1': t_solve_ph1,
+            't_solve_ph2': t_solve_ph2,
+            't_solve': t_solve,
+            'max_g_ph1_ini': max_g_ph1_ini,
+            'max_g_ph1_fin': max_g_ph1_fin,
+            'max_g_ph2_ini': max_g_ph2_ini,
+            'max_g_ph2_fin': max_g_ph2_fin,
+            # Add the 20 new detailed metrics
+            # Phase 1 ini detailed metrics
+            'max_g_box_ph1_ini': max_g_box_ph1_ini,
+            'num_g_box_ph1_ini': num_g_box_ph1_ini,
+            'average_box_vio_ph1_ini': average_box_vio_ph1_ini,
+            'max_percentage_state_ph1_ini': max_percentage_state_ph1_ini,
+            'num_percentage_state_ph1_ini': num_percentage_state_ph1_ini,
+            # Phase 1 fin detailed metrics
+            'max_g_box_ph1_fin': max_g_box_ph1_fin,
+            'num_g_box_ph1_fin': num_g_box_ph1_fin,
+            'average_box_vio_ph1_fin': average_box_vio_ph1_fin,
+            'max_percentage_state_ph1_fin': max_percentage_state_ph1_fin,
+            'num_percentage_state_ph1_fin': num_percentage_state_ph1_fin,
+            # Phase 2 ini detailed metrics
+            'max_g_box_ph2_ini': max_g_box_ph2_ini,
+            'num_g_box_ph2_ini': num_g_box_ph2_ini,
+            'average_box_vio_ph2_ini': average_box_vio_ph2_ini,
+            'max_percentage_state_ph2_ini': max_percentage_state_ph2_ini,
+            'num_percentage_state_ph2_ini': num_percentage_state_ph2_ini,
+            # Phase 2 fin detailed metrics
+            'max_g_box_ph2_fin': max_g_box_ph2_fin,
+            'num_g_box_ph2_fin': num_g_box_ph2_fin,
+            'average_box_vio_ph2_fin': average_box_vio_ph2_fin,
+            'max_percentage_state_ph2_fin': max_percentage_state_ph2_fin,
+            'num_percentage_state_ph2_fin': num_percentage_state_ph2_fin,
+
+            'post_ph1_constraint_checker_obs' : post_ph1_constraint_checker_obs,
+            'post_ph1_constraint_checker_state' : post_ph1_constraint_checker_state,
+            'post_ph1_constraint_checker_input' : post_ph1_constraint_checker_input,
+            'post_ph1_constraint_checker_boxes' : post_ph1_constraint_checker_boxes,
+            'action_functional_ini': action_functional_vec[0],
+            'action_functional_fin': action_functional_vec[-1],
+            
+            'action_plus_penalty_func_ini': action_functional_with_penalty[0],
+            'action_plus_penalty_func_fin': action_functional_with_penalty[-1],
+            # Add the 6 new phase 1 action functional values here
+            'action_functional_start_ph1': action_functional_start_ph1,
+            'action_functional_end_ph1': action_functional_end_ph1,
+            'penalty_start_ph1': penalty_start_ph1,
+            'penalty_end_ph1': penalty_end_ph1,
+            'action_functional_with_penalty_start_ph1': action_functional_with_penalty_start_ph1,
+            'action_functional_with_penalty_end_ph1': action_functional_with_penalty_end_ph1,
+            'vel_dif_ini': vel_dif_vec[0],
+            'vel_dif_fin': vel_dif_vec[-1],
+            'accel_dif_ini': accel_dif_vec[0],
+            'accel_dif_fin': accel_dif_vec[-1],
+            'norm_dps_values_ds_ini_ph1': norm_dps_values_ds_ini,
+            'norm_dps_values_ds_fin_ph1': norm_dps_values_ds_fin,
+            'norm_ps_values_ds_ini_ph2': norm_dps_values_ds_vec[0],
+            'norm_ps_values_ds_fin_ph2': norm_dps_values_ds_vec[-1],
+            'norm_u2_ini': u_sq_vec[0],
+            'norm_u2_fin': u_sq_vec[-1],
+            #'fp': fp,
+            'real_s_span': real_s_span,
+            'ic_type': ic_type,
+            #'x0': str(post_aghf.X0),
+            #'xf': str(post_aghf.Xf),       
+            'post_ph2_constraint_checker_obs' : int(post_ph2_constraint_checker_obs),
+            'post_ph2_constraint_checker_state' : int(post_ph2_constraint_checker_state),
+            'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input),
+            'post_ph2_constraint_checker_boxes' : int(post_ph2_constraint_checker_boxes),
+            'IC_type': IC_type,
+            'min_acc_val': min_acc_val,
+            'penalty_func_ini': penalty_vec[0],
+            'penalty_func_fin': penalty_vec[-1],               
             }
 
             # add vectors of values along the way for plotting
@@ -223,17 +366,55 @@ class PostProcessing:
             data_dict['Qd_mat'] = Qd_mat
             data_dict['Qdd_mat'] = Qdd_mat
             data_dict['U_mat'] = U_mat
-            
+           
             # If it is None it means that the constraint wasn't set'
-            data_dict["c_cons_obs"] = getattr(post_aghf.pset, "c_cons_obs", None)
-            data_dict["k_cons_obs"] = getattr(post_aghf.pset, "k_cons_obs", None)
-            data_dict["c_cons_state"] = getattr(post_aghf.pset, "c_cons_state", None)
-            data_dict["k_cons_state"] = getattr(post_aghf.pset, "k_cons_state", None)
-            data_dict["c_cons_input"] = getattr(post_aghf.pset, "c_cons_input", None)
-            data_dict["k_cons_input"] = getattr(post_aghf.pset, "k_cons_input", None)
-            data_dict["c_cons_contact"] = getattr(post_aghf.pset, "c_cons_contact", None)
-            data_dict["k_cons_contact"] = getattr(post_aghf.pset, "k_cons_contact", None)
+            # data_dict["c_cons_obs"] = getattr(post_aghf.pset, "c_cons_obs", None)
+            # data_dict["k_cons_obs"] = getattr(post_aghf.pset, "k_cons_obs", None)
+            # data_dict["c_cons_state"] = getattr(post_aghf.pset, "c_cons_state", None)
+            # data_dict["k_cons_state"] = getattr(post_aghf.pset, "k_cons_state", None)
+            # data_dict["c_cons_input"] = getattr(post_aghf.pset, "c_cons_input", None)
+            # data_dict["k_cons_input"] = getattr(post_aghf.pset, "k_cons_input", None)
+            # data_dict["c_cons_contact"] = getattr(post_aghf.pset, "c_cons_contact", None)
+            # data_dict["k_cons_contact"] = getattr(post_aghf.pset, "k_cons_contact", None)
+            # data_dict["k_cons_traj_tracking"] = getattr(post_aghf.pset, "k_cons_traj_tracking", None)
+
+            # data_dict["c_cons_box"] = getattr(post_aghf.pset, "c_cons_box", None)
+            # data_dict["k_cons_box"] = getattr(post_aghf.pset, "k_cons_box", None)
+            # Initialize all constraint values to None
+            data_dict["c_cons_obs"] = None
+            data_dict["k_cons_obs"] = None
+            data_dict["c_cons_state"] = None
+            data_dict["k_cons_state"] = None
+            data_dict["c_cons_input"] = None
+            data_dict["k_cons_input"] = None
+            data_dict["c_cons_contact"] = None
+            data_dict["k_cons_contact"] = None
+            data_dict["c_cons_boxes"] = None
+            data_dict["k_cons_boxes"] = None
             data_dict["k_cons_traj_tracking"] = getattr(post_aghf.pset, "k_cons_traj_tracking", None)
+
+            # Extract from constraint_list if it exists
+            constraint_list = getattr(post_aghf.pset, "constraint_list", [])
+            for constraint in constraint_list:
+                constraint_type = constraint.get("type", "")
+                
+                if constraint_type == "obstacles":
+                    data_dict["c_cons_obs"] = constraint.get("c_cons")
+                    data_dict["k_cons_obs"] = constraint.get("k_cons")
+                
+                elif constraint_type == "state":
+                    data_dict["c_cons_state"] = constraint.get("c_cons_state")
+                    data_dict["k_cons_state"] = constraint.get("k_cons_state")
+                
+                elif constraint_type == "input":
+                    data_dict["c_cons_input"] = constraint.get("c_cons_input")
+                    data_dict["k_cons_input"] = constraint.get("k_cons_input")
+                
+                elif constraint_type == "boxes":
+                    data_dict["c_cons_boxes"] = constraint.get("c_cons_boxes")
+                    data_dict["k_cons_boxes"] = constraint.get("k_cons_boxes")
+                
+                
 
         # if c_cons is not None:
         #     data_dict['c_cons'] = c_cons
@@ -459,8 +640,14 @@ class PostProcessingFwdSuccess():
         """
         result = load_from_pickle(fp_pickle)
         post_aghf = PostAghf(fp_pickle, fp_urdf)
+        aghf_alm_ph1 = Aghf(pset=result.pset, mode="ALM", use_jacobian=False,
+                               scaling=getattr(result.pset, "time_scaling_factor", 1.0))
         sol = result.sol
-
+        interior_nodes = aghf_alm_ph1.p -1
+        n_states = 2 * aghf_alm_ph1.N
+        n_states_flat = interior_nodes * n_states 
+        ps_values_states_all = sol[:,:n_states_flat]
+        ps_values_mu_all = sol[:, n_states_flat:]
         if isinstance(sol, list):
             return None, None, None, None, None, None
         else:
@@ -472,9 +659,11 @@ class PostProcessingFwdSuccess():
             idx = np.argmin( np.abs( real_s_span - s_query ) )
 
             ps_values = sol[idx, :]
-            q, qd, qdd = post_aghf.get_q_qd_qdd(ps_values, self.t_sim)
+            ps_values_states_only = ps_values_states_all[idx,:]
+            ps_values_mu_only = ps_values_mu_all[idx,:]
+            q, qd, qdd = post_aghf.get_q_qd_qdd(ps_values_states_only, self.t_sim)
             U_sol = post_aghf.compute_u_matrix(q, qd, qdd)
-            X_spec_t, _ = post_aghf.get_X_Xd_spec_t(ps_values, self.t_sim)
+            X_spec_t, _ = post_aghf.get_X_Xd_spec_t(ps_values_states_only, self.t_sim)
             u_sq_aghf, _ = post_aghf.compute_u_sq(q, qd, qdd, self.dt)
             
             lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, self.t_sim, post_aghf.model,
@@ -625,6 +814,7 @@ class PostProcessingFwdSuccess():
         # run fwd simulation for each k_controller
         fn_pickle = self._get_pkl_fn(row_dict["fp"])
         fp_pickle = os.path.join(self.fp_folder_pickles, fn_pickle)
+        print(f"FP_PICKLE IS:",fp_pickle)
         result = load_from_pickle(fp_pickle)
 
         if result.type_result == ResultType.SUCCESS:
@@ -701,8 +891,9 @@ class PostProcessingFwdSuccess():
                         # if result.pset.q_traj is not None:
                             q_traj_ini_guess = result.pset.q_traj
                         else:
+                            
                             q_traj_ini_guess, _, _ = \
-                                result.pset.get_q_qd_qdd(result.pset.init_ps_values, np.linspace(-1, 1, int((2 / 1e-2) + 1) ) )
+                                result.pset.get_q_qd_qdd(result.pset.init_ps_values[:154], np.linspace(-1, 1, int((2 / 1e-2) + 1) ) )
                         
                         # if isinstance(pre_data_mat.get('obs_mat_values'), np.ndarray):
                         #     data_mat = {
@@ -733,98 +924,89 @@ class PostProcessingFwdSuccess():
 
                     # need to add a constraint checker here
                     # cons_flag, obs_mat, x_max_upper, x_max_lower, u_max_upper, u_max_lower = get_constraints_info(pre_data_mat)
-                    cons_flag = result.pset.cons_flag
-                    obs_mat = result.pset.obs_mat
-                    x_max_upper = result.pset.x_upper_state
-                    x_max_lower = result.pset.x_lower_state
-                    u_max_upper = result.pset.u_upper_input
-                    u_max_lower = result.pset.u_lower_input
-                    boxes = result.pset.boxes
+                    #cons_flag = result.pset.cons_flag
+                    constraint_list = getattr(result.pset, "constraint_list", [])
+                    if constraint_list:
+                       
 
-                #     if pset.cons_flag[6]:
-                    # # ipdb.set_trace()
-                    # print("setting activated box obstacles")
-                    # self.aghf_wrapper.set_activated_box_obstacles(
-                    #     pset.boxes.get_cpp_format("obstacle_centers"),
-                    #     pset.boxes.get_cpp_format("obstacle_rotations"),
-                    #     pset.boxes.get_cpp_format("obstacle_dimensions"),
-                    #     pset.joint_spheres,
-                    #     pset.c_cons_box,
-                    #     pset.k_cons_box
-                    # )
+                        aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(result.pset.fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
+                        aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(result.pset.fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
+                        aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(result.pset.fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
+                        aghf_wrapper_box = aghf_pybind.AghfPybindWrapper(result.pset.fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
+                        aghf_wrapper_obs.create_composite_ALM_constraints()
+                        aghf_wrapper_state.create_composite_ALM_constraints()
+                        aghf_wrapper_input.create_composite_ALM_constraints()
+                        aghf_wrapper_box.create_composite_ALM_constraints()
 
-                    
-                    
-                    #################################################################################################################
-                    # transformer = Cheb(row_dict["p"], row_dict["N"], row_dict["x0"], row_dict["xf"]) # only using the encoder and decoder
-                    # X = transformer.encode(solution.y[:, -1]) # maybe need to transpose this solution
-                    # Xd = np.dot(transformer.D, X).astype(dtype=np.double, order='F') 
-                    # # Missing implementation for contact contraints index 3, traj tracking index 4
-                    #################################################################################################################
-                    
-                    # breakpoint()
+                        # Track which constraint types are actually present
+                        has_obs = False
+                        has_state = False
+                        has_input = False
+                        has_boxes = False
 
-                    #breakpoint()
-
-                    aghf_wrapper_obs = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
-                    aghf_wrapper_state = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
-                    aghf_wrapper_input = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
-                    aghf_wrapper_boxes = aghf_pybind.AghfPybindWrapper(fp_urdf, result.k, result.j_type, result.pset.D, result.pset.D2, use_jacobian=False)
-                    if cons_flag[0]:
-                        obs_mat[:, 3] -= self.tol_obs
-                        obs_mat = obs_mat.T.reshape(-1,4)
-                        aghf_wrapper_obs.set_activated_obstacles(obs_mat, 100, 100)
-                    if cons_flag[1]:
-                        # x_max_lower = x_max_lower.reshape(-1).astype(dtype=np.double, order='F')
-                        # x_max_upper = x_max_upper.reshape(-1).astype(dtype=np.double, order='F')
-                        # ipdb.set_trace()
-                        x_max_lower_tol = x_max_lower[:]
-                        x_max_lower_tol[:N] -= self.tol_pos
-                        x_max_lower_tol[N:] -= self.tol_vel
-
-                        x_max_upper_tol = x_max_upper[:]
-                        x_max_upper_tol[:N] += self.tol_pos
-                        x_max_upper_tol[N:] += self.tol_vel
-
-                        aghf_wrapper_state.set_activated_state_limits(x_max_lower_tol, x_max_upper_tol, 100, 100)
-                    if cons_flag[2]:
-                        # u_max_lower = u_max_lower.reshape(-1).astype(dtype=np.double, order='F')
-                        # u_max_upper = u_max_upper.reshape(-1).astype(dtype=np.double, order='F')
-                        u_max_lower_tol = u_max_lower[:] - self.tol_input
-                        u_max_upper_tol = u_max_upper[:] + self.tol_input
-                        aghf_wrapper_input.set_activated_input_limits(u_max_lower, u_max_upper, 100, 100)
-                    if cons_flag[6]:
-                        aghf_wrapper_boxes.set_activated_box_obstacles(
-                            boxes.get_cpp_format("obstacle_centers"),
-                            boxes.get_cpp_format("obstacle_rotations"),
-                            boxes.get_cpp_format("obstacle_dimensions"),
-                            result.pset.joint_spheres,
-                            result.pset.c_cons_box,
-                            result.pset.k_cons_box
-                        )
-                    # TO be implemented cons_flag[3], cons_flag[4]        
+                        for constraint in constraint_list:
+                            if constraint["type"] == "input":
+                                u_lower_tol = constraint["u_lower"] + self.tol_input  # tighten lower bound
+                                u_upper_tol = constraint["u_upper"] - self.tol_input 
+                                aghf_wrapper_input.add_input_constraints_to_composite(
+                                    constraint["u_lower"], constraint["u_upper"],
+                                    constraint["c_cons_input"], constraint["k_cons_input"]
+                                )
+                                has_input = True
+                            elif constraint["type"] == "state":
+                                x_lower_orig = constraint["x_lower"].copy()
+                                x_upper_orig = constraint["x_upper"].copy()
+                                x_lower_orig[:N] += self.tol_pos  # tighten lower position bounds
+                                x_upper_orig[:N] -= self.tol_pos  # tighten upper position bounds
+                                
+                                # Apply velocity tolerance to remaining elements  
+                                x_lower_orig[N:] += self.tol_vel  # tighten lower velocity bounds
+                                x_upper_orig[N:] -= self.tol_vel
+                                aghf_wrapper_state.add_state_constraints_to_composite(
+                                    constraint["x_lower"], constraint["x_upper"], 
+                                    constraint["c_cons_state"], constraint["k_cons_state"]
+                                )
+                                has_state = True
+                            elif constraint["type"] == "obstacles":
+                                aghf_wrapper_obs.add_obstacle_constraints_to_composite(
+                                    constraint["obstacles_info"],
+                                    constraint["c_cons_obs"], constraint["k_cons_obs"]
+                                )
+                                has_obs = True
+                            elif constraint["type"] == "boxes":
+                                boxes_data = constraint["boxes_data"]
+                                joint_radii = constraint["joint_radii"]
+                                box_centers, box_orientations, box_sizes, joint_radii_cpp = \
+                                    boxes_data.get_box_constraint_format(joint_radii)
+                                
+                                aghf_wrapper_box.add_box_constraints_to_composite(
+                                    box_centers, box_orientations, box_sizes, joint_radii_cpp,
+                                    constraint["c_cons_boxes"], constraint["k_cons_boxes"]
+                                )
+                                has_boxes = True
+       
                 
                     
                     q = solution.y[:N, :].T.astype(dtype=np.double, order='F')
                     qd = solution.y[N:, :].T.astype(dtype=np.double, order='F')
                     qdd_fake = (qd * 0.0).astype(dtype=np.double, order='F')
                     # ipdb.set_trace()
-                    if cons_flag[0]:
-                        flag_obs = aghf_wrapper_obs.constraints_checker_beta(q, qd, 
-                                                                    U_actual.astype(dtype=np.double, order='F'), qdd_fake)
-                        res_dict['post_fwd_sim_constraint_checker_obs'] = int(flag_obs)
-                    if cons_flag[1]:
-                        flag_state = aghf_wrapper_state.constraints_checker_beta(q, qd, 
-                                                                    U_actual.astype(dtype=np.double, order='F'), qdd_fake)
-                        res_dict['post_fwd_sim_constraint_checker_state'] = int(flag_state)
-                    if cons_flag[2]:
-                        flag_input = aghf_wrapper_input.constraints_checker_beta(q, qd, 
-                                                                    U_actual.astype(dtype=np.double, order='F'), qdd_fake)
-                        res_dict['post_fwd_sim_constraint_checker_input'] = int(flag_input)
-                    if cons_flag[6]:
-                        flag_boxes = aghf_wrapper_boxes.constraints_checker_beta(q, qd, 
-                                                                    U_actual.astype(dtype=np.double, order='F'), qdd_fake)
-                        res_dict['post_fwd_sim_constraint_checker_boxes'] = int(flag_boxes)
+                    
+                    flag_obs = aghf_wrapper_obs.constraints_checker_beta(q, qd, 
+                                                                U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                    res_dict['post_fwd_sim_constraint_checker_obs'] = int(flag_obs)
+                    
+                    flag_state = aghf_wrapper_state.constraints_checker_beta(q, qd, 
+                                                                U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                    res_dict['post_fwd_sim_constraint_checker_state'] = int(flag_state)
+                    
+                    flag_input = aghf_wrapper_input.constraints_checker_beta(q, qd, 
+                                                                U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                    res_dict['post_fwd_sim_constraint_checker_input'] = int(flag_input)
+                    
+                    flag_boxes = aghf_wrapper_box.constraints_checker_beta(q, qd, 
+                                                                U_actual.astype(dtype=np.double, order='F'), qdd_fake)
+                    res_dict['post_fwd_sim_constraint_checker_boxes'] = int(flag_boxes)
                     
                     ##################################
                     # sphere obs
@@ -837,7 +1019,7 @@ class PostProcessingFwdSuccess():
                     
                     ####################################
                     # box obs
-                    g_value_box = aghf_wrapper_boxes.get_g_value_for_box_obs()
+                    g_value_box = aghf_wrapper_box.get_g_value_for_box_obs()
                     max_g_box, num_g_box, average_box_vio = self.get_obstacle_violation_info(g_value_box)
                     res_dict['max_box_obs_vio'] = max_g_box
                     res_dict['number_box_obs_vio'] = num_g_box
@@ -846,8 +1028,8 @@ class PostProcessingFwdSuccess():
                     ##################################
 
                     g_values_state = aghf_wrapper_state.get_g_value_for_upper_and_lower()
-                    x_upper = x_max_upper.reshape(-1, 1)
-                    x_lower = x_max_lower.reshape(-1, 1)
+                    x_upper = x_upper_orig.reshape(-1, 1)
+                    x_lower = x_lower_orig.reshape(-1, 1)
                     denominator = np.concatenate((x_upper, abs(x_lower)), axis=1)
                     max_percentage_state = 0
                     sum_percentage_state = 0

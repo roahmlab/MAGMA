@@ -24,8 +24,112 @@ import numpy as np
 import pinocchio as pin
 import scipy.integrate as integrate
 import copy
-
+from ps_aghf.boxes import Boxes
 from numpy.testing import assert_allclose
+
+
+import matplotlib
+matplotlib.use('Agg')  # Use non-interactive backend for server
+import matplotlib.pyplot as plt
+import numpy as np
+from collections import defaultdict
+import os
+
+class SimpleTracker:
+    def __init__(self, save_dir='optimization_plots'):
+        self.save_dir = save_dir
+        os.makedirs(save_dir, exist_ok=True)
+        self.iteration = 0
+        
+    def plot_states(self, dXi_e_ds):
+        """Plot all 4 states across 6 timesteps"""
+        fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+        axes = axes.flatten()  # Make indexing easier
+        
+        timesteps = range(6)  # 0 to 5
+        
+        for state_idx in range(4):  # 4 states
+            ax = axes[state_idx]
+            values = dXi_e_ds[:, state_idx]  # Extract column for this state
+            
+            ax.plot(timesteps, values, 'o-', linewidth=2, markersize=6)
+            ax.set_title(f'State {state_idx+1} Derivatives')
+            ax.set_xlabel('Timestep')
+            ax.set_ylabel(f'dXi_e_ds[:,{state_idx}]')
+            ax.grid(True)
+            
+            # Add value labels on points
+            for t, val in enumerate(values):
+                ax.annotate(f'{val:.2e}', (t, val), 
+                           textcoords="offset points", xytext=(0,10), ha='center')
+        
+        plt.suptitle(f'State Derivatives at Iteration {self.iteration}')
+        plt.tight_layout()
+        plt.savefig(f'{self.save_dir}/states_iteration_{self.iteration:04d}.png', dpi=150)
+        plt.close()
+        
+        self.iteration += 1
+
+class SimpleLogger:
+    def __init__(self, save_dir='optimization_logs'):
+        self.save_dir = save_dir
+        os.makedirs(save_dir, exist_ok=True)
+        self.iteration = 0
+        
+        # Open file for writing (will overwrite if exists)
+        self.logfile = open(f'{self.save_dir}/derivatives_log.txt', 'w')
+        
+        # Write header
+        self.logfile.write("# Optimization derivatives log\n")
+        self.logfile.write("# Format: Iteration, ||dXi_e_ds||, max|dXi_e_ds|, ||dmu_e_ds||, max|dmu_e_ds|\n")
+        self.logfile.write("# Then 6 rows of dXi_e_ds (6 timesteps x 4 states)\n")
+        self.logfile.write("# Then 6 rows of dmu_e_ds (6 timesteps x 14 multipliers)\n")
+        self.logfile.write("#" + "="*80 + "\n")
+        self.logfile.flush()  # Ensure header is written immediately
+        
+    def log_derivatives(self, dXi_e_ds, dmu_e_ds):
+        """Log derivative values to text file"""
+        self.iteration += 1
+        
+        # Calculate summary statistics
+        dXi_norm = np.linalg.norm(dXi_e_ds)
+        dXi_max = np.max(np.abs(dXi_e_ds))
+        dmu_norm = np.linalg.norm(dmu_e_ds)
+        dmu_max = np.max(np.abs(dmu_e_ds))
+        
+        # Write iteration header with summary
+        self.logfile.write(f"\nIteration {self.iteration:6d}: ")
+        self.logfile.write(f"||dXi||={dXi_norm:.3e}, max|dXi|={dXi_max:.3e}, ")
+        self.logfile.write(f"||dmu||={dmu_norm:.3e}, max|dmu|={dmu_max:.3e}\n")
+        
+        # Write dXi_e_ds matrix (6x4)
+        self.logfile.write("dXi_e_ds:\n")
+        for row in dXi_e_ds:
+            self.logfile.write("  " + " ".join(f"{val:12.5e}" for val in row) + "\n")
+        
+        # Write dmu_e_ds matrix (6x14) 
+        self.logfile.write("dmu_e_ds:\n")
+        for row in dmu_e_ds:
+            self.logfile.write("  " + " ".join(f"{val:12.5e}" for val in row) + "\n")
+        
+        # Flush every few iterations to ensure data is saved
+        
+        self.logfile.flush()
+            
+        # Optional: print progress to console occasionally
+        if self.iteration % 100 == 0:
+            print(f"Logged iteration {self.iteration}: ||dXi||={dXi_norm:.2e}, ||dmu||={dmu_norm:.2e}")
+    
+    def close(self):
+        """Close the log file"""
+        if self.logfile:
+            self.logfile.close()
+    
+    def __del__(self):
+        """Ensure file is closed when object is deleted"""
+        self.close()
+
+
 
 class ALMConstraintBuilder:
     "tiny helper class to build constraints that feed into c++ backend for unit-tests"
@@ -100,15 +204,32 @@ class ALMConstraintBuilder:
         self.aghf_wrapper.create_composite_ALM_constraints()
         
         # Add each constraint type
+        # for constraint in self.constraints:
+        #     if constraint["type"] == "input":
+        #         self.aghf_wrapper.add_input_constraints_to_composite(
+        #             constraint["u_lower"], constraint["u_upper"],
+        #             constraint["c_cons"], constraint["k_cons"]
+        #         )
+        #     elif constraint["type"] == "state":
+        #         self.aghf_wrapper.add_state_constraints_to_composite(
+        #             constraint["x_lower"], constraint["x_upper"], 
+        #             constraint["c_cons"], constraint["k_cons"]
+        #         )
+        #     elif constraint["type"] == "obstacles":
+        #         self.aghf_wrapper.add_obstacle_constraints_to_composite(
+        #             constraint["obstacles_info"],
+        #             constraint["c_cons"], constraint["k_cons"]
+        #         )
+
         for constraint in self.constraints:
-            if constraint["type"] == "input":
-                self.aghf_wrapper.add_input_constraints_to_composite(
-                    constraint["u_lower"], constraint["u_upper"],
-                    constraint["c_cons"], constraint["k_cons"]
-                )
-            elif constraint["type"] == "state":
+            if constraint["type"] == "state":
                 self.aghf_wrapper.add_state_constraints_to_composite(
                     constraint["x_lower"], constraint["x_upper"], 
+                    constraint["c_cons"], constraint["k_cons"]
+                )
+            elif constraint["type"] == "input":
+                self.aghf_wrapper.add_input_constraints_to_composite(
+                    constraint["u_lower"], constraint["u_upper"],
                     constraint["c_cons"], constraint["k_cons"]
                 )
             elif constraint["type"] == "obstacles":
@@ -164,8 +285,10 @@ class Aghf(Cheb):
         self.j_type = pset.j_type
         self.mode = mode
         self.scaling= scaling
+        self.last_logged_s = None
+        open(log_fn, 'w').close()   # nukes the file
 
-        if mode == "ALM":
+        if mode in ["ALM", "ALM_phase1"]:
             # self.dmu_e_ds = np.zeros(shape=(self.p-1, 2*self.N), dtype=np.double, order='F')
             # print(f" ALM mode: initialized multiplier storage [{self.p-1} x {2*self.N}]")
 
@@ -184,9 +307,10 @@ class Aghf(Cheb):
             # b_i(x) = k_cons * g_i(x)^2 * S( g_i( x ) )
             self.k_cons = pset.k_cons
 
-        if mode in ["general","phase1","ALM"]:
+        if mode in ["general","phase1","ALM","ALM_phase1"]:
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type,
                                                               self.D, self.D2, scaling_val=self.scaling, use_jacobian=use_jacobian)
+            
 
         if mode in ["general", "phase1"]:
             # This mode is used when solving the OCP for a .urdf
@@ -194,7 +318,7 @@ class Aghf(Cheb):
                                                               self.D, self.D2, scaling_val=self.scaling, use_jacobian=use_jacobian)
         if mode in ["spiral", "doubleint", "doubleint_vel_cons"]:
             self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.k, self.N)
-        elif mode not in ["general", "phase1", "ALM", "spiral", "doubleint", "doubleint_vel_cons"]:
+        elif mode not in ["general", "phase1", "ALM", "spiral", "doubleint", "doubleint_vel_cons","ALM_phase1"]:
             raise ValueError('''mode has to be "general" or in ["spiral", "doubleint", 
                              "doubleint_vel_cons"].''')
 
@@ -215,7 +339,7 @@ class Aghf(Cheb):
         elif isinstance(pset, ParameterSetActivatedObstaclesALM):
             print("Setting ALM spherical obstacle constraints")
             self.aghf_wrapper.set_activated_obstacles_ALM(pset.obstacles, pset.c_cons, pset.k_cons)
-        elif isinstance(pset, ParameterSetActivatedCompositeALM):  # ADD THIS CASE
+        elif isinstance(pset, ParameterSetActivatedCompositeALM):  # PRIMARY POINT OF ENTRY
             print("Setting ALM composite constraints")
             self._setup_composite_constraints(pset)
         elif isinstance(pset,ParameterSetActivatedStateLimitsALM):
@@ -273,8 +397,8 @@ class Aghf(Cheb):
                     pset.boxes.get_cpp_format("obstacle_rotations"),
                     pset.boxes.get_cpp_format("obstacle_dimensions"),
                     pset.joint_spheres,
-                    pset.c_cons_box,
-                    pset.k_cons_box
+                    pset.c_cons_boxes,
+                    pset.k_cons_boxes
                 )
             if pset.cons_flag[7]:
                 print("setting activated accel endpoint constraints")
@@ -320,22 +444,34 @@ class Aghf(Cheb):
 
         for constraint in pset.constraint_list:
             if constraint["type"] == "state":
-                print(f"  Adding state constraints: c_cons={constraint['c_cons']}, k_cons={constraint['k_cons']}")
+                print(f"  Adding state constraints")
                 self.aghf_wrapper.add_state_constraints_to_composite(
                     constraint["x_lower"], constraint["x_upper"], 
-                    constraint["c_cons"], constraint["k_cons"]
+                    constraint["c_cons_state"], constraint["k_cons_state"]
                 )
             elif constraint["type"] == "input":
-                print(f"  Adding input constraints: c_cons={constraint['c_cons']}, k_cons={constraint['k_cons']}")
+                print(f"  Adding input constraints")
                 self.aghf_wrapper.add_input_constraints_to_composite(
                     constraint["u_lower"], constraint["u_upper"],
-                    constraint["c_cons"], constraint["k_cons"]
+                    constraint["c_cons_input"], constraint["k_cons_input"]
                 )
             elif constraint["type"] == "obstacles":
-                print(f"  Adding obstacle constraints: c_cons={constraint['c_cons']}, k_cons={constraint['k_cons']}")
+                print(f"  Adding obstacle constraints")
                 self.aghf_wrapper.add_obstacle_constraints_to_composite(
                     constraint["obstacles_info"],
-                    constraint["c_cons"], constraint["k_cons"]
+                    constraint["c_cons_obs"], constraint["k_cons_obs"]
+                )
+            elif constraint["type"] == "boxes":
+                print(f"  Adding box constraints")
+                boxes_data = constraint["boxes_data"]
+                joint_radii = constraint["joint_radii"]
+                # Get box data in C++ format
+                box_centers, box_orientations, box_sizes, joint_radii_cpp = \
+                    boxes_data.get_box_constraint_format(joint_radii)
+                
+                self.aghf_wrapper.add_box_constraints_to_composite(
+                    box_centers, box_orientations, box_sizes, joint_radii_cpp,
+                    constraint["c_cons_boxes"], constraint["k_cons_boxes"]
                 )
             else:
                 raise ValueError(f"Unknown constraint type: {constraint['type']}")
@@ -461,11 +597,48 @@ class Aghf(Cheb):
         
         mu_e, dmu_e, ddmu_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.get_mu_dmu_ddmu_evol(ps_values_mu_only.reshape(-1,1))
         #ipdb.set_trace()
-        self.aghf_wrapper.compute_AGHF_RHS_ALM(
-        Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
-        X0_dX0_ddX0, Xf_dXf_ddXf,
-        self.dXi_e_ds, self.dmu_e_ds  # Both state and multiplier derivatives
-        )
+        
+        if self.mode == "ALM":
+            self.aghf_wrapper.compute_AGHF_RHS_ALM(
+            Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
+            X0_dX0_ddX0, Xf_dXf_ddXf,
+            self.dXi_e_ds, self.dmu_e_ds  # Both state and multiplier derivatives
+            )
+            
+            
+        elif self.mode == "ALM_phase1":
+            self.aghf_wrapper.compute_AGHF_RHS_ALM_PHASE1(
+            Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
+            X0_dX0_ddX0, Xf_dXf_ddXf,
+            self.dXi_e_ds, self.dmu_e_ds)
+            
+            # kappa = 0.01
+            # dt_mu = 1e-1  # pseudo-step along s
+            # rhs = self.dmu_e_ds.copy()  # use RHS from C++
+            # mu_new = (mu_e + dt_mu * rhs) / (1.0 + dt_mu * kappa)
+            # mu_new = np.maximum(0.0, mu_new)  # enforce mu >= 0
+            # self.dmu_e_ds[:] = (mu_new - mu_e) / dt_mu
+
+
+        
+        self.dmu_e_ds = np.maximum(self.dmu_e_ds, 0)
+        # primal_rms = np.sqrt(np.mean(self.dXi_e_ds**2))
+        # dual_rms = np.sqrt(np.mean(self.dmu_e_ds**2))
+        # scaling_factor = primal_rms / dual_rms
+        # self.dmu_e_ds = scaling_factor * self.dmu_e_ds
+
+
+        
+
+        # murhs_max = np.max(np.abs(self.dmu_e_ds))
+        # print("max(dmu/ds):",murhs_max)
+
+        # xrhs_max = np.max(np.abs(self.dXi_e_ds))
+        # print("max(dx/ds):",xrhs_max)
+        # print("#######################################")
+
+      
+        
         
         d_ps_values_states_ds = self.decode_evol(self.dXi_e_ds)
 
@@ -475,17 +648,41 @@ class Aghf(Cheb):
         d_ps_values_ds_combined = np.vstack([d_ps_values_states_ds, d_ps_values_multipliers_ds])
         
         #ipdb.set_trace()
-        if self.print_debug:
-            Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values_states_only)
-            action_functional = self.get_action_functional(Xi, dXi)
-            mu_norm = np.linalg.norm(ps_values_mu_only)
+        #if self.print_debug:
+        #COMMENT THIS OUT
+        # if self.last_logged_s is None or (s > 0 and s / max(self.last_logged_s, 1e-12) >= 2):
+        #     Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values_states_only)
+        #     action_functional = self.get_action_functional(Xi, dXi)
+        #     log_string = f"s: {s:.8f} Action: {action_functional:.6f} "
+        #     print(log_string)
+        #     with open(self.log_fn, 'a') as log_file:
+        #         print(log_string, file=log_file)
+        #     self.last_logged_s = s
+            # Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values_states_only)
+            # action_functional = self.get_action_functional(Xi, dXi)
+            # mu_norm = np.linalg.norm(ps_values_mu_only)
             
-            log_string = "s: %f norm(dxds): %f norm(dmu/ds): %f Action: %f mu_norm: %f" % \
-                (s, np.linalg.norm(d_ps_values_states_ds), np.linalg.norm(d_ps_values_multipliers_ds), 
-                action_functional, mu_norm)
-            print(log_string)
-            with open(self.log_fn, 'a') as log_file:
-                print(log_string, file=log_file)
+            # # log_string = "s: %f norm(dxds): %f norm(dmu/ds): %f Action: %f mu_norm: %f" % \
+            # #     (s, np.linalg.norm(d_ps_values_states_ds), np.linalg.norm(d_ps_values_multipliers_ds), 
+            # #     action_functional, mu_norm)
+            # log_string = "s:  %f Action: " % \
+            #     (s, 
+            #     action_functional)
+            # print(log_string)
+            # with open(self.log_fn, 'a') as log_file:
+            #     print(log_string, file=log_file)
+
+
+        
+
+        # Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values_states_only)
+        # action_functional = self.get_action_functional(Xi, dXi)
+        # mu_norm = np.linalg.norm(ps_values_mu_only)
+            
+        # log_string = "s: %f norm(dxds): %f norm(dmu/ds): %f Action: %f mu_norm: %f" % \
+        #         (s, np.linalg.norm(d_ps_values_states_ds), np.linalg.norm(d_ps_values_multipliers_ds), 
+        #         action_functional, mu_norm)
+        # print(log_string)
             
 
 
@@ -683,6 +880,93 @@ class Aghf(Cheb):
         J[:, :] = self.J_rhs[:, :]
         return 0
     
+    def compute_d_ps_values_ds(self, Xi_e, mu_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf):
+        """
+        Computes the derivative of the ps values with respect to s.
+        This method computes the derivative of the ps values with respect to s
+        based on the mode specified. It uses different AGHF (Adaptive Generalized
+        Harmonic Function) RHS (Right-Hand Side) computation methods depending on -> Brand New Definition for AGHF
+        the mode.
+        Args:
+            - Xi_e (np.ndarray): ( (p-1), 2*N)
+            - dXi_e (np.ndarray): ( (p-1), 2*N) : The first derivative of Xi_e values.
+            - ddXi_e (np.ndarray): ( (p-1), 2*N): The second derivative of Xi_e values.
+        Returns:
+            - d_ps_values_ds (np.ndarray): ( (p-1) * 2*N , 1 ) : The derivative of the ps values with respect to s.
+        """
+        if self.mode == "general":
+            print(f"self.mode IS:",self.mode)
+            self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
+        elif self.mode == "ALM":
+            # print(f"self.mode IS:",self.mode)
+            # self.aghf_wrapper.compute_AGHF_RHS_ALM(
+            # Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
+            # X0_dX0_ddX0, Xf_dXf_ddXf,
+            # self.dXi_e_ds, self.dmu_e_ds  # Both state and multiplier derivatives
+            # )
+            # Debug all input arrays
+            print("=== DEBUG: compute_AGHF_RHS_ALM inputs ===")
+            print(f"Xi_e shape: {Xi_e.shape}, dtype: {Xi_e.dtype}")
+            print(f"dXi_e shape: {dXi_e.shape}, dtype: {dXi_e.dtype}")
+            print(f"ddXi_e shape: {ddXi_e.shape}, dtype: {ddXi_e.dtype}")
+            print(f"mu_e shape: {mu_e.shape}, dtype: {mu_e.dtype}")
+            print(f"self.p - 1: {self.p - 1}")
+            print(f"X0_dX0_ddX0 shape: {X0_dX0_ddX0.shape}, dtype: {X0_dX0_ddX0.dtype}")
+            print(f"Xf_dXf_ddXf shape: {Xf_dXf_ddXf.shape}, dtype: {Xf_dXf_ddXf.dtype}")
+            print(f"self.dXi_e_ds shape: {self.dXi_e_ds.shape}, dtype: {self.dXi_e_ds.dtype}")
+            print(f"self.dmu_e_ds shape: {self.dmu_e_ds.shape}, dtype: {self.dmu_e_ds.dtype}")
+            
+            # Check for invalid values
+            arrays_to_check = [
+                ("Xi_e", Xi_e), ("dXi_e", dXi_e), ("ddXi_e", ddXi_e), ("mu_e", mu_e),
+                ("X0_dX0_ddX0", X0_dX0_ddX0), ("Xf_dXf_ddXf", Xf_dXf_ddXf),
+                ("self.dXi_e_ds", self.dXi_e_ds), ("self.dmu_e_ds", self.dmu_e_ds)
+            ]
+            
+            for name, arr in arrays_to_check:
+                if np.any(np.isnan(arr)):
+                    print(f"WARNING: NaN values found in {name}")
+                if np.any(np.isinf(arr)):
+                    print(f"WARNING: Inf values found in {name}")
+                print(f"{name} range: [{np.min(arr):.6f}, {np.max(arr):.6f}]")
+            
+            # Check dimensions match expected
+            expected_xi_rows = self.p - 1
+            print(f"Expected Xi_e rows: {expected_xi_rows}, actual: {Xi_e.shape[0]}")
+            
+            try:
+                
+                self.aghf_wrapper.compute_AGHF_RHS_ALM(
+                    Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
+                    X0_dX0_ddX0, Xf_dXf_ddXf,
+                    self.dXi_e_ds, self.dmu_e_ds
+                )
+                
+            except Exception as e:
+                print(f"CRASH: compute_AGHF_RHS_ALM failed")
+                print(f"Error: {e}")
+                raise
+        elif self.mode == "doubleint":
+            self.aghf_wrapper.compute_AGHF_RHS_doubleint(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+        elif self.mode == "spiral":
+            self.aghf_wrapper.compute_AGHF_RHS_spiral(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
+        elif self.mode == "doubleint_vel_cons":
+            self.aghf_wrapper.compute_AGHF_RHS_doubleint_vel_cons(Xi_e, dXi_e, ddXi_e, self.p - 1 , 
+                                                            self.dXi_e_ds)
+        elif self.mode == "phase1":
+            self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1, X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
+        elif self.mode == "ALM_phase1":
+            self.aghf_wrapper.compute_AGHF_RHS_ALM_PHASE1(
+            Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
+            X0_dX0_ddX0, Xf_dXf_ddXf,
+            self.dXi_e_ds, self.dmu_e_ds)
+            
+        else:
+            raise ValueError('''mode has to be "general" or in ["spiral", "doubleint", 
+                             "doubleint_vel_cons"].''')
+ 
+        d_ps_values_ds = self.decode_evol(self.dXi_e_ds)
+        return d_ps_values_ds
     def jac_rhs_pde_scikits_timescaling(self, s, ps_values, d_ps_values_ds, J):
         """
         Args:
@@ -700,6 +984,77 @@ class Aghf(Cheb):
             self.aghf_wrapper.compute_PSAGHF_jac(Xi_e, dXi_e, ddXi_e, self.p - 1, X0_dX0_ddX0, Xf_dXf_ddXf, self.J_rhs)
         J[:, :] = self.J_rhs[:, :]
         return 0
+    
+
+    def get_mu_spec_t(self, ps_values_mu,pset, t):
+        """
+        NOTE: This follows the control extraction the way it is done in Matlab.
+        Args:
+            - ps_values (np.ndarray): pseudo spectral values that we are evolving: ( (p-1) * 2*N , 1 )
+            - t (np.ndarray): time at which we want values of the trajectory, has to be [-1, 1] : (l,)
+        
+        """
+        
+        # Containers where data will be stored
+        # X_spec_t = np.zeros(shape = (t.shape[0], self.N * 2) ) # q
+        # Xd_spec_t = np.zeros(shape = (t.shape[0], self.N * 2) ) # qd
+        # Get the pseudo-spectral values at the chebyshev nodes
+        mu_c = self.encode_mu(ps_values_mu)
+        
+        q_mat = self.get_q_mat(t)
+        mu_spec_t = np.zeros((len(t), pset.get_dimensions()['n_multipliers']))
+
+        for ii in range(self.N * 2):
+            mu_spec_t[:, ii] = q_mat @ self.get_cheb_coeffs( mu_c[:, ii] )
+            
+        
+        return mu_spec_t
+    def get_action_functional_with_ALM(self, ps_values_states_only,ps_values_mu_only,dt,phase="phase2"):
+        """
+        Calculate the action functional with barriers for given Xi and dXi.
+
+        This method computes the action functional in 3 ways:
+        1. Only the action functional (excluding barriers)
+        2. Only the barriers
+        3. The entire action functional (including barriers)
+
+        Parameters:
+            - Xi (np.ndarray): The state variable for which the action functional is to be computed.
+            - dXi (np.ndarray): The derivative of the state variable Xi.
+            - dt (float): time step to use for the riemman sum
+
+        Returns
+            - computed action functional excluding barriers (float)
+            - computed barriers (float)
+            - computed action functional with barriers (float)
+        """
+        #print(f"WE HAVE ENTERED ACT FUNC WITH ALM")
+        num_steps = int((2 / dt) + 1)
+        t = np.linspace(self.cheb_t[0], self.cheb_t[-1], num_steps)
+        X_spec_t, Xd_spec_t = self.get_X_Xd_spec_t(ps_values_states_only, t)
+        mu_spec_t = self.get_mu_spec_t(ps_values_mu_only,self.pset,t)
+
+        total_L, total_b, total_L_b = 0, 0, 0
+
+        for i in range(len(t)):
+            L, b, L_b = 0, 0, 0 #just call it b man
+            if phase == "phase1":
+                if (t[i] != self.cheb_t[0] or t[i] != self.cheb_t[-1]):
+                    #print(f"ABOUT TO ENTER aghf_wrapper.update_L_with_ALM")
+                    L, b, L_b = self.aghf_wrapper.update_L_with_ALM_phase1(X_spec_t[i], Xd_spec_t[i],mu_spec_t[i], False)
+
+            if phase == "phase2":
+                if (t[i] != self.cheb_t[0] or t[i] != self.cheb_t[-1]):
+                    #print(f"ABOUT TO ENTER aghf_wrapper.update_L_with_ALM")
+                    L, b, L_b = self.aghf_wrapper.update_L_with_ALM(X_spec_t[i], Xd_spec_t[i],mu_spec_t[i], False)
+            # else: not doing engpoints
+            #     L, b, L_b = self.aghf_wrapper.update_L_with_barrier(X_spec_t[i], Xd_spec_t[i], False)
+            #not the best way to integrate stuff?
+            total_L += L * dt
+            total_b += b * dt
+            total_L_b += L_b * dt
+
+        return total_L, total_b, total_L_b
 
     def get_action_functional_with_barrier(self, ps_values, dt):
         """
@@ -733,7 +1088,7 @@ class Aghf(Cheb):
                 L, b, L_b = self.aghf_wrapper.update_L_with_barrier(X_spec_t[i], Xd_spec_t[i], True)
             else:
                 L, b, L_b = self.aghf_wrapper.update_L_with_barrier(X_spec_t[i], Xd_spec_t[i], False)
-
+            #not the best way to integrate stuff?
             total_L += L * dt
             total_b += b * dt
             total_L_b += L_b * dt
@@ -826,7 +1181,8 @@ class Aghf(Cheb):
             L_store[ii] = dX_minus_Fd.T @ G @ dX_minus_Fd
 
 class PostAghf(Aghf):
-    def __init__(self, fp_result, fp_urdf=None, mode="general"):
+    def __init__(self, fp_result, fp_urdf=None, mode="ALM"):
+        
         """
         Initializes the AGHF class with the given result file path or ResultBase instance.
         Args:
@@ -854,6 +1210,7 @@ class PostAghf(Aghf):
         self.first_result = None
 
         if isinstance(temp_result, list):
+            print(f"ARE WE DOING THIS")
             self.pset = ParameterSetBase.create_instance_from_result(temp_result[0])
             self.first_result = temp_result[0]
             self.s_span = temp_result[0].s_span
@@ -862,6 +1219,7 @@ class PostAghf(Aghf):
                 self.pset.k_cons = temp_result[0].k_cons            
         else:
             # self.pset = ParameterSetBase.create_instance_from_result(temp_result)
+            print(f"OR THIS")
             self.pset = temp_result.pset
             self.first_result = temp_result
             self.s_span = temp_result.s_span
@@ -872,15 +1230,17 @@ class PostAghf(Aghf):
         if fp_urdf:
             self.pset.fp_urdf = fp_urdf
 
-        super().__init__(self.pset)
+        super().__init__(self.pset,mode=mode) #why
         self.mode = mode
+
+        
     
-    def compute_d_ps_values_ds(self, Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf):
+    def compute_d_ps_values_ds(self, Xi_e, mu_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf):
         """
         Computes the derivative of the ps values with respect to s.
         This method computes the derivative of the ps values with respect to s
         based on the mode specified. It uses different AGHF (Adaptive Generalized
-        Harmonic Function) RHS (Right-Hand Side) computation methods depending on
+        Harmonic Function) RHS (Right-Hand Side) computation methods depending on -> Brand New Definition for AGHF
         the mode.
         Args:
             - Xi_e (np.ndarray): ( (p-1), 2*N)
@@ -890,7 +1250,57 @@ class PostAghf(Aghf):
             - d_ps_values_ds (np.ndarray): ( (p-1) * 2*N , 1 ) : The derivative of the ps values with respect to s.
         """
         if self.mode == "general":
+            print(f"self.mode IS:",self.mode)
             self.aghf_wrapper.compute_AGHF_RHS(Xi_e, dXi_e, ddXi_e, self.p - 1 , X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
+        elif self.mode == "ALM":
+            # print(f"self.mode IS:",self.mode)
+            # self.aghf_wrapper.compute_AGHF_RHS_ALM(
+            # Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
+            # X0_dX0_ddX0, Xf_dXf_ddXf,
+            # self.dXi_e_ds, self.dmu_e_ds  # Both state and multiplier derivatives
+            # )
+            # Debug all input arrays
+            print("=== DEBUG: compute_AGHF_RHS_ALM inputs ===")
+            print(f"Xi_e shape: {Xi_e.shape}, dtype: {Xi_e.dtype}")
+            print(f"dXi_e shape: {dXi_e.shape}, dtype: {dXi_e.dtype}")
+            print(f"ddXi_e shape: {ddXi_e.shape}, dtype: {ddXi_e.dtype}")
+            print(f"mu_e shape: {mu_e.shape}, dtype: {mu_e.dtype}")
+            print(f"self.p - 1: {self.p - 1}")
+            print(f"X0_dX0_ddX0 shape: {X0_dX0_ddX0.shape}, dtype: {X0_dX0_ddX0.dtype}")
+            print(f"Xf_dXf_ddXf shape: {Xf_dXf_ddXf.shape}, dtype: {Xf_dXf_ddXf.dtype}")
+            print(f"self.dXi_e_ds shape: {self.dXi_e_ds.shape}, dtype: {self.dXi_e_ds.dtype}")
+            print(f"self.dmu_e_ds shape: {self.dmu_e_ds.shape}, dtype: {self.dmu_e_ds.dtype}")
+            
+            # Check for invalid values
+            arrays_to_check = [
+                ("Xi_e", Xi_e), ("dXi_e", dXi_e), ("ddXi_e", ddXi_e), ("mu_e", mu_e),
+                ("X0_dX0_ddX0", X0_dX0_ddX0), ("Xf_dXf_ddXf", Xf_dXf_ddXf),
+                ("self.dXi_e_ds", self.dXi_e_ds), ("self.dmu_e_ds", self.dmu_e_ds)
+            ]
+            
+            for name, arr in arrays_to_check:
+                if np.any(np.isnan(arr)):
+                    print(f"WARNING: NaN values found in {name}")
+                if np.any(np.isinf(arr)):
+                    print(f"WARNING: Inf values found in {name}")
+                print(f"{name} range: [{np.min(arr):.6f}, {np.max(arr):.6f}]")
+            
+            # Check dimensions match expected
+            expected_xi_rows = self.p - 1
+            print(f"Expected Xi_e rows: {expected_xi_rows}, actual: {Xi_e.shape[0]}")
+            
+            try:
+                
+                self.aghf_wrapper.compute_AGHF_RHS_ALM(
+                    Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
+                    X0_dX0_ddX0, Xf_dXf_ddXf,
+                    self.dXi_e_ds, self.dmu_e_ds
+                )
+                
+            except Exception as e:
+                print(f"CRASH: compute_AGHF_RHS_ALM failed")
+                print(f"Error: {e}")
+                raise
         elif self.mode == "doubleint":
             self.aghf_wrapper.compute_AGHF_RHS_doubleint(Xi_e, dXi_e, ddXi_e, self.p - 1 , self.dXi_e_ds)
         elif self.mode == "spiral":
@@ -900,6 +1310,12 @@ class PostAghf(Aghf):
                                                             self.dXi_e_ds)
         elif self.mode == "phase1":
             self.aghf_wrapper.compute_AGHF_RHS_PHASE1(Xi_e, dXi_e, ddXi_e, self.p - 1, X0_dX0_ddX0, Xf_dXf_ddXf, self.dXi_e_ds)
+        elif self.mode == "ALM_phase1":
+            self.aghf_wrapper.compute_AGHF_RHS_ALM_PHASE1(
+            Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
+            X0_dX0_ddX0, Xf_dXf_ddXf,
+            self.dXi_e_ds, self.dmu_e_ds)
+            
         else:
             raise ValueError('''mode has to be "general" or in ["spiral", "doubleint", 
                              "doubleint_vel_cons"].''')
@@ -1121,6 +1537,7 @@ class PostAghf(Aghf):
         # """
         # computes cout / actoin_function / vel_dif along s_span
         # ipdb.set_trace()
+        print(f"WE HAVE ENTERED COMPUTE_ALONG_S")
         num_trajectories = sol.shape[0]
         s_span = self.s_span
         real_s_span = s_span[ : num_trajectories]
@@ -1141,15 +1558,31 @@ class PostAghf(Aghf):
         Qd_mat = np.zeros(shape=(num_trajectories, num_points, self.N), dtype=np.double)
         Qdd_mat = np.zeros(shape=(num_trajectories, num_points, self.N), dtype=np.double)
         U_mat = np.zeros(shape=(num_trajectories, num_points, self.N))
-
+        interior_nodes = self.p -1
+        n_states = 2 * self.N
+        n_states_flat = interior_nodes * n_states 
+        ps_values_states_all = sol[:,:n_states_flat]
+        ps_values_mu_all = sol[:, n_states_flat:]
         for ii in range(num_trajectories):
             # print(f"{ii} /  {len(real_s_span)}")
-            ps_values = sol[ii, :]
-            Xi = self.encode(ps_values)
+            
+            
+            
+            
+
+            
+
+            #ipdb.set_trace()
+            
+            # ps_values = sol[ii, :]
+            ps_values_states_only = ps_values_states_all[ii,:]
+            ps_values_mu_only = ps_values_mu_all[ii,:]
+            Xi = self.encode(ps_values_states_only)
             dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
             ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
-            Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values)
-
+            Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values_states_only)
+            mu_e, dmu_e, ddmu_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.get_mu_dmu_ddmu_evol(ps_values_mu_only.reshape(-1,1))
+            
             # ------------------------------------------------------------ #
             # NOTE: # NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:
             # I commented this line because we didn't need this value
@@ -1157,20 +1590,26 @@ class PostAghf(Aghf):
             # time
             
             # action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
-            action_functional_vec[ii], barrier_vec[ii], action_functional_with_barrier_vec[ii] = self.get_action_functional_with_barrier(ps_values, dt)
-
+            print(f"ABOUT TO ENTER ACT FUNC WITH ALM")
+            action_functional_vec[ii], barrier_vec[ii], action_functional_with_barrier_vec[ii] = self.get_action_functional_with_ALM(ps_values_states_only,ps_values_mu_only, dt)
+            print(f"WE OUTTA THE ACT FUNC")
             # NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:
             # ------------------------------------------------------------ #
-
+            print(f"compute_joint_vel_dif")
             vel_dif_vec[ii] = self.compute_joint_vel_dif(Xi_e, dXi_e)
+            print(f"compute_joint_vel_dif_FINISHED")
+
+            print(f"The shape of dXi_e is:",dXi_e.shape)
             accel_dif_vec[ii] = self.compute_joint_accel_dif(dXi_e, ddXi_e)
-            d_ps_values_ds = self.compute_d_ps_values_ds(Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf)
+            print(f"compute_d_ps_values_ds")
+            d_ps_values_ds = self.compute_d_ps_values_ds(Xi_e, mu_e,dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf)
+            print(f"compute_d_ps_values_FINISHED")
 
             # n_elems = d_ps_values_ds.size
             # norm_dps_values_ds_vec[ii] = np.linalg.norm(d_ps_values_ds) / n_elems
             norm_dps_values_ds_vec[ii] = np.linalg.norm(d_ps_values_ds, ord=np.inf)
 
-            q, qd, qdd = self.get_q_qd_qdd(ps_values, t)
+            q, qd, qdd = self.get_q_qd_qdd(ps_values_states_only, t)
             Q_mat[ii, :, :] = q
             Qd_mat[ii, :, :] = qd
             Qdd_mat[ii, :, :] = qdd
@@ -1179,9 +1618,10 @@ class PostAghf(Aghf):
             # ipdb.set_trace()
             U_mat[ii, :, :] = u_sq_U_mat[1].reshape(-1, self.N)
 
-        return action_functional_vec, barrier_vec, action_functional_with_barrier_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+        # return action_functional_vec, barrier_vec, action_functional_with_barrier_vec, vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
+        #        u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat
+        return action_functional_vec,barrier_vec,action_functional_with_barrier_vec,vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec, \
                u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat
-
     def compute_along_s_doubleint(self, dt, sol):
         """
         Computes various metrics along the s parameter for a double integrator system.
@@ -1337,9 +1777,25 @@ class PostAghf(Aghf):
         q_traj_ini = np.zeros(shape=(self.p + 1, self.N))
         q_traj_end = np.zeros(shape=(self.p + 1, self.N))
         Q_mat = np.zeros(shape=(2, self.p + 1, self.N))
+        n_states = 2 * self.N
+            
+            
+        interior_nodes = self.p -1
+        n_states_flat = interior_nodes * n_states 
+        
+        
+        print(type(sol))
+        print(sol.shape)
+        print("interior_nodes:", interior_nodes)
+        print("n_states:", n_states)
+        print("n_states_flat:", n_states_flat)
+        
+        sol_states=sol[:, :n_states_flat]
+        
         for ii in range(2):
             idx = 0 if ii == 0 else -1
-            ps_values = sol[idx, :].reshape(-1, 1)
+            ps_values = sol_states[idx, :].reshape(-1, 1)
+
             Xi = self.encode(ps_values)
             # np.flip so that the first row corresponds to the initial time
             Q_mat[ii, :, :] = np.flip(Xi[:, : self.N], axis=0)
