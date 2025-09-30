@@ -5,6 +5,7 @@
 #include "ActivatedAugmentedLagrangianInputPenalty.h"
 #include "ActivatedAugmentedLagrangianStateConstraints.h"
 #include "ActivatedAugmentedLagrangianSphereAvoidancePenalty.h"
+#include "ActivatedAugmentedLagrangianBoxPenalty.h"
 #include <vector>
 #include <memory>
 
@@ -16,7 +17,12 @@ public:
     void add_input_constraints(const VecX& u_lower, const VecX& u_upper, double c_cons, double k_cons);
     void add_state_constraints(const VecX& x_lower, const VecX& x_upper, double c_cons, double k_cons);
     void add_obstacle_constraints(const MatX& obstacles_info, double c_cons, double k_cons);
-
+    void add_box_constraints(const std::vector<Vec3>& box_centers,
+    const std::vector<Vec3>& box_orientations, 
+    const std::vector<Vec3>& box_sizes,
+    const std::vector<double>& joint_radii,
+    double c_cons, double k_cons  
+    );
     // Override base methods
     double compute_value_with_multipliers(const VecX& x, const VecX& xd, const VecX& mu) override;
     

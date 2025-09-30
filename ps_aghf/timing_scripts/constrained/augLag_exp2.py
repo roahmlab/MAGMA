@@ -22,11 +22,11 @@ from ps_aghf.boxes import Boxes
 base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 #FOLDER_SCENARIOS = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
 FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/kinova_from_aghf_soln_exp2/")
-base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/exp2/FINAL/amitripping"
+base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/exp2/ACC_FINAL"
 
 # Parameters common to all runs
 N = 7
-BUFFER_RADIUS = 0.00
+BUFFER_RADIUS = 0.05
 joint_spheres = [BUFFER_RADIUS] * N
 PRINT_DEBUG = False
 NS_POINTS = int(1e2)
@@ -54,7 +54,7 @@ REL_TOL_VEC = [1e-4]
 STOPPING_CRITERIA = "u_sq"
 S_MAX_VEC_1 = [500]
 K_VEC_1 = [1e3] #defualt is 1e4, 1e3 comes from BLAZE
-P_VEC = [4]
+P_VEC = [7]
 stop_criteria = {
     'value': 2.5,
     'type': "A",
@@ -76,17 +76,50 @@ stop_criteria = {
 # k_cons_state_ph2 = 1e2
 # k_cons_input_ph2 = 1.0
 # k_cons_box_ph2 = None  # Not used in exp 2
+#DAS ALL I GOT :(
+# c_cons_ph1 = 250
+# #c_cons = 200
+# k_cons_obs_ph1 = 1e6
+# k_cons_state_ph1 = 1e5
+# k_cons_input_ph1 = 1
 
-c_cons_ph1 = 250
-k_cons_obs_ph1 = 1e4
-k_cons_state_ph1 = 1e8
+# c_cons_ph2 = 250
+# k_cons_obs = 1e5
+# k_cons_state_ph2 = 1e5
+# k_cons_input_ph2 = 1 #def is 1e3
+# k_cons_obs_ph2 = 1e6 #default is 1e4
+c_cons_ph1 = 200
+k_cons_obs_ph1 = 1e2
+k_cons_state_ph1 = 1e4
 k_cons_input_ph1 = 1.0
 
-c_cons_ph2 = 250
-k_cons_obs_ph2 = 1e2
-k_cons_state_ph2 = 1e7
+c_cons_ph2 = 200
+k_cons_obs_ph2 = 1e3
+k_cons_state_ph2 = 1e4
 k_cons_input_ph2 = 1.0
-k_cons_box_ph2 = None  # Not used in exp 2
+
+# c_cons_ph1 = 250.0
+# k_cons_obs_ph1 = 2e5
+# k_cons_state_ph1 = 1e8
+# k_cons_input_ph1 = 1.0
+
+# c_cons_ph2 = 250
+# k_cons_obs_ph2 = 1e4
+# k_cons_state_ph2 = 1e2
+# k_cons_input_ph2 = 1.0
+# k_cons_box_ph2 = None
+
+
+# c_cons_ph1 = 250
+# k_cons_obs_ph1 = 1e4
+# k_cons_state_ph1 = 1e8
+# k_cons_input_ph1 = 1.0
+
+# c_cons_ph2 = 250
+# k_cons_obs_ph2 = 1e2
+# k_cons_state_ph2 = 1e7
+# k_cons_input_ph2 = 1.0
+# k_cons_box_ph2 = None  # Not used in exp 2
 
 #indices = [2, 3, 4, 5, 16, 17, 18, 19, 20, 21]
 indices = [2]
@@ -270,7 +303,7 @@ for ii in range(n_repeats):
                                 constraint_list=constraint_list_ph1
                             )
                             print("SCENARIO_NAME:",scenario_name)
-                            ipdb.set_trace()
+                            #ipdb.set_trace()
                             experiment = Experiment(parameter_sets_ph2=all_psets_ph2, timeout=TIMEOUT, 
                                 print_debug=PRINT_DEBUG, folder_store=FP_FOLDER_STORE,stop_criteria = stop_criteria)
                             result_states, result_multipliers = experiment.run_ALM_two_phase(
@@ -329,11 +362,11 @@ for ii in range(n_repeats):
     print("finished postprocessing")
 
 
-    # N_to_fp_urdf = {ii: fp_urdf for ii in range(1, 10)}
-    # pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
-    #                                 fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS, method_int=METHOD_INT)
-    # pp_fwd.run(MAX_WORKERS_FWD, debug=False)
-    # print("finished forward simulating") 
+    N_to_fp_urdf = {ii: fp_urdf for ii in range(1, 10)}
+    pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
+                                    fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=FOLDER_SCENARIOS, method_int=METHOD_INT)
+    pp_fwd.run(MAX_WORKERS_FWD, debug=False)
+    print("finished forward simulating") 
     
     POST_AGHF = False
     if POST_AGHF == True:

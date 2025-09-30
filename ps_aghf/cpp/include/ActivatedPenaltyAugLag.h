@@ -11,7 +11,9 @@ namespace pino = pinocchio;
 class ActivatedPenaltyAugLag {
 public:
     using VecX = Eigen::VectorXd;
+    using Vec3 = Eigen::Vector3d;
     using MatX = Eigen::MatrixXd;
+    using Mat3 = Eigen::Matrix3d;
     using Model = pino::Model;
     using Data = pino::Data;
     

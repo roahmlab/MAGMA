@@ -1437,6 +1437,16 @@ void AghfPybindWrapper::add_input_constraints_to_composite(
     
     // Update the main ALM penalty pointer to use composite
     alm_penalty = alm_composite_penalty.get();
+
+    for (int i = 0; i < model.nv; i++) {
+        // Lower bound constraints
+        lower_diff_input_ineq_cons_vec.push_back(
+            std::make_unique<LowerDifferenceInequalityConstraint>(u_lower(i)));
+        
+        // Upper bound constraints  
+        upper_diff_input_ineq_cons_vec.push_back(
+            std::make_unique<UpperDifferenceInequalityConstraint>(u_upper(i)));
+    }
     
     std::cout << "Added input constraints to composite ALM" << std::endl;
   }
@@ -1453,7 +1463,13 @@ void AghfPybindWrapper::add_state_constraints_to_composite(
     
     // Update the main ALM penalty pointer to use composite
     alm_penalty = alm_composite_penalty.get();
-    
+    for (int i = 0; i < x_lower.size(); i++) {  // 2*model.nv states
+        lower_diff_ineq_cons_vec.push_back(
+            std::make_unique<LowerDifferenceInequalityConstraint>(x_lower(i)));
+        
+        upper_diff_ineq_cons_vec.push_back(
+            std::make_unique<UpperDifferenceInequalityConstraint>(x_upper(i)));
+    }
     std::cout << "Added state constraints to composite ALM" << std::endl;
 }
 void AghfPybindWrapper::add_obstacle_constraints_to_composite(
@@ -1480,8 +1496,57 @@ void AghfPybindWrapper::add_obstacle_constraints_to_composite(
     
     // Update the main ALM penalty pointer to use composite
     alm_penalty = alm_composite_penalty.get();
+    // NEW: Also populate sphere_ineq_cons_vec for constraint checker
+    for (int i = 0; i < obstacles_matrix.rows(); i++) {
+        Vec3 center = obstacles_matrix.block(i, 0, 1, 3).transpose();
+        double radius = obstacles_matrix(i, 3);
+        
+        sphere_ineq_cons_vec.push_back(
+            std::make_unique<SphereInequalityConstraint>(model, radius, center));
+    }
     
     std::cout << "Added obstacle constraints to composite ALM" << std::endl;
+}
+void AghfPybindWrapper::add_box_constraints_to_composite(
+    const std::vector<Vec3> &box_center_mat_inp,
+    const std::vector<Vec3> &box_orientation_mat_inp, 
+    const std::vector<Vec3> &box_size_inp,
+    const std::vector<double> &joint_sphere_radius_vec_inp,
+    const double c_cons, const double k_cons){
+    
+    if (!alm_composite_penalty) {
+        throw std::runtime_error("Must call create_composite_ALM_constraints() first!");
+    }
+
+   if (box_center_mat_inp.size() != box_orientation_mat_inp.size() ||
+        box_center_mat_inp.size() != box_size_inp.size()) {
+        throw std::invalid_argument(
+            "Input vectors (box_center_mat_inp, box_orientation_mat_inp, "
+            "box_size_inp) must have the same size.");
+    } 
+    if (joint_sphere_radius_vec_inp.size() != model.nv) {
+        throw std::invalid_argument(
+            "The size of joint_sphere_radius_vec_inp must match model.nv.");
+    }
+    // Pass to composite penalty
+    alm_composite_penalty->add_box_constraints(
+        box_center_mat_inp, box_orientation_mat_inp, box_size_inp,
+        joint_sphere_radius_vec_inp, c_cons, k_cons);
+
+    // Update main penalty pointer
+    alm_penalty = alm_composite_penalty.get();
+    joint_sphere_radius_vec = joint_sphere_radius_vec_inp;
+    for (int i = 0; i < box_center_mat_inp.size(); i++) {
+        const Vec3& rpy = box_orientation_mat_inp[i];
+        Mat3 R = (Eigen::AngleAxisd(rpy[2], Vec3::UnitZ()) *
+                  Eigen::AngleAxisd(rpy[1], Vec3::UnitY()) *
+                  Eigen::AngleAxisd(rpy[0], Vec3::UnitX())).matrix();
+        
+        box_ineq_cons_vec.push_back(
+            std::make_unique<BoxInequalityConstraint>(model, box_center_mat_inp[i], R, box_size_inp[i]));
+    }
+    std::cout << "Added box constraints to composite ALM" << std::endl;
+
 }
 
 int AghfPybindWrapper::get_composite_constraint_count() {
@@ -1581,10 +1646,10 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
   //   throw std::invalid_argument("mu has wrong dimensions!");
   // }
   //TO-DO, more robust dimension checking
-  if (mu.cols() < 1 || mu.cols() > 10 * model.nv) {  // Reasonable bounds
-    std::cout << "mu.cols() = " << mu.cols() << ", seems unreasonable for model.nv = " << model.nv << std::endl;
-    throw std::invalid_argument("mu has unexpected number of constraints!");
-}
+//   if (mu.cols() < 1 || mu.cols() > 10 * model.nv) {  // Reasonable bounds
+//     std::cout << "mu.cols() = " << mu.cols() << ", seems unreasonable for model.nv = " << model.nv << std::endl;
+//     throw std::invalid_argument("mu has unexpected number of constraints!");
+// }
   if (!use_ALM_constraints) {
     throw std::invalid_argument("ALM constraints not initialized!");
   }
@@ -1650,13 +1715,19 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
 
     // VecX d_penalty_dx = VecX::Zero(2 * model.nv);
     // VecX d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
-
-    
+    // std::cout << "Phase 2" << std::endl;
+    // std::cout << "d_penalty_dx" << d_penalty_dx << std::endl;
+    // std::cout << "d_dt_d_penalty_dxd" << d_dt_d_penalty_dxd << std::endl;
+    // //RHS_DYNA = (Omega_1 - (Omega_2 - Omega_3 + Omega_4))
+    // std::cout << "The dynamics term on the RHS:" << (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) << std::endl;
 
     // Assemble trajectory RHS
     AGHF_RHS_x.row(i) = (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) +
                             G_inv * (d_dt_d_penalty_dxd - d_penalty_dx);
+    // AGHF_RHS_x.row(i) = (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) +
+    //                          (d_dt_d_penalty_dxd - d_penalty_dx);
 
+    
     // AGHF_RHS_x.row(i) = G*(Omega_1 - (Omega_2 - Omega_3 + Omega_4)) +
     //                          (d_dt_d_penalty_dxd - d_penalty_dx);<---better?
     //AGHF_RHS_x.row(i) = (Omega_1 - (Omega_2 - Omega_3 + Omega_4));
@@ -1676,6 +1747,105 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
 }
 // *****************
 
+
+void AghfPybindWrapper::compute_AGHF_RHS_ALM_PHASE1(
+    const Eigen::Ref<MatX> x,
+    const Eigen::Ref<MatX> xd,
+    const Eigen::Ref<MatX> xdd,
+    const Eigen::Ref<MatX> mu,
+    const int num_samples,
+    const Eigen::Ref<MatX> x0_x0d_x0dd,
+    const Eigen::Ref<MatX> xf_xfd_xfdd,
+    Eigen::Ref<MatX> AGHF_RHS_x,
+    Eigen::Ref<MatX> AGHF_RHS_mu)
+{
+  // Checks
+  if (x.rows() != num_samples || x.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  if (xd.rows() != num_samples || xd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+  if (xdd.rows() != num_samples || xdd.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xdd has wrong dimensions!");
+  }
+  if (AGHF_RHS_x.rows() != num_samples || AGHF_RHS_x.cols() != 2 * model.nv)
+  {
+    throw std::invalid_argument("AGHF_RHS_x has wrong dimensions!");
+  }
+  if (!use_ALM_constraints)
+  {
+    throw std::invalid_argument("ALM constraints not initialized!");
+  }
+
+  // temporarily skip endpoint penalties (same as ALM version)
+
+  #pragma omp parallel for
+  for (size_t i = 0; i < num_samples; i++)
+  {
+    // get x information at each sample
+    xp1 = x.row(i).head(model.nv);
+    xp2 = x.row(i).tail(model.nv);
+    xdp1 = xd.row(i).head(model.nv);
+    xdp2 = xd.row(i).tail(model.nv);
+    xddp1 = xdd.row(i).head(model.nv);
+    xddp2 = xdd.row(i).tail(model.nv);
+
+    // compute inertia matrix related terms (H and H_dot)
+    CRBA_D(xp1, xdp1);
+
+    // compute the grouped Coriolis and gravity term C.
+    // nonLinearEffects(xp1, xp2) is the same as RNEA(xp1, xp2, 0) = C
+    nonLinearEffects(model, data, xp1, xp2);
+    C = data.nle;
+
+    // compute derivatives of the grouped Coriolis and gravity term
+    pino::computeRNEADerivatives(
+        model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
+    C_dot = dC_dq * xdp1 + dC_dv * xdp2;
+
+    // Simplified Omega terms (Phase 1 style)
+    // need further discussion, we have this extra k because we are ignoring the
+    // G_inv, maybe we need to get rid of this k
+    Omega_1.head(model.nv) = 2 * k * (xddp1 - scaling * xdp2);
+    Omega_1.tail(model.nv) = VecX::Zero(model.nv);
+
+    Omega_2 = VecX::Zero(2 * model.nv);
+
+    Omega_3.head(model.nv) = VecX::Zero(model.nv);
+    // here is a bug, the sign is wrong<-how old is this comment bro
+    Omega_3.tail(model.nv) = 2 * k * (scaling * xdp1 - pow(scaling, 2) * xp2);
+
+    Omega_4 = VecX::Zero(2 * model.nv);
+
+    model.gravity.linear()(2) = -9.81;  // set the gravity back to normal
+
+    // Compute ALM Penalties
+    std::pair<VecX, VecX> alm_derivatives = 
+        alm_penalty->compute_derivatives_with_multipliers(
+            x.row(i), xd.row(i), xdd.row(i), mu.row(i),
+            H, H_dot, C_dot);
+
+    VecX d_penalty_dx = alm_derivatives.first;
+    VecX d_dt_d_penalty_dxd = alm_derivatives.second;
+    // std::cout << "Phase 1" << std::endl;
+    // std::cout << "d_penalty_dx" << d_penalty_dx << std::endl;
+    // std::cout << "d_dt_d_penalty_dxd" << d_dt_d_penalty_dxd << std::endl;
+    // //
+    // std::cout << "The dynamics term on the RHS:" << (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) << std::endl;
+    // Assemble trajectory RHS (without G_inv - treat as identity matrix)
+    // TODO: check math for G_inv = identity matrix?
+    AGHF_RHS_x.row(i) = (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) +
+                        (d_dt_d_penalty_dxd - d_penalty_dx);
+
+    // Compute multiplier RHS
+    AGHF_RHS_mu.row(i) = alm_penalty->compute_multiplier_rhs(
+        x.row(i), xd.row(i), mu.row(i));
+  }
+}
 
 void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
                                          const Eigen::Ref<MatX> xd,
@@ -3578,15 +3748,33 @@ void AghfPybindWrapper::compute_AGHF_RHS_spiral(const Eigen::Ref<MatX> x,
   }
 }
 
+
+std::tuple<std::vector<AghfPybindWrapper::MatX>,
+           std::vector<AghfPybindWrapper::MatX>,
+           std::vector<AghfPybindWrapper::MatX>>
+AghfPybindWrapper::get_constraint_violations() {
+    return std::make_tuple(g_value_for_upper_and_lower,
+                           g_value_for_input_upper_and_lower,
+                           g_value_for_box_obs);
+}
+
+
+
 bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
                                             const Eigen::Ref<MatX> &xd)
 {
+  // std::cout << "Entering constraints_checker" << std::endl;
+  // std::cout << "x dimensions: " << x.rows() << " x " << x.cols() << std::endl;
+  // std::cout << "xd dimensions: " << xd.rows() << " x " << xd.cols() << std::endl;
+  
+  // std::cout << "sphere_ineq_cons_vec size: " << sphere_ineq_cons_vec.size() << std::endl;
+  // std::cout << "box_ineq_cons_vec size: " << box_ineq_cons_vec.size() << std::endl;
   g_value_for_sphere_obs.clear();
   g_value_for_upper_and_lower.clear();
   g_value_for_input_upper_and_lower.clear();
   g_value_for_input_endpoint_upper_and_lower.clear();
   g_value_for_box_obs.clear();
-
+  
   bool flag = true;
   double curr_g = 0;
   for (size_t i = 0; i < x.rows(); i++)
@@ -3596,11 +3784,14 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
     // first we deal with sphere inequality constraint
     if (!sphere_ineq_cons_vec.empty())
     {
-      MatX joint_obs(
-          model.joints.size(),
-          sphere_ineq_cons_vec.size());  // initialize the matrix for ith node，
-                                         // jth row correspond to jth joint, kth
-                                         // column correpsond to kth obstacle
+      std::cout << "Testing spherical constraints section..." << std::endl;
+      // MatX joint_obs(
+      //     model.joints.size(),
+      //     sphere_ineq_cons_vec.size());  // initialize the matrix for ith node，
+      //                                    // jth row correspond to jth joint, kth
+      //                                    // column correpsond to kth obstacle
+      MatX joint_obs = MatX::Zero(model.joints.size(), sphere_ineq_cons_vec.size());
+
 
       const VecX &q = x_i.head(model.nv);
       pino::forwardKinematics(model, data, q);
@@ -3610,6 +3801,7 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
       for (int j = 1; j < model.joints.size();
            j++)  // should this start from 0 or 1?
       {
+        
         auto joint_id = j;
         const VecX frame_position = data.oMi[joint_id].translation();
 
@@ -3644,11 +3836,13 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
     // deal with box inequality constraints
     if (!box_ineq_cons_vec.empty())
     {
-      MatX joint_obs(
-          model.joints.size(),
-          box_ineq_cons_vec.size());  // initialize the matrix for ith node，
-                                      // jth row correspond to jth joint, kth
-                                      // column correpsond to kth obstacle
+    std::cout << "Testing box constraints section..." << std::endl;
+    MatX joint_obs = MatX::Zero(model.joints.size(), box_ineq_cons_vec.size());
+      // MatX joint_obs(
+      //     model.joints.size(),
+      //     box_ineq_cons_vec.size());  // initialize the matrix for ith node，
+      //                                 // jth row correspond to jth joint, kth
+      //                                 // column correpsond to kth obstacle
       const VecX &q = x_i.head(model.nv);
       pino::forwardKinematics(model, data, q);
       pino::computeJointJacobians(model, data, q);
@@ -3657,9 +3851,11 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
       for (int j = 1; j < model.joints.size();
            j++)  // should this start from 0 or 1?
       {
+        
+        
         auto joint_id = j;
         const VecX frame_position = data.oMi[joint_id].translation();
-
+        
         pino::Data::Matrix6x J(6, model.nv);  // move elsewhere soon
         MatX dFK_dx = MatX::Zero(3, 2 * model.nv);
         Eigen::VectorXd db_dx_obs = Eigen::VectorXd::Zero(2 * model.nv);
@@ -3676,9 +3872,12 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
         for (int k = 0; k < box_ineq_cons_vec.size();
              k++)  // num_obstacles == sphere_ineq_cons_vec.size()
         {
+          
+          
           curr_g = box_ineq_cons_vec[k]->compute_value(
               frame_position, joint_sphere_radius_vec[j - 1]);
-
+          
+          
           // Compute dg/dx of the box inequality constraint
           db_dx_obs =
               box_ineq_cons_vec[k]->compute_derivative(frame_position, dFK_dx);
@@ -3694,12 +3893,12 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
             std::cout << "Obstacle Violated: at node[" << i << "], frame[" << j
                       << "] violate obstacle[" << k << "]. curr_g: " << curr_g
                       << std::endl;
-            std::cout << "db_dx_obs: " << db_dx_obs.transpose() << std::endl;
-            std::cout << "dFK_dx value: " << dFK_dx << std::endl;
-            std::cout << "frame_position: " << frame_position.transpose()
-                      << std::endl;
-            std::cout << "J value: " << J << std::endl;
-            std::cout << "q value: " << q.transpose() << std::endl;
+            // std::cout << "db_dx_obs: " << db_dx_obs.transpose() << std::endl;
+            // std::cout << "dFK_dx value: " << dFK_dx << std::endl;
+            // std::cout << "frame_position: " << frame_position.transpose()
+            //           << std::endl;
+            // std::cout << "J value: " << J << std::endl;
+            // std::cout << "q value: " << q.transpose() << std::endl;
           }
         }
       }
@@ -3709,9 +3908,10 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
 
     // then we deal with lower_diff and upper_diff
     // first we need to make sure that the vectors are non empty
-
+    
     if (!upper_diff_ineq_cons_vec.empty())
     {
+      
       if (upper_diff_ineq_cons_vec.size() != lower_diff_ineq_cons_vec.size() ||
           upper_diff_ineq_cons_vec.size() != x_i.size())
       {
@@ -3720,7 +3920,8 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
             "different size!");
       }
 
-      MatX state_upperlower(x_i.size(), 2);
+      //MatX state_upperlower(x_i.size(), 2);
+      MatX state_upperlower = MatX::Zero(x_i.size(), 2);
 
       for (size_t j = 0; j < upper_diff_ineq_cons_vec.size(); j++)
       {  // x_i size == upper_diff_ineq_cons_vec
@@ -3754,7 +3955,7 @@ bool AghfPybindWrapper::constraints_checker(const Eigen::Ref<MatX> &x,
     }
 
     // lastly we deal with input constraints
-
+    //std::cout << "Entering endpoint limits..." << std::endl;
     if ((i == 0 || i == x.rows() - 1) &&
         !upper_diff_input_endpoint_ineq_cons_vec.empty())
     {
@@ -4079,6 +4280,103 @@ AghfPybindWrapper::get_g_value_for_input_endpoint_upper_and_lower()
 {
   return g_value_for_input_endpoint_upper_and_lower;
 }
+
+std::tuple<double, double, double> AghfPybindWrapper::update_L_with_ALM_phase1(
+    const Eigen::Ref<VecX> &x,
+    const Eigen::Ref<VecX> &xd,
+    const Eigen::Ref<VecX> &mu,
+    bool compute_endpoint_penalty)
+    {
+      if (x.size() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  if (xd.size() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+  // initialize variables
+  pino::Data data = pino::Data(model);
+  VecX dx_minus_FD = VecX::Zero(2 * model.nv);
+  MatX G = MatX::Identity(2 * model.nv, 2 * model.nv);
+  MatX H = MatX::Identity(model.nv, model.nv);
+  G.topLeftCorner(model.nv, model.nv) = k_diag;
+
+  xp1 = x.head(model.nv);
+  xp2 = x.tail(model.nv);
+  xdp1 = xd.head(model.nv);
+  xdp2 = xd.tail(model.nv);
+
+  double L = 0;
+  double total_value = 0;
+    
+  // compute acceleration
+  pino::aba(model, data, xp1, xp2, zero_vec);
+
+  // compute parts of the Lagrangian
+  dx_minus_FD.head(model.nv) = xdp1 - xp2;
+  dx_minus_FD.tail(model.nv) = xdp2 - data.ddq;
+
+  // compute the mass matrix and update G
+  pino::crba(model, data, xp1);
+  data.M.triangularView<Eigen::StrictlyLower>() =
+      data.M.transpose().triangularView<Eigen::StrictlyLower>();
+  H = data.M;
+  G.bottomRightCorner(model.nv, model.nv) = MatX::Zero(model.nv, model.nv);
+  L = dx_minus_FD.transpose() * G * dx_minus_FD;
+  total_value = alm_penalty->compute_value_with_multipliers(x,xd,mu);
+
+  return std::make_tuple(L, total_value, L + total_value);
+}
+
+std::tuple<double, double, double> AghfPybindWrapper::update_L_with_ALM(
+    const Eigen::Ref<VecX> &x,
+    const Eigen::Ref<VecX> &xd,
+    const Eigen::Ref<VecX> &mu,
+    bool compute_endpoint_penalty)
+    {
+      if (x.size() != 2 * model.nv)
+  {
+    throw std::invalid_argument("x has wrong dimensions!");
+  }
+  if (xd.size() != 2 * model.nv)
+  {
+    throw std::invalid_argument("xd has wrong dimensions!");
+  }
+  // initialize variables
+  pino::Data data = pino::Data(model);
+  VecX dx_minus_FD = VecX::Zero(2 * model.nv);
+  MatX G = MatX::Identity(2 * model.nv, 2 * model.nv);
+  MatX H = MatX::Identity(model.nv, model.nv);
+  G.topLeftCorner(model.nv, model.nv) = k_diag;
+
+  xp1 = x.head(model.nv);
+  xp2 = x.tail(model.nv);
+  xdp1 = xd.head(model.nv);
+  xdp2 = xd.tail(model.nv);
+
+  double L = 0;
+  double total_value = 0;
+    
+  // compute acceleration
+  pino::aba(model, data, xp1, xp2, zero_vec);
+
+  // compute parts of the Lagrangian
+  dx_minus_FD.head(model.nv) = xdp1 - xp2;
+  dx_minus_FD.tail(model.nv) = xdp2 - data.ddq;
+
+  // compute the mass matrix and update G
+  pino::crba(model, data, xp1);
+  data.M.triangularView<Eigen::StrictlyLower>() =
+      data.M.transpose().triangularView<Eigen::StrictlyLower>();
+  H = data.M;
+  G.bottomRightCorner(model.nv, model.nv) = H * H;
+  L = dx_minus_FD.transpose() * G * dx_minus_FD;
+  total_value = alm_penalty->compute_value_with_multipliers(x,xd,mu);
+
+  return std::make_tuple(L, total_value, L + total_value);
+}
+
 
 // x, xd, and xdd should be the full X matrix
 std::tuple<double, double, double> AghfPybindWrapper::update_L_with_barrier(

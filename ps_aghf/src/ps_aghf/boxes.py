@@ -34,6 +34,26 @@ class Boxes():
             res.append( np.array(val[ii]).reshape(-1, 1).astype(dtype=np.double, order='F'))
         return res
     
+    def get_box_constraint_format(self, joint_radii):
+        """
+        Returns box data in format expected by C++ add_box_constraints_to_composite()
+        
+        Args:
+            joint_radii: List of sphere radii for each joint
+            
+        Returns:
+            box_centers: List of Vec3 (center positions)
+            box_orientations: List of Vec3 (roll-pitch-yaw angles)  
+            box_sizes: List of Vec3 (dimensions)
+            joint_radii_cpp: numpy array of joint sphere radii
+        """
+        box_centers = self.get_cpp_format("obstacle_centers")
+        box_orientations = self.get_cpp_format("obstacle_rotations") 
+        box_sizes = self.get_cpp_format("obstacle_dimensions")
+        joint_radii_cpp = np.array(joint_radii).astype(dtype=np.double, order='F')
+        
+        return box_centers, box_orientations, box_sizes, joint_radii_cpp
+    
     def get_sphere_over_approximation(self):
         arr_obstacle_dims = np.array(self.obstacle_dimensions)
         arr_obstacle_centers = np.array(self.obstacle_centers)

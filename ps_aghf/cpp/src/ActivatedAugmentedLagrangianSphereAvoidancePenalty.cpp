@@ -186,23 +186,23 @@ ActivatedAugmentedLagrangianSphereAvoidancePenalty::compute_derivatives_with_mul
 
             // === ANALYTICAL ∂L_aug/∂ẋ (from your MATLAB) ===
             // dL_aug_dxd_ana = mu * dsmooth_relu_dg * dg_dxd + 2*k_cons * smooth_relu * dsmooth_relu_dg * dg_dxd
-            VecX dL_aug_dxd_contribution = (mu_val * dsmooth_relu_dg + 
-                                          2*k_cons * smooth_relu * dsmooth_relu_dg) * dg_dxd;
-            // Second derivative of activation
-            double d2smooth_relu_dg_dt = 2*dsmooth_relu_dg + g_dot * (dS_dg + g * d2S_dg2);
-            VecX dt_dg_dxd = VecX::Zero(2 * model.nv);
-            // d/dt[∂L_aug/∂ẋ] terms
-            VecX dt_dL_aug_dxd_contribution = 
-                // mu * d2smooth_relu_dg_dt * dg_dxd
-                mu_val * d2smooth_relu_dg_dt * dg_dxd +
-                // mu * dsmooth_relu_dg * dt_dg_dxd  
-                mu_val * dsmooth_relu_dg * dt_dg_dxd +
-                // 2*k_cons * (g_dot * dsmooth_relu_dg^2 * dg_dxd + smooth_relu * d2smooth_relu_dg_dt * dg_dxd + smooth_relu * dsmooth_relu_dg * dt_dg_dxd)
-                2*k_cons * (g_dot * dsmooth_relu_dg * dsmooth_relu_dg * dg_dxd + 
-                           smooth_relu * d2smooth_relu_dg_dt * dg_dxd + 
-                           smooth_relu * dsmooth_relu_dg * dt_dg_dxd);
+            // VecX dL_aug_dxd_contribution = (mu_val * dsmooth_relu_dg + 
+            //                               2*k_cons * smooth_relu * dsmooth_relu_dg) * dg_dxd;
+            // // Second derivative of activation
+            // double d2smooth_relu_dg_dt = 2*dsmooth_relu_dg + g_dot * (dS_dg + g * d2S_dg2);
+            // VecX dt_dg_dxd = VecX::Zero(2 * model.nv);
+            // // d/dt[∂L_aug/∂ẋ] terms
+            // VecX dt_dL_aug_dxd_contribution = 
+            //     // mu * d2smooth_relu_dg_dt * dg_dxd
+            //     mu_val * d2smooth_relu_dg_dt * dg_dxd +
+            //     // mu * dsmooth_relu_dg * dt_dg_dxd  
+            //     mu_val * dsmooth_relu_dg * dt_dg_dxd +
+            //     // 2*k_cons * (g_dot * dsmooth_relu_dg^2 * dg_dxd + smooth_relu * d2smooth_relu_dg_dt * dg_dxd + smooth_relu * dsmooth_relu_dg * dt_dg_dxd)
+            //     2*k_cons * (g_dot * dsmooth_relu_dg * dsmooth_relu_dg * dg_dxd + 
+            //                smooth_relu * d2smooth_relu_dg_dt * dg_dxd + 
+            //                smooth_relu * dsmooth_relu_dg * dt_dg_dxd);
             
-            d_dt_d_penalty_dxd += dt_dL_aug_dxd_contribution;
+            // d_dt_d_penalty_dxd += dt_dL_aug_dxd_contribution;
             constraint_idx++;
         }
 
@@ -211,7 +211,7 @@ ActivatedAugmentedLagrangianSphereAvoidancePenalty::compute_derivatives_with_mul
 
     }
 
-    return std::make_pair(d_penalty_dx, d_dt_d_penalty_dxd);
+    return std::make_pair(d_penalty_dx, VecX::Zero(2 * model.nv));
 
 }
 
@@ -219,7 +219,7 @@ ActivatedPenaltyAugLag::VecX
 ActivatedAugmentedLagrangianSphereAvoidancePenalty::compute_multiplier_rhs(
     const VecX& x, const VecX& xd, const VecX& mu) {
         const VecX& q = x.head(model.nv);
-        std::cout << "q is "<< q << std::endl;
+        //std::cout << "q is "<< q << std::endl;
         Data::Matrix6x J(6, model.nv);
         pino::forwardKinematics(model, data, q);
         pino::computeJointJacobians(model, data, q);
@@ -246,7 +246,7 @@ ActivatedAugmentedLagrangianSphereAvoidancePenalty::compute_multiplier_rhs(
                 double S_g = activation_ins->compute_value(g);
                 //std::cout << " In multiplier_rhs, Constraint " << constraint_idx << ": g=" << g << ", S_g=" << S_g << ", smooth_relu=" << (g * S_g) << std::endl;
                 
-                dmu_ds(constraint_idx) = g * S_g;  // smooth_relu(g)
+                dmu_ds(constraint_idx) = g * S_g ;  // smooth_relu(g)
                 constraint_idx++;
             }
         }

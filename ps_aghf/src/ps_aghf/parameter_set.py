@@ -415,11 +415,11 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
 
         # Store constraint metadata for easy access
         self._setup_constraint_metadata()
-        print(f"Composite ALM setup:")
-        print(f"  - Constraint types: {len(self.constraint_list)}")
-        print(f"  - Total constraints: {self.n_total_constraints}")
-        print(f"  - State dimensions: {self.n_states}")
-        print(f"  - Total dimensions: {self.total_dim}")
+        # print(f"Composite ALM setup:")
+        # print(f"  - Constraint types: {len(self.constraint_list)}")
+        # print(f"  - Total constraints: {self.n_total_constraints}")
+        # print(f"  - State dimensions: {self.n_states}")
+        # print(f"  - Total dimensions: {self.total_dim}")
 
         self.init_ps_values = self._generate_ps_values_with_multipliers()
     def _calculate_dimensions(self):
@@ -431,6 +431,7 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
         self.n_input_constraints = 0
         self.n_state_constraints = 0 
         self.n_obstacle_constraints = 0
+        self.n_box_constraints = 0
 
         for constraint in self.constraint_list:
             if constraint["type"] == "input":
@@ -441,13 +442,18 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
                 self.n_state_constraints += count
             elif constraint["type"] == "obstacles":
                 num_obstacles = constraint["obstacles_info"].shape[0]
-                count = 2 * num_obstacles  # 2 frames per obstacle for double pendulum
+                count = self.N * num_obstacles  #  frames per obstacle for double pendulum
                 self.n_obstacle_constraints += count
+            elif constraint["type"] == "boxes":
+                num_boxes = len(constraint["boxes_data"].obstacle_centers)
+                count = self.N * num_boxes  # Same as obstacles: N frames × num_boxes 
+                self.n_box_constraints += count
             else:
                 raise ValueError(f"Unknown constraint type: {constraint['type']}")
             
             self.n_total_constraints += count
         self.total_dim = self.n_states + self.n_total_constraints
+    
     def _setup_constraint_metadata(self):
         """Create metadata for constraint indexing and access"""
         self.constraint_metadata = []
@@ -461,7 +467,9 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
             elif constraint_type == "state":
                 count = 4 * self.N
             elif constraint_type == "obstacles":
-                count = 2 * constraint["obstacles_info"].shape[0]
+                count = self.N * constraint["obstacles_info"].shape[0]
+            elif constraint_type == "boxes":  # NEW
+                count = self.N * len(constraint["boxes_data"].obstacle_centers)
             
             metadata = {
                 "type": constraint_type,
@@ -513,14 +521,14 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
         # Convert to ps_values format
         mu_ps_values = self.decode_mu(mu_ps_matrix)
         
-        print(f"Multiplier ps_values shape: {mu_ps_values.shape}")
+        #print(f"Multiplier ps_values shape: {mu_ps_values.shape}")
         
         # Combine states and multipliers
         combined_ps_values = np.vstack([base_ps_values, mu_ps_values])
         
-        print(f"Total ps_values shape: {combined_ps_values.shape}")
-        print(f"  - States: {base_ps_values.shape}")
-        print(f"  - Multipliers: {mu_ps_values.shape}")
+        # print(f"Total ps_values shape: {combined_ps_values.shape}")
+        # print(f"  - States: {base_ps_values.shape}")
+        # print(f"  - Multipliers: {mu_ps_values.shape}")
         
         return combined_ps_values
     
@@ -609,8 +617,15 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
                 print(f"  obstacles: {constraint['obstacles_info'].shape[0]} obstacles")
                 for j, obs in enumerate(constraint['obstacles_info']):
                     print(f"    Obstacle {j+1}: center=({obs[0]:.2f}, {obs[1]:.2f}, {obs[2]:.2f}), radius={obs[3]:.2f}")
+            elif metadata['type'] == 'boxes':
+                boxes_data = constraint['boxes_data']
+                print(f"  boxes: {boxes_data.n_obs} boxes")
+                for j in range(boxes_data.n_obs):
+                    center = boxes_data.obstacle_centers[j]
+                    dims = boxes_data.obstacle_dimensions[j]
+                    print(f"    Box {j+1}: center=({center[0]:.2f}, {center[1]:.2f}, {center[2]:.2f}), dims=({dims[0]:.2f}×{dims[1]:.2f}×{dims[2]:.2f})")
             
-            print(f"  c_cons: {constraint['c_cons']}, k_cons: {constraint['k_cons']}")
+            
             print()
         
         def __str__(self):

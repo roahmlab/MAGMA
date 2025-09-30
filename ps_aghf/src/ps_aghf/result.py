@@ -11,7 +11,23 @@ class ResultBase:
     def __init__(self, sol, timeout, type_result, pset: ParameterSetBase, 
                  pset_ph1=None, t_solve_ph1=0, t_solve_ph2=0, t_solve=0, post_ph2_flag_obs=False, 
                  post_ph2_flag_state=False, post_ph2_flag_input=False,
-                 post_ph2_flag_boxes=False):
+                 post_ph2_flag_boxes=False,action_functional_start_ph1=None, penalty_start_ph1=None, action_functional_with_penalty_start_ph1=None,
+                 action_functional_end_ph1=None, penalty_end_ph1=None, action_functional_with_penalty_end_ph1=None,
+                 max_g_ph1_ini=None, max_g_ph1_fin=None, max_g_ph2_ini=None, max_g_ph2_fin=None,
+                 norm_dps_values_ds_ini=None, norm_dps_values_ds_fin=None, flag_obs_ph1=None, flag_state_ph1=None, flag_input_ph1=None, flag_boxes_ph1=None,
+                 # Add the 20 new detailed metrics parameters
+                 # Phase 1 ini metrics
+                 max_g_box_ph1_ini=None, num_g_box_ph1_ini=None, average_box_vio_ph1_ini=None,
+                 max_percentage_state_ph1_ini=None, num_percentage_state_ph1_ini=None,
+                 # Phase 1 fin metrics
+                 max_g_box_ph1_fin=None, num_g_box_ph1_fin=None, average_box_vio_ph1_fin=None,
+                 max_percentage_state_ph1_fin=None, num_percentage_state_ph1_fin=None,
+                 # Phase 2 ini metrics
+                 max_g_box_ph2_ini=None, num_g_box_ph2_ini=None, average_box_vio_ph2_ini=None,
+                 max_percentage_state_ph2_ini=None, num_percentage_state_ph2_ini=None,
+                 # Phase 2 fin metrics
+                 max_g_box_ph2_fin=None, num_g_box_ph2_fin=None, average_box_vio_ph2_fin=None,
+                 max_percentage_state_ph2_fin=None, num_percentage_state_ph2_fin=None):
         """
         Initializes the ResultBase class.
 
@@ -44,7 +60,20 @@ class ResultBase:
         self.timeout = timeout
         self.type_result = type_result
 
+        self.max_g_ph1_ini = max_g_ph1_ini
+        self.max_g_ph1_fin = max_g_ph1_fin
+        self.max_g_ph2_ini = max_g_ph2_ini
+        self.max_g_ph2_fin = max_g_ph2_fin
+        self.action_functional_start_ph1 = action_functional_start_ph1
+        self.penalty_start_ph1 = penalty_start_ph1
+        self.action_functional_with_penalty_start_ph1 = action_functional_with_penalty_start_ph1
+        self.action_functional_end_ph1 = action_functional_end_ph1
+        self.penalty_end_ph1 = penalty_end_ph1
+        self.action_functional_with_penalty_end_ph1 = action_functional_with_penalty_end_ph1
 
+        self.norm_dps_values_ds_ini = norm_dps_values_ds_ini
+        self.norm_dps_values_ds_fin = norm_dps_values_ds_fin
+        
         self.post_ph2_flag_obs = post_ph2_flag_obs
         self.post_ph2_flag_state = post_ph2_flag_state
         self.post_ph2_flag_input = post_ph2_flag_input
@@ -71,6 +100,39 @@ class ResultBase:
         self.s_span = pset.s_span
         self.pset = pset
         self.pset_ph1 = pset_ph1
+
+        self.flag_obs_ph1=flag_obs_ph1
+        self.flag_state_ph1=flag_state_ph1
+        self.flag_input_ph1=flag_input_ph1
+        self.flag_boxes_ph1 = flag_boxes_ph1
+        # Store the 20 new detailed metrics
+        # Phase 1 ini metrics
+        self.max_g_box_ph1_ini = max_g_box_ph1_ini
+        self.num_g_box_ph1_ini = num_g_box_ph1_ini
+        self.average_box_vio_ph1_ini = average_box_vio_ph1_ini
+        self.max_percentage_state_ph1_ini = max_percentage_state_ph1_ini
+        self.num_percentage_state_ph1_ini = num_percentage_state_ph1_ini
+        
+        # Phase 1 fin metrics
+        self.max_g_box_ph1_fin = max_g_box_ph1_fin
+        self.num_g_box_ph1_fin = num_g_box_ph1_fin
+        self.average_box_vio_ph1_fin = average_box_vio_ph1_fin
+        self.max_percentage_state_ph1_fin = max_percentage_state_ph1_fin
+        self.num_percentage_state_ph1_fin = num_percentage_state_ph1_fin
+        
+        # Phase 2 ini metrics
+        self.max_g_box_ph2_ini = max_g_box_ph2_ini
+        self.num_g_box_ph2_ini = num_g_box_ph2_ini
+        self.average_box_vio_ph2_ini = average_box_vio_ph2_ini
+        self.max_percentage_state_ph2_ini = max_percentage_state_ph2_ini
+        self.num_percentage_state_ph2_ini = num_percentage_state_ph2_ini
+        
+        # Phase 2 fin metrics
+        self.max_g_box_ph2_fin = max_g_box_ph2_fin
+        self.num_g_box_ph2_fin = num_g_box_ph2_fin
+        self.average_box_vio_ph2_fin = average_box_vio_ph2_fin
+        self.max_percentage_state_ph2_fin = max_percentage_state_ph2_fin
+        self.num_percentage_state_ph2_fin = num_percentage_state_ph2_fin
 
         if hasattr(pset, "fp_world"):
             self.fp_world = pset.fp_world

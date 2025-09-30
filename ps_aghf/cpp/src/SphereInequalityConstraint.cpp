@@ -53,6 +53,7 @@ double SphereInequalityConstraint::compute_value(const VecX& FK) {
     double ineq_val;
     VecX diff = FK - obsCenter;
     ineq_val = pow(obsRadius, 2) - pow( diff.norm(), 2 );
+    //std::cout << "obsRadius: " << obsRadius << std::endl;
     return ineq_val;
 }
 

@@ -16,6 +16,11 @@ ActivatedAugmentedLagrangianStateConstraints::ActivatedAugmentedLagrangianStateC
     stateLimitsUpper = stateLimitsUpper_inp;
     c_cons = c_cons_inp;
     k_cons = k_cons_inp;
+
+    k_cons_upper = VecX::Constant(2 * model.nv, k_cons);
+    k_cons_lower = VecX::Constant(2 * model.nv, k_cons);
+    prev_g_values_upper = VecX::Zero(2 * model.nv);
+    prev_g_values_lower = VecX::Zero(2 * model.nv);
     
     activation_ins = std::make_unique<TanhActivation>(c_cons_inp);
     lower_cons = std::make_unique<LowerDifferenceInequalityConstraint>();
@@ -23,6 +28,8 @@ ActivatedAugmentedLagrangianStateConstraints::ActivatedAugmentedLagrangianStateC
 
 
     }
+
+
 
 double ActivatedAugmentedLagrangianStateConstraints::compute_value_with_multipliers(const VecX& x, const VecX& xd, const VecX& mu){
     double total_penalty = 0.0;
@@ -32,7 +39,7 @@ double ActivatedAugmentedLagrangianStateConstraints::compute_value_with_multipli
         double S_g_lower = activation_ins->compute_value(g_lower);
         double smooth_relu_lower = g_lower * S_g_lower;
         double mu_lower = mu(2*j);
-
+        //std::cout << "compute_value_with_multipliers for state constraints" << std::endl;
         // Upper bound constraint: g = x[j] - x_max[j]
         double g_upper = upper_cons->compute_value(x(j), stateLimitsUpper(j));
         double S_g_upper = activation_ins->compute_value(g_upper);
@@ -64,11 +71,57 @@ ActivatedAugmentedLagrangianStateConstraints::compute_derivatives_with_multiplie
     // Initialize derivatives
     VecX d_penalty_dx = VecX::Zero(2 * model.nv);
     VecX d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);  // This stays zero for state constraints
-
+    bool should_check_adaptation = (++rhs_call_count % check_interval == 0);
+    bool has_violation = false;
     for(int j=0; j<2*model.nv; j++){
         // Upper and lower constraints
         double g_upper = upper_cons->compute_value(x(j), stateLimitsUpper(j));
         double g_lower = lower_cons->compute_value(x(j), stateLimitsLower(j));
+        // if (should_check_adaptation) {
+        //     // Check upper constraint adaptation
+        //     double prev_g_upper = (j < prev_g_values_upper.size()) ? prev_g_values_upper(j) : g_upper;
+        //     if (g_upper > 1e-4 && g_upper > 0.9 * prev_g_upper) {
+        //         k_cons_upper(j) *= 1.2;
+        //     }
+        //     prev_g_values_upper(j) = g_upper;
+            
+        //     // Check lower constraint adaptation  
+        //     double prev_g_lower = (j < prev_g_values_lower.size()) ? prev_g_values_lower(j) : g_lower;
+        //     if (g_lower > 1e-4 && g_lower > 0.9 * prev_g_lower){
+        //         k_cons_lower(j) *= 1.2;
+        //     }
+        //     prev_g_values_lower(j) = g_lower;
+        // }
+        // if (should_check_adaptation) {
+        //     // tuning knobs (class members or constants)
+        //     const double adapt_tol = 1e-4;        // ignore tiny violations
+        //     const double adapt_gain = 0.2;        // fractional proportional gain (20%)
+        //             // absolute cap
+        //     const double k_cons_min = 1e-6;       // floor to avoid zero
+        //     const double decay_factor = 0.995;    // small decay when improving
+
+        //     // Upper
+        //     double prev_g_upper = (j < prev_g_values_upper.size()) ? prev_g_values_upper(j) : g_upper;
+        //     if (g_upper > adapt_tol && g_upper > 0.9 * prev_g_upper) {
+        //         // proportional multiplicative update (gentler than fixed *1.2)
+        //         double frac = std::min(adapt_gain * (g_upper / (prev_g_upper + 1e-12)), 0.5);
+        //         k_cons_upper(j) = std::min(k_cons_upper(j) * (1.0 + frac), k_cons_max);
+        //     } else if (g_upper < 0.5 * prev_g_upper) {
+        //         // gentle decay back towards initial
+        //         k_cons_upper(j) = std::max(k_cons_upper(j) * decay_factor, k_cons_min);
+        //     }
+        //     prev_g_values_upper(j) = g_upper;
+
+        //     // Lower (fixed typo: use prev_g_lower)
+        //     double prev_g_lower = (j < prev_g_values_lower.size()) ? prev_g_values_lower(j) : g_lower;
+        //     if (g_lower > adapt_tol && g_lower > 0.9 * prev_g_lower) {
+        //         double frac = std::min(adapt_gain * (g_lower / (prev_g_lower + 1e-12)), 0.5);
+        //         k_cons_lower(j) = std::min(k_cons_lower(j) * (1.0 + frac), k_cons_max);
+        //     } else if (g_lower < 0.5 * prev_g_lower) {
+        //         k_cons_lower(j) = std::max(k_cons_lower(j) * decay_factor, k_cons_min);
+        //     }
+        //     prev_g_values_lower(j) = g_lower;
+        // }
 
         // Activation functions
         double S_g_upper = activation_ins->compute_value(g_upper);
@@ -98,7 +151,7 @@ ActivatedAugmentedLagrangianStateConstraints::compute_derivatives_with_multiplie
                              2*k_cons * smooth_relu_upper * combined_deriv_upper) * dg_dx_upper;
         
         double force_lower = (mu_lower * combined_deriv_lower + 
-                             2*k_cons * smooth_relu_lower * combined_deriv_lower) * dg_dx_lower;
+                             2*k_cons* smooth_relu_lower * combined_deriv_lower) * dg_dx_lower;
 
         d_penalty_dx(j) += force_upper + force_lower;
 
@@ -161,6 +214,25 @@ ActivatedAugmentedLagrangianStateConstraints::compute_multiplier_rhs(
         // std::cout << "  dmu_ds[" << (2*j) << "]=" << (g_lower * S_g_lower) << std::endl;
         // std::cout << "  dmu_ds[" << (2*j+1) << "]=" << (g_upper * S_g_upper) << std::endl;
         // std::cout << std::endl;
+        // double p_lower = 1e3 + 1e6*g_lower;
+        // double p_upper = 1e3 + 1e6*g_upper;
+        
+        // if (g_lower > 1e-6 && g_lower < 1) {
+        //         dmu_ds(2*j) = (g_lower * S_g_lower)+ 1.00;
+        //     } 
+        // else {
+        //         dmu_ds(2*j) = g_lower * S_g_lower;  // smooth_relu(g)
+        //     }
+        
+        // if (g_upper > 1e-6 && g_upper < 1) {
+        //         dmu_ds(2*j + 1) = (g_upper * S_g_upper)+ 1.00;
+        //     } 
+        // else {
+        //         dmu_ds(2*j + 1) = g_upper * S_g_upper;  // smooth_relu(g)
+        //     }
+        
+        
+        
         
         dmu_ds(2*j) = g_lower * S_g_lower;      // smooth_relu(g_lower)
         dmu_ds(2*j+1) = g_upper * S_g_upper;   // smooth_relu(g_upper)

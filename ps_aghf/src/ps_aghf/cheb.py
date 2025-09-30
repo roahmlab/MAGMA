@@ -151,7 +151,7 @@ class Cheb:
         Xi = self.encode(ps_values)
         dXi = np.dot(self.D, Xi).astype(dtype=np.double, order='F')
         ddXi = np.dot(self.D2, Xi).astype(dtype=np.double, order='F')
-
+        
         Xi_e = np.asfortranarray(Xi[ 1 : -1, :])
         dXi_e = np.asfortranarray(dXi[ 1 : -1, :])
         ddXi_e = np.asfortranarray(ddXi[ 1 : -1, :])
@@ -216,6 +216,8 @@ class Cheb:
         q_states = result_traj[:, :self.N]
         q_dot_states = result_traj[:, self.N:]
         return result_traj, q_states, q_dot_states
+
+
     
     def get_X_Xd_spec_t(self, ps_values, t):
         """

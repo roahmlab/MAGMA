@@ -23,7 +23,7 @@ base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 folder_scenarios = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
 print(f"ARE YOU SURE THIS IS THE STORAGE")
 ipdb.set_trace()
-base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/EXP3/boxes/INFERNO/idfk"
+base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/EXP3/FORWARDSIM_ACC"
 
 # Parameters common to all runs
 N = 7
@@ -53,7 +53,7 @@ ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 STOPPING_CRITERIA = "u_sq"
 S_MAX_VEC_1 = [500]
-K_VEC_1 = [1e4] #default was 1e4
+K_VEC_1 = [1e5] #default was 1e4
 P_VEC = [7]
 
 # ALM constraint parameters
@@ -93,7 +93,7 @@ stop_criteria = {
 # kinova_blender_sparrows_scene_021
 indices = [2,4,16,17,18,19,20,21]
 #indices = [18]
-#indices = [5]
+#indices = [2]
 #indices = [5,17,21,2,19,5]
 #indices = [19]#-> curr_min_s for Phase 2 is zero!
 n_repeats = 1
@@ -303,11 +303,11 @@ for ii in range(n_repeats):
     print("finished postprocessing")
 
 
-    # N_to_fp_urdf = {ii: fp_urdf for ii in range(1, 10)}
-    # pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
-    #                                 fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=folder_scenarios, method_int=METHOD_INT) #set tolerances
-    # pp_fwd.run(MAX_WORKERS_FWD, debug=False)
-    # print("finished forward simulating") 
+    N_to_fp_urdf = {ii: fp_urdf for ii in range(1, 10)}
+    pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
+                                    fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=folder_scenarios, method_int=METHOD_INT) #set tolerances
+    pp_fwd.run(MAX_WORKERS_FWD, debug=False)
+    print("finished forward simulating") 
     
     POST_AGHF = False
     if POST_AGHF == True:

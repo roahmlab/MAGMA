@@ -71,6 +71,8 @@ class AghfPybindWrapper
   bool use_ALM_constraints;
 
   // Composite ALM methods
+  std::tuple<std::vector<MatX>, std::vector<MatX>, std::vector<MatX>> get_constraint_violations();
+
   void create_composite_ALM_constraints();
   void add_input_constraints_to_composite(
     const Eigen::Ref<VecX> u_lower, const Eigen::Ref<VecX> u_upper,
@@ -80,6 +82,12 @@ class AghfPybindWrapper
     const double c_cons, const double k_cons);
   void add_obstacle_constraints_to_composite(
     const py::array_t<double> obstacles_info,
+    const double c_cons, const double k_cons);
+  void add_box_constraints_to_composite(
+    const std::vector<Vec3> &box_center_mat_inp,
+    const std::vector<Vec3> &box_orientation_mat_inp, 
+    const std::vector<Vec3> &box_size_inp,
+    const std::vector<double> &joint_sphere_radius_vec_inp,
     const double c_cons, const double k_cons);
   int get_composite_constraint_count();
   std::unique_ptr<ActivatedAugmentedLagrangianComposite> alm_composite_penalty;
@@ -785,7 +793,16 @@ void compute_ALM_penalty_terms(
     Eigen::Ref<MatX> AGHF_RHS_x, //old output
     Eigen::Ref<MatX> AGHF_RHS_mu //throw out mu rhs as well
   );
-
+void compute_AGHF_RHS_ALM_PHASE1(
+    const Eigen::Ref<MatX> x,
+    const Eigen::Ref<MatX> xd,
+    const Eigen::Ref<MatX> xdd,
+    const Eigen::Ref<MatX> mu,
+    const int num_samples,
+    const Eigen::Ref<MatX> x0_x0d_x0dd,
+    const Eigen::Ref<MatX> xf_xfd_xfdd,
+    Eigen::Ref<MatX> AGHF_RHS_x,
+    Eigen::Ref<MatX> AGHF_RHS_mu);
 
   void compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
                                 const Eigen::Ref<MatX> xd,
@@ -946,6 +963,14 @@ void compute_ALM_penalty_terms(
   std::vector<MatX> get_g_value_for_input_endpoint_upper_and_lower();
 
   std::tuple<double, double, double> update_L_with_barrier(const Eigen::Ref<VecX> &x, const Eigen::Ref<VecX> &xd, bool compute_endpoint_penalty);
+  std::tuple<double, double, double> update_L_with_ALM(const Eigen::Ref<VecX> &x,
+    const Eigen::Ref<VecX> &xd,
+    const Eigen::Ref<VecX> &mu,
+    bool compute_endpoint_penalty);
+    std::tuple<double, double, double> update_L_with_ALM_phase1(const Eigen::Ref<VecX> &x,
+    const Eigen::Ref<VecX> &xd,
+    const Eigen::Ref<VecX> &mu,
+    bool compute_endpoint_penalty);
 
 };
 

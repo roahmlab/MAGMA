@@ -22,7 +22,7 @@ class TestAghfDoublePendulumActivatedStateConstraint(unittest.TestCase):
         base_dir = os.path.join(os.path.dirname(__file__), "..")
         
         # Load state constraints data file
-        fp_data = os.path.join(base_dir, "tests/matlab_files/data_double_pendulum_ALM_fullsolve_ThreeConstraints.mat")
+        fp_data = os.path.join(base_dir, "tests/matlab_files/data_double_pendulum_ALM_fullsolve_Phase1AndPhase2.mat")
         self.data = loadmat(fp_data)
         self.fp_urdf = os.path.abspath(os.path.join(base_dir, "urdfs/pendulums/pen-2.urdf"))
         self.N = int(self.data['NB'][0][0])
@@ -103,6 +103,8 @@ class TestAghfDoublePendulumActivatedStateConstraint(unittest.TestCase):
         #         "k_cons": self.k_cons_obs
         #     }
         # ]
+        
+        # problematic one 
         constraint_list = [
             {
                 "type": "state",
@@ -125,6 +127,7 @@ class TestAghfDoublePendulumActivatedStateConstraint(unittest.TestCase):
                 "k_cons": self.k_cons_obs
             }
         ]
+        ipdb.set_trace()
         # constraint_list = [
             
         #     {
@@ -171,8 +174,17 @@ class TestAghfDoublePendulumActivatedStateConstraint(unittest.TestCase):
     
         # # Start profiling
         # profiler.enable()
-        result_states, result_multipliers = experiment.run_ALM(pset, mode="ALM", use_jacobian=False, return_separate_results=True)
-
+        #result_states, result_multipliers = experiment.run_ALM(pset, mode="ALM", use_jacobian=False, return_separate_results=True)
+        result_states, result_multipliers = experiment.run_ALM_two_phase(
+            pset, 
+            pset_ph1=None,  # Will use copy of pset
+            mode="ALM", 
+            use_jacobian=False, 
+            skip_ph1=False,  # Set to True to skip Phase 1 if desired
+            force_ph2=True, # Set to True to force Phase 2 even if Phase 1 fails
+            return_separate_results=True,
+            phase1_only=False
+        )
         # profiler.disable()
         # # Save and display results
         # profiler.dump_stats('alm_profile.prof')
@@ -187,6 +199,7 @@ class TestAghfDoublePendulumActivatedStateConstraint(unittest.TestCase):
         # stats.print_stats('.*compute_derivatives.*')  # All derivative functions
         
         print(f"Finished solving in: {result_states.t_solve} seconds.")
+        ipdb.set_trace()
         #ipdb.set_trace()
         post_aghf = PostAghf(result_states)
         sol = result_states.sol

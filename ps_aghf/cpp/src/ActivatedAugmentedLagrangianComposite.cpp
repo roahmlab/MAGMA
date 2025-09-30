@@ -72,6 +72,34 @@ void ActivatedAugmentedLagrangianComposite::add_obstacle_constraints(
               << "total now: " << total_constraints << std::endl;
 }
 
+void ActivatedAugmentedLagrangianComposite::add_box_constraints(
+const std::vector<Vec3>& box_centers,
+    const std::vector<Vec3>& box_orientations, 
+    const std::vector<Vec3>& box_sizes,
+    const std::vector<double>& joint_radii,
+    double c_cons, double k_cons  
+){
+    auto box_penalty = std::make_unique<ActivatedAugmentedLagrangianBoxPenalty>(
+        model, data, box_centers, box_orientations, box_sizes, joint_radii, c_cons, k_cons);
+    
+    int num_obstacles = box_centers.size();
+    int num_active_frames = model.joints.size() - 1; // Same as sphere logic
+    int constraint_count = num_active_frames * num_obstacles;
+    
+    ConstraintInfo info;
+    info.penalty_object = std::move(box_penalty);
+    info.start_index = total_constraints;
+    info.constraint_count = constraint_count;
+    info.type = "boxes";
+    
+    constraints.push_back(std::move(info));
+    total_constraints += constraint_count;
+    
+    std::cout << "Added box constraints: " << constraint_count << " constraints, "
+              << "total now: " << total_constraints << std::endl;
+
+}
+
 double ActivatedAugmentedLagrangianComposite::compute_value_with_multipliers(
     const VecX& x, const VecX& xd, const VecX& mu) {
     

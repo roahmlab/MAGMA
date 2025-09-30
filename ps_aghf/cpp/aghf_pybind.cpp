@@ -42,6 +42,8 @@ PYBIND11_MODULE(aghf_pybind, m)
       .def("compute_AGHF_RHS", &AghfPybindWrapper::compute_AGHF_RHS)
       .def("compute_AGHF_RHS_PHASE1",
            &AghfPybindWrapper::compute_AGHF_RHS_PHASE1)
+     .def("compute_AGHF_RHS_ALM_PHASE1",
+           &AghfPybindWrapper::compute_AGHF_RHS_ALM_PHASE1)
       .def("compute_AGHF_RHS_PHASE1_no_timescaling",
            &AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling)
       .def("compute_AGHF_RHS_no_timescaling",
@@ -85,6 +87,10 @@ PYBIND11_MODULE(aghf_pybind, m)
      &AghfPybindWrapper::add_state_constraints_to_composite)
      .def("add_obstacle_constraints_to_composite",
      &AghfPybindWrapper::add_obstacle_constraints_to_composite)
+     .def("get_constraint_violations", 
+     &AghfPybindWrapper::get_constraint_violations)
+     .def("add_box_constraints_to_composite",
+     &AghfPybindWrapper::add_box_constraints_to_composite)
      .def("get_composite_constraint_count",
      &AghfPybindWrapper::get_composite_constraint_count)
      .def("compute_AGHF_RHS_ALM",
@@ -92,5 +98,9 @@ PYBIND11_MODULE(aghf_pybind, m)
      .def("get_g_value_for_box_obs",
           &AghfPybindWrapper::get_g_value_for_box_obs)
      .def("update_L_with_barrier",
-          &AghfPybindWrapper::update_L_with_barrier);
+          &AghfPybindWrapper::update_L_with_barrier)
+     .def("update_L_with_ALM",
+          &AghfPybindWrapper::update_L_with_ALM)
+     .def("update_L_with_ALM_phase1",
+          &AghfPybindWrapper::update_L_with_ALM_phase1);
 }

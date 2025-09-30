@@ -22,15 +22,28 @@ class ActivatedAugmentedLagrangianStateConstraints : public ActivatedPenaltyAugL
 
     VecX compute_multiplier_rhs(
         const VecX& x, const VecX& xd, const VecX& mu) override;
+    
+    
+    
     private:
     VecX stateLimitsLower;
     VecX stateLimitsUpper;
     double c_cons;
     double k_cons;
+    double k_cons_original;
+    double k_cons_max = 1e6;
+    double adaptation_factor = 1.5;
+    int check_interval = 100;  // Check every N RHS calls
+    int rhs_call_count = 0;
+    VecX k_cons_upper;        // Per-constraint penalty parameters for upper bounds
+    VecX k_cons_lower;        // Per-constraint penalty parameters for lower bounds  
+    VecX prev_g_values_upper; // Previous constraint values for upper bounds
+    VecX prev_g_values_lower; // Previous constraint values for lower bounds
     
     std::unique_ptr<TanhActivation> activation_ins;
     std::unique_ptr<LowerDifferenceInequalityConstraint> lower_cons;
     std::unique_ptr<UpperDifferenceInequalityConstraint> upper_cons;
+    void maybe_update_k_cons(const VecX& x) const;
 };
 
 #endif

@@ -39,6 +39,7 @@ private:
     
     std::unique_ptr<TanhActivation> activation_ins;
     std::unique_ptr<SphereInequalityConstraint> sphere_ineq_cons;
+    
 };
 
 #endif

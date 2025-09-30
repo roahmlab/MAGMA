@@ -61,18 +61,19 @@ double BoxInequalityConstraint::compute_value(const Vec3& point,
     return -(distance -  jointShereRadius ); // because we want g<0
 }
 
+//THis one not used; it is used in constraint checker tho
 double BoxInequalityConstraint::compute_value(const Vec3& point, const double jointShereRadius)
 {
     const double distance = computeDistance(point,
                         mBoxCenter,
                         mBoxR,
                         mBoxSize);
-	// // std::cout << "point: " << point << std::endl;
-	// // std::cout << "mBoxCenter: " << mBoxCenter << std::endl;
-	// // std::cout << "mBoxR: " << mBoxR << std::endl;
-	// // std::cout << "mBoxSize: " << mBoxSize << std::endl;
-	// // std::cout << "jointShereRadius: " << jointShereRadius << std::endl;
-	// // std::cout << "distance: " << distance << std::endl;
+	// std::cout << "point: " << point << std::endl;
+	// std::cout << "mBoxCenter: " << mBoxCenter << std::endl;
+	// std::cout << "mBoxR: " << mBoxR << std::endl;
+	// std::cout << "mBoxSize: " << mBoxSize << std::endl;
+	// std::cout << "jointShereRadius: " << jointShereRadius << std::endl;
+	std::cout << "distance: " << distance << std::endl;
     return -(distance -  jointShereRadius); // because we want g<0
 }
 
@@ -135,14 +136,17 @@ Eigen::Vector3d BoxInequalityConstraint::computeDifferenceWithClosestPoint(const
 	for (int i = 0; i < 3; i++) {
 		distancesWithFace[i][0] = localPoint(i) + boxSize(i) / 2.0;
 		distancesWithFace[i][1] = boxSize(i) / 2.0 - localPoint(i);
+
+		//Clamping points if outside the box, along each axis
 		localClosestPoint(i) = std::max(-boxSize(i) / 2.0, std::min(localPoint(i), boxSize(i) / 2.0));
 
+		//If any coordinate had to be clamped, the point was outside the box along that axis.
 		if (localClosestPoint(i) != localPoint(i)) {
-			isInside = 1.0;
+			isInside = 1.0; //This means that point is outside the box
 		}
 	}
 
-	// The point is inside the box, find the closest point on the surface
+	// The point is inside the box, find the closest point on the surface of the box
 	if (isInside == -1.0) {
 		double minDist = 1e19;
 		size_t faceIndex = 0, directionIndex = 0;
@@ -158,7 +162,10 @@ Eigen::Vector3d BoxInequalityConstraint::computeDifferenceWithClosestPoint(const
 				directionIndex = 1;
 			}
 		}
+		//snap one coordinate to the chosen face, given by faceIndex
+		/*f directionIndex == 0 → assign -boxSize/2 (the negative face).
 
+		Otherwise (directionIndex == 1) → assign +boxSize/2 (the positive face).*/
 		localClosestPoint(faceIndex) = (directionIndex == 0) ? 
 											-boxSize(faceIndex) / 2.0 : 
 											boxSize(faceIndex) / 2.0;
@@ -252,6 +259,7 @@ Eigen::Vector3d BoxInequalityConstraint::computeDifferenceWithClosestPoint(const
 	return point - closestPoint;											
 }
 
+//HESSIAN VARIANT
 Eigen::Vector3d BoxInequalityConstraint::computeDifferenceWithClosestPoint(const Vec3& point, 
                                                       const MatX& ppoint_pz,
                                                       const Eigen::Array<MatX, 3, 1>& ppoint_pz_pz,

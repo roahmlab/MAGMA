@@ -611,7 +611,7 @@ class Aghf(Cheb):
             Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
             X0_dX0_ddX0, Xf_dXf_ddXf,
             self.dXi_e_ds, self.dmu_e_ds)
-            
+            self.dmu_e_ds = 1e4*self.dmu_e_ds
             # kappa = 0.01
             # dt_mu = 1e-1  # pseudo-step along s
             # rhs = self.dmu_e_ds.copy()  # use RHS from C++

@@ -316,11 +316,11 @@ class PostProcessing:
             'norm_ps_values_ds_fin_ph2': norm_dps_values_ds_vec[-1],
             'norm_u2_ini': u_sq_vec[0],
             'norm_u2_fin': u_sq_vec[-1],
-            #'fp': fp,
+            'fp': fp,
             'real_s_span': real_s_span,
             'ic_type': ic_type,
-            #'x0': str(post_aghf.X0),
-            #'xf': str(post_aghf.Xf),       
+            'x0': str(post_aghf.X0),
+            'xf': str(post_aghf.Xf),       
             'post_ph2_constraint_checker_obs' : int(post_ph2_constraint_checker_obs),
             'post_ph2_constraint_checker_state' : int(post_ph2_constraint_checker_state),
             'post_ph2_constraint_checker_input' : int(post_ph2_constraint_checker_input),
@@ -891,9 +891,9 @@ class PostProcessingFwdSuccess():
                         # if result.pset.q_traj is not None:
                             q_traj_ini_guess = result.pset.q_traj
                         else:
-                            
+                            n_states = 2 * (row_dict["p"]-1) * row_dict["N"]
                             q_traj_ini_guess, _, _ = \
-                                result.pset.get_q_qd_qdd(result.pset.init_ps_values[:154], np.linspace(-1, 1, int((2 / 1e-2) + 1) ) )
+                                result.pset.get_q_qd_qdd(result.pset.init_ps_values[:n_states], np.linspace(-1, 1, int((2 / 1e-2) + 1) ) )
                         
                         # if isinstance(pre_data_mat.get('obs_mat_values'), np.ndarray):
                         #     data_mat = {
@@ -968,16 +968,22 @@ class PostProcessingFwdSuccess():
                                 )
                                 has_state = True
                             elif constraint["type"] == "obstacles":
+                                obstacles_info = constraint["obstacles_info"].copy(order='F')
+                                obstacles_info[:, -1] -= self.tol_obs
                                 aghf_wrapper_obs.add_obstacle_constraints_to_composite(
-                                    constraint["obstacles_info"],
+                                    obstacles_info,
                                     constraint["c_cons_obs"], constraint["k_cons_obs"]
                                 )
                                 has_obs = True
                             elif constraint["type"] == "boxes":
                                 boxes_data = constraint["boxes_data"]
                                 joint_radii = constraint["joint_radii"]
+                                for i in range(len(boxes_data.obstacle_dimensions)):
+                                    for j in range(len(boxes_data.obstacle_dimensions[i])):
+                                        boxes_data.obstacle_dimensions[i][j] -= self.tol_obs
                                 box_centers, box_orientations, box_sizes, joint_radii_cpp = \
                                     boxes_data.get_box_constraint_format(joint_radii)
+                                
                                 
                                 aghf_wrapper_box.add_box_constraints_to_composite(
                                     box_centers, box_orientations, box_sizes, joint_radii_cpp,

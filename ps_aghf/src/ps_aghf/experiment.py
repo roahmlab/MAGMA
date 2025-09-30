@@ -919,7 +919,7 @@ class Experiment:
                     )
 
             #cd
-            print(f"curr_AF={curr_AF} at s={s}, with curr_min_AF={self.curr_min_AF}")
+            #print(f"curr_AF={curr_AF} at s={s}, with curr_min_AF={self.curr_min_AF}")
             #print(f"curr_AF={curr_AF} at s={s}, with mu_e max equal to {np.max(mu_e)} and mu_e min equal to {np.min(mu_e)}")
             # # if AF encounter a flat
             if s - self.curr_min_s > 2.5 and abs(self.curr_min_AF - curr_AF) / curr_AF < 0.025:
@@ -1332,7 +1332,7 @@ class Experiment:
             print(f"Phase 2 integration completed in {t_solve_ph2:.2f} seconds")
             print(f"Total solve time: {t_solve_ph1 + t_solve_ph2:.2f} seconds")
             
-            ipdb.set_trace()
+            
             detailed_ph2 = self.compute_detailed_constraint_evolution(
                 sol, s_values, dims, pset, transformer, "PHASE 2"
             )
