@@ -1746,7 +1746,179 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
 
 }
 // *****************
+void AghfPybindWrapper::compute_AGHF_RHS_ALM_Interpolation(
+    const Eigen::Ref<MatX> x,
+    const Eigen::Ref<MatX> xd,
+    const Eigen::Ref<MatX> xdd,
+    const Eigen::Ref<MatX> mu_interp,
+    const int num_samples,
+    const Eigen::Ref<MatX> x0_x0d_x0dd,
+    const Eigen::Ref<MatX> xf_xfd_xfdd,
+    Eigen::Ref<MatX> AGHF_RHS_x,
+    Eigen::Ref<MatX> AGHF_RHS_mu_interp)
+{
+  //=== STEP 1: Build X_mat (same as barrier method) ===
+  x0 = x0_x0d_x0dd.row(0);
+  xf = xf_xfd_xfdd.row(0);
+  X_mat.resize(num_samples + 2, 2 * model.nv);
+  X_mat.row(0) = xf;
+  X_mat.block(1, 0, num_samples, 2 * model.nv) = x;
+  X_mat.row(num_samples + 1) = x0;
 
+  //=== STEP 2: Compute Chebyshev nodes and barycentric weights (same) ===
+  VecX cheb_points(num_samples + 2);
+  for (int j = 0; j <= num_samples + 1; ++j) {
+    cheb_points(j) = std::cos(M_PI * j / (num_samples + 1));
+  }
+
+  VecX lambda(num_samples + 2);
+  for (int j = 0; j <= num_samples + 1; ++j) {
+    double prod = 1.0;
+    for (int kk = 0; kk <= num_samples + 1; ++kk) {
+      if (kk == j) continue;
+      prod /= (cheb_points(j) - cheb_points(kk));
+    }
+    lambda(j) = prod;
+  }
+
+  //=== STEP 3: Interpolate states (same) ===
+  MatX X_interp(n_interpolation, 2 * model.nv);
+  X_interp.setZero();
+  MatX Xd_interp(n_interpolation, 2 * model.nv);
+  Xd_interp.setZero();
+  MatX dX_coef(num_samples + 2, n_interpolation);
+  dX_coef.setZero();
+  MatX dXd_coef(num_samples + 2, n_interpolation);
+  dXd_coef.setZero();
+
+  // Barycentric interpolation loop (EXACT SAME AS BARRIER METHOD)
+  for (size_t ii = 0; ii < n_interpolation; ++ii) {
+    const double t_i = (2.0 * (ii + 1) - n_interpolation - 1.0) / (n_interpolation + 1.0);
+
+    VecX delta(num_samples + 2);
+    for(int j = 0; j < num_samples + 2; ++j) {
+      delta(j) = t_i - cheb_points(j);
+    }
+
+    int k_eq = -1;
+    for (int k = 0; k < num_samples + 2; ++k) {
+      if (std::abs(delta(k)) < 1e-12) { k_eq = k; break; }
+    }
+
+    if (k_eq >= 0) {
+      // Exact node case
+      X_interp.row(ii) = X_mat.row(k_eq);
+
+      Eigen::RowVectorXd tmp = Eigen::RowVectorXd::Zero(2 * model.nv);
+      const double lamk = lambda(k_eq);
+      for (int j = 0; j < num_samples + 2; ++j) {
+        if (j != k_eq) {
+          const double coeff = (lambda(j) / lamk) / (cheb_points(k_eq) - cheb_points(j));
+          tmp.noalias() += coeff * (X_mat.row(k_eq) - X_mat.row(j));
+        }
+      }
+      Xd_interp.row(ii) = tmp;
+
+      dX_coef.col(ii).setZero();
+      dX_coef(k_eq, ii) = 1.0;
+
+      double dxd_coeff = 0.0;
+      for (int j = 0; j < num_samples + 2; ++j) {
+        if (j != k_eq) {
+          dxd_coeff += lambda(j) / (lamk * (cheb_points(k_eq) - cheb_points(j)));
+        }
+      }
+      dXd_coef.col(ii).setZero();
+      dXd_coef(k_eq, ii) = dxd_coeff;
+
+      continue;
+    }
+
+    // General barycentric case
+    Eigen::ArrayXd w  = lambda.array() / delta.array();
+    Eigen::ArrayXd w2 = lambda.array() / delta.array().square();
+    const double W  = w.sum();
+    const double S2 = w2.sum();
+
+    Eigen::RowVectorXd N  = (w.matrix().transpose()) * X_mat;
+    X_interp.row(ii) = N / W;
+
+    Eigen::RowVectorXd dN = -(w2.matrix().transpose()) * X_mat;
+    const double dW = -S2;
+    Xd_interp.row(ii) = (dN * W - N * dW) / (W * W);
+
+    for (int k = 0; k < num_samples + 2; ++k) {
+      dX_coef(k, ii) = w(k) / W;
+      dXd_coef(k, ii) = (-lambda(k) / (delta(k) * delta(k)) * W + lambda(k) / delta(k) * S2) / (W * W);
+    }
+
+     //=== STEP 4: Compute derivatives at interpolation points (ALM VERSION) ==
+
+    for (size_t k =0; k<num_samples){
+      // Accumulate gradient contributions from all interpolation points
+        VecX d_P_interp_dx_k = VecX::Zero(2 * model.nv);
+        VecX d_P_interp_dxd_k = VecX::Zero(2 * model.nv);
+      // For each interpolation point
+      for (size_t ii = 0; ii < n_interpolation; ++ii) {
+      // Compute H at interpolation point (needed for control Jacobians)
+      xp1 = X_interp.row(ii).head(model.nv);
+      xdp1 = Xd_interp.row(ii).head(model.nv);
+      CRBA_D(xp1, xdp1);
+
+      // Compute ALM derivatives at interpolation point WITH multipliers
+      // This returns (dP/dx, d/dt(dP/dxd)) at the interpolation point
+      VecX mu_interp_ii = mu_interp.row(ii);  // Multipliers for this interp point
+
+      std::pair<VecX, VecX> derivatives = 
+          alm_composite_penalty->compute_derivatives_with_multipliers(
+              X_interp.row(ii), Xd_interp.row(ii), Xd_interp.row(ii),  // Use Xd as xdd
+              mu_interp_ii,
+              H, H_dot, C_dot);  // H_dot, C_dot can be zero for now
+      
+      VecX d_penalty_dx_ii = derivatives.first;
+      VecX d_penalty_dxd_ii = derivatives.second;
+      // Chain through barycentric interpolation to Chebyshev node k
+      // Note: k+1 because k=0 is interior node index, but X_mat index is k+1
+      double alpha_k_ii = dX_coef(k+1, ii);  // Position coefficient
+      double beta_k_ii = dXd_coef(k+1, ii);  // Velocity coefficient
+      
+      d_P_interp_dx_k  += d_penalty_dx_ii * alpha_k_ii;
+      d_P_interp_dxd_k += d_penalty_dxd_ii * beta_k_ii;
+
+      }
+    // Compute G_inv at Chebyshev node k
+    xp1 = x.row(k).head(model.nv);
+    xp2 = x.row(k).tail(model.nv);
+    xdp1 = xd.row(k).head(model.nv);
+    xdp2 = xd.row(k).tail(model.nv);
+    CRBA_D(xp1, xdp1);
+    
+    
+    nonLinearEffects(model, data, xp1, xp2);
+    C = data.nle;
+    pino::computeRNEADerivatives(model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
+    C_dot = dC_dq * xdp1 + dC_dv * xdp2;
+    pino::computeABADerivatives(model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
+    
+    HinvTHinv = H_inv.transpose() * H_inv;
+    G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
+    
+    // Apply inverse metric and ADD to existing RHS (d/dt(dP/dxd) - dP/dx structure)
+    AGHF_RHS_x.row(k) += (G_inv * (d_P_interp_dxd_k - d_P_interp_dx_k)).transpose();
+
+
+
+    }
+
+    //=== STEP 5: Compute multiplier dynamics dmu_interp/ds ===
+  for (size_t ii = 0; ii < n_interpolation; ++ii) {
+    // Compute constraint violations at interpolation point
+    VecX mu_interp_ii = mu_interp.row(ii);
+    
+    AGHF_RHS_mu_interp.row(ii) = alm_composite_penalty->compute_multiplier_rhs(
+        X_interp.row(ii), Xd_interp.row(ii), mu_interp_ii);
+  }
+}
 
 void AghfPybindWrapper::compute_AGHF_RHS_ALM_PHASE1(
     const Eigen::Ref<MatX> x,
