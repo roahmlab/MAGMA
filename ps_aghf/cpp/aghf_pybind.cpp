@@ -102,5 +102,10 @@ PYBIND11_MODULE(aghf_pybind, m)
      .def("update_L_with_ALM",
           &AghfPybindWrapper::update_L_with_ALM)
      .def("update_L_with_ALM_phase1",
-          &AghfPybindWrapper::update_L_with_ALM_phase1);
+          &AghfPybindWrapper::update_L_with_ALM_phase1)
+     .def("set_n_interpolation",
+          &AghfPybindWrapper::set_n_interpolation)
+     .def("compute_AGHF_RHS_ALM_Interpolation",
+          &AghfPybindWrapper::compute_AGHF_RHS_ALM_Interpolation);
+     
 }

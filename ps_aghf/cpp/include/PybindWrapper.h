@@ -60,6 +60,8 @@ class AghfPybindWrapper
   using MatX = Eigen::MatrixXd;
   using Vec3 = Eigen::Vector3d;
   using Mat3 = Eigen::Matrix3d;
+  size_t n_interpolation = 0;  // Number of interpolation points
+
 
   // Augmented Lagrangian Parameters
   VecX inputLimitsLower_ALM, inputLimitsUpper_ALM;
@@ -196,6 +198,11 @@ class AghfPybindWrapper
   VecX x0dp1;
   VecX xfp1;
   VecX xfdp1;
+  
+  // interpolation constraints
+  VecX x0;
+  VecX xf;
+  MatX X_mat;
 
   MatX k_diag;
   MatX k_inv_diag;
@@ -781,7 +788,7 @@ void compute_ALM_penalty_terms(
    * @param[out] AGHF_RHS Matrix storing the RHS of the AGHF, with dimensions
    * (num_samples, 2 * N).
    */
-  
+  void set_n_interpolation(size_t n_interp);
    void compute_AGHF_RHS_ALM(
     const Eigen::Ref<MatX> x, // [num_tests × 4] states, for double pendu
     const Eigen::Ref<MatX> xd, //state derivatives 
@@ -803,6 +810,16 @@ void compute_AGHF_RHS_ALM_PHASE1(
     const Eigen::Ref<MatX> xf_xfd_xfdd,
     Eigen::Ref<MatX> AGHF_RHS_x,
     Eigen::Ref<MatX> AGHF_RHS_mu);
+void compute_AGHF_RHS_ALM_Interpolation(
+      const Eigen::Ref<MatX> x,
+      const Eigen::Ref<MatX> xd,
+      const Eigen::Ref<MatX> xdd,
+      const Eigen::Ref<MatX> mu_interp,
+      const int num_samples,
+      const Eigen::Ref<MatX> x0_x0d_x0dd,
+      const Eigen::Ref<MatX> xf_xfd_xfdd,
+      Eigen::Ref<MatX> AGHF_RHS_x,
+      Eigen::Ref<MatX> AGHF_RHS_mu_interp);
 
   void compute_AGHF_RHS_PHASE1(const Eigen::Ref<MatX> x,
                                 const Eigen::Ref<MatX> xd,

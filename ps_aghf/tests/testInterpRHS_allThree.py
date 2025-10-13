@@ -24,7 +24,7 @@ class TestAghfAugmentedLagrangianObstaclesRHS(unittest.TestCase):
         print(base_dir)
         
         # Load obstacle-specific data
-        fp_data_aghf_alm_obstacles = os.path.join(base_dir, "alm_flow/tests/data_all_constraints_newOrder.mat")  
+        fp_data_aghf_alm_obstacles = os.path.join(base_dir, "alm_flow/tests/data_interp_all_constraints.mat")  
         self.data = loadmat(fp_data_aghf_alm_obstacles)
 
         self.fp_urdf = os.path.abspath(os.path.join(base_dir_urdf, "urdfs/pendulums/pen-2.urdf"))
@@ -39,8 +39,8 @@ class TestAghfAugmentedLagrangianObstaclesRHS(unittest.TestCase):
         self.test_Xdd = np.transpose(self.data["test_Xdd"]).astype(dtype=np.double, order='F')  # [1000 × 4]
         
         # Obstacle-specific multipliers (size depends on num_obstacles * num_frames)
-        self.test_Mu = np.transpose(self.data["test_Mu"]).astype(dtype=np.double, order='F')    # [1000 × num_constraints]
-        
+        self.test_Mu = np.transpose(self.data["test_Mu_cheby"]).astype(dtype=np.double, order='F')    # [1000 × num_constraints]
+        self.test_Mu_interp = np.transpose(self.data["test_Mu_interp"]).astype(dtype=np.double, order='F') 
         #test_obs_raw = self.data["test_Obs"].astype(dtype=np.double, order='F')  # [4 × 1000]
         # Obstacle information: [x, y, z, radius] for each obstacle
         self.obstacles_info = self.data["test_Obs"].astype(dtype=np.double, order='F')  
@@ -79,6 +79,7 @@ class TestAghfAugmentedLagrangianObstaclesRHS(unittest.TestCase):
             Xd = self.test_Xd[ii, :].reshape(1, -1).astype(dtype=np.double, order='F')    # [1 × 4]
             Xdd = self.test_Xdd[ii, :].reshape(1, -1).astype(dtype=np.double, order='F')  # [1 × 4]
             Mu = self.test_Mu[ii, :].reshape(1, -1).astype(dtype=np.double, order='F')    # [1 × 2] - multipliers for this sample
+            Mu_interp = self.test_Mu_interp[ii, :].reshape(1, -1).astype(dtype=np.double, order='F') 
             u_max = self.test_Umax[0, :].reshape(-1, 1).astype(dtype=np.double, order='F')  # [2×1]
             u_min = (-1) * u_max  # Symmetric bounds
             state_lower = self.test_X_min[:, ii].reshape(-1, 1).astype(dtype=np.double, order='F')  # [4 × 1]
@@ -137,12 +138,36 @@ class TestAghfAugmentedLagrangianObstaclesRHS(unittest.TestCase):
             )
             
             
+            num_samples = 1
+            n_interpolation = 5
+            n_cheby_constraints = n_interpolate * 
+            builder.aghf_wrapper.set_n_interpolation(n_interpolation=n_interpolation)
             builder.aghf_wrapper.compute_AGHF_RHS_ALM(
                 X, Xd, Xdd, Mu,
                 1,  # num_samples = 1
                 self.X0_dX0_ddX0, self.Xf_dXf_ddXf, 
                 curr_dXi_ds, curr_dMu_ds
             )
+            # Compute Chebyshev RHS
+            dXi_ds = np.zeros((num_samples, 4), order='F')
+            dMu_cheby_ds = np.zeros((num_samples, n_cheby_constraints), order='F')
+
+            builder.aghf_wrapper.compute_AGHF_RHS_ALM(
+                X, Xd, Xdd, Mu,
+                num_samples, X0, Xf,
+                dXi_ds, dMu_cheby_ds
+            )
+
+            # Add interpolation contribution
+            dMu_interp_ds = np.zeros((n_interpolation, n_interp_constraints), order='F')
+
+            builder.aghf_wrapper.compute_AGHF_RHS_ALM_Interpolation(
+                X, Xd, Xdd, Mu_interp,
+                num_samples, X0, Xf,
+                dXi_ds,  # Modified in-place!
+                dMu_interp_ds
+            )
+
             
             # Store results
             mat_dXi_ds[:, ii] = curr_dXi_ds.flatten()

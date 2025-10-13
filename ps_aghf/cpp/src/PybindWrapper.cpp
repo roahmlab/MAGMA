@@ -1746,6 +1746,12 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
 
 }
 // *****************
+
+void AghfPybindWrapper::set_n_interpolation(size_t n_interp){
+
+    n_interpolation = n_interp;
+    std::cout << "Set n_interpolation = " << n_interpolation << std::endl;
+}
 void AghfPybindWrapper::compute_AGHF_RHS_ALM_Interpolation(
     const Eigen::Ref<MatX> x,
     const Eigen::Ref<MatX> xd,
@@ -1851,10 +1857,11 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_Interpolation(
       dX_coef(k, ii) = w(k) / W;
       dXd_coef(k, ii) = (-lambda(k) / (delta(k) * delta(k)) * W + lambda(k) / delta(k) * S2) / (W * W);
     }
+  }
 
      //=== STEP 4: Compute derivatives at interpolation points (ALM VERSION) ==
-
-    for (size_t k =0; k<num_samples){
+    #pragma omp parallel for
+    for (size_t k =0; k<num_samples; k++){
       // Accumulate gradient contributions from all interpolation points
         VecX d_P_interp_dx_k = VecX::Zero(2 * model.nv);
         VecX d_P_interp_dxd_k = VecX::Zero(2 * model.nv);
@@ -1916,7 +1923,7 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_Interpolation(
     VecX mu_interp_ii = mu_interp.row(ii);
     
     AGHF_RHS_mu_interp.row(ii) = alm_composite_penalty->compute_multiplier_rhs(
-        X_interp.row(ii), Xd_interp.row(ii), mu_interp_ii);
+        X_interp.row(ii), Xd_interp.row(ii), mu_interp_ii); //might have to transpose this?
   }
 }
 
