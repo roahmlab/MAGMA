@@ -155,6 +155,25 @@ ActivatedAugmentedLagrangianBoxPenalty::compute_derivatives_with_multipliers(
      return std::make_pair(d_penalty_dx,VecX::Zero(2 * model.nv));
 }
 
+std::pair<ActivatedPenaltyAugLag::VecX, ActivatedPenaltyAugLag::VecX> ActivatedAugmentedLagrangianBoxPenalty::get_dL_dx_dL_dxd(
+    const VecX& x, 
+    const VecX& xd, 
+    const VecX& mu,
+    const MatX& H) {
+    
+    // Option 1: Delegate to your existing function with default/zero values
+    VecX xdd = VecX::Zero(x.size());
+    MatX H_dot = MatX::Zero(H.rows(), H.cols());
+    VecX C_dot = VecX::Zero(x.size());
+    
+    return compute_derivatives_with_multipliers(x, xd, xdd, mu, H, H_dot, C_dot);
+    
+    // Option 2: Or implement directly if the logic is different
+    // VecX dL_dx = /* your computation */;
+    // VecX dL_dxd = /* your computation */;
+    // return std::make_pair(dL_dx, dL_dxd);
+}
+
 ActivatedPenaltyAugLag::VecX
 ActivatedAugmentedLagrangianBoxPenalty::compute_multiplier_rhs(
     const VecX& x, const VecX& xd, const VecX& mu) {

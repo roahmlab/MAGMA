@@ -532,12 +532,12 @@ class Experiment:
             g_obs = []
             #
             for sph_matrix in g_values_obs:
-                print(f"HERE")  # One matrix per time step
+               
                 max_violation = np.max(sph_matrix)
-                print(f"HERE2")
+                
                 if max_violation > 0:
                     g_obs.append(max_violation)
-            print(f"made it")
+            
             #
             # Process state violations
             #
@@ -906,22 +906,51 @@ class Experiment:
 
     def rootfn(self, s ,ps_values, g, user_data=None):
         try:
+            #if self.is_phase1 != "phase1":
             interior_nodes = self.curr_pset.p -1
             n_states = 2 * self.curr_pset.N
             
             n_states_flat = interior_nodes * n_states 
-            ps_values_mu = ps_values[n_states_flat:]
-            ps_values_states = ps_values[:n_states_flat]
+            # ps_values_mu = ps_values[n_states_flat:]
+            # ps_values_states = ps_values[:n_states_flat]
             #mu_e, dmu_e, ddmu_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.curr_aghf.get_mu_dmu_ddmu_evol(ps_values_mu.reshape(-1,1))
-            #
-            _, _, curr_AF = self.curr_aghf.get_action_functional_with_ALM(
-                        ps_values_states, ps_values_mu, 1e-2,self.is_phase1
-                    )
+            dims = self.curr_pset.get_dimensions()
+
+            if self.curr_pset.use_interpolation:
+                # Strip interpolation multipliers for action functional computation
+                n_mu_cheby_flat = dims['n_multipliers'] * interior_nodes
+                ps_values_states = ps_values[:n_states_flat]
+                ps_values_mu_cheby = ps_values[n_states_flat:n_states_flat + n_mu_cheby_flat]
+                ps_values_mu_interp = ps_values[n_states_flat + n_mu_cheby_flat:]  # Extract interp multipliers
+            else:
+                # Original behavior
+                ps_values_states = ps_values[:n_states_flat]
+                ps_values_mu_cheby = ps_values[n_states_flat:]
+                ps_values_mu_interp = None
+            
+            # Xi_e_ini, dXi_e_ini, ddXi_e_ini, X0_dX0_ddX0_ini, Xf_dXf_ddXf_ini = self.curr_aghf.get_Xi_dXi_ddXi_evol(ps_values_states)
+            # mu_e_ini, dmu_e_ini, ddmu_e_ini, mu0_dmu0_ddmu0_ini, muf_dmuf_ddmuf_ini = self.curr_aghf.get_mu_dmu_ddmu_evol(ps_values_mu_cheby.reshape(-1,1))
+
+            # d_ps_values_ds_ini = self.curr_aghf.compute_d_ps_values_ds(Xi_e_ini, mu_e_ini, dXi_e_ini, ddXi_e_ini, X0_dX0_ddX0_ini, Xf_dXf_ddXf_ini)
+            # norm_dps_values_ds_ini = np.linalg.norm(d_ps_values_ds_ini, ord=np.inf)
+            if self.is_phase1 == "phase1":
+                _, curr_AF, _ = self.curr_aghf.get_action_functional_with_ALM(
+                            ps_values_states, ps_values_mu_cheby, 1e-2,self.is_phase1,ps_values_mu_interp
+                        )
+            else:
+                _, _, curr_AF = self.curr_aghf.get_action_functional_with_ALM(
+                            ps_values_states, ps_values_mu_cheby, 1e-2,self.is_phase1,ps_values_mu_interp
+                        )
+                
+            # _, curr_AF, _ = self.curr_aghf.get_action_functional_with_ALM(
+            #                 ps_values_states, ps_values_mu_cheby, 1e-2,self.is_phase1,ps_values_mu_interp
+            #             )
+
 
             #cd
             #print(f"curr_AF={curr_AF} at s={s}, with curr_min_AF={self.curr_min_AF}")
             #print(f"curr_AF={curr_AF} at s={s}, with mu_e max equal to {np.max(mu_e)} and mu_e min equal to {np.min(mu_e)}")
-            # # if AF encounter a flat
+            #if AF encounter a flat
             if s - self.curr_min_s > 2.5 and abs(self.curr_min_AF - curr_AF) / curr_AF < 0.025:
                 self.curr_truncate_s = s
                 self.curr_truncate_AF = curr_AF
@@ -934,7 +963,7 @@ class Experiment:
                 self.curr_min_AF = curr_AF
                 self.curr_min_ps_values = ps_values
                 g[0] = 1
-            # if AF increase by RHS percent from the most recent minumum
+            #if AF increase by RHS percent from the most recent minumum
             elif (curr_AF - self.curr_min_AF) / self.curr_min_AF > 0.2:
                 self.curr_truncate_s = s
                 self.curr_truncate_AF = curr_AF
@@ -953,6 +982,31 @@ class Experiment:
             print(f"Error in rootfn at s={s}: {e}")
             g[0] = -1.0  # Stop integration on error
 
+    def _strip_interpolation_multipliers(self, sol, pset):
+        """Remove interpolation multipliers from solution for post-processing
+        
+        Args:
+            sol: full solution array with shape (n_timesteps, total_dim_flat)
+            pset: parameter set
+        
+        Returns:
+            sol_stripped: solution with only [states; mu_cheby], shape (n_timesteps, n_states_flat + n_mu_cheby_flat)
+        """
+        if not pset.use_interpolation:
+            return sol  # Nothing to strip
+        
+        dims = pset.get_dimensions()
+        interior_nodes = pset.p - 1
+        n_states_flat = dims['n_states'] * interior_nodes
+        n_mu_cheby_flat = dims['n_multipliers'] * interior_nodes
+        
+        # Extract only states and Chebyshev multipliers
+        sol_stripped = sol[:, :n_states_flat + n_mu_cheby_flat]
+        
+        print(f"Stripped interpolation multipliers: {sol.shape} -> {sol_stripped.shape}")
+        
+        return sol_stripped
+    
     def run_ALM_two_phase(self, pset, pset_ph1=None, mode="ALM", use_jacobian=False, 
                       skip_ph1=False, force_ph2=False, return_separate_results=False,phase1_only=False):
         """
@@ -987,10 +1041,12 @@ class Experiment:
         action_functional_end_ph1 = None
         penalty_end_ph1 = None
         action_functional_with_penalty_end_ph1 = None
+
         max_g_ph1_ini = None
         max_g_ph1_fin = None
         max_g_ph2_ini = None
         max_g_ph2_fin = None
+
         norm_dps_values_ds_ini = None
         norm_dps_values_ds_fin = None
         # detailed_ph1 = []
@@ -1039,15 +1095,16 @@ class Experiment:
                 aghf_alm_ph1 = Aghf(pset=pset_ph1, mode="ALM_phase1", use_jacobian=use_jacobian,
                                scaling=getattr(pset_ph1, "time_scaling_factor", 1.0))
                 print("Phase 1 ALM solver initialized")
+                aghf_alm_ph1.n_interpolation = 5
                 self.curr_aghf = aghf_alm_ph1
                 # Phase 1 initial conditions
                 y0_alm_ph1 = pset_ph1.init_ps_values.reshape(-1)
                 print(f"Phase 1 initial conditions shape: {y0_alm_ph1.shape}")
 
-                expected_dim = dims['total_dim'] * (pset.p-1)
-                if y0_alm_ph1.shape[0] != expected_dim:
-                    raise ValueError(f"Phase 1 initial conditions dimension {y0_alm_ph1.shape[0]} "
-                                f"doesn't match expected {expected_dim}")
+                # expected_dim = dims['total_dim'] * (pset.p-1)
+                # if y0_alm_ph1.shape[0] != expected_dim:
+                #     raise ValueError(f"Phase 1 initial conditions dimension {y0_alm_ph1.shape[0]} "
+                #                 f"doesn't match expected {expected_dim}")
                 #
                 t_ini_ph1 = time.time()
                 self.curr_pset = pset_ph1
@@ -1062,27 +1119,92 @@ class Experiment:
                 #
                 t_solve_ph1 = time.time() - t_ini_ph1
                 sol_ph1 = res_ph1.values.y
+                y0_alm_ph2 = sol_ph1[-1]
                 s_values = res_ph1.values.t
                 # 
                 # best_idx = np.clip(int(np.round(self.curr_min_s)), 0, len(sol_ph1) - 1)
                 # sol_ph1 = sol_ph1[:best_idx, :]
                 # s_values= s_values[:best_idx]
+                sol_ph1 = self._strip_interpolation_multipliers(sol_ph1, pset_ph1)
                 print(f"Phase 1 integration completed in {t_solve_ph1:.2f} seconds")
                 
-                #ipdb.set_trace()
+                
                 ##-----act func comp
                 ps_values_states_ph1 = sol_ph1[:,:n_states_flat]
                 ps_values_mu_ph1 = sol_ph1[:, n_states_flat:]
                   
                 ps_values_states_start = ps_values_states_ph1[0, :]
                 ps_values_mu_start = ps_values_mu_ph1[0, :]
+                detailed_metrics_interp_ph1 = {
+                    'ini': {}, 'fin': {}
+                }
+                num_steps = int((2 / dt) + 1)
+                t = np.linspace(aghf_alm_ph1.cheb_t[0], aghf_alm_ph1.cheb_t[-1], num_steps)
+                    #The interpolation stuff
+                if aghf_alm_ph1.n_interpolation != 0:
+                    
 
+                    X_spec_t, Xd_spec_t = aghf_alm_ph1.get_X_Xd_spec_t(ps_values_states_start, t)
+                    n_interpolation = aghf_alm_ph1.n_interpolation
+                    
+                    t_interpolation = np.array([
+                    (2.0 * (ii + 1) - n_interpolation - 1.0) / (n_interpolation + 1.0)
+                    for ii in range(n_interpolation)
+                    ])
+                    interp_indices = np.array([np.argmin(np.abs(t - val)) for val in t_interpolation])
+                    X_all = []
+                    Xd_all = []
+
+                    for i in interp_indices:
+                        X_interp = X_spec_t[i]
+                        Xd_interp = Xd_spec_t[i]
+                        X_all.append(X_interp)
+                        Xd_all.append(Xd_interp)
+
+                    X_matrix = np.vstack(X_all)  # Shape: (5, 14)
+                    Xd_matrix = np.vstack(Xd_all)  # Shape: (5, 14)
+                    X_matrix = np.asfortranarray(X_matrix[1:-1, :])
+                    Xd_matrix = np.asfortranarray(Xd_matrix[1:-1, :])
+
+                    
+                    
+                    detailed_metrics_interp_ph1['ini'] = self.get_detailed_constraint_analysis(pset, X_matrix, Xd_matrix)
+
+
+
+                #g_obs_interp, g_state_interp, g_input_interp, g_boxes_interp = self.get_constraint_violations(pset, X_matrix, Xd_matrix)
+                # End of interpolation stuff
+
+                
                 action_functional_start_ph1, penalty_start_ph1, action_functional_with_penalty_start_ph1 = aghf_alm_ph1.get_action_functional_with_ALM(
                     ps_values_states_start, ps_values_mu_start, dt, "phase1"
                 )
 
                 ps_values_states_end = ps_values_states_ph1[-1, :]  # or [num_trajectories_ph1-1, :]
                 ps_values_mu_end = ps_values_mu_ph1[-1, :]
+                #Interpolation stuff----
+                if aghf_alm_ph1.n_interpolation != 0:
+                    X_spec_t, Xd_spec_t = aghf_alm_ph1.get_X_Xd_spec_t(ps_values_states_end, t)
+
+
+                    X_all = []
+                    Xd_all = []
+
+                    for i in interp_indices:
+                        X_interp = X_spec_t[i]
+                        Xd_interp = Xd_spec_t[i]
+                        X_all.append(X_interp)
+                        Xd_all.append(Xd_interp)
+
+                    X_matrix = np.vstack(X_all)  # Shape: (5, 14)
+                    Xd_matrix = np.vstack(Xd_all)  # Shape: (5, 14)
+                    X_matrix = np.asfortranarray(X_matrix[1:-1, :])
+                    Xd_matrix = np.asfortranarray(Xd_matrix[1:-1, :])
+                    
+
+                    detailed_metrics_interp_ph1['fin'] = self.get_detailed_constraint_analysis(pset, X_matrix, Xd_matrix)
+                #Interp ends
+                
 
                 action_functional_end_ph1, penalty_end_ph1, action_functional_with_penalty_end_ph1 = aghf_alm_ph1.get_action_functional_with_ALM(
                     ps_values_states_end, ps_values_mu_end, dt , "phase1"
@@ -1111,6 +1233,7 @@ class Experiment:
                     sol_ph1, s_values, dims, pset_ph1, transformer, "PHASE 1"
                 )
                 
+                
                 max_g_evolution = {
                 'state_limits': [],
                 'input_limits': [], 
@@ -1128,7 +1251,13 @@ class Experiment:
                     current_states = current_solution[:dims['n_states'] * (pset.p-1)].reshape(dims['n_states'], (pset.p-1))
                     # Transform to physical coordinates
                     X_curr = transformer.encode(current_states)
+                    
+                    
+                    
+
                     Xd_curr = np.dot(pset.D, X_curr).astype(dtype=np.double, order='F')
+                    
+                    
                     g_obs, g_state, g_input, g_boxes = self.get_constraint_violations(pset, X_curr, Xd_curr)
 
                     #
@@ -1227,10 +1356,10 @@ class Experiment:
                 print("flag_post_phase1: ", flag_post_phase1)
                 if flag_post_phase1:
                     print("Phase 1 Success!")
-                    y0_alm_ph2 = sol_ph1[-1]  # Use Phase 1 solution as Phase 2 initial guess
+                    #y0_alm_ph2 = sol_ph1[-1]  # Use Phase 1 solution as Phase 2 initial guess
                 elif force_ph2:
                     print("Phase 1 Failed but forcing Phase 2!")
-                    y0_alm_ph2 = sol_ph1[-1]
+                    #y0_alm_ph2 = sol_ph1[-1]
                 else:
                     print("Phase 1 failed!")
                     result = ResultBase(sol=[], t_solve_ph1=t_solve_ph1, t_solve_ph2=0.0,
@@ -1267,10 +1396,11 @@ class Experiment:
                            scaling=getattr(pset, "time_scaling_factor", 1.0))
             print("Phase 2 ALM solver initialized")
             print(f"Phase 2 initial conditions shape: {y0_alm_ph2.shape}")
+            
             expected_dim = dims['total_dim'] * (pset.p-1)
-            if y0_alm_ph2.shape[0] != expected_dim:
-                raise ValueError(f"Phase 2 initial conditions dimension {y0_alm_ph2.shape[0]} "
-                            f"doesn't match expected {expected_dim}")
+            # if y0_alm_ph2.shape[0] != expected_dim:
+            #     raise ValueError(f"Phase 2 initial conditions dimension {y0_alm_ph2.shape[0]} "
+            #                 f"doesn't match expected {expected_dim}")
             t_ini_ph2 = time.time()
             self.curr_aghf = aghf_alm_ph2
             res_ph2 = odeint(rhsfun=aghf_alm_ph2.rhs_pde_scikits_timescaling_ALM,
@@ -1282,6 +1412,7 @@ class Experiment:
             t_solve_ph2 = time.time() - t_ini_ph2
             sol = res_ph2.values.y
             s_values = res_ph2.values.t
+            sol = self._strip_interpolation_multipliers(sol, pset)
             best_idx = np.clip(int(np.round(self.curr_min_s)), 0, len(sol) - 1)
             # if best_idx == 0:
             #     sol = sol[:1, :]
@@ -1295,12 +1426,34 @@ class Experiment:
             ps_values_states_ph2 = sol[:,:n_states_flat]
             ps_values_mu_ph2 = sol[:, n_states_flat:]
 
-            ##
+            detailed_metrics_interp_ph2 = {
+                    'ini': {}, 'fin': {}
+                }
+            
             num_points = int((2 / dt) + 1)
             t = np.linspace(-1, 1, num_points)
+            t_interp = np.linspace(aghf_alm_ph1.cheb_t[0], aghf_alm_ph1.cheb_t[-1], num_steps)
             # Compute for initial trajectory (index 0)
             ps_values_states_only_ini = ps_values_states_ph2[0,:]
             ps_values_mu_only_ini = ps_values_mu_ph2[0,:]
+            if aghf_alm_ph1.n_interpolation != 0:
+                #Interpolation
+                X_spec_t, Xd_spec_t = aghf_alm_ph1.get_X_Xd_spec_t(ps_values_states_only_ini, t_interp)
+                X_all = []
+                Xd_all = []
+                for i in interp_indices:
+                    X_interp = X_spec_t[i]
+                    Xd_interp = Xd_spec_t[i]
+                    X_all.append(X_interp)
+                    Xd_all.append(Xd_interp)
+                X_matrix = np.vstack(X_all)  # Shape: (5, 14)
+                Xd_matrix = np.vstack(Xd_all)  # Shape: (5, 14)
+                X_matrix = np.asfortranarray(X_matrix[1:-1, :])
+                Xd_matrix = np.asfortranarray(Xd_matrix[1:-1, :])
+                detailed_metrics_interp_ph2['ini'] = self.get_detailed_constraint_analysis(pset, X_matrix, Xd_matrix)
+                #End of Interpolation
+
+
 
             Xi_e_ini, dXi_e_ini, ddXi_e_ini, X0_dX0_ddX0_ini, Xf_dXf_ddXf_ini = aghf_alm_ph2.get_Xi_dXi_ddXi_evol(ps_values_states_only_ini)
             mu_e_ini, dmu_e_ini, ddmu_e_ini, mu0_dmu0_ddmu0_ini, muf_dmuf_ddmuf_ini = aghf_alm_ph2.get_mu_dmu_ddmu_evol(ps_values_mu_only_ini.reshape(-1,1))
@@ -1318,9 +1471,25 @@ class Experiment:
 
             Xi_e_fin, dXi_e_fin, ddXi_e_fin, X0_dX0_ddX0_fin, Xf_dXf_ddXf_fin = aghf_alm_ph2.get_Xi_dXi_ddXi_evol(ps_values_states_only_fin)
             mu_e_fin, dmu_e_fin, ddmu_e_fin, mu0_dmu0_ddmu0_fin, muf_dmuf_ddmuf_fin = aghf_alm_ph2.get_mu_dmu_ddmu_evol(ps_values_mu_only_fin.reshape(-1,1))
+            #Interpolation
+            X_spec_t, Xd_spec_t = aghf_alm_ph1.get_X_Xd_spec_t(ps_values_states_only_fin, t_interp)
+
+            X_all = []
+            Xd_all = []
+            for i in interp_indices:
+                X_interp = X_spec_t[i]
+                Xd_interp = Xd_spec_t[i]
+                X_all.append(X_interp)
+                Xd_all.append(Xd_interp)
+            X_matrix = np.vstack(X_all)  # Shape: (5, 14)
+            Xd_matrix = np.vstack(Xd_all)  # Shape: (5, 14)
+            X_matrix = np.asfortranarray(X_matrix[1:-1, :])
+            Xd_matrix = np.asfortranarray(Xd_matrix[1:-1, :])
+            detailed_metrics_interp_ph2['fin'] = self.get_detailed_constraint_analysis(pset, X_matrix, Xd_matrix)
+            #interpolation ends
+
 
             
-
             # Add u_sq computation for final trajectory
             q_fin, qd_fin, qdd_fin = aghf_alm_ph2.get_q_qd_qdd(ps_values_states_only_fin, t)
             u_sq_U_mat_fin = self.compute_u_sq(q_fin, qd_fin, qdd_fin, dt)
@@ -1398,7 +1567,7 @@ class Experiment:
                 
                 max_g_evolution_ph2['overall'].append(np.max(all_violations) if len(all_violations) > 0 else 0)
             
-            #
+            
             max_g_ph2_ini = max_g_evolution_ph2['overall'][0]
             max_g_ph2_fin = max_g_evolution_ph2['overall'][-1]
             # Final solution analysis using your existing check_traj
@@ -1411,8 +1580,8 @@ class Experiment:
             self.check_traj(pset, X_fin, Xd_fin,True)
             # Extract final multipliers
             final_matrix = final_solution.reshape(dims['total_dim'], pset.p - 1)
-            states_fin, mu_fin = pset.extract_states_and_multipliers(final_matrix)
-            print(f"Final multiplier range: [{np.min(mu_fin):.3e}, {np.max(mu_fin):.3e}]")
+            # states_fin, mu_fin = pset.extract_states_and_multipliers(final_matrix)
+            # print(f"Final multiplier range: [{np.min(mu_fin):.3e}, {np.max(mu_fin):.3e}]")
         except Exception as err:
             print(f"Phase 2 ALM integration failed: {err}")
             
@@ -1479,7 +1648,52 @@ class Experiment:
         num_g_box_ph2_fin=detailed_ph2['fin']['num_g_box'] if 'detailed_ph2' in locals() else None,
         average_box_vio_ph2_fin=detailed_ph2['fin']['average_box_vio'] if 'detailed_ph2' in locals() else None,
         max_percentage_state_ph2_fin=detailed_ph2['fin']['max_percentage_state'] if 'detailed_ph2' in locals() else None,
-        num_percentage_state_ph2_fin=detailed_ph2['fin']['num_percentage_state'] if 'detailed_ph2' in locals() else None
+        num_percentage_state_ph2_fin=detailed_ph2['fin']['num_percentage_state'] if 'detailed_ph2' in locals() else None,
+
+        # Phase 1 interpolation metrics
+        max_g_box_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['max_g_box'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_g_box_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['num_g_box'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        average_box_vio_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['average_box_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        max_percentage_state_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['max_percentage_state'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_percentage_state_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['num_percentage_state'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        
+        max_g_box_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['max_g_box'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_g_box_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['num_g_box'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        average_box_vio_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['average_box_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        max_percentage_state_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['max_percentage_state'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_percentage_state_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['num_percentage_state'] if 'detailed_metrics_interp_ph1' in locals() else None,
+
+
+        # Phase 2 interpolation metrics
+        max_g_box_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['max_g_box'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_g_box_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['num_g_box'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        average_box_vio_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['average_box_vio'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        max_percentage_state_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['max_percentage_state'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_percentage_state_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['num_percentage_state'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        
+        max_g_box_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['max_g_box'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_g_box_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['num_g_box'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        average_box_vio_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['average_box_vio'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        max_percentage_state_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['max_percentage_state'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_percentage_state_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['num_percentage_state'] if 'detailed_metrics_interp_ph2' in locals() else None,
+
+        # Phase 1 obs interpolation metrics
+        max_g_obs_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['max_g_obs'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_g_obs_vio_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['num_g_obs_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        average_obs_vio_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['average_obs_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        
+        max_g_obs_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['max_g_obs'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_g_obs_vio_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['num_g_obs_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        average_obs_vio_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['average_obs_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        
+        # Phase 2 obs interpolation metrics
+        max_g_obs_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['max_g_obs'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_g_obs_vio_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['num_g_obs_vio'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        average_obs_vio_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['average_obs_vio'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        
+        max_g_obs_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['max_g_obs'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_g_obs_vio_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['num_g_obs_vio'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        average_obs_vio_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['average_obs_vio'] if 'detailed_metrics_interp_ph2' in locals() else None
         )
         self.store_experiment(result_full)
 

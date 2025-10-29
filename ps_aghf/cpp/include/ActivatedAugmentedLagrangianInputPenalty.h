@@ -26,7 +26,9 @@ class ActivatedAugmentedLagrangianInputPenalty : public ActivatedPenaltyAugLag{
 
     
     // New methods that handle ALM updoots
-   
+   std::pair<VecX,VecX>get_dL_dx_dL_dxd(
+        const VecX& x, const VecX& xd, const VecX& mu,
+        const MatX& H)  override;
     
     VecX compute_multiplier_rhs(
         const VecX& x, const VecX& xd, const VecX& mu) override;

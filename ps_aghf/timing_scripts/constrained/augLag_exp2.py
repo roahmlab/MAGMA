@@ -22,7 +22,7 @@ from ps_aghf.boxes import Boxes
 base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 #FOLDER_SCENARIOS = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
 FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/kinova_from_aghf_soln_exp2/")
-base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/exp2/ACC_FINAL"
+base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/fresh_alm_tables/AHHHH"
 
 # Parameters common to all runs
 N = 7
@@ -147,7 +147,9 @@ scenario_names = ['scenario_h_3_p7_from_aghf', 'scenario_e_5_p7_from_aghf',
                   'scenario_h_10_p7_from_aghf', 'scenario_e_7_p7_from_aghf', 
                   'scenario_h_7_p7_from_aghf', 'scenario_e_4_p7_from_aghf', 
                   'scenario_h_8_p7_from_aghf', 'scenario_e_3_p7_from_aghf']
-#scenario_names = ['scenario_h_3_p7_from_aghf']
+
+#scenario_names = ['scenario_e_5_p7_from_aghf']
+
 #scenario_names = ['scenario_h_3_p7_from_aghf']
 #scenario_names = ['scenario_e_5_p7_from_aghf']
 
@@ -289,10 +291,10 @@ for ii in range(n_repeats):
                             
                             pset = ParameterSetActivatedCompositeALM(
                                 p=p, N=N, X0=x0, Xf=xf, name=f"{RUN_NAME}_{scenario_name}", 
-                                s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, 
+                                s_max=500, k=k, abs_tol=abs_tol, rel_tol=rel_tol, 
                                 method_name=METHOD_NAME, max_steps=MAX_STEPS, ns_points=NS_POINTS, 
                                 j_type=j_type, fp_urdf=fp_urdf,
-                                constraint_list=constraint_list
+                                constraint_list=constraint_list,use_interpolation=False, n_interpolation=5
                             )
                             all_psets_ph2 = [pset]
                             pset_ph1 = ParameterSetActivatedCompositeALM(
@@ -300,7 +302,7 @@ for ii in range(n_repeats):
                                 s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, 
                                 method_name=METHOD_NAME, max_steps=MAX_STEPS, ns_points=NS_POINTS, 
                                 j_type=j_type, fp_urdf=fp_urdf,
-                                constraint_list=constraint_list_ph1
+                                constraint_list=constraint_list_ph1,use_interpolation=False, n_interpolation=5
                             )
                             print("SCENARIO_NAME:",scenario_name)
                             #ipdb.set_trace()

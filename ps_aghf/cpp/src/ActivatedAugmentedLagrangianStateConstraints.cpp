@@ -160,6 +160,62 @@ ActivatedAugmentedLagrangianStateConstraints::compute_derivatives_with_multiplie
     return std::make_pair(d_penalty_dx, d_dt_d_penalty_dxd);
 }
 
+std::pair<ActivatedPenaltyAugLag::VecX, ActivatedPenaltyAugLag::VecX> 
+ActivatedAugmentedLagrangianStateConstraints::get_dL_dx_dL_dxd(
+    const VecX& x, const VecX& xd, const VecX& mu,
+    const MatX& H)
+{
+    if (x.size() != 2 * model.nv || xd.size() != 2 * model.nv) {
+        throw std::invalid_argument("State dimensions mismatch!");
+    }
+    if (mu.size() != 4 * model.nv) {
+        throw std::invalid_argument("Multiplier dimensions mismatch!");
+    }
+
+    // Initialize derivatives
+    VecX d_penalty_dx = VecX::Zero(2 * model.nv);
+    VecX d_penalty_dxd = VecX::Zero(2 * model.nv);  // Stays zero - no velocity dependence
+
+    for(int j = 0; j < 2 * model.nv; j++) {
+        // Upper and lower constraints
+        double g_upper = upper_cons->compute_value(x(j), stateLimitsUpper(j));
+        double g_lower = lower_cons->compute_value(x(j), stateLimitsLower(j));
+
+        // Activation functions
+        double S_g_upper = activation_ins->compute_value(g_upper);
+        double dS_dg_upper = activation_ins->compute_derivative(g_upper);
+        
+        double S_g_lower = activation_ins->compute_value(g_lower);
+        double dS_dg_lower = activation_ins->compute_derivative(g_lower);
+        
+        // Derived quantities
+        double mu_lower = mu(2*j);
+        double mu_upper = mu(2*j + 1);
+        
+        double smooth_relu_upper = g_upper * S_g_upper;
+        double smooth_relu_lower = g_lower * S_g_lower;
+        
+        // [S(g) + g * dS/dg]
+        double combined_deriv_upper = S_g_upper + g_upper * dS_dg_upper;
+        double combined_deriv_lower = S_g_lower + g_lower * dS_dg_lower;
+
+        // Constraint gradients
+        double dg_dx_upper = upper_cons->compute_derivative(x(j), stateLimitsUpper(j));  // +1
+        double dg_dx_lower = lower_cons->compute_derivative(x(j), stateLimitsLower(j));  // -1
+        
+        // ∂L_aug/∂x
+        double force_upper = (mu_upper * combined_deriv_upper + 
+                             2*k_cons * smooth_relu_upper * combined_deriv_upper) * dg_dx_upper;
+        
+        double force_lower = (mu_lower * combined_deriv_lower + 
+                             2*k_cons * smooth_relu_lower * combined_deriv_lower) * dg_dx_lower;
+
+        d_penalty_dx(j) += force_upper + force_lower;
+    }
+    
+    return std::make_pair(d_penalty_dx, d_penalty_dxd);
+}
+
 // ActivatedPenaltyAugLag::VecX 
 // ActivatedAugmentedLagrangianStateConstraints::compute_multiplier_rhs(
 //     const VecX& x, const VecX& xd, const VecX& mu) {
@@ -203,36 +259,11 @@ ActivatedAugmentedLagrangianStateConstraints::compute_multiplier_rhs(
         double g_lower = lower_cons->compute_value(x(j), stateLimitsLower(j));
         double S_g_lower = activation_ins->compute_value(g_lower);
         
-        // DEBUG: Print all values
-        // std::cout << "j=" << j << ":" << std::endl;
-        // std::cout << "  x(" << j << ")=" << x(j) << std::endl;
-        // std::cout << "  lower_limit=" << stateLimitsLower(j) << ", upper_limit=" << stateLimitsUpper(j) << std::endl;
-        // std::cout << "  g_lower=" << g_lower << ", g_upper=" << g_upper << std::endl;
-        // std::cout << "  S_g_lower=" << S_g_lower << ", S_g_upper=" << S_g_upper << std::endl;
-        // std::cout << "  smooth_relu_lower=" << (g_lower * S_g_lower) << std::endl;
-        // std::cout << "  smooth_relu_upper=" << (g_upper * S_g_upper) << std::endl;
-        // std::cout << "  dmu_ds[" << (2*j) << "]=" << (g_lower * S_g_lower) << std::endl;
-        // std::cout << "  dmu_ds[" << (2*j+1) << "]=" << (g_upper * S_g_upper) << std::endl;
-        // std::cout << std::endl;
-        // double p_lower = 1e3 + 1e6*g_lower;
-        // double p_upper = 1e3 + 1e6*g_upper;
-        
-        // if (g_lower > 1e-6 && g_lower < 1) {
-        //         dmu_ds(2*j) = (g_lower * S_g_lower)+ 1.00;
-        //     } 
-        // else {
-        //         dmu_ds(2*j) = g_lower * S_g_lower;  // smooth_relu(g)
-        //     }
-        
-        // if (g_upper > 1e-6 && g_upper < 1) {
-        //         dmu_ds(2*j + 1) = (g_upper * S_g_upper)+ 1.00;
-        //     } 
-        // else {
-        //         dmu_ds(2*j + 1) = g_upper * S_g_upper;  // smooth_relu(g)
-        //     }
         
         
         
+        //std::cout << " In state constraints lower, Constraint " << 2*j << ": g=" << g_lower << ", S_g=" << S_g_lower << ", smooth_relu=" << (g_lower * S_g_lower) << std::endl;
+        //std::cout << " In state constraints upper, Constraint " << 2*j+1 << ": g=" << g_upper << ", S_g=" << S_g_upper << ", smooth_relu=" << (g_upper * S_g_upper) << std::endl;
         
         dmu_ds(2*j) = g_lower * S_g_lower;      // smooth_relu(g_lower)
         dmu_ds(2*j+1) = g_upper * S_g_upper;   // smooth_relu(g_upper)

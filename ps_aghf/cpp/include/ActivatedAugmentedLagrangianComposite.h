@@ -30,6 +30,11 @@ public:
         const VecX& x, const VecX& xd, const VecX& xdd, const VecX& mu,
         const MatX& H, const MatX& H_dot, const VecX& C_dot) override;
     
+    
+    std::pair<VecX,VecX>get_dL_dx_dL_dxd(
+        const VecX& x, const VecX& xd, const VecX& mu,
+        const MatX& H)  override;
+    
     VecX compute_multiplier_rhs(const VecX& x, const VecX& xd, const VecX& mu) override;
 
     // Utility methods

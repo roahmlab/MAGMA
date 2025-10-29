@@ -145,6 +145,53 @@ class PostProcessing:
         average_box_vio_ph2_fin = post_aghf.first_result.average_box_vio_ph2_fin
         max_percentage_state_ph2_fin = post_aghf.first_result.max_percentage_state_ph2_fin
         num_percentage_state_ph2_fin = post_aghf.first_result.num_percentage_state_ph2_fin
+
+        # Phase 1 ini interpolation metrics
+        max_g_box_ph1_ini_interp = post_aghf.first_result.max_g_box_ph1_ini_interp
+        num_g_box_ph1_ini_interp = post_aghf.first_result.num_g_box_ph1_ini_interp
+        average_box_vio_ph1_ini_interp = post_aghf.first_result.average_box_vio_ph1_ini_interp
+        max_percentage_state_ph1_ini_interp = post_aghf.first_result.max_percentage_state_ph1_ini_interp
+        num_percentage_state_ph1_ini_interp = post_aghf.first_result.num_percentage_state_ph1_ini_interp
+
+        # Phase 1 fin interpolation metrics
+        max_g_box_ph1_fin_interp = post_aghf.first_result.max_g_box_ph1_fin_interp
+        num_g_box_ph1_fin_interp = post_aghf.first_result.num_g_box_ph1_fin_interp
+        average_box_vio_ph1_fin_interp = post_aghf.first_result.average_box_vio_ph1_fin_interp
+        max_percentage_state_ph1_fin_interp = post_aghf.first_result.max_percentage_state_ph1_fin_interp
+        num_percentage_state_ph1_fin_interp = post_aghf.first_result.num_percentage_state_ph1_fin_interp
+
+        # Phase 2 ini interpolation metrics
+        max_g_box_ph2_ini_interp = post_aghf.first_result.max_g_box_ph2_ini_interp
+        num_g_box_ph2_ini_interp = post_aghf.first_result.num_g_box_ph2_ini_interp
+        average_box_vio_ph2_ini_interp = post_aghf.first_result.average_box_vio_ph2_ini_interp
+        max_percentage_state_ph2_ini_interp = post_aghf.first_result.max_percentage_state_ph2_ini_interp
+        num_percentage_state_ph2_ini_interp = post_aghf.first_result.num_percentage_state_ph2_ini_interp
+
+        # Phase 2 fin interpolation metrics
+        max_g_box_ph2_fin_interp = post_aghf.first_result.max_g_box_ph2_fin_interp
+        num_g_box_ph2_fin_interp = post_aghf.first_result.num_g_box_ph2_fin_interp
+        average_box_vio_ph2_fin_interp = post_aghf.first_result.average_box_vio_ph2_fin_interp
+        max_percentage_state_ph2_fin_interp = post_aghf.first_result.max_percentage_state_ph2_fin_interp
+        num_percentage_state_ph2_fin_interp = post_aghf.first_result.num_percentage_state_ph2_fin_interp
+
+        # Phase 1 obs interpolation metrics
+        max_g_obs_ph1_ini_interp = post_aghf.first_result.max_g_obs_ph1_ini_interp
+        num_g_obs_vio_ph1_ini_interp = post_aghf.first_result.num_g_obs_vio_ph1_ini_interp
+        average_obs_vio_ph1_ini_interp = post_aghf.first_result.average_obs_vio_ph1_ini_interp
+        max_g_obs_ph1_fin_interp = post_aghf.first_result.max_g_obs_ph1_fin_interp
+        num_g_obs_vio_ph1_fin_interp = post_aghf.first_result.num_g_obs_vio_ph1_fin_interp
+        average_obs_vio_ph1_fin_interp = post_aghf.first_result.average_obs_vio_ph1_fin_interp
+
+        # Phase 2 obs interpolation metrics
+        max_g_obs_ph2_ini_interp = post_aghf.first_result.max_g_obs_ph2_ini_interp
+        num_g_obs_vio_ph2_ini_interp = post_aghf.first_result.num_g_obs_vio_ph2_ini_interp
+        average_obs_vio_ph2_ini_interp = post_aghf.first_result.average_obs_vio_ph2_ini_interp
+        max_g_obs_ph2_fin_interp = post_aghf.first_result.max_g_obs_ph2_fin_interp
+        num_g_obs_vio_ph2_fin_interp = post_aghf.first_result.num_g_obs_vio_ph2_fin_interp
+        average_obs_vio_ph2_fin_interp = post_aghf.first_result.average_obs_vio_ph2_fin_interp
+        
+
+        
         #
         # k_cons = getattr(post_aghf.pset, "k_cons", None)
         # c_cons = getattr(post_aghf.pset, "c_cons", None)
@@ -289,6 +336,77 @@ class PostProcessing:
             'average_box_vio_ph2_fin': average_box_vio_ph2_fin,
             'max_percentage_state_ph2_fin': max_percentage_state_ph2_fin,
             'num_percentage_state_ph2_fin': num_percentage_state_ph2_fin,
+
+
+            # Phase 1 ini and fin interpolation metrics
+            # 'max_g_box_ph1_ini_interp': max_g_box_ph1_ini_interp,
+            # 'max_g_box_ph1_fin_interp': max_g_box_ph1_fin_interp,
+
+
+            # 'num_g_box_ph1_ini_interp': num_g_box_ph1_ini_interp,
+            # 'num_g_box_ph1_fin_interp': num_g_box_ph1_fin_interp,
+
+
+            # 'average_box_vio_ph1_ini_interp': average_box_vio_ph1_ini_interp,
+            # 'average_box_vio_ph1_fin_interp': average_box_vio_ph1_fin_interp,
+
+            'max_percentage_state_ph1_ini_interp': max_percentage_state_ph1_ini_interp,
+            'max_percentage_state_ph1_fin_interp': max_percentage_state_ph1_fin_interp,
+
+
+            'num_percentage_state_ph1_ini_interp': num_percentage_state_ph1_ini_interp,
+            'num_percentage_state_ph1_fin_interp': num_percentage_state_ph1_fin_interp,
+            
+            # Phase 2 ini and fin interpolation metrics
+            # 'max_g_box_ph2_ini_interp': max_g_box_ph2_ini_interp,
+            # 'max_g_box_ph2_fin_interp': max_g_box_ph2_fin_interp,
+
+            # 'num_g_box_ph2_ini_interp': num_g_box_ph2_ini_interp,
+            # 'num_g_box_ph2_fin_interp': num_g_box_ph2_fin_interp,
+
+            # 'average_box_vio_ph2_ini_interp': average_box_vio_ph2_ini_interp,
+            # 'average_box_vio_ph2_fin_interp': average_box_vio_ph2_fin_interp,
+
+            'max_percentage_state_ph2_ini_interp': max_percentage_state_ph2_ini_interp,
+            'max_percentage_state_ph2_fin_interp': max_percentage_state_ph2_fin_interp,
+
+
+            'num_percentage_state_ph2_ini_interp': num_percentage_state_ph2_ini_interp,
+            'num_percentage_state_ph2_fin_interp': num_percentage_state_ph2_fin_interp,
+            
+
+
+            # Phase 1 obs interpolation metrics
+            'max_g_obs_ph1_ini_interp': max_g_obs_ph1_ini_interp,
+            'max_g_obs_ph1_fin_interp': max_g_obs_ph1_fin_interp,
+
+            'num_g_obs_vio_ph1_ini_interp': num_g_obs_vio_ph1_ini_interp,
+            'num_g_obs_vio_ph1_fin_interp': num_g_obs_vio_ph1_fin_interp,
+
+
+            'average_obs_vio_ph1_ini_interp': average_obs_vio_ph1_ini_interp,
+            'average_obs_vio_ph1_fin_interp': average_obs_vio_ph1_fin_interp,
+
+
+            
+            
+            
+            # Phase 2 obs interpolation metrics
+            'max_g_obs_ph2_ini_interp': max_g_obs_ph2_ini_interp,
+            'max_g_obs_ph2_fin_interp': max_g_obs_ph2_fin_interp,
+
+
+            'num_g_obs_vio_ph2_ini_interp': num_g_obs_vio_ph2_ini_interp,
+            'num_g_obs_vio_ph2_fin_interp': num_g_obs_vio_ph2_fin_interp,
+
+
+            'average_obs_vio_ph2_ini_interp': average_obs_vio_ph2_ini_interp,
+            'average_obs_vio_ph2_fin_interp': average_obs_vio_ph2_fin_interp,
+
+
+            
+            
+            
 
             'post_ph1_constraint_checker_obs' : post_ph1_constraint_checker_obs,
             'post_ph1_constraint_checker_state' : post_ph1_constraint_checker_state,
@@ -521,7 +639,7 @@ class PostProcessingFwdSuccess():
     def __init__(self, fp_table_csv, fp_table_output, dt, ths, fp_folder_pickles, t_total, 
                  k_controller_list, N_to_fp_urdf, fp_ics=None, update_scenario_idx=True,
                  fp_folder_fwd_store=None, fp_folder_scenarios=None, method_int='RK45', 
-                 force_s_max=False, tol_pos=0.05, tol_vel=0.05, tol_input=0.05, tol_obs=0.01, tol_contact=0.05):
+                 force_s_max=False, tol_pos=0.0, tol_vel=0.0, tol_input=0.00, tol_obs=0.00, tol_contact=0.05):
         """
         Initializes the PostProcessingFwdSuccess class.
 
@@ -956,14 +1074,14 @@ class PostProcessingFwdSuccess():
                             elif constraint["type"] == "state":
                                 x_lower_orig = constraint["x_lower"].copy()
                                 x_upper_orig = constraint["x_upper"].copy()
-                                x_lower_orig[:N] += self.tol_pos  # tighten lower position bounds
-                                x_upper_orig[:N] -= self.tol_pos  # tighten upper position bounds
+                                x_lower_orig[:N] += self.tol_pos  
+                                x_upper_orig[:N] -= self.tol_pos  
                                 
                                 # Apply velocity tolerance to remaining elements  
-                                x_lower_orig[N:] += self.tol_vel  # tighten lower velocity bounds
+                                x_lower_orig[N:] += self.tol_vel  
                                 x_upper_orig[N:] -= self.tol_vel
                                 aghf_wrapper_state.add_state_constraints_to_composite(
-                                    constraint["x_lower"], constraint["x_upper"], 
+                                    x_lower_orig, x_upper_orig, 
                                     constraint["c_cons_state"], constraint["k_cons_state"]
                                 )
                                 has_state = True

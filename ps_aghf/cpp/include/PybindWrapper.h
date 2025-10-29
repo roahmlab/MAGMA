@@ -789,7 +789,9 @@ void compute_ALM_penalty_terms(
    * (num_samples, 2 * N).
    */
   void set_n_interpolation(size_t n_interp);
-   void compute_AGHF_RHS_ALM(
+   
+  
+  void compute_AGHF_RHS_ALM(
     const Eigen::Ref<MatX> x, // [num_tests × 4] states, for double pendu
     const Eigen::Ref<MatX> xd, //state derivatives 
     const Eigen::Ref<MatX> xdd, // state second derivatives

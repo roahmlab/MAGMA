@@ -221,10 +221,26 @@ class ALMConstraintBuilder:
         #             constraint["c_cons"], constraint["k_cons"]
         #         )
 
+        # for constraint in self.constraints:
+        #     if constraint["type"] == "state":
+        #         self.aghf_wrapper.add_state_constraints_to_composite(
+        #             constraint["x_lower"], constraint["x_upper"], 
+        #             constraint["c_cons"], constraint["k_cons"]
+        #         )
+        #     elif constraint["type"] == "input":
+        #         self.aghf_wrapper.add_input_constraints_to_composite(
+        #             constraint["u_lower"], constraint["u_upper"],
+        #             constraint["c_cons"], constraint["k_cons"]
+        #         )
+        #     elif constraint["type"] == "obstacles":
+        #         self.aghf_wrapper.add_obstacle_constraints_to_composite(
+        #             constraint["obstacles_info"],
+        #             constraint["c_cons"], constraint["k_cons"]
+        #         )
         for constraint in self.constraints:
-            if constraint["type"] == "state":
-                self.aghf_wrapper.add_state_constraints_to_composite(
-                    constraint["x_lower"], constraint["x_upper"], 
+            if constraint["type"] == "obstacles":
+                self.aghf_wrapper.add_obstacle_constraints_to_composite(
+                    constraint["obstacles_info"],
                     constraint["c_cons"], constraint["k_cons"]
                 )
             elif constraint["type"] == "input":
@@ -232,12 +248,11 @@ class ALMConstraintBuilder:
                     constraint["u_lower"], constraint["u_upper"],
                     constraint["c_cons"], constraint["k_cons"]
                 )
-            elif constraint["type"] == "obstacles":
-                self.aghf_wrapper.add_obstacle_constraints_to_composite(
-                    constraint["obstacles_info"],
+            elif constraint["type"] == "state":
+                self.aghf_wrapper.add_state_constraints_to_composite(
+                    constraint["x_lower"], constraint["x_upper"], 
                     constraint["c_cons"], constraint["k_cons"]
                 )
-
         # Verify the constraint count
         actual_count = self.aghf_wrapper.get_composite_constraint_count()
         if actual_count != self.total_constraints:
@@ -288,6 +303,10 @@ class Aghf(Cheb):
         self.last_logged_s = None
         open(log_fn, 'w').close()   # nukes the file
 
+        if mode in ["general","phase1","ALM","ALM_phase1"]:
+            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type,
+                                                              self.D, self.D2, scaling_val=self.scaling, use_jacobian=use_jacobian)
+
         if mode in ["ALM", "ALM_phase1"]:
             # self.dmu_e_ds = np.zeros(shape=(self.p-1, 2*self.N), dtype=np.double, order='F')
             # print(f" ALM mode: initialized multiplier storage [{self.p-1} x {2*self.N}]")
@@ -302,14 +321,33 @@ class Aghf(Cheb):
             self.dmu_e_ds = np.zeros(shape=(self.p-1, n_multipliers), dtype=np.double, order='F')
             print(f" ALM mode: initialized multiplier storage [{self.p-1} x {n_multipliers}]")
 
+            print(f"PRAISE BE TO THE OMNISSIAH!")
+            if pset.use_interpolation:
+                self.use_interpolation = True
+                self.n_interpolation = pset.n_interpolation
+                self.n_interp_constraints_per_point = pset.n_interp_constraints_per_point
+                
+                # Pre-allocate interpolation derivative buffer
+                self.dmu_interp_ds = np.zeros((self.n_interpolation, self.n_interp_constraints_per_point), 
+                                            dtype=np.double, order='F')
+                
+                # Set interpolation count in C++
+                self.aghf_wrapper.set_n_interpolation(self.n_interpolation)
+                
+                print(f"Interpolation enabled: {self.n_interpolation} points, "
+                    f"{self.n_interp_constraints_per_point} constraints per point")
+            else:
+                self.use_interpolation = False
+                self.n_interpolation = 0
+                self.n_interp_constraints_per_point = 0
+                self.dmu_interp_ds = None
+
         if hasattr(pset, 'k_cons'):
             # This is the code that will be used with the new formulation of the barrier function
             # b_i(x) = k_cons * g_i(x)^2 * S( g_i( x ) )
             self.k_cons = pset.k_cons
 
-        if mode in ["general","phase1","ALM","ALM_phase1"]:
-            self.aghf_wrapper = aghf_pybind.AghfPybindWrapper(self.fp_urdf, self.k, self.j_type,
-                                                              self.D, self.D2, scaling_val=self.scaling, use_jacobian=use_jacobian)
+        
             
 
         if mode in ["general", "phase1"]:
@@ -581,26 +619,38 @@ class Aghf(Cheb):
         # Extract dimensions
         
         n_states = 2 * self.N
-        n_multipliers =self.pset.get_dimensions()['n_multipliers']
+        #n_multipliers =self.pset.get_dimensions()['n_multipliers']
         
         interior_nodes = self.p -1
-
+        
+        dims = self.pset.get_dimensions()
+        n_mu_cheby = dims['n_multipliers']
+        n_mu_cheby_flat = n_mu_cheby * interior_nodes
         
 
         
         n_states_flat = interior_nodes * n_states # <-dynamic variant that should hypothetically work better
         ps_values_states_only = ps_values_combined[:n_states_flat]
-        ps_values_mu_only = ps_values_combined[n_states_flat:]
+
+        if self.use_interpolation:
+            ps_values_mu_cheby_only = ps_values_combined[n_states_flat:n_states_flat + n_mu_cheby_flat]
+            ps_values_mu_interp_only = ps_values_combined[n_states_flat + n_mu_cheby_flat:]
+        else:
+            ps_values_mu_cheby_only = ps_values_combined[n_states_flat:]
+            ps_values_mu_interp_only = None
+        #ps_values_mu_only = ps_values_combined[n_states_flat:]
         
         Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.get_Xi_dXi_ddXi_evol(ps_values_states_only.reshape(-1,1))
         
         
-        mu_e, dmu_e, ddmu_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.get_mu_dmu_ddmu_evol(ps_values_mu_only.reshape(-1,1))
+        #mu_e, dmu_e, ddmu_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.get_mu_dmu_ddmu_evol(ps_values_mu_only.reshape(-1,1))
+        mu_cheby_e, dmu_cheby_e, ddmu_cheby_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.get_mu_dmu_ddmu_evol(
+        ps_values_mu_cheby_only.reshape(-1, 1))
         #ipdb.set_trace()
         
         if self.mode == "ALM":
             self.aghf_wrapper.compute_AGHF_RHS_ALM(
-            Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
+            Xi_e, dXi_e, ddXi_e, mu_cheby_e, self.p - 1,
             X0_dX0_ddX0, Xf_dXf_ddXf,
             self.dXi_e_ds, self.dmu_e_ds  # Both state and multiplier derivatives
             )
@@ -608,10 +658,10 @@ class Aghf(Cheb):
             
         elif self.mode == "ALM_phase1":
             self.aghf_wrapper.compute_AGHF_RHS_ALM_PHASE1(
-            Xi_e, dXi_e, ddXi_e, mu_e, self.p - 1,
+            Xi_e, dXi_e, ddXi_e, mu_cheby_e, self.p - 1,
             X0_dX0_ddX0, Xf_dXf_ddXf,
             self.dXi_e_ds, self.dmu_e_ds)
-            self.dmu_e_ds = 1e4*self.dmu_e_ds
+            
             # kappa = 0.01
             # dt_mu = 1e-1  # pseudo-step along s
             # rhs = self.dmu_e_ds.copy()  # use RHS from C++
@@ -619,9 +669,23 @@ class Aghf(Cheb):
             # mu_new = np.maximum(0.0, mu_new)  # enforce mu >= 0
             # self.dmu_e_ds[:] = (mu_new - mu_e) / dt_mu
 
+        # NEW: Add interpolation contribution if enabled (works for both ALM and ALM_phase1)
+        if self.use_interpolation:
+            mu_interp_e = self.get_mu_interp_evol(ps_values_mu_interp_only)
+            
+            
+            # Call C++ interpolation (modifies self.dXi_e_ds in-place, computes dmu_interp_ds)
+            self.aghf_wrapper.compute_AGHF_RHS_ALM_Interpolation(
+                Xi_e, dXi_e, ddXi_e, mu_interp_e,
+                self.p - 1, X0_dX0_ddX0, Xf_dXf_ddXf,
+                self.dXi_e_ds,  # Modified in-place-Adds interpolation contribution to trajectory RHS
+                self.dmu_interp_ds)
+            
+
 
         
         self.dmu_e_ds = np.maximum(self.dmu_e_ds, 0)
+        #self.dmu_e_ds = 1e4*self.dmu_e_ds #punt cheby multipliers
         # primal_rms = np.sqrt(np.mean(self.dXi_e_ds**2))
         # dual_rms = np.sqrt(np.mean(self.dmu_e_ds**2))
         # scaling_factor = primal_rms / dual_rms
@@ -643,9 +707,31 @@ class Aghf(Cheb):
         d_ps_values_states_ds = self.decode_evol(self.dXi_e_ds)
 
         # Decode multiplier derivatives  
-        d_ps_values_multipliers_ds = self.decode_mu_evol(self.dmu_e_ds)
+        #d_ps_values_multipliers_ds = self.decode_mu_evol(self.dmu_e_ds)
+        d_ps_values_mu_cheby_ds = self.decode_mu_evol(self.dmu_e_ds)
         #ipdb.set_trace()
-        d_ps_values_ds_combined = np.vstack([d_ps_values_states_ds, d_ps_values_multipliers_ds])
+        #d_ps_values_ds_combined = np.vstack([d_ps_values_states_ds, d_ps_values_multipliers_ds])
+        if self.use_interpolation:
+            # Enforce non-negativity on interpolation multipliers
+            self.dmu_interp_ds = np.maximum(self.dmu_interp_ds, 0) #might wanna punt it as well
+            #self.dmu_interp_ds = 1e8*self.dmu_interp_ds
+
+            
+            # Decode interpolation multiplier derivatives
+            d_ps_values_mu_interp_ds = self.decode_mu_interp_evol(self.dmu_interp_ds)
+            
+            # Stack all three: [states; mu_cheby; mu_interp]
+            d_ps_values_ds_combined = np.vstack([
+                d_ps_values_states_ds,
+                d_ps_values_mu_cheby_ds,
+                d_ps_values_mu_interp_ds
+            ])
+        else:
+            # Original: just [states; mu_cheby]
+            d_ps_values_ds_combined = np.vstack([
+                d_ps_values_states_ds,
+                d_ps_values_mu_cheby_ds
+            ])
         
         #ipdb.set_trace()
         #if self.print_debug:
@@ -655,8 +741,8 @@ class Aghf(Cheb):
         #     action_functional = self.get_action_functional(Xi, dXi)
         #     log_string = f"s: {s:.8f} Action: {action_functional:.6f} "
         #     print(log_string)
-        #     with open(self.log_fn, 'a') as log_file:
-        #         print(log_string, file=log_file)
+        #     # with open(self.log_fn, 'a') as log_file:
+        #     #     print(log_string, file=log_file)
         #     self.last_logged_s = s
             # Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values_states_only)
             # action_functional = self.get_action_functional(Xi, dXi)
@@ -692,6 +778,31 @@ class Aghf(Cheb):
     def decode_mu_evol(self,mu_e):
         return mu_e.T.flatten().reshape(-1, 1)
     
+    def get_mu_interp_evol(self, ps_values_mu_interp_flat):
+        """Reshape flattened interpolation multipliers to (n_interpolation × n_constraints)
+        
+        Args:
+            ps_values_mu_interp_flat: shape (n_interp_constraints_total, 1)
+        
+        Returns:
+            mu_interp_matrix: shape (n_interpolation, n_interp_constraints_per_point)
+        """
+
+        reshaped = ps_values_mu_interp_flat.reshape(self.n_interpolation, 
+                                                 self.n_interp_constraints_per_point, 
+                                                 order='C')
+        return np.asarray(reshaped, dtype=np.double, order='F')
+
+    def decode_mu_interp_evol(self, dmu_interp_ds_matrix):
+        """Flatten interpolation multiplier derivatives back to ps_values format
+        
+        Args:
+            dmu_interp_ds_matrix: shape (n_interpolation, n_interp_constraints_per_point)
+        
+        Returns:
+            flattened: shape (n_interp_constraints_total, 1)
+        """
+        return dmu_interp_ds_matrix.flatten(order='C').reshape(-1, 1)  # Row-major! 
 
     def get_mu_dmu_ddmu_evol(self, ps_values_multipliers):
         """
@@ -1009,10 +1120,10 @@ class Aghf(Cheb):
             
         
         return mu_spec_t
-    def get_action_functional_with_ALM(self, ps_values_states_only,ps_values_mu_only,dt,phase="phase2"):
+    def get_action_functional_with_ALM(self, ps_values_states_only,ps_values_mu_only,dt,phase="phase2",ps_values_mu_interp = None):
         """
         Calculate the action functional with barriers for given Xi and dXi.
-
+        THIS DEFinition IS KINDA WRONG
         This method computes the action functional in 3 ways:
         1. Only the action functional (excluding barriers)
         2. Only the barriers
@@ -1028,25 +1139,48 @@ class Aghf(Cheb):
             - computed barriers (float)
             - computed action functional with barriers (float)
         """
+        interp_indices = None
+        mu_interp = None
         #print(f"WE HAVE ENTERED ACT FUNC WITH ALM")
         num_steps = int((2 / dt) + 1)
         t = np.linspace(self.cheb_t[0], self.cheb_t[-1], num_steps)
         X_spec_t, Xd_spec_t = self.get_X_Xd_spec_t(ps_values_states_only, t)
         mu_spec_t = self.get_mu_spec_t(ps_values_mu_only,self.pset,t)
 
+
+        n_interpolation = self.n_interpolation
+
+        t_interpolation = np.array([
+        (2.0 * (ii + 1) - n_interpolation - 1.0) / (n_interpolation + 1.0)
+        for ii in range(n_interpolation)
+        ])
+
+        if ps_values_mu_interp is not  None:
+            interp_indices = np.array([np.argmin(np.abs(t - val)) for val in t_interpolation])
+            mu_interp= self.get_mu_interp_evol(ps_values_mu_interp)
+            mu_interp = np.ascontiguousarray(mu_interp)
+        
         total_L, total_b, total_L_b = 0, 0, 0
+        total_b_interp = 0  # Additional barrier with mu_interp
 
         for i in range(len(t)):
             L, b, L_b = 0, 0, 0 #just call it b man
             if phase == "phase1":
                 if (t[i] != self.cheb_t[0] or t[i] != self.cheb_t[-1]):
                     #print(f"ABOUT TO ENTER aghf_wrapper.update_L_with_ALM")
+                    
                     L, b, L_b = self.aghf_wrapper.update_L_with_ALM_phase1(X_spec_t[i], Xd_spec_t[i],mu_spec_t[i], False)
 
             if phase == "phase2":
                 if (t[i] != self.cheb_t[0] or t[i] != self.cheb_t[-1]):
                     #print(f"ABOUT TO ENTER aghf_wrapper.update_L_with_ALM")
+                    
                     L, b, L_b = self.aghf_wrapper.update_L_with_ALM(X_spec_t[i], Xd_spec_t[i],mu_spec_t[i], False)
+
+            if mu_interp is not None and i in interp_indices:
+                mu_idx = np.where(interp_indices == i)[0][0]  # Get position in mu_interp
+                _, b_interp, _ = self.aghf_wrapper.update_L_with_ALM(X_spec_t[i], Xd_spec_t[i], mu_interp[mu_idx], False)
+                total_b_interp += b_interp * dt
             # else: not doing engpoints
             #     L, b, L_b = self.aghf_wrapper.update_L_with_barrier(X_spec_t[i], Xd_spec_t[i], False)
             #not the best way to integrate stuff?
@@ -1054,7 +1188,7 @@ class Aghf(Cheb):
             total_b += b * dt
             total_L_b += L_b * dt
 
-        return total_L, total_b, total_L_b
+        return total_L, total_b + total_b_interp, total_L_b + total_b_interp
 
     def get_action_functional_with_barrier(self, ps_values, dt):
         """

@@ -1771,6 +1771,9 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_Interpolation(
   X_mat.block(1, 0, num_samples, 2 * model.nv) = x;
   X_mat.row(num_samples + 1) = x0;
 
+
+
+
   //=== STEP 2: Compute Chebyshev nodes and barycentric weights (same) ===
   VecX cheb_points(num_samples + 2);
   for (int j = 0; j <= num_samples + 1; ++j) {
@@ -1860,11 +1863,12 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_Interpolation(
   }
 
      //=== STEP 4: Compute derivatives at interpolation points (ALM VERSION) ==
-    #pragma omp parallel for
+    
     for (size_t k =0; k<num_samples; k++){
       // Accumulate gradient contributions from all interpolation points
         VecX d_P_interp_dx_k = VecX::Zero(2 * model.nv);
         VecX d_P_interp_dxd_k = VecX::Zero(2 * model.nv);
+        VecX total_contribution = VecX::Zero(2 * model.nv);
       // For each interpolation point
       for (size_t ii = 0; ii < n_interpolation; ++ii) {
       // Compute H at interpolation point (needed for control Jacobians)
@@ -1876,23 +1880,35 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_Interpolation(
       // This returns (dP/dx, d/dt(dP/dxd)) at the interpolation point
       VecX mu_interp_ii = mu_interp.row(ii);  // Multipliers for this interp point
 
+      //DEBUGGER
+     
+      
       std::pair<VecX, VecX> derivatives = 
-          alm_composite_penalty->compute_derivatives_with_multipliers(
-              X_interp.row(ii), Xd_interp.row(ii), Xd_interp.row(ii),  // Use Xd as xdd
+          alm_penalty->get_dL_dx_dL_dxd(
+              X_interp.row(ii), Xd_interp.row(ii),  
               mu_interp_ii,
-              H, H_dot, C_dot);  // H_dot, C_dot can be zero for now
+              H);  
       
       VecX d_penalty_dx_ii = derivatives.first;
       VecX d_penalty_dxd_ii = derivatives.second;
+      
       // Chain through barycentric interpolation to Chebyshev node k
       // Note: k+1 because k=0 is interior node index, but X_mat index is k+1
       double alpha_k_ii = dX_coef(k+1, ii);  // Position coefficient
       double beta_k_ii = dXd_coef(k+1, ii);  // Velocity coefficient
       
-      d_P_interp_dx_k  += d_penalty_dx_ii * alpha_k_ii;
-      d_P_interp_dxd_k += d_penalty_dxd_ii * beta_k_ii;
+      
+      // d_P_interp_dx_k  += d_penalty_dx_ii * alpha_k_ii;
+      // d_P_interp_dxd_k += d_penalty_dxd_ii * beta_k_ii;
+      total_contribution += d_penalty_dx_ii * alpha_k_ii + 
+                              d_penalty_dxd_ii * beta_k_ii;
+      // std::cout<<"XXXXXXXXXXXXXXXXXXXXXXXX- ABOUT TO ADD INTERPOLATION STUFF TO AGHF RHS XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"<< std::endl;
+      // std::cout<<"d_penalty_dx_ii:"<<d_penalty_dx_ii<<std::endl;
+      // std::cout<<"d_penalty_dxd_ii:"<<d_penalty_dxd_ii<<std::endl;
 
       }
+
+    
     // Compute G_inv at Chebyshev node k
     xp1 = x.row(k).head(model.nv);
     xp2 = x.row(k).tail(model.nv);
@@ -1911,19 +1927,36 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_Interpolation(
     G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
     
     // Apply inverse metric and ADD to existing RHS (d/dt(dP/dxd) - dP/dx structure)
-    AGHF_RHS_x.row(k) += (G_inv * (d_P_interp_dxd_k - d_P_interp_dx_k)).transpose();
+    
+
+
+
+    AGHF_RHS_x.row(k) -= (G_inv * (total_contribution)).transpose();
 
 
 
     }
 
     //=== STEP 5: Compute multiplier dynamics dmu_interp/ds ===
+    
   for (size_t ii = 0; ii < n_interpolation; ++ii) {
     // Compute constraint violations at interpolation point
-    VecX mu_interp_ii = mu_interp.row(ii);
+    // VecX mu_interp_ii = mu_interp.row(ii);
     
-    AGHF_RHS_mu_interp.row(ii) = alm_composite_penalty->compute_multiplier_rhs(
-        X_interp.row(ii), Xd_interp.row(ii), mu_interp_ii); //might have to transpose this?
+    // AGHF_RHS_mu_interp.row(ii) = alm_composite_penalty->compute_multiplier_rhs(
+    //     X_interp.row(ii), Xd_interp.row(ii), mu_interp_ii).transpose(); //might have to transpose this?
+
+      VecX mu_interp_ii = mu_interp.row(ii);
+    
+      // Compute dmu/ds at interpolation point
+      VecX dmu_interp_ds_ii = alm_penalty->compute_multiplier_rhs(
+          X_interp.row(ii),   // x
+          Xd_interp.row(ii),  // xd
+          mu_interp_ii);      // multipliers
+      
+      
+      AGHF_RHS_mu_interp.row(ii) = dmu_interp_ds_ii.transpose();
+        
   }
 }
 
@@ -4512,7 +4545,9 @@ std::tuple<double, double, double> AghfPybindWrapper::update_L_with_ALM(
     const Eigen::Ref<VecX> &x,
     const Eigen::Ref<VecX> &xd,
     const Eigen::Ref<VecX> &mu,
-    bool compute_endpoint_penalty)
+    bool compute_endpoint_penalty,
+    bool do_interp = false,
+  const Eigen::Ref<VecX> &mu_interp = VecX())
     {
       if (x.size() != 2 * model.nv)
   {
@@ -4521,6 +4556,10 @@ std::tuple<double, double, double> AghfPybindWrapper::update_L_with_ALM(
   if (xd.size() != 2 * model.nv)
   {
     throw std::invalid_argument("xd has wrong dimensions!");
+  }
+  if (do_interp && mu_interp.size() == 0)
+  {
+    throw std::invalid_argument("mu_interp must be provided when do_interp is true!");
   }
   // initialize variables
   pino::Data data = pino::Data(model);
@@ -4552,6 +4591,16 @@ std::tuple<double, double, double> AghfPybindWrapper::update_L_with_ALM(
   G.bottomRightCorner(model.nv, model.nv) = H * H;
   L = dx_minus_FD.transpose() * G * dx_minus_FD;
   total_value = alm_penalty->compute_value_with_multipliers(x,xd,mu);
+
+  if (do_interp){
+  // num_samples = 1 (single sample at a time)
+    const int num_samples = 1;
+
+
+
+
+
+  }
 
   return std::make_tuple(L, total_value, L + total_value);
 }

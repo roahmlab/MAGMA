@@ -239,6 +239,94 @@ ActivatedAugmentedLagrangianInputPenalty::compute_derivatives_with_multipliers(
     return std::make_pair(d_penalty_dx, d_dt_d_penalty_dxd);
 }
 
+std::pair<ActivatedPenaltyAugLag::VecX, ActivatedPenaltyAugLag::VecX> 
+ActivatedAugmentedLagrangianInputPenalty::get_dL_dx_dL_dxd(
+    const VecX& x, const VecX& xd, const VecX& mu,
+    const MatX& H)
+{
+    // Checks
+    if (x.size() != 2 * model.nv || xd.size() != 2 * model.nv) {
+        throw std::invalid_argument("State dimensions mismatch!");
+    }
+    if (mu.size() != 2 * model.nv) {
+        throw std::invalid_argument("Multiplier dimensions mismatch!");
+    }
+    if (H.rows() != model.nv || H.cols() != model.nv) {
+        throw std::invalid_argument("H has wrong dimensions.");
+    }
+
+    // State extraction
+    VecX q = x.head(model.nv);
+    VecX v = x.tail(model.nv);
+    VecX a = xd.tail(model.nv);
+
+    // Compute all control derivatives at once
+    MatX du_dq = MatX::Zero(model.nv, model.nv);
+    MatX du_dv = MatX::Zero(model.nv, model.nv);
+    MatX du_da = MatX::Zero(model.nv, model.nv);
+
+    pino::computeRNEADerivatives(model, data, q, v, a, du_dq, du_dv, du_da);
+    VecX u = data.tau;  // Control inputs
+
+    // Initialize derivatives
+    VecX d_penalty_dx = VecX::Zero(2 * model.nv);
+    VecX d_penalty_dxd = VecX::Zero(2 * model.nv);
+
+    for(int j = 0; j < model.nv; j++) {
+        // Upper and lower constraints
+        double g_upper = u(j) - inputLimitsUpper(j);
+        double g_lower = inputLimitsLower(j) - u(j);
+        
+        // === ACTIVATION FUNCTIONS ===
+        double S_g_upper = activation_ins->compute_value(g_upper);
+        double dS_dg_upper = activation_ins->compute_derivative(g_upper);
+        
+        double S_g_lower = activation_ins->compute_value(g_lower);
+        double dS_dg_lower = activation_ins->compute_derivative(g_lower);
+        
+        // === DERIVED QUANTITIES ===
+        double mu_lower = mu(2*j);
+        double mu_upper = mu(2*j + 1);
+        
+        double smooth_relu_upper = g_upper * S_g_upper;
+        double smooth_relu_lower = g_lower * S_g_lower;
+        
+        // [S(g) + g * dS/dg]
+        double combined_deriv_upper = S_g_upper + g_upper * dS_dg_upper;
+        double combined_deriv_lower = S_g_lower + g_lower * dS_dg_lower;
+
+        // === CONSTRAINT GRADIENTS ===
+        VecX dg_dx_upper = compute_constraint_gradient(j, 1, du_dq, du_dv);   // +∂u_j/∂x
+        VecX dg_dx_lower = compute_constraint_gradient(j, -1, du_dq, du_dv);  // -∂u_j/∂x
+        
+        // === ∂L_aug/∂x ===
+        // ∂L_aug/∂x = μ*[S(g) + g*dS/dg]*∂g/∂x + 2k*smooth_relu(g)*[S(g) + g*dS/dg]*∂g/∂x
+        VecX force_upper = (mu_upper * combined_deriv_upper + 
+                           2*k_cons * smooth_relu_upper * combined_deriv_upper) * dg_dx_upper;
+        
+        VecX force_lower = (mu_lower * combined_deriv_lower + 
+                           2*k_cons * smooth_relu_lower * combined_deriv_lower) * dg_dx_lower;
+
+        d_penalty_dx += force_upper + force_lower;
+        
+        // === ∂L_aug/∂ẋ ===
+        VecX dg_dxd_upper = VecX::Zero(2 * model.nv);
+        VecX dg_dxd_lower = VecX::Zero(2 * model.nv);
+        dg_dxd_upper.tail(model.nv) = H.row(j).transpose();     
+        dg_dxd_lower.tail(model.nv) = -H.row(j).transpose();
+
+        VecX grad_upper = (mu_upper * combined_deriv_upper + 
+                          2*k_cons * smooth_relu_upper * combined_deriv_upper) * dg_dxd_upper;
+        
+        VecX grad_lower = (mu_lower * combined_deriv_lower + 
+                          2*k_cons * smooth_relu_lower * combined_deriv_lower) * dg_dxd_lower;
+
+        d_penalty_dxd += grad_upper + grad_lower;
+    }
+
+    return std::make_pair(d_penalty_dx, d_penalty_dxd);
+}
+
 ActivatedPenaltyAugLag::VecX 
 ActivatedAugmentedLagrangianInputPenalty::compute_multiplier_rhs(
     const VecX& x, const VecX& xd, const VecX& mu)
@@ -263,6 +351,8 @@ ActivatedAugmentedLagrangianInputPenalty::compute_multiplier_rhs(
         // Lower bound constraint
         double g_lower = inputLimitsLower(j) - u(j);
         double S_g_lower = activation_ins->compute_value(g_lower);
+        //std::cout << " In input constraints lower, Constraint " << 2*j << ": g=" << g_lower << ", S_g=" << S_g_lower << ", smooth_relu=" << (g_lower * S_g_lower) << std::endl;
+        //std::cout << " In input constraints upper, Constraint " << 2*j+1 << ": g=" << g_upper << ", S_g=" << S_g_upper << ", smooth_relu=" << (g_upper * S_g_upper) << std::endl;
         dmu_ds(2*j) = g_lower * S_g_lower;  // smooth_relu(g_lower)
         dmu_ds(2*j+1) = g_upper * S_g_upper;  // smooth_relu(g_upper)
     }

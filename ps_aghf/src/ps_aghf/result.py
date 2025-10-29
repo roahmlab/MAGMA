@@ -27,7 +27,25 @@ class ResultBase:
                  max_percentage_state_ph2_ini=None, num_percentage_state_ph2_ini=None,
                  # Phase 2 fin metrics
                  max_g_box_ph2_fin=None, num_g_box_ph2_fin=None, average_box_vio_ph2_fin=None,
-                 max_percentage_state_ph2_fin=None, num_percentage_state_ph2_fin=None):
+                 max_percentage_state_ph2_fin=None, num_percentage_state_ph2_fin=None,
+                 # Phase 1 ini interpolation metrics
+                 max_g_box_ph1_ini_interp=None, num_g_box_ph1_ini_interp=None, average_box_vio_ph1_ini_interp=None,
+                 max_percentage_state_ph1_ini_interp=None, num_percentage_state_ph1_ini_interp=None,
+                 # Phase 1 fin interpolation metrics
+                 max_g_box_ph1_fin_interp=None, num_g_box_ph1_fin_interp=None, average_box_vio_ph1_fin_interp=None,
+                 max_percentage_state_ph1_fin_interp=None, num_percentage_state_ph1_fin_interp=None,
+                 # Phase 2 ini interpolation metrics
+                 max_g_box_ph2_ini_interp=None, num_g_box_ph2_ini_interp=None, average_box_vio_ph2_ini_interp=None,
+                 max_percentage_state_ph2_ini_interp=None, num_percentage_state_ph2_ini_interp=None,
+                 # Phase 2 fin interpolation metrics
+                 max_g_box_ph2_fin_interp=None, num_g_box_ph2_fin_interp=None, average_box_vio_ph2_fin_interp=None,
+                 max_percentage_state_ph2_fin_interp=None, num_percentage_state_ph2_fin_interp=None,
+                 # Phase 1 obs interpolation metrics
+                 max_g_obs_ph1_ini_interp=None, num_g_obs_vio_ph1_ini_interp=None, average_obs_vio_ph1_ini_interp=None,
+                 max_g_obs_ph1_fin_interp=None, num_g_obs_vio_ph1_fin_interp=None, average_obs_vio_ph1_fin_interp=None,
+                 # Phase 2 obs interpolation metrics
+                 max_g_obs_ph2_ini_interp=None, num_g_obs_vio_ph2_ini_interp=None, average_obs_vio_ph2_ini_interp=None,
+                 max_g_obs_ph2_fin_interp=None, num_g_obs_vio_ph2_fin_interp=None, average_obs_vio_ph2_fin_interp=None):
         """
         Initializes the ResultBase class.
 
@@ -133,6 +151,50 @@ class ResultBase:
         self.average_box_vio_ph2_fin = average_box_vio_ph2_fin
         self.max_percentage_state_ph2_fin = max_percentage_state_ph2_fin
         self.num_percentage_state_ph2_fin = num_percentage_state_ph2_fin
+
+        # Phase 1 ini interpolation metrics
+        self.max_g_box_ph1_ini_interp = max_g_box_ph1_ini_interp
+        self.num_g_box_ph1_ini_interp = num_g_box_ph1_ini_interp
+        self.average_box_vio_ph1_ini_interp = average_box_vio_ph1_ini_interp
+        self.max_percentage_state_ph1_ini_interp = max_percentage_state_ph1_ini_interp
+        self.num_percentage_state_ph1_ini_interp = num_percentage_state_ph1_ini_interp
+        
+        # Phase 1 fin interpolation metrics
+        self.max_g_box_ph1_fin_interp = max_g_box_ph1_fin_interp
+        self.num_g_box_ph1_fin_interp = num_g_box_ph1_fin_interp
+        self.average_box_vio_ph1_fin_interp = average_box_vio_ph1_fin_interp
+        self.max_percentage_state_ph1_fin_interp = max_percentage_state_ph1_fin_interp
+        self.num_percentage_state_ph1_fin_interp = num_percentage_state_ph1_fin_interp
+        
+        # Phase 2 ini interpolation metrics
+        self.max_g_box_ph2_ini_interp = max_g_box_ph2_ini_interp
+        self.num_g_box_ph2_ini_interp = num_g_box_ph2_ini_interp
+        self.average_box_vio_ph2_ini_interp = average_box_vio_ph2_ini_interp
+        self.max_percentage_state_ph2_ini_interp = max_percentage_state_ph2_ini_interp
+        self.num_percentage_state_ph2_ini_interp = num_percentage_state_ph2_ini_interp
+        
+        # Phase 2 fin interpolation metrics
+        self.max_g_box_ph2_fin_interp = max_g_box_ph2_fin_interp
+        self.num_g_box_ph2_fin_interp = num_g_box_ph2_fin_interp
+        self.average_box_vio_ph2_fin_interp = average_box_vio_ph2_fin_interp
+        self.max_percentage_state_ph2_fin_interp = max_percentage_state_ph2_fin_interp
+        self.num_percentage_state_ph2_fin_interp = num_percentage_state_ph2_fin_interp
+
+        # Phase 1 obs interpolation metrics
+        self.max_g_obs_ph1_ini_interp = max_g_obs_ph1_ini_interp
+        self.num_g_obs_vio_ph1_ini_interp = num_g_obs_vio_ph1_ini_interp
+        self.average_obs_vio_ph1_ini_interp = average_obs_vio_ph1_ini_interp
+        self.max_g_obs_ph1_fin_interp = max_g_obs_ph1_fin_interp
+        self.num_g_obs_vio_ph1_fin_interp = num_g_obs_vio_ph1_fin_interp
+        self.average_obs_vio_ph1_fin_interp = average_obs_vio_ph1_fin_interp
+        
+        # Phase 2 obs interpolation metrics
+        self.max_g_obs_ph2_ini_interp = max_g_obs_ph2_ini_interp
+        self.num_g_obs_vio_ph2_ini_interp = num_g_obs_vio_ph2_ini_interp
+        self.average_obs_vio_ph2_ini_interp = average_obs_vio_ph2_ini_interp
+        self.max_g_obs_ph2_fin_interp = max_g_obs_ph2_fin_interp
+        self.num_g_obs_vio_ph2_fin_interp = num_g_obs_vio_ph2_fin_interp
+        self.average_obs_vio_ph2_fin_interp = average_obs_vio_ph2_fin_interp
 
         if hasattr(pset, "fp_world"):
             self.fp_world = pset.fp_world

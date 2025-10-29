@@ -403,14 +403,16 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
     """
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
                  ns_points, j_type, fp_urdf, constraint_list, 
-                 mu_warm_start=None, IC_type=None, q_traj=None, scenario_name=None):
+                 mu_warm_start=None, IC_type=None, q_traj=None, scenario_name=None,
+                 use_interpolation=False, n_interpolation=0):
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
                         max_steps, ns_points, j_type, fp_urdf, IC_type=IC_type, 
                         q_traj=q_traj, scenario_name=scenario_name)
         
         self.constraint_list = constraint_list
         self.mu_warm_start = mu_warm_start
-
+        self.use_interpolation = use_interpolation  
+        self.n_interpolation = n_interpolation     
         self._calculate_dimensions()
 
         # Store constraint metadata for easy access
@@ -452,6 +454,16 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
                 raise ValueError(f"Unknown constraint type: {constraint['type']}")
             
             self.n_total_constraints += count
+
+        print(f"Pre interpolation addons, we have",self.n_total_constraints,"number of constraints")
+        if self.use_interpolation:
+            # Same constraint types at each interpolation pointp
+            self.n_interp_constraints_per_point = self.n_total_constraints
+            self.n_interp_constraints_total = self.n_interpolation * self.n_interp_constraints_per_point
+            print(f"POST interpolation addons, we have",self.n_interp_constraints_total,"number of INTERPOLATION constraints")
+        else:
+            self.n_interp_constraints_per_point = 0
+            self.n_interp_constraints_total = 0
         self.total_dim = self.n_states + self.n_total_constraints
     
     def _setup_constraint_metadata(self):
@@ -509,41 +521,56 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
             if self.mu_warm_start.shape != (self.n_total_constraints, self.p):
                 raise ValueError(f"mu_warm_start shape {self.mu_warm_start.shape} "
                                f"doesn't match expected {(self.n_total_constraints, self.p)}")
-            mu_ps_matrix = self.mu_warm_start.copy()
-            print(f"Using warm start multipliers with shape {mu_ps_matrix.shape}")
+            mu_cheby_ps_matrix = self.mu_warm_start.copy()
+            print(f"Using warm start multipliers with shape {mu_cheby_ps_matrix.shape}")
         else:
             # Cold start - small random positive values
-            np.random.seed(42)
+            
             #mu_ps_matrix =  0.0*np.random.rand(self.p + 1, self.n_total_constraints) #keep it zero
-            mu_ps_matrix = np.zeros((self.p + 1, self.n_total_constraints))
+            mu_cheby_ps_matrix = np.zeros((self.p + 1, self.n_total_constraints))
             print(f"Cold start: initialized {self.n_total_constraints} multipliers")
         
         # Convert to ps_values format
-        mu_ps_values = self.decode_mu(mu_ps_matrix)
+        mu_cheby_ps_values = self.decode_mu(mu_cheby_ps_matrix)
+        # NEW: Initialize interpolation multipliers
+        if self.use_interpolation:
+            # Interpolation multipliers: one set per interpolation point
+            # Shape: (n_interpolation × n_interp_constraints_per_point)
+            mu_interp_matrix = np.zeros((self.n_interpolation, self.n_interp_constraints_per_point))
+            mu_interp_ps_values = mu_interp_matrix.flatten(order='C').reshape(-1, 1)
+            print(f"Initialized {self.n_interp_constraints_total} interpolation multipliers") #WARNING: Unsure about this
+            
+        else:
+            mu_interp_ps_values = np.zeros((0, 1))  # Empty array
         
         #print(f"Multiplier ps_values shape: {mu_ps_values.shape}")
         
         # Combine states and multipliers
-        combined_ps_values = np.vstack([base_ps_values, mu_ps_values])
+        combined_ps_values = np.vstack([base_ps_values, mu_cheby_ps_values,mu_interp_ps_values])
         
-        # print(f"Total ps_values shape: {combined_ps_values.shape}")
-        # print(f"  - States: {base_ps_values.shape}")
-        # print(f"  - Multipliers: {mu_ps_values.shape}")
+        print(f"Total ps_values shape: {combined_ps_values.shape}")
+        print(f"  - States: {base_ps_values.shape}")
+        print(f"  - Multipliers(chebyshev): {mu_cheby_ps_values.shape}")
+        print(f"  - Multipliers(interp): {mu_interp_ps_values.shape}") ##hmmm.....
         
         return combined_ps_values
     
     def get_dimensions(self):
         """Return dimension information for easy access"""
         return {
-            'n_states': self.n_states,
-            'n_multipliers': self.n_total_constraints,
-            'total_dim': self.total_dim,
-            'p': self.p,
-            'N': self.N,
-            'n_input_constraints': self.n_input_constraints,
-            'n_state_constraints': self.n_state_constraints,
-            'n_obstacle_constraints': self.n_obstacle_constraints,
-            'constraint_metadata': self.constraint_metadata
+        'n_states': self.n_states,
+        'n_multipliers': self.n_total_constraints,  # ← RENAMED from n_multipliers
+        'n_multipliers_interp': self.n_interp_constraints_total,  # ← NEW
+        'n_interp_constraints_per_point': self.n_interp_constraints_per_point,  # ← NEW
+        'n_interpolation': self.n_interpolation,  # ← NEW
+        'use_interpolation': self.use_interpolation,  # ← NEW
+        'total_dim': self.total_dim,
+        'p': self.p,
+        'N': self.N,
+        'n_input_constraints': self.n_input_constraints,
+        'n_state_constraints': self.n_state_constraints,
+        'n_obstacle_constraints': self.n_obstacle_constraints,
+        'constraint_metadata': self.constraint_metadata
         }
 
     def extract_states_and_multipliers(self, ps_values):
@@ -551,10 +578,16 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
         if ps_values.shape[0] != self.total_dim:
             raise ValueError(f"ps_values shape {ps_values.shape} doesn't match total_dim {self.total_dim}")
         
-        states = ps_values[:self.n_states, :]  # First n_states rows
-        multipliers = ps_values[self.n_states:, :]  # Remaining rows
+        states = ps_values[:self.n_states, :]
         
-        return states, multipliers
+        if self.use_interpolation:
+            n_mu_cheby = self.n_total_constraints
+            mu_cheby = ps_values[self.n_states:self.n_states + n_mu_cheby, :]
+            mu_interp = ps_values[self.n_states + n_mu_cheby:, :]
+            return states, mu_cheby, mu_interp
+        else:
+            mu_cheby = ps_values[self.n_states:, :]
+            return states, mu_cheby, None
     
     def extract_multipliers_by_type(self, multipliers):
         """Extract multipliers by constraint type for analysis"""

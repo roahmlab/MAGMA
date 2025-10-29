@@ -215,6 +215,80 @@ ActivatedAugmentedLagrangianSphereAvoidancePenalty::compute_derivatives_with_mul
 
 }
 
+std::pair<ActivatedPenaltyAugLag::VecX, ActivatedPenaltyAugLag::VecX>
+ActivatedAugmentedLagrangianSphereAvoidancePenalty::get_dL_dx_dL_dxd(
+    const VecX& x, const VecX& xd, const VecX& mu,
+    const MatX& H) {
+    
+    if (x.size() != 2 * model.nv || xd.size() != 2 * model.nv) {
+        throw std::invalid_argument("State dimensions mismatch!");
+    }
+    
+    int actual_constraints = 0;
+    for (int i = 1; i < model.joints.size(); i++) {
+        actual_constraints += num_obstacles;
+    }
+
+    if (mu.size() != actual_constraints) {
+        throw std::invalid_argument("Multiplier dimensions mismatch! Debug Print");
+    }
+
+    const VecX& q = x.head(model.nv);
+    const VecX& v = x.tail(model.nv);
+
+    pino::computeJointJacobians(model, data, q);
+    pino::updateFramePlacements(model, data);
+
+    Data::Matrix6x J(6, model.nv);
+    MatX frame_position_jacobian(3, model.nv);
+    
+    VecX d_penalty_dx = VecX::Zero(2 * model.nv);
+    VecX d_penalty_dxd = VecX::Zero(2 * model.nv);  // Stays zero - no velocity dependence
+    
+    int constraint_idx = 0;
+
+    for (int i = 1; i < model.joints.size(); i++) {
+        auto frameId = i;
+        const Vec3 frame_position = data.oMi[frameId].translation();
+
+        // Compute frame Jacobian
+        J.setZero();
+        pino::getJointJacobian(model, data, frameId, pino::LOCAL_WORLD_ALIGNED, J);
+        frame_position_jacobian = J.topRows(3);
+
+        for (int j = 0; j < num_obstacles; j++) {
+            // Constraint value
+            double g = sphere_ineq_cons->compute_value(
+                obstacleRadii(j), frame_position, obstacleCenters(j));
+            
+            // Activation functions
+            double S_g = activation_ins->compute_value(g);
+            double dS_dg = activation_ins->compute_derivative(g);
+            
+            // Derived quantities
+            double mu_val = mu(constraint_idx);
+            double smooth_relu = g * S_g;
+            double combined_deriv = S_g + g * dS_dg;  // [S(g) + g * dS/dg]
+            
+            // Constraint gradient ∂g/∂x
+            VecX dg_dx = sphere_ineq_cons->compute_derivative(
+                frame_position, obstacleCenters(j), frame_position_jacobian);
+            
+            // ∂L_aug/∂x = μ*[S(g) + g*dS/dg]*∂g/∂x + 2k*smooth_relu(g)*[S(g) + g*dS/dg]*∂g/∂x
+            VecX force = (mu_val * combined_deriv + 
+                         2*k_cons * smooth_relu * combined_deriv) * dg_dx;
+            d_penalty_dx += force;
+            
+            constraint_idx++;
+        }
+    }
+
+    return std::make_pair(d_penalty_dx, d_penalty_dxd);
+}
+
+
+
+
 ActivatedPenaltyAugLag::VecX
 ActivatedAugmentedLagrangianSphereAvoidancePenalty::compute_multiplier_rhs(
     const VecX& x, const VecX& xd, const VecX& mu) {
@@ -244,7 +318,7 @@ ActivatedAugmentedLagrangianSphereAvoidancePenalty::compute_multiplier_rhs(
                 double g = sphere_ineq_cons->compute_value(
                     obstacleRadii(j), frame_position, obstacleCenters(j));
                 double S_g = activation_ins->compute_value(g);
-                //std::cout << " In multiplier_rhs, Constraint " << constraint_idx << ": g=" << g << ", S_g=" << S_g << ", smooth_relu=" << (g * S_g) << std::endl;
+                //std::cout << " In sphere obstacle avoidance, Constraint " << constraint_idx << ": g=" << g << ", S_g=" << S_g << ", smooth_relu=" << (g * S_g) << std::endl;
                 
                 dmu_ds(constraint_idx) = g * S_g ;  // smooth_relu(g)
                 constraint_idx++;

@@ -142,6 +142,29 @@ ActivatedAugmentedLagrangianComposite::compute_derivatives_with_multipliers(
     return std::make_pair(d_penalty_dx, d_dt_d_penalty_dxd);
 }
 
+std::pair<ActivatedPenaltyAugLag::VecX, ActivatedPenaltyAugLag::VecX> 
+ActivatedAugmentedLagrangianComposite::get_dL_dx_dL_dxd(
+    const VecX& x, const VecX& xd, const VecX& mu,
+    const MatX& H){
+    VecX d_penalty_dx = VecX::Zero(2 * model.nv);
+    VecX d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv); //maybe a bit confusing to have time derivative here?
+
+    for (const auto& constraint : constraints) {
+        // Extract the relevant multipliers for this constraint type
+        VecX mu_subset = mu.segment(constraint.start_index, constraint.constraint_count);
+       
+        // Compute derivatives for this constraint type
+        auto derivatives = constraint.penalty_object->get_dL_dx_dL_dxd(x, xd, mu_subset, H);
+        
+        // Add to combined derivatives
+        d_penalty_dx += derivatives.first;
+        d_dt_d_penalty_dxd += derivatives.second;
+    }
+    
+    return std::make_pair(d_penalty_dx, d_dt_d_penalty_dxd);
+
+    }
+
 ActivatedPenaltyAugLag::VecX
  ActivatedAugmentedLagrangianComposite::compute_multiplier_rhs(
     const VecX& x, const VecX& xd, const VecX& mu) {
