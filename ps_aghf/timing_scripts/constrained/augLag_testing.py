@@ -1,4 +1,4 @@
-from scipy.io import loadmat
+from scipy.io import loadmat,savemat
 from scipy.integrate import solve_ivp
 import os
 import numpy as np
@@ -22,12 +22,12 @@ from ps_aghf.boxes import Boxes
 base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 folder_scenarios = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
 print(f"ARE YOU SURE THIS IS THE STORAGE")
-ipdb.set_trace()
-base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/EXP3/FORWARDSIM_ACC"
 
-# Parameters common to all runs
+base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/EXP3/BLUE"
+
+# Parameters common to all runsd
 N = 7
-BUFFER_RADIUS = 0.00
+BUFFER_RADIUS = 0.05 #default is 0.05 ->this thing can cause the AF in Phase 2 to increase lmao
 joint_spheres = [BUFFER_RADIUS] * N
 PRINT_DEBUG = False
 NS_POINTS = int(1e2)
@@ -51,9 +51,10 @@ METHOD_INT = "BDF"
 
 ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
-STOPPING_CRITERIA = "u_sq"
+
 S_MAX_VEC_1 = [500]
-K_VEC_1 = [1e5] #default was 1e4
+K_VEC_1 = [1e2] #default was 1e4
+k = 1e2
 P_VEC = [7]
 
 # ALM constraint parameters
@@ -91,9 +92,9 @@ stop_criteria = {
 # kinova_blender_sparrows_scene_019
 # kinova_blender_sparrows_scene_020
 # kinova_blender_sparrows_scene_021
-indices = [2,4,16,17,18,19,20,21]
-#indices = [18]
-#indices = [2]
+#indices = [2,4,16,17,18,19,20,21]
+indices = [4]
+#ndices = [2]
 #indices = [5,17,21,2,19,5]
 #indices = [19]#-> curr_min_s for Phase 2 is zero!
 n_repeats = 1
@@ -111,7 +112,8 @@ x_max = np.concatenate((joints_limit_upper, velocity_limit_upper)).astype(dtype=
 # Input constraints
 u_min = np.array([-56.7, -56.7, -56.7, -56.7, -29.4, -29.4, -29.4]).astype(dtype=np.double, order='F') 
 u_max = np.array([56.7, 56.7, 56.7, 56.7, 29.4, 29.4, 29.4]).astype(dtype=np.double, order='F')
-
+data_dir = os.path.join(os.path.dirname(__file__), 'data')
+os.makedirs(data_dir, exist_ok=True)
 for ii in range(n_repeats):
     # ########################################################################
     FN_FOLDER = f"rss_kinova_alm_timing_exp_repeat={ii}"
@@ -152,26 +154,30 @@ for ii in range(n_repeats):
         
         # Define constraints for ALM approach
         constraint_list_ph1 = [
-            {
-                "type": "obstacles",
-                "obstacles_info": obs_mat_values_spheres,
-                "c_cons_obs": c_cons_ph1,
-                "k_cons_obs": k_cons_obs_ph1
-            },
-            {
-                "type": "state",
-                "x_lower": x_min.reshape(-1, 1),
-                "x_upper": x_max.reshape(-1, 1),
-                "c_cons_state": c_cons_ph1,
-                "k_cons_state": k_cons_state_ph1
-            },
-            {
-                "type": "input",
-                "u_lower": u_min.reshape(-1, 1),
-                "u_upper": u_max.reshape(-1, 1),
-                "c_cons_input": c_cons_ph1,
-                "k_cons_input": k_cons_input_ph1
-            }
+            # {
+            #     "type": "obstacles",
+            #     "obstacles_info": obs_mat_values_spheres,
+            #     "c_cons_obs": c_cons_ph1,
+            #     "k_cons_obs": k_cons_obs_ph1
+            # },
+            # {
+            #     "type": "state",
+            #     "x_lower": x_min.reshape(-1, 1),
+            #     "x_upper": x_max.reshape(-1, 1),
+            #     "c_cons_state": c_cons_ph1,
+            #     "k_cons_state": k_cons_state_ph1
+            # },
+            # {
+            #     "type": "input",
+            #     "u_lower": u_min.reshape(-1, 1),
+            #     "u_upper": u_max.reshape(-1, 1),
+            #     "c_cons_input": c_cons_ph1,
+            #     "k_cons_input": k_cons_input_ph1
+            # },
+            #  {
+            #      "type": "DF",
+            #      "k_cons": k
+            # }
             # {
             #     "type": "boxes",
             #     "boxes_data": boxes,
@@ -188,27 +194,31 @@ for ii in range(n_repeats):
             #     "c_cons_obs": c_cons,
             #     "k_cons_obs": k_cons_obs
             # },
-            {
-                "type": "state",
-                "x_lower": x_min.reshape(-1, 1),
-                "x_upper": x_max.reshape(-1, 1),
-                "c_cons_state": c_cons_ph2,
-                "k_cons_state": k_cons_state
-            },
-            {
-                "type": "input",
-                "u_lower": u_min.reshape(-1, 1),
-                "u_upper": u_max.reshape(-1, 1),
-                "c_cons_input": c_cons_ph2,
-                "k_cons_input": k_cons_input
-            },
-            {
-                "type": "boxes",
-                "boxes_data": boxes,
-                "joint_radii": joint_spheres,
-                "c_cons_boxes": c_cons_ph2,
-                "k_cons_boxes": k_cons_box
-            }
+            # {
+            #     "type": "state",
+            #     "x_lower": x_min.reshape(-1, 1),
+            #     "x_upper": x_max.reshape(-1, 1),
+            #     "c_cons_state": c_cons_ph2,
+            #     "k_cons_state": k_cons_state
+            # },
+            # {
+            #     "type": "input",
+            #     "u_lower": u_min.reshape(-1, 1),
+            #     "u_upper": u_max.reshape(-1, 1),
+            #     "c_cons_input": c_cons_ph2,
+            #     "k_cons_input": k_cons_input
+            # },
+            # {
+            #     "type": "boxes",
+            #     "boxes_data": boxes,
+            #     "joint_radii": joint_spheres,
+            #     "c_cons_boxes": c_cons_ph2,
+            #     "k_cons_boxes": k_cons_box
+            # },
+            #  {
+            #      "type": "DF",
+            #      "k_cons": k
+            # }
         ]
 
 
@@ -257,7 +267,57 @@ for ii in range(n_repeats):
                                 return_separate_results=True,
                                 phase1_only=False
                             )
-                
+                            post_aghf = PostAghf(result_states)
+
+                            sol = result_states.sol
+                            ps_values_ini = sol[0,:]
+                            ps_values = sol[-1, :]
+                            t_interp = np.linspace(-1, 1, int((2 / DT) + 1) )
+                            chebnodes = pset.cheb_t
+
+                            # # post processing: compute u^2
+                            n_states = 2 * (p-1) * N
+                            q_traj_ini_guess,_,_ = post_aghf.get_q_qd_qdd(result_states.pset.init_ps_values[:n_states], t_interp)
+                            q_traj_fwd, qd, qdd = post_aghf.get_q_qd_qdd(ps_values, t_interp)
+                            U_sol = post_aghf.compute_u_matrix(q_traj_fwd, qd, qdd)
+                            X_aghf_t, _ = post_aghf.get_X_Xd_spec_t(ps_values, t_interp)
+                            u_sq_aghf, _ = post_aghf.compute_u_sq(q_traj_fwd, qd, qdd, DT)
+                            print("u^2 of the AGHF solution: ", u_sq_aghf)
+                            
+                            
+                            
+                            
+                            # post processing: forward simulate for storing stuff for the blender visualization
+                            k_pos = 0
+                            k_vel = 0
+                            method_name_int = 'BDF'
+                            lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel)
+                            x0 = post_aghf.X0
+                            t_simul = [t_interp[0], t_interp[-1]]
+                            solution = solve_ivp(lam_ode, t_simul, x0.squeeze(), method=method_name_int, t_eval=t_interp)
+                            U_actual = np.zeros(shape=(t_interp.shape[0], post_aghf.N))
+                            
+                            for ii in range(solution.y.shape[1]):
+                                U_actual[ii, :] = get_u_curr(t_interp[ii], solution.y[:, ii], U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel)
+
+
+                            mat_data = {
+                            'q_traj_fwd': q_traj_fwd.T,
+                            'scenario_name': scenario_name,
+                            'q_traj_ini_guess': q_traj_ini_guess,
+                            'solution_t': solution.t.reshape(1, -1),
+                            'X_spec_t': X_aghf_t,
+                            'solution_y': solution.y,
+                            'U_actual': U_actual,
+                            'U_sol': U_sol
+                            }
+
+
+                        
+                            mat_filename = os.path.join(data_dir, f'{scenario_name}_results_ALM.mat')
+                            savemat(mat_filename, mat_data)
+                            print(f"Data saved to {mat_filename}")
+                                
                      
     
     # all_psets_ph2 = [pset]
@@ -296,40 +356,123 @@ for ii in range(n_repeats):
     #         phase1_only=False
     #     )
     
-    #ipdb.set_trace()
+    #
     pp = PostProcessing(FP_FOLDER_INPUT, FP_FOLDER_OUTPUT, dt=DT)
     
     _ = pp.run(FN_TABLE, FN_ALL, MAX_WORKERS_FWD)
     print("finished postprocessing")
 
 
-    N_to_fp_urdf = {ii: fp_urdf for ii in range(1, 10)}
-    pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
-                                    fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=folder_scenarios, method_int=METHOD_INT) #set tolerances
-    pp_fwd.run(MAX_WORKERS_FWD, debug=False)
-    print("finished forward simulating") 
+    # N_to_fp_urdf = {ii: fp_urdf for ii in range(1, 10)}
+    # pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
+    #                                 fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=folder_scenarios, method_int=METHOD_INT) #set tolerances
+    # pp_fwd.run(MAX_WORKERS_FWD, debug=False)
+    # print("finished forward simulating") 
     
-    POST_AGHF = False
+    POST_AGHF = True
     if POST_AGHF == True:
         post_aghf = PostAghf(result_states)
         sol = result_states.sol
+        
+        ps_values_ini = sol[0,:]
         ps_values = sol[-1, :]
         t_interp = np.linspace(-1, 1, int((2 / DT) + 1) )
         chebnodes = pset.cheb_t
 
         # # post processing: compute u^2
-        q, qd, qdd = post_aghf.get_q_qd_qdd(ps_values, t_interp)
-        U_sol = post_aghf.compute_u_matrix(q, qd, qdd)
+        n_states = 2 * (p-1) * N
+        q_traj_ini_guess,_,_ = post_aghf.get_q_qd_qdd(result_states.pset.init_ps_values[:n_states], t_interp)
+        q_traj_fwd, qd, qdd = post_aghf.get_q_qd_qdd(ps_values, t_interp)
+        ## Check 
+        q = q_traj_fwd  # (201, 7)
+        dt = DT
+        N, n_states = q.shape
+
+        # --- First derivative: qd_fd (velocity) ---
+        qd_fd = np.zeros_like(q)
+
+        # central difference for interior points
+        qd_fd[1:-1] = (q[2:] - q[:-2]) / (2.0 * dt)
+
+        # forward / backward difference at boundaries
+        qd_fd[0]  = (q[1]  - q[0])  / dt
+        qd_fd[-1] = (q[-1] - q[-2]) / dt
+
+        # --- Second derivative: qdd_fd (acceleration) ---
+        qdd_fd = np.zeros_like(q)
+
+        # central 2nd-order difference for interior points
+        qdd_fd[1:-1] = (q[2:] - 2.0 * q[1:-1] + q[:-2]) / (dt**2)
+
+        # simple one-sided stencils at boundaries
+        qdd_fd[0]  = (q[2]   - 2.0 * q[1]   + q[0])    / (dt**2)
+        qdd_fd[-1] = (q[-1]  - 2.0 * q[-2]  + q[-3])   / (dt**2)
+
+        # --- Compare with outputs from get_q_qd_qdd ---
+        # qd, qdd are what you already got from post_aghf.get_q_qd_qdd(...)
+        qd_err_max   = np.max(np.abs(qd_fd  - qd))
+        qdd_err_max  = np.max(np.abs(qdd_fd - qdd))
+
+        qd_err_per_state  = np.max(np.abs(qd_fd  - qd),  axis=0)  # shape (7,)
+        qdd_err_per_state = np.max(np.abs(qdd_fd - qdd), axis=0)  # shape (7,)
+        qd_diff_interior  = qd_fd[1:-1]  - qd[1:-1]
+        qdd_diff_interior = qdd_fd[1:-1] - qdd[1:-1]
+
+
+        for i in range(n_states):
+            fig, axs = plt.subplots(2, 1, sharex=True, figsize=(8, 6))
+
+            # ----- qd comparison -----
+            axs[0].plot(t_interp, qd[:, i], label='qd (basic)')
+            axs[0].plot(t_interp, qd_fd[:, i], linestyle='--', label='qd (fd)')
+            axs[0].set_ylabel(f'qd state {i}')
+            axs[0].legend()
+            axs[0].grid(True, alpha=0.3)
+
+            
+            # if you don't want error overlaid, comment out twin axis and use second subplot instead
+
+            # ----- qdd comparison -----
+            axs[1].plot(t_interp, qdd[:, i], label='qdd (basic)')
+            axs[1].plot(t_interp, qdd_fd[:, i], linestyle='--', label='qdd (fd)')
+            axs[1].set_xlabel('time [s]')
+            axs[1].set_ylabel(f'qdd state {i}')
+            axs[1].legend()
+            axs[1].grid(True, alpha=0.3)
+
+            
+
+            fig.suptitle(f'qd & qdd: get_q_qd_qdd vs finite diff, state {i}')
+            fig.tight_layout()
+
+            # Save figure
+            fname = f'qd_qdd_compare_state_{i}.png'
+            fig.savefig(fname, dpi=300)
+            plt.close(fig)
+
+            print(f"Saved {fname}")
+        print("Interior max |qd_fd - qd|:",  np.max(np.abs(qd_diff_interior)))
+        print("Interior max |qdd_fd - qdd|:", np.max(np.abs(qdd_diff_interior)))
+
+        print("Max |qd_fd - qd| over all time & states:", qd_err_max)
+        print("Max |qdd_fd - qdd| over all time & states:", qdd_err_max)
+        print("Per-state max |qd_fd - qd|:", qd_err_per_state)
+        print("Per-state max |qdd_fd - qdd|:", qdd_err_per_state)
+        
+
+        # qd = qd_fd
+        # qdd = qdd_fd
+        U_sol = post_aghf.compute_u_matrix(q_traj_fwd, qd, qdd)
         X_aghf_t, _ = post_aghf.get_X_Xd_spec_t(ps_values, t_interp)
-        u_sq_aghf, _ = post_aghf.compute_u_sq(q, qd, qdd, DT)
+        u_sq_aghf, _ = post_aghf.compute_u_sq(q_traj_fwd, qd, qdd, DT)
         print("u^2 of the AGHF solution: ", u_sq_aghf)
         
         
         
         
         # post processing: forward simulate the AGHF solution
-        k_pos = 100
-        k_vel = 100
+        k_pos = 0
+        k_vel = 0
         method_name_int = 'BDF'
         lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel)
         x0 = post_aghf.X0
@@ -339,8 +482,27 @@ for ii in range(n_repeats):
         
         for ii in range(solution.y.shape[1]):
             U_actual[ii, :] = get_u_curr(t_interp[ii], solution.y[:, ii], U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel)
+        
 
-        do_plot = False
+        # Save data to .mat file
+        data_dir = os.path.join(os.path.dirname(__file__), 'data')
+        os.makedirs(data_dir, exist_ok=True)
+        
+        mat_data = {
+            'q_traj_fwd': q_traj_fwd.T,
+            'scenario_name': scenario_name,
+            'q_traj_ini_guess': q_traj_ini_guess,
+            'solution_t': solution.t.reshape(1, -1),
+            'X_spec_t': X_aghf_t,
+            'solution_y': solution.y,
+            'U_actual': U_actual,
+            'U_sol': U_sol
+        }
+        
+        mat_filename = os.path.join(data_dir, f'{scenario_name}_results_ALM.mat')
+        savemat(mat_filename, mat_data)
+        print(f"Data saved to {mat_filename}")
+        do_plot = True
 
         if do_plot:
             # plot trajectories
@@ -353,12 +515,12 @@ for ii in range(n_repeats):
                 ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
                 ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
                 ax.legend()
-
+            breakpoint()
             for ax in axs[post_aghf.N:]:
                 fig.delaxes(ax)
 
             plt.tight_layout()
-            plt.savefig("ALM_kinova_trajectory.png")
+            plt.savefig("ALM_kinova_trajectory_h.png")
 
             # plot velocities
             fig, axs = plt.subplots(num_rows, num_cols, figsize=(20, 6*num_rows))

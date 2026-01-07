@@ -85,6 +85,8 @@ PYBIND11_MODULE(aghf_pybind, m)
      &AghfPybindWrapper::add_input_constraints_to_composite)
      .def("add_state_constraints_to_composite",
      &AghfPybindWrapper::add_state_constraints_to_composite)
+     .def("add_dynamic_feasibility_constraints_to_composite",
+     &AghfPybindWrapper::add_dynamic_feasibility_constraints_to_composite)
      .def("add_obstacle_constraints_to_composite",
      &AghfPybindWrapper::add_obstacle_constraints_to_composite)
      .def("get_constraint_violations", 
@@ -106,6 +108,7 @@ PYBIND11_MODULE(aghf_pybind, m)
      .def("set_n_interpolation",
           &AghfPybindWrapper::set_n_interpolation)
      .def("compute_AGHF_RHS_ALM_Interpolation",
-          &AghfPybindWrapper::compute_AGHF_RHS_ALM_Interpolation);
+          &AghfPybindWrapper::compute_AGHF_RHS_ALM_Interpolation)
+     .def("what_ceq",&AghfPybindWrapper::what_ceq);
      
 }

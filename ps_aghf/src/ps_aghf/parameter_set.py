@@ -434,13 +434,14 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
         self.n_state_constraints = 0 
         self.n_obstacle_constraints = 0
         self.n_box_constraints = 0
+        self.n_DFC = 0
 
         for constraint in self.constraint_list:
             if constraint["type"] == "input":
                 count = 2 * self.N  # Upper + lower for each joint
                 self.n_input_constraints += count
             elif constraint["type"] == "state":
-                count = 4 * self.N  # Upper + lower for each state (assuming 4 states for double pendulum)
+                count = 4 * self.N  # Upper + lower for each state 
                 self.n_state_constraints += count
             elif constraint["type"] == "obstacles":
                 num_obstacles = constraint["obstacles_info"].shape[0]
@@ -450,6 +451,9 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
                 num_boxes = len(constraint["boxes_data"].obstacle_centers)
                 count = self.N * num_boxes  # Same as obstacles: N frames × num_boxes 
                 self.n_box_constraints += count
+            elif constraint["type"] == "DF":
+                count = self.n_states -  self.N
+                self.n_DFC += count
             else:
                 raise ValueError(f"Unknown constraint type: {constraint['type']}")
             
@@ -482,6 +486,8 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
                 count = self.N * constraint["obstacles_info"].shape[0]
             elif constraint_type == "boxes":  # NEW
                 count = self.N * len(constraint["boxes_data"].obstacle_centers)
+            elif constraint_type == "DF":
+                count = self.n_states - self.N
             
             metadata = {
                 "type": constraint_type,

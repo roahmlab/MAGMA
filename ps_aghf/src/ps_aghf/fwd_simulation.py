@@ -29,6 +29,7 @@ def ode_fwd_integrate(t, x, U_sol, time_u, model, X, time_x, k_pos, k_vel):
     u_curr = get_u_curr(t, x, U_sol, time_u, model, X, time_x, k_pos, k_vel)
     data = model.createData()
     qdd = pin.aba(model, data,  q, qd, u_curr)
+    #print(f"t = {t}, qdd= {qdd}, u_curr = {u_curr} \n")
 
     dxdt = np.concatenate( (qd, qdd ) ) # this might be super slow
     return dxdt

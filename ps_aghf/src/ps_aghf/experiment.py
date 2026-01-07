@@ -52,6 +52,17 @@ class Experiment:
         self.stop_criteria_type = stop_criteria['type'] if stop_criteria is not None else None
         self.curr_aghf = None
         self.roots = {'rootfn' : self.rootfn, 'nr_rootfns' : 1} if self.use_roots else {}
+        # Phase 1 history
+        self.history_s_ph1 = []
+        self.history_AF_ph1 = []
+        self.history_ceq_norm_ph1 = []
+        self.hist_ceq_avg_norm_ph1 = []
+        
+        # Phase 2 history
+        self.history_s_ph2 = []
+        self.history_AF_ph2 = []
+        self.history_ceq_norm_ph2 = []
+        self.hist_ceq_avg_norm_ph2 = []
         self.is_phase1 = True
         self.curr_pset = None
         self.ph2_truncate_s = None
@@ -62,6 +73,37 @@ class Experiment:
         self.curr_min_ps_values = None
         self.curr_truncate_ps_values = None
         self.model = pin.buildModelFromUrdf(parameter_sets_ph2[0].fp_urdf)
+        self.history_s = []
+        self.history_AF = []
+        self.history_ceq_norm = []
+        self.hist_ceq_avg_norm = []
+
+    def reset_history(self):
+        """Reset current history lists for a new phase"""
+        self.history_s = []
+        self.history_AF = []
+        self.history_ceq_norm = []
+        self.hist_ceq_avg_norm = []
+        self.curr_min_s = 0.0
+        self.curr_min_AF = float('inf')
+        self.curr_min_ps_values = None
+        self.curr_truncate_s = None
+        self.curr_truncate_AF = None
+        self.curr_truncate_ps_values = None
+
+    def save_phase1_history(self):
+        """Save current history as Phase 1 history"""
+        self.history_s_ph1 = self.history_s.copy()
+        self.history_AF_ph1 = self.history_AF.copy()
+        self.history_ceq_norm_ph1 = self.history_ceq_norm.copy()
+        self.hist_ceq_avg_norm_ph1 = self.hist_ceq_avg_norm.copy()
+
+    def save_phase2_history(self):
+        """Save current history as Phase 2 history"""
+        self.history_s_ph2 = self.history_s.copy()
+        self.history_AF_ph2 = self.history_AF.copy()
+        self.history_ceq_norm_ph2 = self.history_ceq_norm.copy()
+        self.hist_ceq_avg_norm_ph2 = self.hist_ceq_avg_norm.copy()
     
     def process_result(self, result, fp_file):
         """
@@ -933,28 +975,62 @@ class Experiment:
 
             # d_ps_values_ds_ini = self.curr_aghf.compute_d_ps_values_ds(Xi_e_ini, mu_e_ini, dXi_e_ini, ddXi_e_ini, X0_dX0_ddX0_ini, Xf_dXf_ddXf_ini)
             # norm_dps_values_ds_ini = np.linalg.norm(d_ps_values_ds_ini, ord=np.inf)
-            if self.is_phase1 == "phase1":
-                _, curr_AF, _ = self.curr_aghf.get_action_functional_with_ALM(
-                            ps_values_states, ps_values_mu_cheby, 1e-2,self.is_phase1,ps_values_mu_interp
-                        )
-            else:
-                _, _, curr_AF = self.curr_aghf.get_action_functional_with_ALM(
-                            ps_values_states, ps_values_mu_cheby, 1e-2,self.is_phase1,ps_values_mu_interp
-                        )
-                
-            # _, curr_AF, _ = self.curr_aghf.get_action_functional_with_ALM(
+            # if self.is_phase1 == "phase1":
+            #     _, _, curr_AF = self.curr_aghf.get_action_functional_with_ALM(
             #                 ps_values_states, ps_values_mu_cheby, 1e-2,self.is_phase1,ps_values_mu_interp
             #             )
+            # else:
+            #     _, _, curr_AF = self.curr_aghf.get_action_functional_with_ALM(
+            #                 ps_values_states, ps_values_mu_cheby, 1e-2,self.is_phase1,ps_values_mu_interp
+            #             )
+            
+            _, _, curr_AF = self.curr_aghf.get_action_functional_with_ALM(
+                            ps_values_states, ps_values_mu_cheby, 1e-2,self.is_phase1,ps_values_mu_interp
+                        )
+            #ipdb.set_trace()
+            Xi_e, dXi_e, ddXi_e, X0_dX0_ddX0, Xf_dXf_ddXf = self.curr_aghf.get_Xi_dXi_ddXi_evol(ps_values_states.reshape(-1,1))
+            self.history_s.append(s)
+            self.history_AF.append(curr_AF)
+        
+            #mu_e, dmu_e, ddmu_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.get_mu_dmu_ddmu_evol(ps_values_mu_only.reshape(-1,1))
+            mu_cheby_e, dmu_cheby_e, ddmu_cheby_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.curr_aghf.get_mu_dmu_ddmu_evol(
+            ps_values_mu_cheby.reshape(-1, 1))
+            
+            ceq_norms = []
+            for k in range(Xi_e.shape[0]):  # over the 6 INTERNAL nodes
+                x_k  = Xi_e[k, :]        # shape (state_dim,)
+                xd_k = dXi_e[k, :]       # shape (state_dim,)
+                mu_k = mu_cheby_e[k, :]  # same length as x_k ideally
 
+                # reshape to (m, 1) as required by the pybind signature
+                x_k  = x_k.reshape(-1, 1)
+                xd_k = xd_k.reshape(-1, 1)
+                mu_k = mu_k.reshape(-1, 1)
 
+                ceq = self.curr_aghf.aghf_wrapper.what_ceq(x_k, xd_k, mu_k)
+                
+                ceq_norms.append(np.linalg.norm(ceq))
+                # print(f"In Python, we have ceq : {ceq}")
+                # 
+            
             #cd
+            print(f"At s = {s}, max_ceq = {np.max(ceq_norms)}, curr_AF={curr_AF}")
+            self.history_ceq_norm.append(np.max(ceq_norms)) #store one val 
+            self.hist_ceq_avg_norm.append(np.mean(ceq_norms))
+            
             #print(f"curr_AF={curr_AF} at s={s}, with curr_min_AF={self.curr_min_AF}")
+           
             #print(f"curr_AF={curr_AF} at s={s}, with mu_e max equal to {np.max(mu_e)} and mu_e min equal to {np.min(mu_e)}")
+            #ipdb.set_trace()
             #if AF encounter a flat
+
+            # if self.curr_min_AF == 0.0:
+            #     self.curr_min_AF = 1e-10
             if s - self.curr_min_s > 2.5 and abs(self.curr_min_AF - curr_AF) / curr_AF < 0.025:
                 self.curr_truncate_s = s
                 self.curr_truncate_AF = curr_AF
                 self.curr_truncate_ps_values = ps_values
+                
                 # breakpoint()
                 g[0] = -1
             # else it is not a flat
@@ -962,12 +1038,14 @@ class Experiment:
                 self.curr_min_s = s
                 self.curr_min_AF = curr_AF
                 self.curr_min_ps_values = ps_values
+                
                 g[0] = 1
             #if AF increase by RHS percent from the most recent minumum
             elif (curr_AF - self.curr_min_AF) / self.curr_min_AF > 0.2:
                 self.curr_truncate_s = s
                 self.curr_truncate_AF = curr_AF
                 self.curr_truncate_ps_values = ps_values
+                
                 # breakpoint()
                 g[0] = -1
             else:
@@ -1007,6 +1085,128 @@ class Experiment:
         
         return sol_stripped
     
+    def plot_ceq_and_af(self, filename, phase=None):
+        """
+        Plot integration history and save to file.
+        
+        Args:
+            filename: Output filename (without extension)
+            phase: 'ph1', 'ph2', or None (uses current history)
+        """
+        # Select which history to plot
+        if phase == 'ph1':
+            history_s = self.history_s_ph1
+            history_AF = self.history_AF_ph1
+            history_ceq_norm = self.history_ceq_norm_ph1
+            hist_ceq_avg_norm = self.hist_ceq_avg_norm_ph1
+            title_suffix = " (Phase 1)"
+        elif phase == 'ph2':
+            history_s = self.history_s_ph2
+            history_AF = self.history_AF_ph2
+            history_ceq_norm = self.history_ceq_norm_ph2
+            hist_ceq_avg_norm = self.hist_ceq_avg_norm_ph2
+            title_suffix = " (Phase 2)"
+        else:
+            history_s = self.history_s
+            history_AF = self.history_AF
+            history_ceq_norm = self.history_ceq_norm
+            hist_ceq_avg_norm = self.hist_ceq_avg_norm
+            title_suffix = ""
+        
+        if not history_s:
+            print(f"Warning: No history data to plot for {filename}")
+            return
+        
+        fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(10, 8), sharex=True)
+
+        ax1.plot(history_s, history_AF, 'b-', linewidth=1.5)
+        ax1.set_ylabel('Action Functional')
+        ax1.set_title(f'Integration History{title_suffix}')
+        ax1.grid(True)
+
+        ax2.semilogy(history_s, history_ceq_norm, 'r-', linewidth=1.5)
+        ax2.set_ylabel('||ceq||_max')
+        ax2.grid(True)
+
+        ax3.semilogy(history_s, hist_ceq_avg_norm, 'g-', linewidth=1.5)
+        ax3.set_xlabel('s')
+        ax3.set_ylabel('||ceq||_avg')
+        ax3.grid(True)
+        
+        plt.tight_layout()
+        plt.savefig(filename, dpi=150)
+        plt.close(fig)
+        print(f"Saved plot to {filename}")
+
+
+    def plot_both_phases(self, filename_base):
+        """
+        Plot Phase 1 and Phase 2 history side by side.
+        
+        Args:
+            filename_base: Base filename (will append _ph1_ph2_comparison.png)
+        """
+        has_ph1 = len(self.history_s_ph1) > 0
+        has_ph2 = len(self.history_s_ph2) > 0
+        
+        if not has_ph1 and not has_ph2:
+            print(f"Warning: No history data to plot")
+            return
+        
+        fig, axes = plt.subplots(3, 2, figsize=(14, 10))
+        
+        # Phase 1 (left column)
+        if has_ph1:
+            axes[0, 0].plot(self.history_s_ph1, self.history_AF_ph1, 'b-', linewidth=1.5)
+            axes[0, 0].set_ylabel('Action Functional')
+            axes[0, 0].set_title('Phase 1: Action Functional')
+            axes[0, 0].grid(True)
+            
+            axes[1, 0].semilogy(self.history_s_ph1, self.history_ceq_norm_ph1, 'r-', linewidth=1.5)
+            axes[1, 0].set_ylabel('||ceq||_max')
+            axes[1, 0].set_title('Phase 1: Max Constraint Violation')
+            axes[1, 0].grid(True)
+            
+            axes[2, 0].semilogy(self.history_s_ph1, self.hist_ceq_avg_norm_ph1, 'g-', linewidth=1.5)
+            axes[2, 0].set_xlabel('s')
+            axes[2, 0].set_ylabel('||ceq||_avg')
+            axes[2, 0].set_title('Phase 1: Avg Constraint Violation')
+            axes[2, 0].grid(True)
+        else:
+            for i in range(3):
+                axes[i, 0].text(0.5, 0.5, 'Phase 1 Skipped', ha='center', va='center', 
+                            transform=axes[i, 0].transAxes, fontsize=14)
+                axes[i, 0].set_title(f'Phase 1')
+        
+        # Phase 2 (right column)
+        if has_ph2:
+            axes[0, 1].plot(self.history_s_ph2, self.history_AF_ph2, 'b-', linewidth=1.5)
+            axes[0, 1].set_ylabel('Action Functional')
+            axes[0, 1].set_title('Phase 2: Action Functional')
+            axes[0, 1].grid(True)
+            
+            axes[1, 1].semilogy(self.history_s_ph2, self.history_ceq_norm_ph2, 'r-', linewidth=1.5)
+            axes[1, 1].set_ylabel('||ceq||_max')
+            axes[1, 1].set_title('Phase 2: Max Constraint Violation')
+            axes[1, 1].grid(True)
+            
+            axes[2, 1].semilogy(self.history_s_ph2, self.hist_ceq_avg_norm_ph2, 'g-', linewidth=1.5)
+            axes[2, 1].set_xlabel('s')
+            axes[2, 1].set_ylabel('||ceq||_avg')
+            axes[2, 1].set_title('Phase 2: Avg Constraint Violation')
+            axes[2, 1].grid(True)
+        else:
+            for i in range(3):
+                axes[i, 1].text(0.5, 0.5, 'Phase 2 Not Run', ha='center', va='center',
+                            transform=axes[i, 1].transAxes, fontsize=14)
+                axes[i, 1].set_title(f'Phase 2')
+        
+        plt.tight_layout()
+        filename = f"{filename_base}_ph1_ph2_comparison.png"
+        plt.savefig(filename, dpi=150)
+        plt.close(fig)
+        print(f"Saved comparison plot to {filename}")
+
     def run_ALM_two_phase(self, pset, pset_ph1=None, mode="ALM", use_jacobian=False, 
                       skip_ph1=False, force_ph2=False, return_separate_results=False,phase1_only=False):
         """
@@ -1031,6 +1231,16 @@ class Experiment:
             pset_ph1 = copy.deepcopy(pset)
         #
         #
+
+        self.reset_history()
+        self.history_s_ph1 = []
+        self.history_AF_ph1 = []
+        self.history_ceq_norm_ph1 = []
+        self.hist_ceq_avg_norm_ph1 = []
+        self.history_s_ph2 = []
+        self.history_AF_ph2 = []
+        self.history_ceq_norm_ph2 = []
+        self.hist_ceq_avg_norm_ph2 = []
         flag_boxes_ph1 = None
         flag_input_ph1 = None
         flag_obs_ph1 = None
@@ -1061,8 +1271,12 @@ class Experiment:
             raise ValueError("pset_ph1 and pset are not consistent (difference in p or N or X0 or Xf)")
         transformer = Cheb(pset.p, pset.N, pset.X0, pset.Xf)
         # Get dimensions
+        # In your test, after creating pset:
+        print(f"Constraint list: {pset.constraint_list}")
         dims = pset.get_dimensions()
-        print(f"ALM dimensions: {dims}")
+        print(f"Dimensions: {dims}")
+        print(f"n_DFC: {pset.n_DFC}")
+        
         # =================== INITIAL FEASIBILITY CHECK ===================
         if skip_ph1:
             flag = True
@@ -1083,10 +1297,11 @@ class Experiment:
             flag = flag_obs and flag_state and flag_input and flag_boxes
 
             print(f"Initial guess feasibility check: {flag}")
-            if flag:
-                print("Initial guess is feasible. Phase 1 skipped!")
-                y0_alm_ph2 = pset.init_ps_values.reshape(-1)
-                t_solve_ph1 = 0
+            flag = False
+            # if flag:
+            #     print("Initial guess is feasible. Phase 1 skipped!")
+            #     y0_alm_ph2 = pset.init_ps_values.reshape(-1)
+            #     t_solve_ph1 = 0
         #------------------------------------------PHASE 1----------------------------------
         if not flag or phase1_only:
             print("Initial guess not feasible. Starting Phase 1...")
@@ -1100,7 +1315,7 @@ class Experiment:
                 # Phase 1 initial conditions
                 y0_alm_ph1 = pset_ph1.init_ps_values.reshape(-1)
                 print(f"Phase 1 initial conditions shape: {y0_alm_ph1.shape}")
-
+                
                 # expected_dim = dims['total_dim'] * (pset.p-1)
                 # if y0_alm_ph1.shape[0] != expected_dim:
                 #     raise ValueError(f"Phase 1 initial conditions dimension {y0_alm_ph1.shape[0]} "
@@ -1119,7 +1334,8 @@ class Experiment:
                 #
                 t_solve_ph1 = time.time() - t_ini_ph1
                 sol_ph1 = res_ph1.values.y
-                y0_alm_ph2 = sol_ph1[-1]
+                self.save_phase1_history()
+                #y0_alm_ph2 = sol_ph1[-1]
                 s_values = res_ph1.values.t
                 # 
                 # best_idx = np.clip(int(np.round(self.curr_min_s)), 0, len(sol_ph1) - 1)
@@ -1127,7 +1343,31 @@ class Experiment:
                 # s_values= s_values[:best_idx]
                 sol_ph1 = self._strip_interpolation_multipliers(sol_ph1, pset_ph1)
                 print(f"Phase 1 integration completed in {t_solve_ph1:.2f} seconds")
+                # print(f"=== Phase 1 State Tracking ===")
+                # print(f"curr_min_s: {self.curr_min_s}, curr_min_AF: {self.curr_min_AF}")
+                # print(f"curr_truncate_s: {self.curr_truncate_s}, curr_truncate_AF: {self.curr_truncate_AF}")
+                # print(f"sol_ph1 final s: {s_values[-1]}")
+                # print(f"sol_ph1[-1] same as curr_min_ps_values? {np.allclose(sol_ph1[-1], self.curr_min_ps_values) if self.curr_min_ps_values is not None else 'N/A'}")
+                # print(f"sol_ph1[-1] same as curr_truncate_ps_values? {np.allclose(sol_ph1[-1], self.curr_truncate_ps_values) if self.curr_truncate_ps_values is not None else 'N/A'}")
+                # # Check if curr_min_ps_values exists anywhere in sol
+                # found = False
+                # for i, row in enumerate(sol_ph1):
+                #     if np.allclose(row, self.curr_min_ps_values):
+                #         print(f"Found at index {i}, s = {s_values[i]}")
+                #         found = True
+                #         break
+
+                # if not found:
+                #     print("curr_min_ps_values is NOT in sol")
+                    
+                #     # How close is the closest one?
+                #     distances = [np.linalg.norm(row - self.curr_min_ps_values) for row in sol_ph1]
+                #     closest_idx = np.argmin(distances)
+                #     print(f"Closest is index {closest_idx}, s = {s_values[closest_idx]}, distance = {distances[closest_idx]}")
+                #ipdb.set_trace()
+                filename = 'phase1_hist_ceqandAF'
                 
+                self.plot_ceq_and_af(filename)
                 
                 ##-----act func comp
                 ps_values_states_ph1 = sol_ph1[:,:n_states_flat]
@@ -1221,8 +1461,13 @@ class Experiment:
                 norm_dps_values_ds_ini = np.linalg.norm(d_ps_values_ds_ini, ord=np.inf)
 
                 # Compute for final trajectory (index -1)
-                ps_values_states_only_fin = ps_values_states_ph1[-1,:]
-                ps_values_mu_only_fin = ps_values_mu_ph1[-1,:]
+                ps_values_end = self.curr_min_ps_values
+                ps_values_states_only_fin = ps_values_end[:n_states_flat]
+                ps_values_mu_only_fin = ps_values_end[n_states_flat:]
+
+
+                # ps_values_states_only_fin = ps_values_states_ph1[-1,:]
+                # ps_values_mu_only_fin = ps_values_mu_ph1[-1,:]
 
                 Xi_e_fin, dXi_e_fin, ddXi_e_fin, X0_dX0_ddX0_fin, Xf_dXf_ddXf_fin = aghf_alm_ph1.get_Xi_dXi_ddXi_evol(ps_values_states_only_fin)
                 mu_e_fin, dmu_e_fin, ddmu_e_fin, mu0_dmu0_ddmu0_fin, muf_dmuf_ddmuf_fin = aghf_alm_ph1.get_mu_dmu_ddmu_evol(ps_values_mu_only_fin.reshape(-1,1))
@@ -1357,8 +1602,10 @@ class Experiment:
                 if flag_post_phase1:
                     print("Phase 1 Success!")
                     #y0_alm_ph2 = sol_ph1[-1]  # Use Phase 1 solution as Phase 2 initial guess
+                    y0_alm_ph2 = self.curr_min_ps_values.copy()
                 elif force_ph2:
                     print("Phase 1 Failed but forcing Phase 2!")
+                    y0_alm_ph2 = self.curr_min_ps_values.copy()
                     #y0_alm_ph2 = sol_ph1[-1]
                 else:
                     print("Phase 1 failed!")
@@ -1392,17 +1639,24 @@ class Experiment:
             self.curr_min_AF = np.inf
             self.is_phase1 = "phase2"
             self.curr_pset = pset
+            self.history_s = []
+            self.history_AF = []
+            self.history_ceq_norm = []
+            self.hist_ceq_avg_norm = []
             aghf_alm_ph2 = Aghf(pset=pset, mode=mode, use_jacobian=use_jacobian,
                            scaling=getattr(pset, "time_scaling_factor", 1.0))
+            aghf_alm_ph1 = aghf_alm_ph2
             print("Phase 2 ALM solver initialized")
             print(f"Phase 2 initial conditions shape: {y0_alm_ph2.shape}")
             
+            num_steps = int((2 / dt) + 1)
             expected_dim = dims['total_dim'] * (pset.p-1)
             # if y0_alm_ph2.shape[0] != expected_dim:
             #     raise ValueError(f"Phase 2 initial conditions dimension {y0_alm_ph2.shape[0]} "
             #                 f"doesn't match expected {expected_dim}")
             t_ini_ph2 = time.time()
             self.curr_aghf = aghf_alm_ph2
+           
             res_ph2 = odeint(rhsfun=aghf_alm_ph2.rhs_pde_scikits_timescaling_ALM,
                             tout=pset.s_span,
                             y0=y0_alm_ph2,
@@ -1410,6 +1664,7 @@ class Experiment:
                             atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False,**self.roots)
             
             t_solve_ph2 = time.time() - t_ini_ph2
+            self.save_phase2_history()
             sol = res_ph2.values.y
             s_values = res_ph2.values.t
             sol = self._strip_interpolation_multipliers(sol, pset)
@@ -1425,7 +1680,9 @@ class Experiment:
             type_result = ResultType.SUCCESS
             ps_values_states_ph2 = sol[:,:n_states_flat]
             ps_values_mu_ph2 = sol[:, n_states_flat:]
-
+            #ipdb.set_trace()
+            filename = 'phase2_hist_ceqandAF'
+            self.plot_ceq_and_af(filename)
             detailed_metrics_interp_ph2 = {
                     'ini': {}, 'fin': {}
                 }
@@ -1466,26 +1723,29 @@ class Experiment:
             print("Norm U ini:",u_sq_ini)
 
             # Compute for final trajectory (index -1)
+
             ps_values_states_only_fin = ps_values_states_ph2[-1,:]
             ps_values_mu_only_fin = ps_values_mu_ph2[-1,:]
 
             Xi_e_fin, dXi_e_fin, ddXi_e_fin, X0_dX0_ddX0_fin, Xf_dXf_ddXf_fin = aghf_alm_ph2.get_Xi_dXi_ddXi_evol(ps_values_states_only_fin)
             mu_e_fin, dmu_e_fin, ddmu_e_fin, mu0_dmu0_ddmu0_fin, muf_dmuf_ddmuf_fin = aghf_alm_ph2.get_mu_dmu_ddmu_evol(ps_values_mu_only_fin.reshape(-1,1))
             #Interpolation
-            X_spec_t, Xd_spec_t = aghf_alm_ph1.get_X_Xd_spec_t(ps_values_states_only_fin, t_interp)
+            
+            if aghf_alm_ph1.n_interpolation != 0:
+                X_spec_t, Xd_spec_t = aghf_alm_ph1.get_X_Xd_spec_t(ps_values_states_only_fin, t_interp)
 
-            X_all = []
-            Xd_all = []
-            for i in interp_indices:
-                X_interp = X_spec_t[i]
-                Xd_interp = Xd_spec_t[i]
-                X_all.append(X_interp)
-                Xd_all.append(Xd_interp)
-            X_matrix = np.vstack(X_all)  # Shape: (5, 14)
-            Xd_matrix = np.vstack(Xd_all)  # Shape: (5, 14)
-            X_matrix = np.asfortranarray(X_matrix[1:-1, :])
-            Xd_matrix = np.asfortranarray(Xd_matrix[1:-1, :])
-            detailed_metrics_interp_ph2['fin'] = self.get_detailed_constraint_analysis(pset, X_matrix, Xd_matrix)
+                X_all = []
+                Xd_all = []
+                for i in interp_indices:
+                    X_interp = X_spec_t[i]
+                    Xd_interp = Xd_spec_t[i]
+                    X_all.append(X_interp)
+                    Xd_all.append(Xd_interp)
+                X_matrix = np.vstack(X_all)  # Shape: (5, 14)
+                Xd_matrix = np.vstack(Xd_all)  # Shape: (5, 14)
+                X_matrix = np.asfortranarray(X_matrix[1:-1, :])
+                Xd_matrix = np.asfortranarray(Xd_matrix[1:-1, :])
+                detailed_metrics_interp_ph2['fin'] = self.get_detailed_constraint_analysis(pset, X_matrix, Xd_matrix)
             #interpolation ends
 
 
@@ -1593,7 +1853,22 @@ class Experiment:
             post_ph2_flag_input = False
             post_ph2_flag_boxes = False
         
-        #
+        # Safely nuke PH1 if missing or empty
+        # if 'detailed_metrics_interp_ph1' not in locals():
+        #     detailed_metrics_interp_ph1 = None
+        # else:
+        #     if detailed_metrics_interp_ph1 == {"ini": {}, "fin": {}}:
+        #         detailed_metrics_interp_ph1 = None
+
+        # # Safely nuke PH2 if missing or empty
+        # if 'detailed_metrics_interp_ph2' not in locals():
+        #     detailed_metrics_interp_ph2 = None
+        # else:
+        #     if detailed_metrics_interp_ph2 == {"ini": {}, "fin": {}}:
+        #         detailed_metrics_interp_ph2 = None
+
+
+        
         result_full = ResultBase(
         sol=sol,
         t_solve_ph1=t_solve_ph1,
@@ -1623,78 +1898,79 @@ class Experiment:
         flag_obs_ph1=flag_obs_ph1,
         flag_state_ph1=flag_state_ph1,
         flag_input_ph1=flag_input_ph1, 
-        flag_boxes_ph1 = flag_boxes_ph1,
+        flag_boxes_ph1=flag_boxes_ph1,
 
-        max_g_box_ph1_ini=detailed_ph1['ini']['max_g_box'] if 'detailed_ph1' in locals() else None,
-        num_g_box_ph1_ini=detailed_ph1['ini']['num_g_box'] if 'detailed_ph1' in locals() else None,
-        average_box_vio_ph1_ini=detailed_ph1['ini']['average_box_vio'] if 'detailed_ph1' in locals() else None,
-        max_percentage_state_ph1_ini=detailed_ph1['ini']['max_percentage_state'] if 'detailed_ph1' in locals() else None,
-        num_percentage_state_ph1_ini=detailed_ph1['ini']['num_percentage_state'] if 'detailed_ph1' in locals() else None,
+        # Phase 1 metrics
+        max_g_box_ph1_ini=detailed_ph1.get('ini', {}).get('max_g_box') if 'detailed_ph1' in locals() else None,
+        num_g_box_ph1_ini=detailed_ph1.get('ini', {}).get('num_g_box') if 'detailed_ph1' in locals() else None,
+        average_box_vio_ph1_ini=detailed_ph1.get('ini', {}).get('average_box_vio') if 'detailed_ph1' in locals() else None,
+        max_percentage_state_ph1_ini=detailed_ph1.get('ini', {}).get('max_percentage_state') if 'detailed_ph1' in locals() else None,
+        num_percentage_state_ph1_ini=detailed_ph1.get('ini', {}).get('num_percentage_state') if 'detailed_ph1' in locals() else None,
         
-        max_g_box_ph1_fin=detailed_ph1['fin']['max_g_box'] if 'detailed_ph1' in locals() else None,
-        num_g_box_ph1_fin=detailed_ph1['fin']['num_g_box'] if 'detailed_ph1' in locals() else None,
-        average_box_vio_ph1_fin=detailed_ph1['fin']['average_box_vio'] if 'detailed_ph1' in locals() else None,
-        max_percentage_state_ph1_fin=detailed_ph1['fin']['max_percentage_state'] if 'detailed_ph1' in locals() else None,
-        num_percentage_state_ph1_fin=detailed_ph1['fin']['num_percentage_state'] if 'detailed_ph1' in locals() else None,
+        max_g_box_ph1_fin=detailed_ph1.get('fin', {}).get('max_g_box') if 'detailed_ph1' in locals() else None,
+        num_g_box_ph1_fin=detailed_ph1.get('fin', {}).get('num_g_box') if 'detailed_ph1' in locals() else None,
+        average_box_vio_ph1_fin=detailed_ph1.get('fin', {}).get('average_box_vio') if 'detailed_ph1' in locals() else None,
+        max_percentage_state_ph1_fin=detailed_ph1.get('fin', {}).get('max_percentage_state') if 'detailed_ph1' in locals() else None,
+        num_percentage_state_ph1_fin=detailed_ph1.get('fin', {}).get('num_percentage_state') if 'detailed_ph1' in locals() else None,
         
         # Phase 2 metrics
-        max_g_box_ph2_ini=detailed_ph2['ini']['max_g_box'] if 'detailed_ph2' in locals() else None,
-        num_g_box_ph2_ini=detailed_ph2['ini']['num_g_box'] if 'detailed_ph2' in locals() else None,
-        average_box_vio_ph2_ini=detailed_ph2['ini']['average_box_vio'] if 'detailed_ph2' in locals() else None,
-        max_percentage_state_ph2_ini=detailed_ph2['ini']['max_percentage_state'] if 'detailed_ph2' in locals() else None,
-        num_percentage_state_ph2_ini=detailed_ph2['ini']['num_percentage_state'] if 'detailed_ph2' in locals() else None,
+        max_g_box_ph2_ini=detailed_ph2.get('ini', {}).get('max_g_box') if 'detailed_ph2' in locals() else None,
+        num_g_box_ph2_ini=detailed_ph2.get('ini', {}).get('num_g_box') if 'detailed_ph2' in locals() else None,
+        average_box_vio_ph2_ini=detailed_ph2.get('ini', {}).get('average_box_vio') if 'detailed_ph2' in locals() else None,
+        max_percentage_state_ph2_ini=detailed_ph2.get('ini', {}).get('max_percentage_state') if 'detailed_ph2' in locals() else None,
+        num_percentage_state_ph2_ini=detailed_ph2.get('ini', {}).get('num_percentage_state') if 'detailed_ph2' in locals() else None,
         
-        max_g_box_ph2_fin=detailed_ph2['fin']['max_g_box'] if 'detailed_ph2' in locals() else None,
-        num_g_box_ph2_fin=detailed_ph2['fin']['num_g_box'] if 'detailed_ph2' in locals() else None,
-        average_box_vio_ph2_fin=detailed_ph2['fin']['average_box_vio'] if 'detailed_ph2' in locals() else None,
-        max_percentage_state_ph2_fin=detailed_ph2['fin']['max_percentage_state'] if 'detailed_ph2' in locals() else None,
-        num_percentage_state_ph2_fin=detailed_ph2['fin']['num_percentage_state'] if 'detailed_ph2' in locals() else None,
+        max_g_box_ph2_fin=detailed_ph2.get('fin', {}).get('max_g_box') if 'detailed_ph2' in locals() else None,
+        num_g_box_ph2_fin=detailed_ph2.get('fin', {}).get('num_g_box') if 'detailed_ph2' in locals() else None,
+        average_box_vio_ph2_fin=detailed_ph2.get('fin', {}).get('average_box_vio') if 'detailed_ph2' in locals() else None,
+        max_percentage_state_ph2_fin=detailed_ph2.get('fin', {}).get('max_percentage_state') if 'detailed_ph2' in locals() else None,
+        num_percentage_state_ph2_fin=detailed_ph2.get('fin', {}).get('num_percentage_state') if 'detailed_ph2' in locals() else None,
 
         # Phase 1 interpolation metrics
-        max_g_box_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['max_g_box'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        num_g_box_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['num_g_box'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        average_box_vio_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['average_box_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        max_percentage_state_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['max_percentage_state'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        num_percentage_state_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['num_percentage_state'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        max_g_box_ph1_ini_interp=detailed_metrics_interp_ph1.get('ini', {}).get('max_g_box') if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_g_box_ph1_ini_interp=detailed_metrics_interp_ph1.get('ini', {}).get('num_g_box') if 'detailed_metrics_interp_ph1' in locals() else None,
+        average_box_vio_ph1_ini_interp=detailed_metrics_interp_ph1.get('ini', {}).get('average_box_vio') if 'detailed_metrics_interp_ph1' in locals() else None,
+        max_percentage_state_ph1_ini_interp=detailed_metrics_interp_ph1.get('ini', {}).get('max_percentage_state') if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_percentage_state_ph1_ini_interp=detailed_metrics_interp_ph1.get('ini', {}).get('num_percentage_state') if 'detailed_metrics_interp_ph1' in locals() else None,
         
-        max_g_box_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['max_g_box'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        num_g_box_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['num_g_box'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        average_box_vio_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['average_box_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        max_percentage_state_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['max_percentage_state'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        num_percentage_state_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['num_percentage_state'] if 'detailed_metrics_interp_ph1' in locals() else None,
-
+        max_g_box_ph1_fin_interp=detailed_metrics_interp_ph1.get('fin', {}).get('max_g_box') if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_g_box_ph1_fin_interp=detailed_metrics_interp_ph1.get('fin', {}).get('num_g_box') if 'detailed_metrics_interp_ph1' in locals() else None,
+        average_box_vio_ph1_fin_interp=detailed_metrics_interp_ph1.get('fin', {}).get('average_box_vio') if 'detailed_metrics_interp_ph1' in locals() else None,
+        max_percentage_state_ph1_fin_interp=detailed_metrics_interp_ph1.get('fin', {}).get('max_percentage_state') if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_percentage_state_ph1_fin_interp=detailed_metrics_interp_ph1.get('fin', {}).get('num_percentage_state') if 'detailed_metrics_interp_ph1' in locals() else None,
 
         # Phase 2 interpolation metrics
-        max_g_box_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['max_g_box'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        num_g_box_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['num_g_box'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        average_box_vio_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['average_box_vio'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        max_percentage_state_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['max_percentage_state'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        num_percentage_state_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['num_percentage_state'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        max_g_box_ph2_ini_interp=detailed_metrics_interp_ph2.get('ini', {}).get('max_g_box') if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_g_box_ph2_ini_interp=detailed_metrics_interp_ph2.get('ini', {}).get('num_g_box') if 'detailed_metrics_interp_ph2' in locals() else None,
+        average_box_vio_ph2_ini_interp=detailed_metrics_interp_ph2.get('ini', {}).get('average_box_vio') if 'detailed_metrics_interp_ph2' in locals() else None,
+        max_percentage_state_ph2_ini_interp=detailed_metrics_interp_ph2.get('ini', {}).get('max_percentage_state') if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_percentage_state_ph2_ini_interp=detailed_metrics_interp_ph2.get('ini', {}).get('num_percentage_state') if 'detailed_metrics_interp_ph2' in locals() else None,
         
-        max_g_box_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['max_g_box'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        num_g_box_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['num_g_box'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        average_box_vio_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['average_box_vio'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        max_percentage_state_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['max_percentage_state'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        num_percentage_state_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['num_percentage_state'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        max_g_box_ph2_fin_interp=detailed_metrics_interp_ph2.get('fin', {}).get('max_g_box') if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_g_box_ph2_fin_interp=detailed_metrics_interp_ph2.get('fin', {}).get('num_g_box') if 'detailed_metrics_interp_ph2' in locals() else None,
+        average_box_vio_ph2_fin_interp=detailed_metrics_interp_ph2.get('fin', {}).get('average_box_vio') if 'detailed_metrics_interp_ph2' in locals() else None,
+        max_percentage_state_ph2_fin_interp=detailed_metrics_interp_ph2.get('fin', {}).get('max_percentage_state') if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_percentage_state_ph2_fin_interp=detailed_metrics_interp_ph2.get('fin', {}).get('num_percentage_state') if 'detailed_metrics_interp_ph2' in locals() else None,
 
         # Phase 1 obs interpolation metrics
-        max_g_obs_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['max_g_obs'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        num_g_obs_vio_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['num_g_obs_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        average_obs_vio_ph1_ini_interp=detailed_metrics_interp_ph1['ini']['average_obs_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        max_g_obs_ph1_ini_interp=detailed_metrics_interp_ph1.get('ini', {}).get('max_g_obs') if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_g_obs_vio_ph1_ini_interp=detailed_metrics_interp_ph1.get('ini', {}).get('num_g_obs_vio') if 'detailed_metrics_interp_ph1' in locals() else None,
+        average_obs_vio_ph1_ini_interp=detailed_metrics_interp_ph1.get('ini', {}).get('average_obs_vio') if 'detailed_metrics_interp_ph1' in locals() else None,
         
-        max_g_obs_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['max_g_obs'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        num_g_obs_vio_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['num_g_obs_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
-        average_obs_vio_ph1_fin_interp=detailed_metrics_interp_ph1['fin']['average_obs_vio'] if 'detailed_metrics_interp_ph1' in locals() else None,
+        max_g_obs_ph1_fin_interp=detailed_metrics_interp_ph1.get('fin', {}).get('max_g_obs') if 'detailed_metrics_interp_ph1' in locals() else None,
+        num_g_obs_vio_ph1_fin_interp=detailed_metrics_interp_ph1.get('fin', {}).get('num_g_obs_vio') if 'detailed_metrics_interp_ph1' in locals() else None,
+        average_obs_vio_ph1_fin_interp=detailed_metrics_interp_ph1.get('fin', {}).get('average_obs_vio') if 'detailed_metrics_interp_ph1' in locals() else None,
         
         # Phase 2 obs interpolation metrics
-        max_g_obs_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['max_g_obs'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        num_g_obs_vio_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['num_g_obs_vio'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        average_obs_vio_ph2_ini_interp=detailed_metrics_interp_ph2['ini']['average_obs_vio'] if 'detailed_metrics_interp_ph2' in locals() else None,
+        max_g_obs_ph2_ini_interp=detailed_metrics_interp_ph2.get('ini', {}).get('max_g_obs') if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_g_obs_vio_ph2_ini_interp=detailed_metrics_interp_ph2.get('ini', {}).get('num_g_obs_vio') if 'detailed_metrics_interp_ph2' in locals() else None,
+        average_obs_vio_ph2_ini_interp=detailed_metrics_interp_ph2.get('ini', {}).get('average_obs_vio') if 'detailed_metrics_interp_ph2' in locals() else None,
         
-        max_g_obs_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['max_g_obs'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        num_g_obs_vio_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['num_g_obs_vio'] if 'detailed_metrics_interp_ph2' in locals() else None,
-        average_obs_vio_ph2_fin_interp=detailed_metrics_interp_ph2['fin']['average_obs_vio'] if 'detailed_metrics_interp_ph2' in locals() else None
-        )
+        max_g_obs_ph2_fin_interp=detailed_metrics_interp_ph2.get('fin', {}).get('max_g_obs') if 'detailed_metrics_interp_ph2' in locals() else None,
+        num_g_obs_vio_ph2_fin_interp=detailed_metrics_interp_ph2.get('fin', {}).get('num_g_obs_vio') if 'detailed_metrics_interp_ph2' in locals() else None,
+        average_obs_vio_ph2_fin_interp=detailed_metrics_interp_ph2.get('fin', {}).get('average_obs_vio') if 'detailed_metrics_interp_ph2' in locals() else None
+)
+        
         self.store_experiment(result_full)
 
         if return_separate_results:

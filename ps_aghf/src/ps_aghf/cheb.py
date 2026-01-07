@@ -274,7 +274,8 @@ class Cheb:
         for ii in range(self.N):
             init_Xi_pos[:, ii] = np.linspace(self.Xf[ii][0], self.X0[ii][0], Nt)
         
-        init_Xi_vel = self.D @ init_Xi_pos
+        
+        init_Xi_vel = self.D @ init_Xi_pos # -> hmmmmmm
         
         init_Xi = np.hstack(( init_Xi_pos, init_Xi_vel))
         init_ps_values = self.decode(init_Xi)

@@ -26,7 +26,7 @@
 #include "UpperDifferenceInequalityConstraint.h"
 #include "tensor_utils.hpp"
 #include "BoxInequalityConstraint.h"
-
+#include "ActivatedAugmentedLagrangianDynamicFeasibility.h"
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -91,6 +91,7 @@ class AghfPybindWrapper
     const std::vector<Vec3> &box_size_inp,
     const std::vector<double> &joint_sphere_radius_vec_inp,
     const double c_cons, const double k_cons);
+  void add_dynamic_feasibility_constraints_to_composite(const double k_cons);
   int get_composite_constraint_count();
   std::unique_ptr<ActivatedAugmentedLagrangianComposite> alm_composite_penalty;
   pino::Model model;
@@ -789,8 +790,12 @@ void compute_ALM_penalty_terms(
    * (num_samples, 2 * N).
    */
   void set_n_interpolation(size_t n_interp);
-   
   
+  VecX what_ceq(const VecX& x, 
+    const VecX& xd, 
+    const VecX& mu);
+
+    
   void compute_AGHF_RHS_ALM(
     const Eigen::Ref<MatX> x, // [num_tests × 4] states, for double pendu
     const Eigen::Ref<MatX> xd, //state derivatives 

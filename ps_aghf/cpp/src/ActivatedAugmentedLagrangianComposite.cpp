@@ -100,6 +100,37 @@ const std::vector<Vec3>& box_centers,
 
 }
 
+void ActivatedAugmentedLagrangianComposite::add_dynamic_feasibility_constraints(
+    double k_cons, double scaling) {
+    
+    auto dyn_feas_penalty = std::make_unique<ActivatedAugmentedLagrangianDynamicFeasibility>(
+        model, data, k_cons, scaling);
+    
+    int constraint_count = model.nv;  // N - M, this WILL break if model.nv != M
+    ConstraintInfo info;
+    info.penalty_object = std::move(dyn_feas_penalty);
+    info.start_index = total_constraints;
+    info.constraint_count = constraint_count;
+    info.type = "dynamic_feasibility";
+    
+    constraints.push_back(std::move(info));
+    total_constraints += constraint_count;
+    
+    std::cout << "Added dynamic feasibility constraints: " << constraint_count 
+              << " constraints, total now: " << total_constraints << std::endl;
+}
+void ActivatedAugmentedLagrangianComposite::set_dynamics_data_for_feasibility(
+    const MatX& dFD_dq, const MatX& dFD_dv, const VecX& FD_0) {
+    //propagate dynamics to dynamic feasibility constraint class
+    for (auto& constraint : constraints) {
+        if (constraint.type == "dynamic_feasibility") {
+            auto* dyn_feas = static_cast<ActivatedAugmentedLagrangianDynamicFeasibility*>(
+                constraint.penalty_object.get());
+            dyn_feas->set_dynamics_data(dFD_dq, dFD_dv, FD_0);
+        }
+    }
+}
+
 double ActivatedAugmentedLagrangianComposite::compute_value_with_multipliers(
     const VecX& x, const VecX& xd, const VecX& mu) {
     
@@ -107,6 +138,9 @@ double ActivatedAugmentedLagrangianComposite::compute_value_with_multipliers(
     
     for (const auto& constraint : constraints) {
         // Extract the relevant multipliers for this constraint type
+        // if (constraint.type == "dynamic_feasibility"){
+        //     continue;
+        // }
         VecX mu_subset = mu.segment(constraint.start_index, constraint.constraint_count);
         
         // Compute the value for this constraint type

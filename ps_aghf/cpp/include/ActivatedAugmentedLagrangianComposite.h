@@ -6,6 +6,7 @@
 #include "ActivatedAugmentedLagrangianStateConstraints.h"
 #include "ActivatedAugmentedLagrangianSphereAvoidancePenalty.h"
 #include "ActivatedAugmentedLagrangianBoxPenalty.h"
+#include "ActivatedAugmentedLagrangianDynamicFeasibility.h"
 #include <vector>
 #include <memory>
 
@@ -23,6 +24,9 @@ public:
     const std::vector<double>& joint_radii,
     double c_cons, double k_cons  
     );
+    void add_dynamic_feasibility_constraints(double k_cons, double scaling);
+    void set_dynamics_data_for_feasibility(
+    const MatX& dFD_dq, const MatX& dFD_dv, const VecX& FD_0);
     // Override base methods
     double compute_value_with_multipliers(const VecX& x, const VecX& xd, const VecX& mu) override;
     

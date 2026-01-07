@@ -1425,6 +1425,17 @@ void AghfPybindWrapper::create_composite_ALM_constraints() {
     std::cout << "Created composite ALM constraint system" << std::endl;
 }
 
+// void AghfPybindWrapper::add_DF_constraints_to_composite(
+//   const double k_cons
+// ){
+//   if (!alm_composite_penalty){
+//     throw std::runtime_error("Create the penalty object first!")
+//   }
+
+
+// }
+
+
 void AghfPybindWrapper::add_input_constraints_to_composite(
     const Eigen::Ref<VecX> u_lower, const Eigen::Ref<VecX> u_upper,
     const double c_cons, const double k_cons) {
@@ -1507,6 +1518,22 @@ void AghfPybindWrapper::add_obstacle_constraints_to_composite(
     
     std::cout << "Added obstacle constraints to composite ALM" << std::endl;
 }
+
+void AghfPybindWrapper::add_dynamic_feasibility_constraints_to_composite(
+    const double k_cons) {
+    
+    if (!alm_composite_penalty) {
+        throw std::runtime_error("Must call create_composite_ALM_constraints() first!");
+    }
+    
+    alm_composite_penalty->add_dynamic_feasibility_constraints(k_cons, scaling);
+    
+    // Update the main ALM penalty pointer to use composite
+    alm_penalty = alm_composite_penalty.get();
+    
+    std::cout << "Added dynamic feasibility constraints to composite ALM" << std::endl;
+}
+
 void AghfPybindWrapper::add_box_constraints_to_composite(
     const std::vector<Vec3> &box_center_mat_inp,
     const std::vector<Vec3> &box_orientation_mat_inp, 
@@ -1553,6 +1580,7 @@ int AghfPybindWrapper::get_composite_constraint_count() {
     if (!alm_composite_penalty) {
         return 0;
     }
+    //i dont think this function is used anywhere
     return alm_composite_penalty->get_total_constraints();
 }
 void AghfPybindWrapper::set_activated_obstacles_ALM(
@@ -1625,7 +1653,39 @@ void AghfPybindWrapper::set_activated_input_limits_ALM(
 
 
 }
+AghfPybindWrapper::VecX AghfPybindWrapper::what_ceq(const VecX& x, 
+    const VecX& xd, 
+    const VecX& mu){
 
+
+
+    const VecX& q = x.head(model.nv);
+    const VecX& v = x.tail(model.nv);
+    const VecX& q_dot = xd.head(model.nv);
+    const VecX& a = xd.tail(model.nv);
+    
+    // Compute H (mass matrix) and C (nonlinear effects)
+    pino::crba(model, data, q);
+    data.M.triangularView<Eigen::StrictlyLower>() = 
+        data.M.transpose().triangularView<Eigen::StrictlyLower>();
+    MatX H = data.M;
+    
+    pino::nonLinearEffects(model, data, q, v);
+    VecX C = data.nle;
+    
+    // FD_0 = -H^(-1) * C
+    VecX FD_0 = -H.inverse() * C;
+    
+    // Fd = [scaling * v; FD_0]
+    // xd = [q̇; a]
+    // ceq = Fc_dag * (xd - Fd) = [I, 0] * ([q̇; a] - [scaling*v; FD_0])
+    //     = q̇ - scaling*v
+    VecX ceq = q_dot - scaling * v;
+    
+    // L_dyn = 2*k_cons * μᵀ * ceq
+    //std::cout << " c_eq is"<<ceq<< std::endl;
+    return ceq;
+    }
 // *****************
 void AghfPybindWrapper::compute_AGHF_RHS_ALM(
     const Eigen::Ref<MatX> x,
@@ -1653,6 +1713,8 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
   if (!use_ALM_constraints) {
     throw std::invalid_argument("ALM constraints not initialized!");
   }
+  const bool has_mu = (mu.rows() > 0 && mu.cols() >0);
+  
 
   // temporarily skip endpoint penalties
   #pragma omp parallel for
@@ -1666,7 +1728,7 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
     d_penalty_dx.setZero();           // Clear member variable
     d_dt_d_penalty_dxd.setZero();
 
-    VecX mu_i = mu.row(i);  //mutliplier at the ith sample
+    //VecX mu_i = mu.row(i);  //mutliplier at the ith sample
     
     // Compute dynamics terms (SAME as original)
     CRBA_D(xp1, xdp1);
@@ -1674,8 +1736,15 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
     C = data.nle;
     pino::computeRNEADerivatives(model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
     C_dot = dC_dq * xdp1 + dC_dv * xdp2;
-    pino::computeABADerivatives(model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
+    
+    pino::computeABADerivatives(model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv); // 
     FD_0 = data.ddq;
+
+
+    // Set dynamics data for dynamic feasibility constraints- cache once per sample and reuse....
+    if (alm_composite_penalty) {
+    alm_composite_penalty->set_dynamics_data_for_feasibility(dFD_dq, dFD_dv, FD_0);
+    }
     // Compute Omega terms (SAME as original)
     HTH = H.transpose() * H;
     HinvTHinv = H_inv.transpose() * H_inv;
@@ -1702,17 +1771,28 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
     model.gravity.linear()(2) = -9.81;
 
     //Addition-Compute ALM Penalties
+    // if (has_mu){
+    // std::pair<VecX, VecX> alm_derivatives = 
+    //         alm_penalty->compute_derivatives_with_multipliers(
+    //             x.row(i), xd.row(i), xdd.row(i), mu.row(i),
+    //             H, H_dot, C_dot);
 
+    
+
+    // VecX d_penalty_dx = alm_derivatives.first;
+    // VecX d_dt_d_penalty_dxd = alm_derivatives.second;
+    // }
+    if (has_mu){
     std::pair<VecX, VecX> alm_derivatives = 
             alm_penalty->compute_derivatives_with_multipliers(
                 x.row(i), xd.row(i), xdd.row(i), mu.row(i),
                 H, H_dot, C_dot);
-
+      
     
 
-    VecX d_penalty_dx = alm_derivatives.first;
-    VecX d_dt_d_penalty_dxd = alm_derivatives.second;
-
+     d_penalty_dx = alm_derivatives.first;
+     d_dt_d_penalty_dxd = alm_derivatives.second;
+            }
     // VecX d_penalty_dx = VecX::Zero(2 * model.nv);
     // VecX d_dt_d_penalty_dxd = VecX::Zero(2 * model.nv);
     // std::cout << "Phase 2" << std::endl;
@@ -1735,10 +1815,14 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
     //AGHF_RHS_x.row(i) = VecX::Zero(2 * model.nv);
     //Compute multiplier RHS
     //AGHF_RHS_mu.row(i) = compute_ALM_multiplier_rhs(x.row(i), xd.row(i), mu_i);
+    if (has_mu){
     AGHF_RHS_mu.row(i) = alm_penalty->compute_multiplier_rhs(
         x.row(i), xd.row(i), mu.row(i));
+    }
     //AGHF_RHS_mu.row(i) = VecX::Zero(2 * model.nv);
 
+    // AGHF_RHS_mu.row(i) = alm_penalty->compute_multiplier_rhs(
+    //     x.row(i), xd.row(i), mu.row(i));
 
 
   }
@@ -1993,6 +2077,9 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_PHASE1(
     throw std::invalid_argument("ALM constraints not initialized!");
   }
 
+
+  const bool has_mu = (mu.rows() > 0 && mu.cols() >0);
+  
   // temporarily skip endpoint penalties (same as ALM version)
 
   #pragma omp parallel for
@@ -2005,7 +2092,8 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_PHASE1(
     xdp2 = xd.row(i).tail(model.nv);
     xddp1 = xdd.row(i).head(model.nv);
     xddp2 = xdd.row(i).tail(model.nv);
-
+    d_penalty_dx.setZero();           // Clear member variable
+    d_dt_d_penalty_dxd.setZero();
     // compute inertia matrix related terms (H and H_dot)
     CRBA_D(xp1, xdp1);
 
@@ -2018,10 +2106,13 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_PHASE1(
     pino::computeRNEADerivatives(
         model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
     C_dot = dC_dq * xdp1 + dC_dv * xdp2;
-
+    //suspicious
+    
+    if (alm_composite_penalty) {
+    alm_composite_penalty->set_dynamics_data_for_feasibility(dFD_dq, dFD_dv, FD_0);
+    }
     // Simplified Omega terms (Phase 1 style)
-    // need further discussion, we have this extra k because we are ignoring the
-    // G_inv, maybe we need to get rid of this k
+    
     Omega_1.head(model.nv) = 2 * k * (xddp1 - scaling * xdp2);
     Omega_1.tail(model.nv) = VecX::Zero(model.nv);
 
@@ -2036,13 +2127,24 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_PHASE1(
     model.gravity.linear()(2) = -9.81;  // set the gravity back to normal
 
     // Compute ALM Penalties
+    // if (has_mu){
+    // std::pair<VecX, VecX> alm_derivatives = 
+    //     alm_penalty->compute_derivatives_with_multipliers(
+    //         x.row(i), xd.row(i), xdd.row(i), mu.row(i),
+    //         H, H_dot, C_dot);
+
+    // VecX d_penalty_dx = alm_derivatives.first;
+    // VecX d_dt_d_penalty_dxd = alm_derivatives.second;
+    //     }
+    if (has_mu){
     std::pair<VecX, VecX> alm_derivatives = 
         alm_penalty->compute_derivatives_with_multipliers(
             x.row(i), xd.row(i), xdd.row(i), mu.row(i),
             H, H_dot, C_dot);
-
-    VecX d_penalty_dx = alm_derivatives.first;
-    VecX d_dt_d_penalty_dxd = alm_derivatives.second;
+    
+    d_penalty_dx = alm_derivatives.first;
+    d_dt_d_penalty_dxd = alm_derivatives.second;
+        }
     // std::cout << "Phase 1" << std::endl;
     // std::cout << "d_penalty_dx" << d_penalty_dx << std::endl;
     // std::cout << "d_dt_d_penalty_dxd" << d_dt_d_penalty_dxd << std::endl;
@@ -2054,9 +2156,16 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_PHASE1(
                         (d_dt_d_penalty_dxd - d_penalty_dx);
 
     // Compute multiplier RHS
+    if (has_mu){
     AGHF_RHS_mu.row(i) = alm_penalty->compute_multiplier_rhs(
         x.row(i), xd.row(i), mu.row(i));
+    }
+    
+
+    // AGHF_RHS_mu.row(i) = alm_penalty->compute_multiplier_rhs(
+    //     x.row(i), xd.row(i), mu.row(i));
   }
+ 
 }
 
 void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
@@ -4507,6 +4616,8 @@ std::tuple<double, double, double> AghfPybindWrapper::update_L_with_ALM_phase1(
   {
     throw std::invalid_argument("xd has wrong dimensions!");
   }
+
+  const bool has_mu = (mu.size() > 0);
   // initialize variables
   pino::Data data = pino::Data(model);
   VecX dx_minus_FD = VecX::Zero(2 * model.nv);
@@ -4534,9 +4645,15 @@ std::tuple<double, double, double> AghfPybindWrapper::update_L_with_ALM_phase1(
   data.M.triangularView<Eigen::StrictlyLower>() =
       data.M.transpose().triangularView<Eigen::StrictlyLower>();
   H = data.M;
-  G.bottomRightCorner(model.nv, model.nv) = MatX::Zero(model.nv, model.nv);
+  G.bottomRightCorner(model.nv, model.nv) = MatX::Zero(model.nv, model.nv); 
   L = dx_minus_FD.transpose() * G * dx_minus_FD;
+
+  if (has_mu){
   total_value = alm_penalty->compute_value_with_multipliers(x,xd,mu);
+  }
+  //total_value = alm_penalty->compute_value_with_multipliers(x,xd,mu);
+
+
 
   return std::make_tuple(L, total_value, L + total_value);
 }
@@ -4545,9 +4662,8 @@ std::tuple<double, double, double> AghfPybindWrapper::update_L_with_ALM(
     const Eigen::Ref<VecX> &x,
     const Eigen::Ref<VecX> &xd,
     const Eigen::Ref<VecX> &mu,
-    bool compute_endpoint_penalty,
-    bool do_interp = false,
-  const Eigen::Ref<VecX> &mu_interp = VecX())
+    bool compute_endpoint_penalty
+ )
     {
       if (x.size() != 2 * model.nv)
   {
@@ -4557,11 +4673,12 @@ std::tuple<double, double, double> AghfPybindWrapper::update_L_with_ALM(
   {
     throw std::invalid_argument("xd has wrong dimensions!");
   }
-  if (do_interp && mu_interp.size() == 0)
-  {
-    throw std::invalid_argument("mu_interp must be provided when do_interp is true!");
-  }
+  // if (do_interp && mu_interp.size() == 0)
+  // {
+  //   throw std::invalid_argument("mu_interp must be provided when do_interp is true!");
+  // }
   // initialize variables
+  const bool has_mu = (mu.size() > 0);
   pino::Data data = pino::Data(model);
   VecX dx_minus_FD = VecX::Zero(2 * model.nv);
   MatX G = MatX::Identity(2 * model.nv, 2 * model.nv);
@@ -4590,17 +4707,13 @@ std::tuple<double, double, double> AghfPybindWrapper::update_L_with_ALM(
   H = data.M;
   G.bottomRightCorner(model.nv, model.nv) = H * H;
   L = dx_minus_FD.transpose() * G * dx_minus_FD;
+
+  if (has_mu){
   total_value = alm_penalty->compute_value_with_multipliers(x,xd,mu);
-
-  if (do_interp){
-  // num_samples = 1 (single sample at a time)
-    const int num_samples = 1;
-
-
-
-
-
   }
+  //total_value = alm_penalty->compute_value_with_multipliers(x,xd,mu);
+
+  
 
   return std::make_tuple(L, total_value, L + total_value);
 }
