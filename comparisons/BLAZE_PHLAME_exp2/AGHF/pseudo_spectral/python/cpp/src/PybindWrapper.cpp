@@ -1,0 +1,366 @@
+#ifndef PYBIND_WRAPPER_CPP
+#define PYBIND_WRAPPER_CPP
+
+#include "PybindWrapper.h"
+
+AghfPybindWrapper::AghfPybindWrapper(const std::string& urdf_filename,
+                                     double k_val,
+                                     const Eigen::Ref<VecX> j_type_val) 
+{
+    // Initialization
+    k = k_val;
+    j_type = j_type_val;
+    
+    pino::urdf::buildModel(urdf_filename, model);
+    data = pino::Data(model);
+
+    // define gravity explicitly
+    model.gravity.linear()(2) = -9.81;
+
+    // Define a Roy Featherstone model to compute D_dot
+    Xtree.resize(model.nv);
+    I.resize(model.nv);
+    Xup.resize(model.nv);
+    dXupdt.resize(model.nv);
+    S.resize(model.nv);
+    IC.resize(model.nv);
+    dICdt.resize(model.nv);
+    for (size_t i = 0; i < model.nv; i++) {
+        int pid = i + 1;
+        Xtree(i).setZero();
+        Xtree(i).topLeftCorner<3,3>() = model.jointPlacements[pid].rotation().transpose();
+        Xtree(i).bottomRightCorner<3,3>() = model.jointPlacements[pid].rotation().transpose();
+        Xtree(i).bottomLeftCorner<3,3>() = -model.jointPlacements[pid].rotation().transpose() * skew(model.jointPlacements[pid].translation());
+
+        I(i).setZero();
+        Eigen::Matrix3d C = skew(model.inertias[pid].lever());
+        I(i).topLeftCorner<3,3>() = model.inertias[pid].inertia().matrix() + model.inertias[pid].mass() * C * C.transpose();
+        I(i).topRightCorner<3,3>() = model.inertias[pid].mass() * C;
+        I(i).bottomLeftCorner<3,3>() = model.inertias[pid].mass() * C.transpose();
+        I(i).bottomRightCorner<3,3>() = model.inertias[pid].mass() * Eigen::Matrix3d::Identity();
+    }
+
+    // Preallocate memory for the intermediate variables
+    zero_vec = VecX::Zero(model.nv);
+
+    // Allocate joint configuration as well as joint velocity and torque
+    q = VecX::Zero(model.nv);;
+    v = VecX::Zero(model.nv);
+    xdp1 = VecX::Zero(model.nv);
+    xdp2 = VecX::Zero(model.nv);
+    xddp1 = VecX::Zero(model.nv);
+    xddp2 = VecX::Zero(model.nv);
+
+    k_diag = MatX::Identity(model.nv, model.nv)*k;
+    k_inv_diag = MatX::Identity(model.nv, model.nv)/k;
+
+    FD_bot = VecX::Zero(model.nv);
+    dFD_dq = MatX::Zero(model.nv, model.nv);
+    dFD_dqd = MatX::Zero(model.nv, model.nv);
+
+    D = MatX::Zero(model.nv, model.nv);
+    D_dot = MatX::Zero(model.nv, model.nv);
+    D_inv = MatX::Zero(model.nv, model.nv);
+
+    dCbar_dq = MatX::Zero(model.nv, model.nv);
+    C_bar = VecX::Zero(model.nv);
+    Cbar_dot = VecX::Zero(model.nv);
+    dCbar_dv = MatX::Zero(model.nv, model.nv);
+
+    rnea_partial_dq = MatX::Zero(model.nv, model.nv);
+    rnea_partial_dv = MatX::Zero(model.nv, model.nv);
+    rnea_partial_da = MatX::Zero(model.nv, model.nv);
+
+    // N_p2p3p4 = VecX::Zero(2*model.nv);
+
+    G = MatX::Zero(2*model.nv, 2*model.nv);
+    G.topLeftCorner(model.nv, model.nv) = k_diag;
+    G_inv = MatX::Zero(2*model.nv, 2*model.nv);
+    G_inv.topLeftCorner(model.nv, model.nv) = k_inv_diag;
+    G_inv_dL_dx = VecX::Zero(2*model.nv);
+    G_inv_dL_dxd = VecX::Zero(2*model.nv);
+    G_inv_d_dt_dL_dxd = VecX::Zero(2*model.nv);
+    G_inv_dLprime_dx = VecX::Zero(2*model.nv);
+    G_inv_d_dt_dLprime_dxd = VecX::Zero(2*model.nv);
+
+    barriers_vec.clear();
+}
+
+void AghfPybindWrapper::set_obstacles(const py::array_t<double> obstaclesInfo_inp,
+                                      const double tau) {
+    py::buffer_info info = obstaclesInfo_inp.request();
+
+    if (info.ndim != 2) {
+        throw std::invalid_argument("obstaclesInfo has wrong row dimensions!");
+    }
+
+    if (info.shape[1] != 4) {
+        throw std::invalid_argument("obstaclesInfo has wrong column dimensions!");
+    }
+
+    if (tau <= 0) {
+        throw std::invalid_argument("tau must be positive!");
+    }
+
+    MatX obstaclesInfo = MatX::Map((double*)info.ptr, info.shape[0], info.shape[1]);
+
+    barriers_vec.push_back(std::make_unique<SphereObstacleAvoidanceBarrier>(model, 
+                                                                            data, 
+                                                                            tau, 
+                                                                            obstaclesInfo));
+}
+
+void AghfPybindWrapper::set_state_limits(const Eigen::Ref<VecX> stateLimitsLower_inp,
+                                         const Eigen::Ref<VecX> stateLimitsUpper_inp,
+                                         const double tau) {
+    if (stateLimitsLower_inp.size() != model.nq + model.nv || 
+        stateLimitsUpper_inp.size() != model.nq + model.nv) {
+        throw std::invalid_argument("lower state limits or upper state limits has wrong dimensions!");
+    }
+
+    if (tau <= 0) {
+        throw std::invalid_argument("tau must be positive!");
+    }
+
+    barriers_vec.push_back(std::make_unique<StateLimitsBarrier>(stateLimitsLower_inp, 
+                                                                stateLimitsUpper_inp, 
+                                                                tau));
+}
+
+void AghfPybindWrapper::update_D_D_dot(const Eigen::Ref<VecX> q, 
+                                       const Eigen::Ref<VecX> v)
+{
+    Matrix6 XJ, dXJdq;
+    for (size_t j = 0; j < model.nv; j++) {
+        jcalc(XJ, dXJdq, S(j), j_type(j), q(j), v(j));
+        Xup(j) = XJ * Xtree(j);
+        dXupdt(j) = dXJdq * Xtree(j);
+    }
+
+    IC = I;
+    for (size_t j = 0; j < model.nv; j++) {
+        dICdt(j).setZero();
+    }
+
+    for (int j = model.nv - 1; j >= 0; j--) {
+        if (model.parents[j] >= 0 && model.parents[j] != j) {
+            IC(model.parents[j]) += Xup(j).transpose() * IC(j) * Xup(j);
+            dICdt(model.parents[j]) += Xup(j).transpose() * IC(j) * dXupdt(j) + 
+                                       Xup(j).transpose() * dICdt(j) * Xup(j) + 
+                                       dXupdt(j).transpose() * IC(j) * Xup(j);
+        }
+    }
+
+    for (size_t j = 0; j < model.nv; j++) {
+        Vector6 fh = IC(j) * S(j);
+        Vector6 dfhdt = dICdt(j) * S(j);
+
+        D(j, j) = S(j).transpose() * fh;
+        D_dot(j, j) = S(j).transpose() * dfhdt;
+
+        size_t k = j;
+        while (model.parents[k] >= 0 && model.parents[k] != k) {
+            dfhdt = dXupdt(k).transpose() * fh + Xup(k).transpose() * dfhdt;
+            fh = Xup(k).transpose() * fh;
+            k = model.parents[k];
+            D(j, k) = S(j).transpose() * fh;
+            D(k, j) = D(j, k);
+            D_dot(j, k) = S(j).transpose() * dfhdt;
+            D_dot(k, j) = D_dot(j, k);
+        }
+    }
+}
+
+// void AghfPybindWrapper::update_L_barr(const Eigen::Ref<MatX> x, 
+//                                  const Eigen::Ref<MatX> xd, 
+//                                  const Eigen::Ref<MatX> xdd, 
+//                                  const int num_samples,
+//                                  Eigen::Ref<VecX> L_barr)
+// {
+//     if (x.rows() != num_samples || x.cols() != 2*model.nv) {
+//         throw std::invalid_argument("x has wrong dimensions!");
+//     }
+//     if (xd.rows() != num_samples || xd.cols() != 2*model.nv) {
+//         throw std::invalid_argument("xd has wrong dimensions!");
+//     }
+//     if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
+//         throw std::invalid_argument("xdd has wrong dimensions!");
+//     }
+//     if (L_barr.rows() != num_samples) {
+//         throw std::invalid_argument("L_barr has wrong dimensions!");
+//     }
+
+//     for (size_t i = 0; i < num_samples; i++) {
+//         // get x information at each sample
+//         q = x.row(i).head(model.nv);
+//         v = x.row(i).tail(model.nv);
+//         xdp1 = xd.row(i).head(model.nv);
+//         xdp2 = xd.row(i).tail(model.nv);
+//         xddp1 = xdd.row(i).head(model.nv);
+//         xddp2 = xdd.row(i).tail(model.nv);
+
+//         // compute inertia matrix related terms (D and D_dot)
+//         update_D_D_dot(q, xdp1);
+
+//         // compute generalized forces related terms (Coriolis, centrifugal, gravity)
+//         pino::computeABADerivatives(model, data, q, v, zero_vec, 
+//                                     dFD_dq, dFD_dqd, D_inv);
+//         nonLinearEffects(model, data, q, v);
+//         C_bar = data.nle;
+
+//         // compute drift related terms
+//         FD_bot = data.ddq;
+//         VecX FD(2 * model.nv);
+//         FD << v, FD_bot;
+
+//         // compute G related terms
+//         MatX DTD = D.transpose() * D;
+//         MatX DinvTDinv = D_inv.transpose() * D_inv;
+//         G.bottomRightCorner(model.nv, model.nv) = DTD;
+//         G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;        
+
+//         // compute L related terms
+//         VecX drift = xd.row(i).transpose() - FD;
+        
+//         // compute barriers
+//         double barrier_value = 1;
+//         VecX d_barrier_dx = VecX::Zero(2 * model.nv);
+//         for (size_t bid = 0; bid < barriers_vec.size(); bid++) {
+//             barrier_value += barriers_vec[bid]->compute_value(x.row(i));
+//         }
+
+//         // Compute L
+//         L_barr[i] = barrier_value * ( drift.transpose() * G * drift );
+//     }
+// }
+
+void AghfPybindWrapper::update_NMT(const Eigen::Ref<MatX> x, 
+                                   const Eigen::Ref<MatX> xd, 
+                                   const Eigen::Ref<MatX> xdd, 
+                                   const int num_samples,
+                                   Eigen::Ref<MatX> NMT)
+{
+    if (x.rows() != num_samples || x.cols() != 2*model.nv) {
+        throw std::invalid_argument("x has wrong dimensions!");
+    }
+    if (xd.rows() != num_samples || xd.cols() != 2*model.nv) {
+        throw std::invalid_argument("xd has wrong dimensions!");
+    }
+    if (xdd.rows() != num_samples || xdd.cols() != 2*model.nv) {
+        throw std::invalid_argument("xdd has wrong dimensions!");
+    }
+    if (NMT.rows() != num_samples || NMT.cols() != 2*model.nv) {
+        throw std::invalid_argument("NMT has wrong dimensions!");
+    }
+
+    // auto start = std::chrono::high_resolution_clock::now();
+
+    for (size_t i = 0; i < num_samples; i++) {   
+        // get x information at each sample
+        q = x.row(i).head(model.nv);
+        v = x.row(i).tail(model.nv);
+        xdp1 = xd.row(i).head(model.nv);
+        xdp2 = xd.row(i).tail(model.nv);
+        xddp1 = xdd.row(i).head(model.nv);
+        xddp2 = xdd.row(i).tail(model.nv);
+        
+        // compute inertia matrix related terms (D and D_dot)
+        update_D_D_dot(q, xdp1);
+
+        // compute generalized forces related terms (Coriolis, centrifugal, gravity)
+        pino::computeABADerivatives(model, data, q, v, zero_vec, 
+                                    dFD_dq, dFD_dqd, D_inv);
+        nonLinearEffects(model, data, q, v);
+        C_bar = data.nle;
+
+        // compute drift related terms
+        FD_bot = data.ddq;
+        VecX FD(2 * model.nv);
+        FD << v, FD_bot;
+        
+        // compute derivatives of generalized forces related terms
+        pino::computeRNEADerivatives(model, data, q, v, zero_vec, 
+                                     dCbar_dq, dCbar_dv, rnea_partial_da); 
+        Cbar_dot = dCbar_dq*xdp1 + dCbar_dv*xdp2;
+        
+        // compute G related terms
+        MatX DTD = D.transpose() * D;
+        MatX DinvTDinv = D_inv.transpose() * D_inv;
+        G.bottomRightCorner(model.nv, model.nv) = DTD;
+        G_inv.bottomRightCorner(model.nv, model.nv) = DinvTDinv;
+
+        // compute p
+        VecX p2_top = -k_inv_diag * dFD_dq.transpose() * D * C_bar;
+        VecX p3_top = p2_top;
+        VecX p4_top = -2 * k_inv_diag * dFD_dq.transpose() * DTD * xdp2;
+
+        VecX p2_bot = -DinvTDinv * dFD_dqd.transpose() * D * C_bar;
+        VecX p3_bot = p2_bot;
+        VecX p4_bot = -2 * DinvTDinv * dFD_dqd.transpose() * DTD * xdp2;
+
+        // compute dg
+        model.gravity.setZero(); // temporarily set gravity to zero
+        pino::computeRNEADerivatives(model, data, q, zero_vec, xdp2 - FD_bot, 
+                                     rnea_partial_dq, rnea_partial_dv, rnea_partial_da);
+        // rnea_partial_dq now stores d D*(xdp2 - FD_bot) dq
+        VecX dg_top = 2 * rnea_partial_dq.transpose() * (D * (xdp2 - FD_bot));
+        model.gravity.linear()(2) = -9.81; // set the gravity back to normal
+
+        // compute MT
+        VecX M_top = VecX::Zero(model.nv);
+        VecX M_bot = k * 2 * DinvTDinv * (xdp1 - v);
+        VecX T_top = -k_inv_diag * dg_top;
+        VecX T_bot = VecX::Zero(model.nv);
+
+        // compute L related terms
+        VecX drift = xd.row(i).transpose() - FD;
+
+        double L = drift.transpose() * G * drift;
+
+        G_inv_dL_dx.head(model.nv) = (p2_top + p3_top + p4_top) - M_top - T_top;
+        G_inv_dL_dx.tail(model.nv) = (p2_bot + p3_bot + p4_bot) - M_bot - T_bot;
+
+        G_inv_dL_dxd = 2 * drift;
+
+        G_inv_d_dt_dL_dxd.head(model.nv) = 2 * (xddp1 - xdp2);
+        G_inv_d_dt_dL_dxd.tail(model.nv) = 2 * DinvTDinv *
+                                           (D_dot * D * xdp2 + 
+                                            D_dot * C_bar + 
+                                            D.transpose() * D_dot * xdp2 + 
+                                            DTD * xddp2 + 
+                                            D.transpose() * Cbar_dot);
+
+        // compute barriers
+        double barrier_value = 1;
+        VecX d_barrier_dx = VecX::Zero(2 * model.nv);
+        for (size_t bid = 0; bid < barriers_vec.size(); bid++) {
+            barrier_value += barriers_vec[bid]->compute_value(x.row(i));
+            d_barrier_dx += barriers_vec[bid]->compute_derivative(x.row(i));
+        }
+        double d_barrier_dt = xd.row(i) * d_barrier_dx;
+
+        // std::cout << barrier_value << std::endl;
+        // std::cout << d_barrier_dx.transpose() << std::endl;
+        // std::cout << d_barrier_dt << std::endl;
+        // std::cout << std::endl;
+
+        // compute NMT
+        G_inv_dLprime_dx = G_inv * d_barrier_dx * L + barrier_value * G_inv_dL_dx;
+        G_inv_d_dt_dLprime_dxd = d_barrier_dt * G_inv_dL_dxd + barrier_value * G_inv_d_dt_dL_dxd;
+        NMT.row(i) = G_inv_d_dt_dLprime_dxd - G_inv_dLprime_dx;
+
+        // std::cout << L << std::endl;
+        // std::cout << G_inv_dL_dx.transpose() << std::endl;
+        // std::cout << G_inv_dL_dxd.transpose() << std::endl;
+        // std::cout << G_inv_d_dt_dL_dxd.transpose() << std::endl;
+        // std::cout << G_inv_dLprime_dx.transpose() << std::endl;
+        // std::cout << G_inv_d_dt_dLprime_dxd.transpose() << std::endl;
+        // std::cout << std::endl;
+    }
+
+    // auto stop = std::chrono::high_resolution_clock::now();
+    // auto duration = std::chrono::duration_cast<std::chrono::microseconds>(stop - start);
+    // std::cout << "Elapsed time: " << duration.count() << " us with " << num_samples << " samples\n";
+}
+
+#endif // PYBIND_WRAPPER_CPP

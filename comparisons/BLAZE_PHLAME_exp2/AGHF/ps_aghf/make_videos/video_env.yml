@@ -1,0 +1,11 @@
+name: robot_video_env
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python  # Specify Python version
+  - pybullet=3.25  # Physics engine for simulation
+  - opencv  # OpenCV for video creation
+  - scipy  # SciPy for loading .mat files
+  - numpy  # NumPy for array operations
+  - ffmpeg  # FFmpeg for video encoding (optional, OpenCV may use this internally)
