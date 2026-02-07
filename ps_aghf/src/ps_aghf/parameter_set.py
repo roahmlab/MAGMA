@@ -452,7 +452,7 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
                 count = self.N * num_boxes  # Same as obstacles: N frames × num_boxes 
                 self.n_box_constraints += count
             elif constraint["type"] == "DF":
-                count = self.n_states -  self.N
+                count = (self.n_states -  self.N)
                 self.n_DFC += count
             else:
                 raise ValueError(f"Unknown constraint type: {constraint['type']}")

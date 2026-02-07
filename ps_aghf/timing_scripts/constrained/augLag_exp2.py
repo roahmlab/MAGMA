@@ -22,8 +22,8 @@ from ps_aghf.boxes import Boxes
 base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 #FOLDER_SCENARIOS = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
 FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/kinova_from_aghf_soln_exp2/")
-base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/fresh_alm_tables/AHHHH"
-
+#base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/fresh_alm_tables/AHHHH"
+base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/insanity/exp2"
 # Parameters common to all runs
 N = 7
 BUFFER_RADIUS = 0.05
@@ -121,27 +121,27 @@ k_cons_input_ph2 = 1.0
 # k_cons_input_ph2 = 1.0
 # k_cons_box_ph2 = None  # Not used in exp 2
 
-#indices = [2, 3, 4, 5, 16, 17, 18, 19, 20, 21]
-indices = [2]
+indices = [2, 3, 4, 5, 16, 17, 18, 19, 20, 21]
+#indices = [2]
 n_repeats = 1
 #scenario_names = [sc[:-4] for sc in os.listdir(FOLDER_SCENARIOS)]
-missing_scenarios = [
-    'scenario_e_1_p7_from_aghf',
-    'scenario_e_2_p7_from_aghf', 
-    'scenario_e_6_p7_from_aghf',
-    'scenario_e_8_p7_from_aghf',
-    'scenario_e_9_p7_from_aghf',
-    'scenario_e_10_p7_from_aghf',
-    'scenario_h_2_p7_from_aghf',
-    'scenario_h_3_p7_from_aghf',
-    'scenario_h_4_p7_from_aghf',
-    'scenario_h_5_p7_from_aghf',
-    'scenario_h_6_p7_from_aghf',
-    'scenario_h_7_p7_from_aghf',
-    'scenario_h_8_p7_from_aghf',
-    'scenario_h_9_p7_from_aghf',
-    'scenario_h_10_p7_from_aghf'
-]
+# missing_scenarios = [
+#     'scenario_e_1_p7_from_aghf',
+#     'scenario_e_2_p7_from_aghf', 
+#     'scenario_e_6_p7_from_aghf',
+#     'scenario_e_8_p7_from_aghf',
+#     'scenario_e_9_p7_from_aghf',
+#     'scenario_e_10_p7_from_aghf',
+#     'scenario_h_2_p7_from_aghf',
+#     'scenario_h_3_p7_from_aghf',
+#     'scenario_h_4_p7_from_aghf',
+#     'scenario_h_5_p7_from_aghf',
+#     'scenario_h_6_p7_from_aghf',
+#     'scenario_h_7_p7_from_aghf',
+#     'scenario_h_8_p7_from_aghf',
+#     'scenario_h_9_p7_from_aghf',
+#     'scenario_h_10_p7_from_aghf'
+# ]
 scenario_names = ['scenario_h_3_p7_from_aghf', 'scenario_e_5_p7_from_aghf', 
                   'scenario_e_8_p7_from_aghf', 'scenario_h_4_p7_from_aghf', 
                   'scenario_h_10_p7_from_aghf', 'scenario_e_7_p7_from_aghf', 

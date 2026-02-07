@@ -706,14 +706,9 @@ class Aghf(Cheb):
             X0_dX0_ddX0, Xf_dXf_ddXf,
             self.dXi_e_ds, self.dmu_e_ds)
             
-            # kappa = 0.01
-            # dt_mu = 1e-1  # pseudo-step along s
-            # rhs = self.dmu_e_ds.copy()  # use RHS from C++
-            # mu_new = (mu_e + dt_mu * rhs) / (1.0 + dt_mu * kappa)
-            # mu_new = np.maximum(0.0, mu_new)  # enforce mu >= 0
-            # self.dmu_e_ds[:] = (mu_new - mu_e) / dt_mu
+            
         
-        # NEW: Add interpolation contribution if enabled (works for both ALM and ALM_phase1)
+        #Add interpolation contribution if enabled (works for both ALM and ALM_phase1)
         if self.use_interpolation:
             mu_interp_e = self.get_mu_interp_evol(ps_values_mu_interp_only)
             
@@ -728,13 +723,13 @@ class Aghf(Cheb):
 
 
         
-        #self.dmu_e_ds = np.maximum(self.dmu_e_ds, 0)
+        self.dmu_e_ds = np.maximum(self.dmu_e_ds, 0)
         #self.dmu_e_ds = 1e4*self.dmu_e_ds #punt cheby multipliers
         # primal_rms = np.sqrt(np.mean(self.dXi_e_ds**2))
         # dual_rms = np.sqrt(np.mean(self.dmu_e_ds**2))
         # scaling_factor = primal_rms / dual_rms
         # self.dmu_e_ds = scaling_factor * self.dmu_e_ds
-        #print("what do we have here?")
+        
         
 
         
@@ -754,7 +749,7 @@ class Aghf(Cheb):
         #ipdb.set_trace()
         #d_ps_values_ds_combined = np.vstack([d_ps_values_states_ds, d_ps_values_multipliers_ds])
         if self.use_interpolation:
-            print(f"Is this thing working?")
+            
             # Enforce non-negativity on interpolation multipliers
             self.dmu_interp_ds = np.maximum(self.dmu_interp_ds, 0) #might wanna punt it as well
             #self.dmu_interp_ds = 1e8*self.dmu_interp_ds
@@ -778,7 +773,7 @@ class Aghf(Cheb):
         
         #ipdb.set_trace()
         #if self.print_debug:
-        #COMMENT THIS OUT
+        #
         # if self.last_logged_s is None or (s > 0 and s / max(self.last_logged_s, 1e-12) >= 2):
         #     Xi, dXi, ddXi = self.get_Xi_dXi_ddXi(ps_values_states_only)
         #     action_functional = self.get_action_functional(Xi, dXi)

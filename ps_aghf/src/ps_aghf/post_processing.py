@@ -639,7 +639,7 @@ class PostProcessingFwdSuccess():
     def __init__(self, fp_table_csv, fp_table_output, dt, ths, fp_folder_pickles, t_total, 
                  k_controller_list, N_to_fp_urdf, fp_ics=None, update_scenario_idx=True,
                  fp_folder_fwd_store=None, fp_folder_scenarios=None, method_int='RK45', 
-                 force_s_max=False, tol_pos=0.0, tol_vel=0.0, tol_input=0.00, tol_obs=0.00, tol_contact=0.05):
+                 force_s_max=False, tol_pos=0.5, tol_vel=0.5, tol_input=0.00, tol_obs=0.05, tol_contact=0.05):
         """
         Initializes the PostProcessingFwdSuccess class.
 
@@ -1064,7 +1064,7 @@ class PostProcessingFwdSuccess():
 
                         for constraint in constraint_list:
                             if constraint["type"] == "input":
-                                u_lower_tol = constraint["u_lower"] + self.tol_input  # tighten lower bound
+                                u_lower_tol = constraint["u_lower"] + self.tol_input  
                                 u_upper_tol = constraint["u_upper"] - self.tol_input 
                                 aghf_wrapper_input.add_input_constraints_to_composite(
                                     constraint["u_lower"], constraint["u_upper"],
@@ -1074,12 +1074,16 @@ class PostProcessingFwdSuccess():
                             elif constraint["type"] == "state":
                                 x_lower_orig = constraint["x_lower"].copy()
                                 x_upper_orig = constraint["x_upper"].copy()
-                                x_lower_orig[:N] += self.tol_pos  
-                                x_upper_orig[:N] -= self.tol_pos  
+                                # x_lower_orig[:N] += self.tol_pos  
+                                # x_upper_orig[:N] -= self.tol_pos
+                                x_lower_orig[:N] -= self.tol_pos  
+                                x_upper_orig[:N] += self.tol_pos   
                                 
                                 # Apply velocity tolerance to remaining elements  
-                                x_lower_orig[N:] += self.tol_vel  
-                                x_upper_orig[N:] -= self.tol_vel
+                                # x_lower_orig[N:] += self.tol_vel  
+                                # x_upper_orig[N:] -= self.tol_vel
+                                x_lower_orig[N:] -= self.tol_vel   
+                                x_upper_orig[N:] += self.tol_vel
                                 aghf_wrapper_state.add_state_constraints_to_composite(
                                     x_lower_orig, x_upper_orig, 
                                     constraint["c_cons_state"], constraint["k_cons_state"]

@@ -5,6 +5,7 @@ import numpy as np
 import math
 import matplotlib.pyplot as plt
 import ipdb
+import pinocchio as pin
 from ps_aghf.experiment import Experiment
 from ps_aghf.parameter_set import ParameterSetActivatedCompositeALM
 from ps_aghf.aghf import PostAghf
@@ -19,15 +20,90 @@ from ps_aghf.post_processing import PostProcessingFwdSuccess
 from ps_aghf.utils import cleanup_folder
 from ps_aghf.boxes import Boxes
 
+
+def compute_consistency_metrics(ps_values, post_aghf, t_interp, model):
+    """
+    Compute kinematic and dynamic consistency metrics using Chebyshev differentiation.
+
+    Args:
+        ps_values: pseudo-spectral values
+        post_aghf: PostAghf object (has encode, D, D2, get_cheb_coeffs, get_q_mat, N)
+        t_interp: time points for evaluation
+        model: pinocchio model
+
+    Returns:
+        r1: max ||Dq - v|| - kinematic velocity error (Dq from Chebyshev diff of q polynomial)
+        r2: max ||Dv - a|| - kinematic acceleration error (Dv from Chebyshev diff of v polynomial)
+        r_dyn: max ||ABA(q, v, RNEA(q, v, a)) - a|| - dynamic consistency residual
+    """
+    N = post_aghf.N
+    n_timesteps = len(t_interp)
+
+    # Get Xi at Chebyshev nodes and its derivatives via Chebyshev differentiation matrix
+    Xi = post_aghf.encode(ps_values)  # (p+1, 2*N)
+    dXi = np.dot(post_aghf.D, Xi)     # D @ Xi gives time derivative
+    ddXi = np.dot(post_aghf.D2, Xi)   # D^2 @ Xi gives second time derivative
+
+    # Evaluate at t_interp using Chebyshev interpolation
+    q_mat = post_aghf.get_q_mat(t_interp)
+
+    # Allocate arrays for evaluated quantities
+    q_eval = np.zeros((n_timesteps, N))      # q(t)
+    v_eval = np.zeros((n_timesteps, N))      # v(t) from state
+    Dq_eval = np.zeros((n_timesteps, N))     # dq/dt from differentiating q polynomial
+    Dv_eval = np.zeros((n_timesteps, N))     # dv/dt from differentiating v polynomial
+    a_eval = np.zeros((n_timesteps, N))      # acceleration = d^2(q)/dt^2
+
+    for ii in range(N):
+        # Position q and its derivative Dq = d(q)/dt
+        q_eval[:, ii] = q_mat @ post_aghf.get_cheb_coeffs(Xi[:, ii])
+        Dq_eval[:, ii] = q_mat @ post_aghf.get_cheb_coeffs(dXi[:, ii])
+
+        # Velocity v (from state) and its derivative Dv = d(v)/dt
+        v_eval[:, ii] = q_mat @ post_aghf.get_cheb_coeffs(Xi[:, N + ii])
+        Dv_eval[:, ii] = q_mat @ post_aghf.get_cheb_coeffs(dXi[:, N + ii])
+
+        # Acceleration a = d^2(q)/dt^2
+        a_eval[:, ii] = q_mat @ post_aghf.get_cheb_coeffs(ddXi[:, ii])
+
+    # r1 = max ||Dq - v|| (kinematic velocity consistency)
+    r1 = np.max(np.linalg.norm(Dq_eval - v_eval, axis=1))
+
+    # r2 = max ||Dv - a|| (kinematic acceleration consistency)
+    r2 = np.max(np.linalg.norm(Dv_eval - a_eval, axis=1))
+
+    # r_dyn = max ||ABA(q, v, RNEA(q, v, a)) - a||
+    data = model.createData()
+    dyn_residuals = np.zeros(n_timesteps)
+
+    for i in range(n_timesteps):
+        q_i = q_eval[i, :]
+        v_i = v_eval[i, :]
+        a_i = a_eval[i, :]
+
+        # tau = RNEA(q, v, a) - inverse dynamics
+        tau = pin.rnea(model, data, q_i, v_i, a_i)
+
+        # a_check = ABA(q, v, tau) - forward dynamics
+        a_check = pin.aba(model, data, q_i, v_i, tau)
+
+        # Residual
+        dyn_residuals[i] = np.linalg.norm(a_check - a_i)
+
+    r_dyn = np.max(dyn_residuals)
+
+    return r1, r2, r_dyn
+
+
 base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 folder_scenarios = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
 print(f"ARE YOU SURE THIS IS THE STORAGE")
 
-base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/EXP3/BLUE"
+base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/insanity/exp3"
 
 # Parameters common to all runsd
 N = 7
-BUFFER_RADIUS = 0.05 #default is 0.05 ->this thing can cause the AF in Phase 2 to increase lmao
+BUFFER_RADIUS = 0.05 #default is 0.05
 joint_spheres = [BUFFER_RADIUS] * N
 PRINT_DEBUG = False
 NS_POINTS = int(1e2)
@@ -53,8 +129,8 @@ ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 
 S_MAX_VEC_1 = [500]
-K_VEC_1 = [1e2] #default was 1e4
-k = 1e2
+K_VEC_1 = [1e5] #default was 1e4
+k = 1e5
 P_VEC = [7]
 
 # ALM constraint parameters
@@ -65,15 +141,15 @@ P_VEC = [7]
 # k_cons_box = 1e4 #default is 1e4
 
 c_cons_ph1 = 250
-#c_cons = 200
+c_cons = 200
 k_cons_obs_ph1 = 1e6
-k_cons_state_ph1 = 1e5
-k_cons_input_ph1 = 1e5
+k_cons_state_ph1 = 1e4
+k_cons_input_ph1 = 1e2
 
 c_cons_ph2 = 250
 k_cons_obs = 1e5
-k_cons_state = 1e5
-k_cons_input = 1e5 #def is 1e3
+k_cons_state = 1e4
+k_cons_input = 1e2 #def is 1e3
 k_cons_box = 1e6 #default is 1e4
 
 
@@ -92,11 +168,11 @@ stop_criteria = {
 # kinova_blender_sparrows_scene_019
 # kinova_blender_sparrows_scene_020
 # kinova_blender_sparrows_scene_021
-#indices = [2,4,16,17,18,19,20,21]
-indices = [4]
-#ndices = [2]
+indices = [2,4,16,17,18,19,20,21]
+#indices = [4]
+#indices = [20]
 #indices = [5,17,21,2,19,5]
-#indices = [19]#-> curr_min_s for Phase 2 is zero!
+#indices = [19]
 n_repeats = 1
 #indices = [4]
 
@@ -154,30 +230,30 @@ for ii in range(n_repeats):
         
         # Define constraints for ALM approach
         constraint_list_ph1 = [
-            # {
-            #     "type": "obstacles",
-            #     "obstacles_info": obs_mat_values_spheres,
-            #     "c_cons_obs": c_cons_ph1,
-            #     "k_cons_obs": k_cons_obs_ph1
-            # },
-            # {
-            #     "type": "state",
-            #     "x_lower": x_min.reshape(-1, 1),
-            #     "x_upper": x_max.reshape(-1, 1),
-            #     "c_cons_state": c_cons_ph1,
-            #     "k_cons_state": k_cons_state_ph1
-            # },
-            # {
-            #     "type": "input",
-            #     "u_lower": u_min.reshape(-1, 1),
-            #     "u_upper": u_max.reshape(-1, 1),
-            #     "c_cons_input": c_cons_ph1,
-            #     "k_cons_input": k_cons_input_ph1
-            # },
+            {
+                "type": "obstacles",
+                "obstacles_info": obs_mat_values_spheres,
+                "c_cons_obs": c_cons_ph1,
+                "k_cons_obs": k_cons_obs_ph1
+            },
+            {
+                "type": "state",
+                "x_lower": x_min.reshape(-1, 1),
+                "x_upper": x_max.reshape(-1, 1),
+                "c_cons_state": c_cons_ph1,
+                "k_cons_state": k_cons_state_ph1
+            },
+            {
+                "type": "input",
+                "u_lower": u_min.reshape(-1, 1),
+                "u_upper": u_max.reshape(-1, 1),
+                "c_cons_input": c_cons_ph1,
+                "k_cons_input": k_cons_input_ph1
+            },
             #  {
             #      "type": "DF",
             #      "k_cons": k
-            # }
+            # },
             # {
             #     "type": "boxes",
             #     "boxes_data": boxes,
@@ -194,27 +270,27 @@ for ii in range(n_repeats):
             #     "c_cons_obs": c_cons,
             #     "k_cons_obs": k_cons_obs
             # },
-            # {
-            #     "type": "state",
-            #     "x_lower": x_min.reshape(-1, 1),
-            #     "x_upper": x_max.reshape(-1, 1),
-            #     "c_cons_state": c_cons_ph2,
-            #     "k_cons_state": k_cons_state
-            # },
-            # {
-            #     "type": "input",
-            #     "u_lower": u_min.reshape(-1, 1),
-            #     "u_upper": u_max.reshape(-1, 1),
-            #     "c_cons_input": c_cons_ph2,
-            #     "k_cons_input": k_cons_input
-            # },
-            # {
-            #     "type": "boxes",
-            #     "boxes_data": boxes,
-            #     "joint_radii": joint_spheres,
-            #     "c_cons_boxes": c_cons_ph2,
-            #     "k_cons_boxes": k_cons_box
-            # },
+            {
+                "type": "state",
+                "x_lower": x_min.reshape(-1, 1),
+                "x_upper": x_max.reshape(-1, 1),
+                "c_cons_state": c_cons_ph2,
+                "k_cons_state": k_cons_state
+            },
+            {
+                "type": "input",
+                "u_lower": u_min.reshape(-1, 1),
+                "u_upper": u_max.reshape(-1, 1),
+                "c_cons_input": c_cons_ph2,
+                "k_cons_input": k_cons_input
+            },
+            {
+                "type": "boxes",
+                "boxes_data": boxes,
+                "joint_radii": joint_spheres,
+                "c_cons_boxes": c_cons_ph2,
+                "k_cons_boxes": k_cons_box
+            },
             #  {
             #      "type": "DF",
             #      "k_cons": k
@@ -294,7 +370,7 @@ for ii in range(n_repeats):
                             lam_ode = lambda tau, x: ode_fwd_integrate(tau, x, U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel)
                             x0 = post_aghf.X0
                             t_simul = [t_interp[0], t_interp[-1]]
-                            solution = solve_ivp(lam_ode, t_simul, x0.squeeze(), method=method_name_int, t_eval=t_interp)
+                            solution = solve_ivp(lam_ode, t_simul, x0.squeeze(), method=method_name_int, t_eval=t_interp,max_step = DT,rtol=1e-10, atol=1e-12)
                             U_actual = np.zeros(shape=(t_interp.shape[0], post_aghf.N))
                             
                             for ii in range(solution.y.shape[1]):
@@ -363,25 +439,27 @@ for ii in range(n_repeats):
     print("finished postprocessing")
 
 
-    # N_to_fp_urdf = {ii: fp_urdf for ii in range(1, 10)}
-    # pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
-    #                                 fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=folder_scenarios, method_int=METHOD_INT) #set tolerances
-    # pp_fwd.run(MAX_WORKERS_FWD, debug=False)
-    # print("finished forward simulating") 
+    N_to_fp_urdf = {ii: fp_urdf for ii in range(1, 10)}
+    pp_fwd = PostProcessingFwdSuccess(FP_TABLE_CSV, FP_TABLE_OUTPUT, DT, THS, FP_FOLDER_PICKLES, T_TOTAL, K_CONTROLLER_LIST, N_to_fp_urdf, update_scenario_idx=False,
+                                    fp_folder_fwd_store=FP_FOLDER_FWD_STORE, fp_folder_scenarios=folder_scenarios, method_int=METHOD_INT) 
+    pp_fwd.run(MAX_WORKERS_FWD, debug=False)
+    print("finished forward simulating") 
     
-    POST_AGHF = True
+    POST_AGHF = False
     if POST_AGHF == True:
         post_aghf = PostAghf(result_states)
         sol = result_states.sol
         
         ps_values_ini = sol[0,:]
+        #ps_values = pset.generate_ps_traj_line()
         ps_values = sol[-1, :]
+        #ps_values = ps_values_ini
         t_interp = np.linspace(-1, 1, int((2 / DT) + 1) )
         chebnodes = pset.cheb_t
 
         # # post processing: compute u^2
         n_states = 2 * (p-1) * N
-        q_traj_ini_guess,_,_ = post_aghf.get_q_qd_qdd(result_states.pset.init_ps_values[:n_states], t_interp)
+        q_traj_ini_guess, qd_ini, qdd_ini = post_aghf.get_q_qd_qdd(result_states.pset.init_ps_values[:n_states], t_interp)
         q_traj_fwd, qd, qdd = post_aghf.get_q_qd_qdd(ps_values, t_interp)
         ## Check 
         q = q_traj_fwd  # (201, 7)
@@ -466,9 +544,25 @@ for ii in range(n_repeats):
         X_aghf_t, _ = post_aghf.get_X_Xd_spec_t(ps_values, t_interp)
         u_sq_aghf, _ = post_aghf.compute_u_sq(q_traj_fwd, qd, qdd, DT)
         print("u^2 of the AGHF solution: ", u_sq_aghf)
-        
-        
-        
+
+        # Compute consistency metrics for initial guess
+        print("\n=== Consistency Metrics for INITIAL GUESS ===")
+        r1_ini, r2_ini, r_dyn_ini = compute_consistency_metrics(
+            ps_values_ini, post_aghf, t_interp, post_aghf.model
+        )
+        print(f"r1 (max ||Dq - v||):                          {r1_ini:.6e}")
+        print(f"r2 (max ||Dv - a||):                          {r2_ini:.6e}")
+        print(f"r_dyn (max ||ABA(q,v,RNEA(q,v,a)) - a||):     {r_dyn_ini:.6e}")
+
+        # Compute consistency metrics for final solution
+        print("\n=== Consistency Metrics for FINAL SOLUTION ===")
+        r1_final, r2_final, r_dyn_final = compute_consistency_metrics(
+            ps_values, post_aghf, t_interp, post_aghf.model
+        )
+        print(f"r1 (max ||Dq - v||):                          {r1_final:.6e}")
+        print(f"r2 (max ||Dv - a||):                          {r2_final:.6e}")
+        print(f"r_dyn (max ||ABA(q,v,RNEA(q,v,a)) - a||):     {r_dyn_final:.6e}")
+        print()
         
         # post processing: forward simulate the AGHF solution
         k_pos = 0
@@ -515,7 +609,7 @@ for ii in range(n_repeats):
                 ax.plot(solution.t, solution.y[ii, :], label=f'Integrated Trajectory, q_{ii+1}')
                 ax.plot(t_interp, X_aghf_t[:, ii], label=f'AGHF solution q_{ii+1}')
                 ax.legend()
-            breakpoint()
+            # breakpoint()
             for ax in axs[post_aghf.N:]:
                 fig.delaxes(ax)
 

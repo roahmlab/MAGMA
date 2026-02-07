@@ -995,7 +995,7 @@ class Experiment:
             #mu_e, dmu_e, ddmu_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.get_mu_dmu_ddmu_evol(ps_values_mu_only.reshape(-1,1))
             mu_cheby_e, dmu_cheby_e, ddmu_cheby_e, mu0_dmu0_ddmu0, muf_dmuf_ddmuf = self.curr_aghf.get_mu_dmu_ddmu_evol(
             ps_values_mu_cheby.reshape(-1, 1))
-            
+            #Comment these out to have better solve times
             ceq_norms = []
             for k in range(Xi_e.shape[0]):  # over the 6 INTERNAL nodes
                 x_k  = Xi_e[k, :]        # shape (state_dim,)
@@ -1014,7 +1014,7 @@ class Experiment:
                 # 
             
             #cd
-            print(f"At s = {s}, max_ceq = {np.max(ceq_norms)}, curr_AF={curr_AF}")
+            #print(f"At s = {s}, max_ceq = {np.max(ceq_norms)}, curr_AF={curr_AF}")
             self.history_ceq_norm.append(np.max(ceq_norms)) #store one val 
             self.hist_ceq_avg_norm.append(np.mean(ceq_norms))
             
@@ -1288,6 +1288,7 @@ class Experiment:
             flag = False
             print("Running Phase 1 only - skipping feasibility check.")
         else:
+            
             initial_states_flat = pset.init_ps_values[:dims['n_states'] * (pset.p-1)]
             initial_states_matrix = initial_states_flat.reshape(dims['n_states'], (pset.p-1))
             X_init = transformer.encode(initial_states_matrix)
@@ -1295,13 +1296,13 @@ class Experiment:
             #
             flag_obs, flag_state, flag_input, flag_boxes = self.check_traj(pset_ph1, X_init, Xd_init)
             flag = flag_obs and flag_state and flag_input and flag_boxes
-
+            
             print(f"Initial guess feasibility check: {flag}")
-            flag = False
-            # if flag:
-            #     print("Initial guess is feasible. Phase 1 skipped!")
-            #     y0_alm_ph2 = pset.init_ps_values.reshape(-1)
-            #     t_solve_ph1 = 0
+            #flag = False
+            if flag:
+                print("Initial guess is feasible. Phase 1 skipped!")
+                y0_alm_ph2 = pset.init_ps_values.reshape(-1)
+                t_solve_ph1 = 0
         #------------------------------------------PHASE 1----------------------------------
         if not flag or phase1_only:
             print("Initial guess not feasible. Starting Phase 1...")
@@ -1310,7 +1311,7 @@ class Experiment:
                 aghf_alm_ph1 = Aghf(pset=pset_ph1, mode="ALM_phase1", use_jacobian=use_jacobian,
                                scaling=getattr(pset_ph1, "time_scaling_factor", 1.0))
                 print("Phase 1 ALM solver initialized")
-                aghf_alm_ph1.n_interpolation = 5
+                
                 self.curr_aghf = aghf_alm_ph1
                 # Phase 1 initial conditions
                 y0_alm_ph1 = pset_ph1.init_ps_values.reshape(-1)
@@ -1323,6 +1324,8 @@ class Experiment:
                 #
                 t_ini_ph1 = time.time()
                 self.curr_pset = pset_ph1
+                
+                
                 res_ph1 = odeint(rhsfun=aghf_alm_ph1.rhs_pde_scikits_timescaling_ALM,
                            tout=pset_ph1.s_span,
                            y0=y0_alm_ph1,
@@ -1334,6 +1337,7 @@ class Experiment:
                 #
                 t_solve_ph1 = time.time() - t_ini_ph1
                 sol_ph1 = res_ph1.values.y
+                
                 self.save_phase1_history()
                 #y0_alm_ph2 = sol_ph1[-1]
                 s_values = res_ph1.values.t
@@ -1341,7 +1345,7 @@ class Experiment:
                 # best_idx = np.clip(int(np.round(self.curr_min_s)), 0, len(sol_ph1) - 1)
                 # sol_ph1 = sol_ph1[:best_idx, :]
                 # s_values= s_values[:best_idx]
-                sol_ph1 = self._strip_interpolation_multipliers(sol_ph1, pset_ph1)
+                #sol_ph1 = self._strip_interpolation_multipliers(sol_ph1, pset_ph1)
                 print(f"Phase 1 integration completed in {t_solve_ph1:.2f} seconds")
                 # print(f"=== Phase 1 State Tracking ===")
                 # print(f"curr_min_s: {self.curr_min_s}, curr_min_AF: {self.curr_min_AF}")
@@ -1381,6 +1385,7 @@ class Experiment:
                 num_steps = int((2 / dt) + 1)
                 t = np.linspace(aghf_alm_ph1.cheb_t[0], aghf_alm_ph1.cheb_t[-1], num_steps)
                     #The interpolation stuff
+                
                 if aghf_alm_ph1.n_interpolation != 0:
                     
 
@@ -1419,7 +1424,7 @@ class Experiment:
                 action_functional_start_ph1, penalty_start_ph1, action_functional_with_penalty_start_ph1 = aghf_alm_ph1.get_action_functional_with_ALM(
                     ps_values_states_start, ps_values_mu_start, dt, "phase1"
                 )
-
+                
                 ps_values_states_end = ps_values_states_ph1[-1, :]  # or [num_trajectories_ph1-1, :]
                 ps_values_mu_end = ps_values_mu_ph1[-1, :]
                 #Interpolation stuff----
@@ -1462,6 +1467,7 @@ class Experiment:
 
                 # Compute for final trajectory (index -1)
                 ps_values_end = self.curr_min_ps_values
+                #ps_values_end = sol_ph1[-1]
                 ps_values_states_only_fin = ps_values_end[:n_states_flat]
                 ps_values_mu_only_fin = ps_values_end[n_states_flat:]
 
@@ -1601,12 +1607,12 @@ class Experiment:
                 print("flag_post_phase1: ", flag_post_phase1)
                 if flag_post_phase1:
                     print("Phase 1 Success!")
-                    #y0_alm_ph2 = sol_ph1[-1]  # Use Phase 1 solution as Phase 2 initial guess
-                    y0_alm_ph2 = self.curr_min_ps_values.copy()
+                    y0_alm_ph2 = sol_ph1[-1]  # Use Phase 1 solution as Phase 2 initial guess
+                    #y0_alm_ph2 = self.curr_min_ps_values.copy()
                 elif force_ph2:
                     print("Phase 1 Failed but forcing Phase 2!")
-                    y0_alm_ph2 = self.curr_min_ps_values.copy()
-                    #y0_alm_ph2 = sol_ph1[-1]
+                    #y0_alm_ph2 = self.curr_min_ps_values.copy()
+                    y0_alm_ph2 = sol_ph1[-1]
                 else:
                     print("Phase 1 failed!")
                     result = ResultBase(sol=[], t_solve_ph1=t_solve_ph1, t_solve_ph2=0.0,
@@ -1656,7 +1662,8 @@ class Experiment:
             #                 f"doesn't match expected {expected_dim}")
             t_ini_ph2 = time.time()
             self.curr_aghf = aghf_alm_ph2
-           
+            
+            
             res_ph2 = odeint(rhsfun=aghf_alm_ph2.rhs_pde_scikits_timescaling_ALM,
                             tout=pset.s_span,
                             y0=y0_alm_ph2,
