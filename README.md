@@ -35,9 +35,9 @@ ps_aghf/
 
 ## Running Other Methods
 
-- [BLAZE_PHLAME](../comparisons/BLAZE_PHLAME/README.md)
-- [BLAZE_PHLAME_exp2](../comparisons/BLAZE_PHLAME_exp2/README.md)
-- [aligator](../comparisons/aligator/README.md)
+- [BLAZE_PHLAME](/comparisons/BLAZE_PHLAME/README.md)
+- [BLAZE_PHLAME_exp2](/comparisons/BLAZE_PHLAME_exp2/README.md)
+- [aligator](/comparisons/aligator/README.md)
 
 
 ## Installation
