@@ -3,12 +3,14 @@
 
 #include "PybindWrapper.h"
 
+using Eigen::placeholders::last;
+
 AghfPybindWrapper::AghfPybindWrapper(double k_val, int N_val)
 {
   k = k_val;
   N = N_val;
 }
-
+//build process takes 5000 years and i strongly suspect this might be causing it
 AghfPybindWrapper::AghfPybindWrapper(const std::string &urdf_filename,
                                      double k_val,
                                      const Eigen::Ref<VecX> j_type_val,
@@ -1580,7 +1582,7 @@ int AghfPybindWrapper::get_composite_constraint_count() {
     if (!alm_composite_penalty) {
         return 0;
     }
-    //i dont think this function is used anywhere
+    //
     return alm_composite_penalty->get_total_constraints();
 }
 void AghfPybindWrapper::set_activated_obstacles_ALM(
@@ -1717,7 +1719,7 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
   
 
   // temporarily skip endpoint penalties
-  #pragma omp parallel for
+  //#pragma omp parallel for //this is kinda unsafe
   for(size_t i=0; i<num_samples; i++){
     xp1 = x.row(i).head(model.nv);
     xp2 = x.row(i).tail(model.nv);
@@ -1744,13 +1746,14 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
     // Set dynamics data for dynamic feasibility constraints- cache once per sample and reuse....
     if (alm_composite_penalty) {
     alm_composite_penalty->set_dynamics_data_for_feasibility(dFD_dq, dFD_dv, FD_0);
+    //alm_composite_penalty->set_xdd_for_feasibility(xdd.row(i));
     }
     // Compute Omega terms (SAME as original)
     HTH = H.transpose() * H;
     HinvTHinv = H_inv.transpose() * H_inv;
     G_inv.bottomRightCorner(model.nv, model.nv) = HinvTHinv;
     
-    Omega_1.head(model.nv) = 2 * (xddp1 - xdp2 * scaling);
+    Omega_1.head(model.nv) = 2 * (xddp1 - xdp2 * scaling); // TIME DERIVATIVE OVER HERE!
     Omega_1.tail(model.nv) = 2 * HinvTHinv * 
         (H_dot * H * xdp2 + H.transpose() * H_dot * xdp2 + HTH * xddp2 + 
           (scaling) * (H_dot * C + H.transpose() * C_dot));
@@ -1761,7 +1764,7 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM(
         dFD_dv.transpose() * (H * C + (1 / scaling) * HTH * xdp2);
     
     Omega_3.tail(model.nv) = 2 * k * (pow(scaling, 4)) * HinvTHinv * 
-        ((1 / scaling) * xdp1 - xp2);
+        ((1 / scaling) * xdp1 - xp2); // BASIC EQUALITY CONSTRAINT
     
     model.gravity.setZero();
     pino::computeRNEADerivatives(model, data, xp1, zero_vec, 
@@ -2082,7 +2085,7 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_PHASE1(
   
   // temporarily skip endpoint penalties (same as ALM version)
 
-  #pragma omp parallel for
+  //#pragma omp parallel for //kinda unsafe
   for (size_t i = 0; i < num_samples; i++)
   {
     // get x information at each sample
@@ -2106,10 +2109,15 @@ void AghfPybindWrapper::compute_AGHF_RHS_ALM_PHASE1(
     pino::computeRNEADerivatives(
         model, data, xp1, xp2, zero_vec, dC_dq, dC_dv, dC_da);
     C_dot = dC_dq * xdp1 + dC_dv * xdp2;
-    //suspicious
+
+    // Compute dynamics data for DF constraint (same as Phase 2)
     
+
     if (alm_composite_penalty) {
+      pino::computeABADerivatives(model, data, xp1, xp2, zero_vec, dFD_dq, dFD_dv, H_inv);
+    FD_0 = data.ddq;
     alm_composite_penalty->set_dynamics_data_for_feasibility(dFD_dq, dFD_dv, FD_0);
+    //alm_composite_penalty->set_xdd_for_feasibility(xdd.row(i));
     }
     // Simplified Omega terms (Phase 1 style)
     
@@ -2350,7 +2358,7 @@ void AghfPybindWrapper::compute_AGHF_RHS(const Eigen::Ref<MatX> x,
         (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) +
         G_inv * (d_dt_d_penalty_dxd - d_penalty_dx) +
         G_inv * (d_dt_d_penalty0_dxd -
-                 (D(Eigen::last, num_ps_nodes - i) * d_penalty0_dx)) +
+                 (D(last, num_ps_nodes - i) * d_penalty0_dx)) +
         G_inv *
             (d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes - i) * d_penaltyf_dx));
   }
@@ -2696,7 +2704,7 @@ void AghfPybindWrapper::compute_PSAGHF_jac_PHASE1(
     // Need last chain rule term. Do multiplication tensor with dGinv_dx
     dOmega_dx =
         dOmega_dx_temp + (d_penalty_contribution_dx) +
-        pow(D(Eigen::last, num_ps_nodes - i), 2) * d_penalty_contribution0_dx +
+        pow(D(last, num_ps_nodes - i), 2) * d_penalty_contribution0_dx +
         pow(D(0, num_ps_nodes - i), 2) * d_penalty_contributionf_dx;
     dOmega_dxd = dOmega_dxd_temp + (d_penalty_contribution_dxd);
     dOmega_dxdd = dOmega_dxdd_temp + (d_penalty_contribution_dxdd);
@@ -3090,14 +3098,14 @@ void AghfPybindWrapper::compute_PSAGHF_jac(const Eigen::Ref<MatX> x,
 
     penalty_contribution = d_dt_d_penalty_dxd - d_penalty_dx;
     penalty_contribution0 = d_dt_d_penalty0_dxd -
-                            (D(Eigen::last, num_ps_nodes - i) * d_penalty0_dx);
+                            (D(last, num_ps_nodes - i) * d_penalty0_dx);
     penalty_contributionf =
         d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes - i) * d_penaltyf_dx);
 
     // Need last chain rule term. Do multiplication tensor with dGinv_dx
     dOmega_dx = dOmega_dx_temp + (G_inv * d_penalty_contribution_dx) +
                 TensorVectorMult_3Dwith1D(penalty_contribution, dGinv_dx, 1) +
-                (G_inv * (pow(D(Eigen::last, num_ps_nodes - i), 2) *
+                (G_inv * (pow(D(last, num_ps_nodes - i), 2) *
                           d_penalty_contribution0_dx)) +
                 TensorVectorMult_3Dwith1D(penalty_contribution0, dGinv_dx, 1) +
                 (G_inv * (pow(D(0, num_ps_nodes - i), 2) *
@@ -3291,7 +3299,7 @@ void AghfPybindWrapper::compute_AGHF_RHS_no_timescaling(
         (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) +
         G_inv * (d_dt_d_penalty_dxd - d_penalty_dx) +
         G_inv * (d_dt_d_penalty0_dxd -
-                 (D(Eigen::last, num_ps_nodes - i) * d_penalty0_dx)) +
+                 (D(last, num_ps_nodes - i) * d_penalty0_dx)) +
         G_inv *
             (d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes - i) * d_penaltyf_dx));
   }
@@ -3417,7 +3425,7 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1(
         (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) +
         (d_dt_d_penalty_dxd - d_penalty_dx) +
         (d_dt_d_penalty0_dxd -
-         (D(Eigen::last, num_ps_nodes - i) * d_penalty0_dx)) +
+         (D(last, num_ps_nodes - i) * d_penalty0_dx)) +
         (d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes - i) * d_penaltyf_dx));
     // std::cout << "AGHF RHS:\n" << AGHF_RHS << '\n';
   }
@@ -3540,7 +3548,7 @@ void AghfPybindWrapper::compute_AGHF_RHS_PHASE1_no_timescaling(
         (Omega_1 - (Omega_2 - Omega_3 + Omega_4)) +
         (d_dt_d_penalty_dxd - d_penalty_dx) +
         (d_dt_d_penalty0_dxd -
-         (D(Eigen::last, num_ps_nodes - i) * d_penalty0_dx)) +
+         (D(last, num_ps_nodes - i) * d_penalty0_dx)) +
         (d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes - i) * d_penaltyf_dx));
 
     // std::cout << "for node " << i << ":\n, the computed penalty = " <<
@@ -3909,14 +3917,14 @@ void AghfPybindWrapper::compute_PSAGHF_jac_no_timescaling(
 
     penalty_contribution = d_dt_d_penalty_dxd - d_penalty_dx;
     penalty_contribution0 = d_dt_d_penalty0_dxd -
-                            (D(Eigen::last, num_ps_nodes - i) * d_penalty0_dx);
+                            (D(last, num_ps_nodes - i) * d_penalty0_dx);
     penalty_contributionf =
         d_dt_d_penaltyf_dxd - (D(0, num_ps_nodes - i) * d_penaltyf_dx);
 
     // Need last chain rule term. Do multiplication tensor with dGinv_dx
     dOmega_dx = dOmega_dx_temp + (G_inv * d_penalty_contribution_dx) +
                 TensorVectorMult_3Dwith1D(penalty_contribution, dGinv_dx, 1) +
-                (G_inv * (pow(D(Eigen::last, num_ps_nodes - i), 2) *
+                (G_inv * (pow(D(last, num_ps_nodes - i), 2) *
                           d_penalty_contribution0_dx)) +
                 TensorVectorMult_3Dwith1D(penalty_contribution0, dGinv_dx, 1) +
                 (G_inv * (pow(D(0, num_ps_nodes - i), 2) *
