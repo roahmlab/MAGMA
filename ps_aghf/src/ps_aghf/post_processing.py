@@ -240,11 +240,11 @@ class PostProcessing:
                 'min_acc_val': min_acc_val,
             }
         else:
-            print("OOOOOVVERRR HEREEEEEEEEEEEEEEEEEEE")
+            
             action_functional_vec,penalty_vec,action_functional_with_penalty,vel_dif_vec, accel_dif_vec, norm_dps_values_ds_vec,\
                 u_sq_vec, real_s_span, Q_mat, Qd_mat, Qdd_mat, U_mat = \
                     post_aghf.compute_along_s(self.dt, sol)
-            print("DID WE MAKE IT????????")
+            
             name_to_data = {'action_functional': action_functional_vec, 'penalty_vec':penalty_vec,'action_func_with_penaty':action_functional_with_penalty,'vel_dif': vel_dif_vec,
                             'accel_dif': accel_dif_vec, 'norm_dps_values_ds': norm_dps_values_ds_vec,
                             'u_sq': u_sq_vec}
@@ -932,7 +932,7 @@ class PostProcessingFwdSuccess():
         # run fwd simulation for each k_controller
         fn_pickle = self._get_pkl_fn(row_dict["fp"])
         fp_pickle = os.path.join(self.fp_folder_pickles, fn_pickle)
-        print(f"FP_PICKLE IS:",fp_pickle)
+        
         result = load_from_pickle(fp_pickle)
 
         if result.type_result == ResultType.SUCCESS:

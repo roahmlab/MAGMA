@@ -586,7 +586,7 @@ class Experiment:
             if len(g_values_state)>0:
 
                 for state_matrix in g_values_state:  # One matrix per time step
-                    print(f"HERE IN STATE_MATRIX")
+                    
                     max_violation = np.max(state_matrix)
                     if max_violation > 0:
                         g_state.append(max_violation)

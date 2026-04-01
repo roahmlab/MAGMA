@@ -23,7 +23,9 @@ base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 #FOLDER_SCENARIOS = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
 FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/kinova_from_aghf_soln_exp2/")
 #base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/fresh_alm_tables/AHHHH"
-base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/insanity/exp2"
+# base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/insanity/exp2"
+base_storage = os.path.join(base_dir, "ps_aghf/alm_tables/exp2")
+
 # Parameters common to all runs
 N = 7
 BUFFER_RADIUS = 0.05

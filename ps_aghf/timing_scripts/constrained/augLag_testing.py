@@ -100,7 +100,7 @@ folder_scenarios = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
 
 
 # base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/insanity/exp3"
-base_storage = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "alm_tables/insanity/exp3")
+base_storage = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "alm_tables/exp3")
 
 # Parameters common to all runsd
 N = 7

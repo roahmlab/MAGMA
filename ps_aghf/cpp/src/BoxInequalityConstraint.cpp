@@ -73,7 +73,7 @@ double BoxInequalityConstraint::compute_value(const Vec3& point, const double jo
 	// std::cout << "mBoxR: " << mBoxR << std::endl;
 	// std::cout << "mBoxSize: " << mBoxSize << std::endl;
 	// std::cout << "jointShereRadius: " << jointShereRadius << std::endl;
-	std::cout << "distance: " << distance << std::endl;
+	
     return -(distance -  jointShereRadius); // because we want g<0
 }
 
