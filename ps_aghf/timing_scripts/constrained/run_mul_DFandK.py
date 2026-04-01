@@ -33,7 +33,7 @@ SCENARIO_INDICES = [4]  # Add more as needed: [2, 4, 16, 17, 18, 19, 20, 21]
 
 base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 folder_scenarios = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
-base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/EXP3/BLUE"
+base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/EXP3/BLUE/pewpew"
 
 N = 7
 BUFFER_RADIUS = 0.05
@@ -112,7 +112,7 @@ def build_constraint_list(k_df, df_enabled, phase="ph2"):
     """Build constraint list with optional DF constraint"""
     constraint_list = []
     
-    # Uncomment these as needed for your experiments:
+    # Uncomment these as needed for  experiments:
     # constraint_list.append({
     #     "type": "obstacles",
     #     "obstacles_info": obs_mat_values_spheres,
@@ -137,7 +137,7 @@ def build_constraint_list(k_df, df_enabled, phase="ph2"):
     if df_enabled:
         constraint_list.append({
             "type": "DF",
-            "k_cons": k_df
+            "k_cons": k_df #sneaky
         })
     
     return constraint_list
@@ -154,7 +154,7 @@ def compute_metrics(post_aghf, result_states, t_interp, Xf, u_min, u_max):
     u_sq_aghf, _ = post_aghf.compute_u_sq(q_traj_fwd, qd, qdd, DT)
     
     # Forward simulate
-    k_pos, k_vel = 0, 0
+    k_pos, k_vel = 10,10
     lam_ode = lambda tau, x: ode_fwd_integrate(
         tau, x, U_sol, t_interp, post_aghf.model, X_aghf_t, t_interp, k_pos, k_vel
     )
@@ -205,6 +205,294 @@ def compute_metrics(post_aghf, result_states, t_interp, Xf, u_min, u_max):
         'max_torque_joint_6': max_torque[5],
         'max_torque_joint_7': max_torque[6],
     }, solution, U_actual, U_sol, X_aghf_t, q_traj_fwd
+
+def generate_inf_norm_plots(df, output_dir):
+    """Generate dedicated plots for infinity norm metrics (position, velocity, all)"""
+    
+    df_valid = df[~df.get('error', pd.Series([None]*len(df))).notna()].copy()
+    
+    if df_valid.empty:
+        print("No valid results to plot for inf norm metrics")
+        return
+    
+    colors = plt.cm.tab10(np.linspace(0, 1, 10))
+    
+    # ==========================================================================
+    # PLOT 1: Line plots - Inf Norm vs K for all metrics
+    # ==========================================================================
+    fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+    
+    for i, scenario_idx in enumerate(df_valid['scenario_idx'].unique()):
+        df_scene = df_valid[df_valid['scenario_idx'] == scenario_idx]
+        
+        # Inf Norm Position vs K
+        ax = axes[0]
+        for df_enabled in [True, False]:
+            df_sub = df_scene[df_scene['df_enabled'] == df_enabled].sort_values('k_value')
+            linestyle = '-' if df_enabled else '--'
+            marker = 'o' if df_enabled else 's'
+            label = f"Scene {scenario_idx}, DF={'ON' if df_enabled else 'OFF'}"
+            ax.loglog(df_sub['k_value'], df_sub['inf_norm_pos'], 
+                     marker=marker, linestyle=linestyle, label=label,
+                     color=colors[i*2 + (0 if df_enabled else 1)], markersize=8, linewidth=2)
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('||error||_∞ (Position)', fontsize=12)
+        ax.set_title('Terminal Position Error vs K', fontsize=14)
+        ax.legend(fontsize=9)
+        ax.grid(True, alpha=0.3, which='both')
+        ax.invert_xaxis()
+        
+        # Inf Norm Velocity vs K
+        ax = axes[1]
+        for df_enabled in [True, False]:
+            df_sub = df_scene[df_scene['df_enabled'] == df_enabled].sort_values('k_value')
+            linestyle = '-' if df_enabled else '--'
+            marker = 'o' if df_enabled else 's'
+            label = f"Scene {scenario_idx}, DF={'ON' if df_enabled else 'OFF'}"
+            ax.loglog(df_sub['k_value'], df_sub['inf_norm_vel'], 
+                     marker=marker, linestyle=linestyle, label=label,
+                     color=colors[i*2 + (0 if df_enabled else 1)], markersize=8, linewidth=2)
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('||error||_∞ (Velocity)', fontsize=12)
+        ax.set_title('Terminal Velocity Error vs K', fontsize=14)
+        ax.legend(fontsize=9)
+        ax.grid(True, alpha=0.3, which='both')
+        ax.invert_xaxis()
+        
+        # Inf Norm All vs K
+        ax = axes[2]
+        for df_enabled in [True, False]:
+            df_sub = df_scene[df_scene['df_enabled'] == df_enabled].sort_values('k_value')
+            linestyle = '-' if df_enabled else '--'
+            marker = 'o' if df_enabled else 's'
+            label = f"Scene {scenario_idx}, DF={'ON' if df_enabled else 'OFF'}"
+            ax.loglog(df_sub['k_value'], df_sub['inf_norm_all'], 
+                     marker=marker, linestyle=linestyle, label=label,
+                     color=colors[i*2 + (0 if df_enabled else 1)], markersize=8, linewidth=2)
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('||error||_∞ (All States)', fontsize=12)
+        ax.set_title('Terminal State Error (All) vs K', fontsize=14)
+        ax.legend(fontsize=9)
+        ax.grid(True, alpha=0.3, which='both')
+        ax.invert_xaxis()
+    
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, "inf_norm_vs_k.png"), dpi=200)
+    plt.close()
+    
+    # ==========================================================================
+    # PLOT 2: Bar chart comparison - DF ON vs DF OFF
+    # ==========================================================================
+    fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+    
+    for i, scenario_idx in enumerate(df_valid['scenario_idx'].unique()):
+        df_scene = df_valid[df_valid['scenario_idx'] == scenario_idx]
+        
+        k_values = sorted(df_scene['k_value'].unique(), reverse=True)
+        x = np.arange(len(k_values))
+        width = 0.35
+        
+        df_on = df_scene[df_scene['df_enabled'] == True].set_index('k_value')
+        df_off = df_scene[df_scene['df_enabled'] == False].set_index('k_value')
+        
+        # Position error bar chart
+        ax = axes[0]
+        pos_on = [df_on.loc[k, 'inf_norm_pos'] if k in df_on.index else np.nan for k in k_values]
+        pos_off = [df_off.loc[k, 'inf_norm_pos'] if k in df_off.index else np.nan for k in k_values]
+        
+        bars1 = ax.bar(x - width/2, pos_on, width, label='DF ON', color='steelblue', alpha=0.8)
+        bars2 = ax.bar(x + width/2, pos_off, width, label='DF OFF', color='coral', alpha=0.8)
+        
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('||error||_∞ (Position)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: Position Error', fontsize=14)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f'{k:.0e}' for k in k_values])
+        ax.legend()
+        ax.set_yscale('log')
+        ax.grid(True, alpha=0.3, axis='y')
+        
+        # Velocity error bar chart
+        ax = axes[1]
+        vel_on = [df_on.loc[k, 'inf_norm_vel'] if k in df_on.index else np.nan for k in k_values]
+        vel_off = [df_off.loc[k, 'inf_norm_vel'] if k in df_off.index else np.nan for k in k_values]
+        
+        bars1 = ax.bar(x - width/2, vel_on, width, label='DF ON', color='steelblue', alpha=0.8)
+        bars2 = ax.bar(x + width/2, vel_off, width, label='DF OFF', color='coral', alpha=0.8)
+        
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('||error||_∞ (Velocity)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: Velocity Error', fontsize=14)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f'{k:.0e}' for k in k_values])
+        ax.legend()
+        ax.set_yscale('log')
+        ax.grid(True, alpha=0.3, axis='y')
+        
+        # All states error bar chart
+        ax = axes[2]
+        all_on = [df_on.loc[k, 'inf_norm_all'] if k in df_on.index else np.nan for k in k_values]
+        all_off = [df_off.loc[k, 'inf_norm_all'] if k in df_off.index else np.nan for k in k_values]
+        
+        bars1 = ax.bar(x - width/2, all_on, width, label='DF ON', color='steelblue', alpha=0.8)
+        bars2 = ax.bar(x + width/2, all_off, width, label='DF OFF', color='coral', alpha=0.8)
+        
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('||error||_∞ (All States)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: All States Error', fontsize=14)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f'{k:.0e}' for k in k_values])
+        ax.legend()
+        ax.set_yscale('log')
+        ax.grid(True, alpha=0.3, axis='y')
+    
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, "inf_norm_bar_comparison.png"), dpi=200)
+    plt.close()
+    
+    # ==========================================================================
+    # PLOT 3: Improvement Ratio (DF ON / DF OFF)
+    # ==========================================================================
+    fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+    
+    for i, scenario_idx in enumerate(df_valid['scenario_idx'].unique()):
+        df_scene = df_valid[df_valid['scenario_idx'] == scenario_idx]
+        
+        df_on = df_scene[df_scene['df_enabled'] == True].set_index('k_value')
+        df_off = df_scene[df_scene['df_enabled'] == False].set_index('k_value')
+        
+        common_k = sorted(set(df_on.index) & set(df_off.index), reverse=True)
+        
+        if len(common_k) == 0:
+            continue
+        
+        x = np.arange(len(common_k))
+        
+        # Position error ratio
+        ax = axes[0]
+        ratios_pos = [df_on.loc[k, 'inf_norm_pos'] / df_off.loc[k, 'inf_norm_pos'] 
+                     if df_off.loc[k, 'inf_norm_pos'] > 0 else np.nan for k in common_k]
+        
+        colors_bar = ['green' if r < 1 else 'red' for r in ratios_pos]
+        ax.bar(x, ratios_pos, color=colors_bar, alpha=0.8)
+        ax.axhline(y=1.0, color='black', linestyle='--', linewidth=2, label='No difference')
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('Ratio (DF ON / DF OFF)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: Position Error Ratio\n(< 1 = DF ON better)', fontsize=12)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f'{k:.0e}' for k in common_k])
+        ax.legend()
+        ax.set_yscale('log')
+        ax.grid(True, alpha=0.3, axis='y')
+        
+        # Add value annotations
+        for j, (xi, ratio) in enumerate(zip(x, ratios_pos)):
+            if not np.isnan(ratio):
+                ax.annotate(f'{ratio:.2f}', (xi, ratio), textcoords="offset points", 
+                           xytext=(0, 5), ha='center', fontsize=9)
+        
+        # Velocity error ratio
+        ax = axes[1]
+        ratios_vel = [df_on.loc[k, 'inf_norm_vel'] / df_off.loc[k, 'inf_norm_vel'] 
+                     if df_off.loc[k, 'inf_norm_vel'] > 0 else np.nan for k in common_k]
+        
+        colors_bar = ['green' if r < 1 else 'red' for r in ratios_vel]
+        ax.bar(x, ratios_vel, color=colors_bar, alpha=0.8)
+        ax.axhline(y=1.0, color='black', linestyle='--', linewidth=2, label='No difference')
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('Ratio (DF ON / DF OFF)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: Velocity Error Ratio\n(< 1 = DF ON better)', fontsize=12)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f'{k:.0e}' for k in common_k])
+        ax.legend()
+        ax.set_yscale('log')
+        ax.grid(True, alpha=0.3, axis='y')
+        
+        for j, (xi, ratio) in enumerate(zip(x, ratios_vel)):
+            if not np.isnan(ratio):
+                ax.annotate(f'{ratio:.2f}', (xi, ratio), textcoords="offset points", 
+                           xytext=(0, 5), ha='center', fontsize=9)
+        
+        # All states error ratio
+        ax = axes[2]
+        ratios_all = [df_on.loc[k, 'inf_norm_all'] / df_off.loc[k, 'inf_norm_all'] 
+                     if df_off.loc[k, 'inf_norm_all'] > 0 else np.nan for k in common_k]
+        
+        colors_bar = ['green' if r < 1 else 'red' for r in ratios_all]
+        ax.bar(x, ratios_all, color=colors_bar, alpha=0.8)
+        ax.axhline(y=1.0, color='black', linestyle='--', linewidth=2, label='No difference')
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('Ratio (DF ON / DF OFF)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: All States Error Ratio\n(< 1 = DF ON better)', fontsize=12)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f'{k:.0e}' for k in common_k])
+        ax.legend()
+        ax.set_yscale('log')
+        ax.grid(True, alpha=0.3, axis='y')
+        
+        for j, (xi, ratio) in enumerate(zip(x, ratios_all)):
+            if not np.isnan(ratio):
+                ax.annotate(f'{ratio:.2f}', (xi, ratio), textcoords="offset points", 
+                           xytext=(0, 5), ha='center', fontsize=9)
+    
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, "inf_norm_improvement_ratio.png"), dpi=200)
+    plt.close()
+    
+    # ==========================================================================
+    # PLOT 4: Combined view - All three norms on same plot
+    # ==========================================================================
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+    
+    for i, scenario_idx in enumerate(df_valid['scenario_idx'].unique()):
+        df_scene = df_valid[df_valid['scenario_idx'] == scenario_idx]
+        
+        # DF ON - all three norms
+        ax = axes[0]
+        df_on = df_scene[df_scene['df_enabled'] == True].sort_values('k_value')
+        
+        ax.loglog(df_on['k_value'], df_on['inf_norm_pos'], 'o-', 
+                 label='Position', color='blue', markersize=8, linewidth=2)
+        ax.loglog(df_on['k_value'], df_on['inf_norm_vel'], 's--', 
+                 label='Velocity', color='red', markersize=8, linewidth=2)
+        ax.loglog(df_on['k_value'], df_on['inf_norm_all'], '^:', 
+                 label='All States', color='green', markersize=8, linewidth=2)
+        
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('||error||_∞', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: DF ON - All Inf Norms', fontsize=14)
+        ax.legend(fontsize=10)
+        ax.grid(True, alpha=0.3, which='both')
+        ax.invert_xaxis()
+        
+        # DF OFF - all three norms
+        ax = axes[1]
+        df_off = df_scene[df_scene['df_enabled'] == False].sort_values('k_value')
+        
+        ax.loglog(df_off['k_value'], df_off['inf_norm_pos'], 'o-', 
+                 label='Position', color='blue', markersize=8, linewidth=2)
+        ax.loglog(df_off['k_value'], df_off['inf_norm_vel'], 's--', 
+                 label='Velocity', color='red', markersize=8, linewidth=2)
+        ax.loglog(df_off['k_value'], df_off['inf_norm_all'], '^:', 
+                 label='All States', color='green', markersize=8, linewidth=2)
+        
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('||error||_∞', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: DF OFF - All Inf Norms', fontsize=14)
+        ax.legend(fontsize=10)
+        ax.grid(True, alpha=0.3, which='both')
+        ax.invert_xaxis()
+    
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, "inf_norm_combined.png"), dpi=200)
+    plt.close()
+    
+    print(f"Inf norm plots saved to {output_dir}:")
+    print(f"  - inf_norm_vs_k.png")
+    print(f"  - inf_norm_bar_comparison.png")
+    print(f"  - inf_norm_improvement_ratio.png")
+    print(f"  - inf_norm_combined.png")
+
 
 
 def run_single_experiment(k_value, df_enabled, scenario_idx, output_dir):
@@ -276,7 +564,12 @@ def run_single_experiment(k_value, df_enabled, scenario_idx, output_dir):
     metrics, solution, U_actual, U_sol, X_aghf_t, q_traj_fwd = compute_metrics(
         post_aghf, result_states, t_interp, Xf, u_min, u_max
     )
-
+    # =========================================================================
+    # Add solve time metrics
+    # =========================================================================
+    metrics['t_solve_ph1'] = result_states.t_solve_ph1 if hasattr(result_states, 't_solve_ph1') else np.nan
+    metrics['t_solve_ph2'] = result_states.t_solve_ph2 if hasattr(result_states, 't_solve_ph2') else np.nan
+    metrics['t_solve_total'] = metrics['t_solve_ph1'] + metrics['t_solve_ph2']
     # Phase 1 metrics
     if experiment.history_s_ph1:
         metrics['ph1_final_AF'] = experiment.history_AF_ph1[-1]
@@ -364,6 +657,369 @@ def run_single_experiment(k_value, df_enabled, scenario_idx, output_dir):
     savemat(mat_filename, mat_data)
     
     return metrics
+
+
+
+def generate_solve_time_plots(df, output_dir):
+    """Generate plots comparing solve times across experiments"""
+    
+    df_valid = df[~df.get('error', pd.Series([None]*len(df))).notna()].copy()
+    
+    if df_valid.empty:
+        print("No valid results to plot for solve times")
+        return
+    
+    colors = plt.cm.tab10(np.linspace(0, 1, 10))
+    
+    # ==========================================================================
+    # PLOT 1: Solve Times vs K (Line Plots)
+    # ==========================================================================
+    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+    
+    for i, scenario_idx in enumerate(df_valid['scenario_idx'].unique()):
+        df_scene = df_valid[df_valid['scenario_idx'] == scenario_idx]
+        
+        # Phase 1 solve time vs K
+        ax = axes[0, 0]
+        for df_enabled in [True, False]:
+            df_sub = df_scene[df_scene['df_enabled'] == df_enabled].sort_values('k_value')
+            if 't_solve_ph1' in df_sub.columns:
+                linestyle = '-' if df_enabled else '--'
+                marker = 'o' if df_enabled else 's'
+                label = f"Scene {scenario_idx}, DF={'ON' if df_enabled else 'OFF'}"
+                ax.semilogx(df_sub['k_value'], df_sub['t_solve_ph1'], 
+                           marker=marker, linestyle=linestyle, label=label,
+                           color=colors[i*2 + (0 if df_enabled else 1)], markersize=8, linewidth=2)
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('Phase 1 Solve Time (s)', fontsize=12)
+        ax.set_title('Phase 1 Solve Time vs K', fontsize=14)
+        ax.legend(fontsize=8)
+        ax.grid(True, alpha=0.3)
+        ax.invert_xaxis()
+        
+        # Phase 2 solve time vs K
+        ax = axes[0, 1]
+        for df_enabled in [True, False]:
+            df_sub = df_scene[df_scene['df_enabled'] == df_enabled].sort_values('k_value')
+            if 't_solve_ph2' in df_sub.columns:
+                linestyle = '-' if df_enabled else '--'
+                marker = 'o' if df_enabled else 's'
+                label = f"Scene {scenario_idx}, DF={'ON' if df_enabled else 'OFF'}"
+                ax.semilogx(df_sub['k_value'], df_sub['t_solve_ph2'], 
+                           marker=marker, linestyle=linestyle, label=label,
+                           color=colors[i*2 + (0 if df_enabled else 1)], markersize=8, linewidth=2)
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('Phase 2 Solve Time (s)', fontsize=12)
+        ax.set_title('Phase 2 Solve Time vs K', fontsize=14)
+        ax.legend(fontsize=8)
+        ax.grid(True, alpha=0.3)
+        ax.invert_xaxis()
+        
+        # Total solve time vs K
+        ax = axes[1, 0]
+        for df_enabled in [True, False]:
+            df_sub = df_scene[df_scene['df_enabled'] == df_enabled].sort_values('k_value')
+            if 't_solve_total' in df_sub.columns:
+                linestyle = '-' if df_enabled else '--'
+                marker = 'o' if df_enabled else 's'
+                label = f"Scene {scenario_idx}, DF={'ON' if df_enabled else 'OFF'}"
+                ax.semilogx(df_sub['k_value'], df_sub['t_solve_total'], 
+                           marker=marker, linestyle=linestyle, label=label,
+                           color=colors[i*2 + (0 if df_enabled else 1)], markersize=8, linewidth=2)
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('Total Solve Time (s)', fontsize=12)
+        ax.set_title('Total Solve Time vs K', fontsize=14)
+        ax.legend(fontsize=8)
+        ax.grid(True, alpha=0.3)
+        ax.invert_xaxis()
+        
+        # Stacked bar: Phase 1 + Phase 2 breakdown
+        ax = axes[1, 1]
+        k_values = sorted(df_scene['k_value'].unique(), reverse=True)
+        x = np.arange(len(k_values))
+        width = 0.35
+        
+        df_on = df_scene[df_scene['df_enabled'] == True].set_index('k_value')
+        df_off = df_scene[df_scene['df_enabled'] == False].set_index('k_value')
+        
+        # DF ON
+        ph1_on = [df_on.loc[k, 't_solve_ph1'] if k in df_on.index else 0 for k in k_values]
+        ph2_on = [df_on.loc[k, 't_solve_ph2'] if k in df_on.index else 0 for k in k_values]
+        
+        # DF OFF  
+        ph1_off = [df_off.loc[k, 't_solve_ph1'] if k in df_off.index else 0 for k in k_values]
+        ph2_off = [df_off.loc[k, 't_solve_ph2'] if k in df_off.index else 0 for k in k_values]
+        
+        # Stacked bars
+        ax.bar(x - width/2, ph1_on, width, label='DF ON - Phase 1', color='steelblue', alpha=0.8)
+        ax.bar(x - width/2, ph2_on, width, bottom=ph1_on, label='DF ON - Phase 2', color='lightsteelblue', alpha=0.8)
+        ax.bar(x + width/2, ph1_off, width, label='DF OFF - Phase 1', color='coral', alpha=0.8)
+        ax.bar(x + width/2, ph2_off, width, bottom=ph1_off, label='DF OFF - Phase 2', color='lightsalmon', alpha=0.8)
+        
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('Solve Time (s)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: Solve Time Breakdown', fontsize=14)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f'{k:.0e}' for k in k_values])
+        ax.legend(fontsize=8)
+        ax.grid(True, alpha=0.3, axis='y')
+    
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, "solve_time_vs_k.png"), dpi=200)
+    plt.close()
+    
+    # ==========================================================================
+    # PLOT 2: DF ON vs DF OFF Direct Comparison (Bar Charts)
+    # ==========================================================================
+    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+    
+    for i, scenario_idx in enumerate(df_valid['scenario_idx'].unique()):
+        df_scene = df_valid[df_valid['scenario_idx'] == scenario_idx]
+        
+        k_values = sorted(df_scene['k_value'].unique(), reverse=True)
+        x = np.arange(len(k_values))
+        width = 0.35
+        
+        df_on = df_scene[df_scene['df_enabled'] == True].set_index('k_value')
+        df_off = df_scene[df_scene['df_enabled'] == False].set_index('k_value')
+        
+        # Phase 1 comparison
+        ax = axes[0, 0]
+        t_ph1_on = [df_on.loc[k, 't_solve_ph1'] if k in df_on.index else np.nan for k in k_values]
+        t_ph1_off = [df_off.loc[k, 't_solve_ph1'] if k in df_off.index else np.nan for k in k_values]
+        
+        bars1 = ax.bar(x - width/2, t_ph1_on, width, label='DF ON', color='steelblue', alpha=0.8)
+        bars2 = ax.bar(x + width/2, t_ph1_off, width, label='DF OFF', color='coral', alpha=0.8)
+        
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('Phase 1 Solve Time (s)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: Phase 1 Solve Time', fontsize=14)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f'{k:.0e}' for k in k_values])
+        ax.legend()
+        ax.grid(True, alpha=0.3, axis='y')
+        
+        # Add value labels on bars
+        for bar in bars1:
+            height = bar.get_height()
+            if not np.isnan(height):
+                ax.annotate(f'{height:.1f}s', xy=(bar.get_x() + bar.get_width()/2, height),
+                           xytext=(0, 3), textcoords="offset points", ha='center', va='bottom', fontsize=8)
+        for bar in bars2:
+            height = bar.get_height()
+            if not np.isnan(height):
+                ax.annotate(f'{height:.1f}s', xy=(bar.get_x() + bar.get_width()/2, height),
+                           xytext=(0, 3), textcoords="offset points", ha='center', va='bottom', fontsize=8)
+        
+        # Phase 2 comparison
+        ax = axes[0, 1]
+        t_ph2_on = [df_on.loc[k, 't_solve_ph2'] if k in df_on.index else np.nan for k in k_values]
+        t_ph2_off = [df_off.loc[k, 't_solve_ph2'] if k in df_off.index else np.nan for k in k_values]
+        
+        bars1 = ax.bar(x - width/2, t_ph2_on, width, label='DF ON', color='steelblue', alpha=0.8)
+        bars2 = ax.bar(x + width/2, t_ph2_off, width, label='DF OFF', color='coral', alpha=0.8)
+        
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('Phase 2 Solve Time (s)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: Phase 2 Solve Time', fontsize=14)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f'{k:.0e}' for k in k_values])
+        ax.legend()
+        ax.grid(True, alpha=0.3, axis='y')
+        
+        for bar in bars1:
+            height = bar.get_height()
+            if not np.isnan(height):
+                ax.annotate(f'{height:.1f}s', xy=(bar.get_x() + bar.get_width()/2, height),
+                           xytext=(0, 3), textcoords="offset points", ha='center', va='bottom', fontsize=8)
+        for bar in bars2:
+            height = bar.get_height()
+            if not np.isnan(height):
+                ax.annotate(f'{height:.1f}s', xy=(bar.get_x() + bar.get_width()/2, height),
+                           xytext=(0, 3), textcoords="offset points", ha='center', va='bottom', fontsize=8)
+        
+        # Total time comparison
+        ax = axes[1, 0]
+        t_total_on = [df_on.loc[k, 't_solve_total'] if k in df_on.index else np.nan for k in k_values]
+        t_total_off = [df_off.loc[k, 't_solve_total'] if k in df_off.index else np.nan for k in k_values]
+        
+        bars1 = ax.bar(x - width/2, t_total_on, width, label='DF ON', color='steelblue', alpha=0.8)
+        bars2 = ax.bar(x + width/2, t_total_off, width, label='DF OFF', color='coral', alpha=0.8)
+        
+        ax.set_xlabel('K value', fontsize=12)
+        ax.set_ylabel('Total Solve Time (s)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: Total Solve Time', fontsize=14)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f'{k:.0e}' for k in k_values])
+        ax.legend()
+        ax.grid(True, alpha=0.3, axis='y')
+        
+        for bar in bars1:
+            height = bar.get_height()
+            if not np.isnan(height):
+                ax.annotate(f'{height:.1f}s', xy=(bar.get_x() + bar.get_width()/2, height),
+                           xytext=(0, 3), textcoords="offset points", ha='center', va='bottom', fontsize=8)
+        for bar in bars2:
+            height = bar.get_height()
+            if not np.isnan(height):
+                ax.annotate(f'{height:.1f}s', xy=(bar.get_x() + bar.get_width()/2, height),
+                           xytext=(0, 3), textcoords="offset points", ha='center', va='bottom', fontsize=8)
+        
+        # Speedup ratio (DF OFF / DF ON) - values > 1 mean DF ON is faster
+        ax = axes[1, 1]
+        
+        common_k = [k for k in k_values if k in df_on.index and k in df_off.index]
+        if len(common_k) > 0:
+            x_common = np.arange(len(common_k))
+            
+            speedup_ph1 = [df_off.loc[k, 't_solve_ph1'] / df_on.loc[k, 't_solve_ph1'] 
+                          if df_on.loc[k, 't_solve_ph1'] > 0 else np.nan for k in common_k]
+            speedup_ph2 = [df_off.loc[k, 't_solve_ph2'] / df_on.loc[k, 't_solve_ph2'] 
+                          if df_on.loc[k, 't_solve_ph2'] > 0 else np.nan for k in common_k]
+            speedup_total = [df_off.loc[k, 't_solve_total'] / df_on.loc[k, 't_solve_total'] 
+                           if df_on.loc[k, 't_solve_total'] > 0 else np.nan for k in common_k]
+            
+            width_small = 0.25
+            ax.bar(x_common - width_small, speedup_ph1, width_small, label='Phase 1', color='steelblue', alpha=0.8)
+            ax.bar(x_common, speedup_ph2, width_small, label='Phase 2', color='coral', alpha=0.8)
+            ax.bar(x_common + width_small, speedup_total, width_small, label='Total', color='green', alpha=0.8)
+            
+            ax.axhline(y=1.0, color='red', linestyle='--', linewidth=2, label='No difference')
+            ax.set_xlabel('K value', fontsize=12)
+            ax.set_ylabel('Speedup Ratio (DF OFF / DF ON)', fontsize=12)
+            ax.set_title(f'Scene {scenario_idx}: Speedup from DF\n(>1 means DF ON is faster)', fontsize=12)
+            ax.set_xticks(x_common)
+            ax.set_xticklabels([f'{k:.0e}' for k in common_k])
+            ax.legend(fontsize=8)
+            ax.grid(True, alpha=0.3, axis='y')
+    
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, "solve_time_comparison.png"), dpi=200)
+    plt.close()
+    
+    # ==========================================================================
+    # PLOT 3: Solve Time vs Performance Trade-off
+    # ==========================================================================
+    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+    
+    for i, scenario_idx in enumerate(df_valid['scenario_idx'].unique()):
+        df_scene = df_valid[df_valid['scenario_idx'] == scenario_idx]
+        
+        # Total solve time vs final ceq_max (Pareto-like plot)
+        ax = axes[0, 0]
+        for df_enabled in [True, False]:
+            df_sub = df_scene[df_scene['df_enabled'] == df_enabled]
+            marker = 'o' if df_enabled else 's'
+            color = 'steelblue' if df_enabled else 'coral'
+            label = f"DF {'ON' if df_enabled else 'OFF'}"
+            
+            scatter = ax.scatter(df_sub['t_solve_total'], df_sub['final_ceq_max'], 
+                                marker=marker, s=100, c=[colors[int(np.log10(k)) % 10] for k in df_sub['k_value']],
+                                label=label, alpha=0.8, edgecolors=color, linewidths=2)
+            
+            # Annotate with K values
+            for _, row in df_sub.iterrows():
+                ax.annotate(f"K={row['k_value']:.0e}", 
+                           (row['t_solve_total'], row['final_ceq_max']),
+                           textcoords="offset points", xytext=(5, 5), fontsize=7)
+        
+        ax.set_xlabel('Total Solve Time (s)', fontsize=12)
+        ax.set_ylabel('Final ||ceq||_max', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: Solve Time vs Constraint Violation', fontsize=14)
+        ax.set_yscale('log')
+        ax.legend()
+        ax.grid(True, alpha=0.3)
+        
+        # Total solve time vs position error
+        ax = axes[0, 1]
+        for df_enabled in [True, False]:
+            df_sub = df_scene[df_scene['df_enabled'] == df_enabled]
+            marker = 'o' if df_enabled else 's'
+            color = 'steelblue' if df_enabled else 'coral'
+            label = f"DF {'ON' if df_enabled else 'OFF'}"
+            
+            ax.scatter(df_sub['t_solve_total'], df_sub['inf_norm_pos'], 
+                      marker=marker, s=100, color=color, label=label, alpha=0.8)
+            
+            for _, row in df_sub.iterrows():
+                ax.annotate(f"K={row['k_value']:.0e}", 
+                           (row['t_solve_total'], row['inf_norm_pos']),
+                           textcoords="offset points", xytext=(5, 5), fontsize=7)
+        
+        ax.set_xlabel('Total Solve Time (s)', fontsize=12)
+        ax.set_ylabel('Position Error (inf norm)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: Solve Time vs Position Error', fontsize=14)
+        ax.set_yscale('log')
+        ax.legend()
+        ax.grid(True, alpha=0.3)
+        
+        # Total solve time vs control effort
+        ax = axes[1, 0]
+        for df_enabled in [True, False]:
+            df_sub = df_scene[df_scene['df_enabled'] == df_enabled]
+            marker = 'o' if df_enabled else 's'
+            color = 'steelblue' if df_enabled else 'coral'
+            label = f"DF {'ON' if df_enabled else 'OFF'}"
+            
+            ax.scatter(df_sub['t_solve_total'], df_sub['u_sq_aghf'], 
+                      marker=marker, s=100, color=color, label=label, alpha=0.8)
+            
+            for _, row in df_sub.iterrows():
+                ax.annotate(f"K={row['k_value']:.0e}", 
+                           (row['t_solve_total'], row['u_sq_aghf']),
+                           textcoords="offset points", xytext=(5, 5), fontsize=7)
+        
+        ax.set_xlabel('Total Solve Time (s)', fontsize=12)
+        ax.set_ylabel('Control Effort (u²)', fontsize=12)
+        ax.set_title(f'Scene {scenario_idx}: Solve Time vs Control Effort', fontsize=14)
+        ax.legend()
+        ax.grid(True, alpha=0.3)
+        
+        # Summary statistics table
+        ax = axes[1, 1]
+        ax.axis('off')
+        
+        # Create summary table
+        table_data = []
+        headers = ['K', 'DF', 't_ph1', 't_ph2', 't_total']
+        
+        for _, row in df_scene.sort_values(['k_value', 'df_enabled'], ascending=[False, False]).iterrows():
+            table_data.append([
+                f"{row['k_value']:.0e}",
+                'ON' if row['df_enabled'] else 'OFF',
+                f"{row['t_solve_ph1']:.2f}s",
+                f"{row['t_solve_ph2']:.2f}s",
+                f"{row['t_solve_total']:.2f}s"
+            ])
+        
+        table = ax.table(cellText=table_data, colLabels=headers, loc='center', cellLoc='center')
+        table.auto_set_font_size(False)
+        table.set_fontsize(10)
+        table.scale(1.2, 1.5)
+        
+        # Color code DF ON/OFF
+        for i_row, row in enumerate(table_data):
+            cell = table[(i_row + 1, 1)]  # DF column
+            if row[1] == 'ON':
+                cell.set_facecolor('#d4edda')  # Light green
+            else:
+                cell.set_facecolor('#f8d7da')  # Light red
+        
+        # Header styling
+        for j, header in enumerate(headers):
+            table[(0, j)].set_facecolor('#4472c4')
+            table[(0, j)].set_text_props(color='white', fontweight='bold')
+        
+        ax.set_title(f'Scene {scenario_idx}: Solve Time Summary', fontsize=14, pad=20)
+    
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, "solve_time_tradeoff.png"), dpi=200)
+    plt.close()
+    
+    print(f"Solve time plots saved to {output_dir}:")
+    print(f"  - solve_time_vs_k.png")
+    print(f"  - solve_time_comparison.png")
+    print(f"  - solve_time_tradeoff.png")
 
 def generate_phase_comparison_plots(df, output_dir):
     """Generate plots comparing Phase 1 and Phase 2 ceq across experiments"""
@@ -667,6 +1323,9 @@ def main():
     # Generate summary comparison plots
     generate_summary_plots(results.to_dataframe(), output_dir)
     generate_phase_comparison_plots(results.to_dataframe(), output_dir)
+    generate_solve_time_plots(results.to_dataframe(), output_dir)  # 
+    generate_inf_norm_plots(results.to_dataframe(), output_dir)  # <
+
     
     print("\n" + "=" * 60)
     print(f"Experiment complete! Results saved to: {output_dir}")

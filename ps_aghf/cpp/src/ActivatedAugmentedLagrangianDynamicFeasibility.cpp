@@ -9,11 +9,14 @@ ActivatedAugmentedLagrangianDynamicFeasibility::ActivatedAugmentedLagrangianDyna
     const double scaling_inp)
     : ActivatedPenaltyAugLag(model_inp, data_inp), 
       k_cons(k_cons_inp),
+      k2(k_cons_inp),
       scaling(scaling_inp) {
     
     // N - M constraints where N = 2*model.nv (state dim), M = model.nv (control dim)
     num_constraints = model.nv;  //yhis might not hold for all systems
     total_constraints = num_constraints;
+
+    
     
     std::cout << "Dynamic Feasibility Constraints:" << std::endl;
     std::cout << "  State dimension (N) = " << 2*model.nv << std::endl;
@@ -56,6 +59,8 @@ double ActivatedAugmentedLagrangianDynamicFeasibility::compute_value_with_multip
     return penalty;
 }
 
+
+/// THis is the standard variant
 std::pair<ActivatedPenaltyAugLag::VecX, ActivatedPenaltyAugLag::VecX>
 ActivatedAugmentedLagrangianDynamicFeasibility::compute_derivatives_with_multipliers(
     const VecX& x, const VecX& xd, const VecX& xdd, const VecX& mu,
@@ -131,6 +136,88 @@ ActivatedAugmentedLagrangianDynamicFeasibility::compute_derivatives_with_multipl
     //std::cout<<"Are we computing this???"<<d_penalty_dx<<std::endl;
     return std::make_pair(d_penalty_dx, d_penalty_dxd);
 }
+
+// End of standard variant
+
+// std::pair<ActivatedPenaltyAugLag::VecX, ActivatedPenaltyAugLag::VecX>
+// ActivatedAugmentedLagrangianDynamicFeasibility::compute_derivatives_with_multipliers(
+//     const VecX& x, const VecX& xd, const VecX& xdd, const VecX& mu,
+//     const MatX& H, const MatX& H_dot, const VecX& C_dot)
+// {
+//     if(!dynamics_data_set){
+//         throw std::runtime_error("Dynamics data is required for RHS computation!");
+//     }
+//     const int nv = model.nv;
+
+//     // Dimension checks
+//     if (x.size() != 2 * nv || xd.size() != 2 * nv || xdd.size() != 2 * nv) {
+//         throw std::invalid_argument("State dimensions mismatch!");
+//     }
+//     if (mu.size() != num_constraints) {
+//         throw std::invalid_argument("Multiplier dimensions mismatch for dynamic feasibility!");
+//     }
+//     if (dFD_dq_cached.rows() != nv || dFD_dq_cached.cols() != nv) {
+//         throw std::invalid_argument("dFD_dq dimensions mismatch!");
+//     }
+//     if (dFD_dv_cached.rows() != nv || dFD_dv_cached.cols() != nv) {
+//         throw std::invalid_argument("dFD_dv dimensions mismatch!");
+//     }
+//     if (FD_0_cached.size() != nv) {
+//         throw std::invalid_argument("FD_0 dimensions mismatch!");
+//     }
+//     const VecX& v = x.tail(nv);
+
+//     const VecX& q_dot = xd.head(nv);
+//     const VecX& a = xd.tail(nv);
+//     const VecX& q_ddot = xdd.head(nv);
+
+//     // ---- Build Fc_dag = [I, 0] ----
+//     MatX Fc_dag = MatX::Zero(nv, 2 * nv);
+//     Fc_dag.leftCols(nv) = MatX::Identity(nv, nv);
+
+//     // ---- Build Fd = [scaling*v ; FD_0] ----   (IMPORTANT: scaling here)
+//     VecX Fd = VecX::Zero(2 * nv);
+//     Fd.head(nv) = scaling * v;
+//     Fd.tail(nv) = FD_0_cached;
+
+//     // ceq = Fc_dag * (xd - Fd) = q_dot - scaling*v
+//     VecX ceq = Fc_dag * (xd - Fd);  // size nv
+
+
+//     // ---- Linear ALM part  ----
+//     // Build ∂Fd/∂x
+//     MatX dFd_dx = MatX::Zero(2 * nv, 2 * nv);
+
+//     // d(scailing*v)/dq = 0
+//     // d(scailing*v)/dv = scaling*I
+//     dFd_dx.block(0, nv, nv, nv) = scaling * MatX::Identity(nv, nv);
+
+//     // FD_0 pieces
+//     dFd_dx.block(nv, 0, nv, nv)  = dFD_dq_cached;
+//     dFd_dx.block(nv, nv, nv, nv) = dFD_dv_cached;
+
+//     // ∂ceq/∂x = -Fc_dag * ∂Fd/∂x
+//     MatX dceq_dx = -Fc_dag * dFd_dx;  // (nv x 2nv)
+
+//     // ∂(2*k_cons*mu^T*ceq)/∂x
+//     VecX d_penalty_dx = 2.0 * k_cons * dceq_dx.transpose() * mu; // (2nv)
+
+
+//     // ---- Quadratic part: L_quad = k2 * ||ceq||^2 ----
+//     // Add ∂L_quad/∂x:
+//     // d/dq = 0
+//     // d/dv = -2*k2*scaling*ceq
+//     d_penalty_dx.tail(nv).noalias() += (-2.0 * k2 * scaling) * ceq;
+
+
+//     VecX d_dt_d_penalty_dxd = VecX::Zero(2 * nv);
+//     VecX ceq_dot = q_ddot - scaling * a;
+//     d_dt_d_penalty_dxd.head(nv).noalias() = 2.0 * k2 * ceq_dot;
+
+
+//     return std::make_pair(d_penalty_dx, d_dt_d_penalty_dxd);
+
+// }
 
 std::pair<ActivatedPenaltyAugLag::VecX, ActivatedPenaltyAugLag::VecX>
 ActivatedAugmentedLagrangianDynamicFeasibility::get_dL_dx_dL_dxd(

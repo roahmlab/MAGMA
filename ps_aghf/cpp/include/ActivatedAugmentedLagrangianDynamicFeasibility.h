@@ -36,6 +36,7 @@ public:
 
 private:
     double k_cons;
+    double k2;
     double scaling;
     int num_constraints;  // N - M 
     int total_constraints;

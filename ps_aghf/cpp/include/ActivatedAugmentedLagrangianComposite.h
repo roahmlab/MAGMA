@@ -26,7 +26,8 @@ public:
     );
     void add_dynamic_feasibility_constraints(double k_cons, double scaling);
     void set_dynamics_data_for_feasibility(
-    const MatX& dFD_dq, const MatX& dFD_dv, const VecX& FD_0);
+        const MatX& dFD_dq, const MatX& dFD_dv, const VecX& FD_0);
+    void set_xdd_for_feasibility(const VecX& xdd);
     // Override base methods
     double compute_value_with_multipliers(const VecX& x, const VecX& xd, const VecX& mu) override;
     

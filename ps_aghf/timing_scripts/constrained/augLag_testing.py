@@ -97,9 +97,10 @@ def compute_consistency_metrics(ps_values, post_aghf, t_interp, model):
 
 base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 folder_scenarios = os.path.join(base_dir, "AGHF_comparisons/sparrows_scenarios")
-print(f"ARE YOU SURE THIS IS THE STORAGE")
 
-base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/insanity/exp3"
+
+# base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/insanity/exp3"
+base_storage = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "alm_tables/insanity/exp3")
 
 # Parameters common to all runsd
 N = 7

@@ -102,13 +102,13 @@ class TestAghfDoublePendulumDynamicFeasibility(unittest.TestCase):
                                 pset_ph1=pset,  
                                 mode="ALM", 
                                 use_jacobian=False, 
-                                skip_ph1=True,  # Set to True to skip Phase 1 if desired
+                                skip_ph1=False,  # Set to True to skip Phase 1 if desired
                                 force_ph2=True, # Set to True to force Phase 2 even if Phase 1 fails
                                 return_separate_results=True,
                                 phase1_only=False
                             )
         print(f"Finished solving in: {result_states.t_solve} seconds.")
-        ipdb.set_trace()
+        
         post_aghf = PostAghf(result_states)
         sol = result_states.sol
         ps_values = sol[-1, :]

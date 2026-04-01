@@ -131,6 +131,17 @@ void ActivatedAugmentedLagrangianComposite::set_dynamics_data_for_feasibility(
     }
 }
 
+// void ActivatedAugmentedLagrangianComposite::set_xdd_for_feasibility(const VecX& xdd) {
+//     // Propagate xdd to dynamic feasibility constraint class for r2 constraint
+//     for (auto& constraint : constraints) {
+//         if (constraint.type == "dynamic_feasibility") {
+//             auto* dyn_feas = static_cast<ActivatedAugmentedLagrangianDynamicFeasibility*>(
+//                 constraint.penalty_object.get());
+//             dyn_feas->set_xdd_cached(xdd);
+//         }
+//     }
+// }
+
 double ActivatedAugmentedLagrangianComposite::compute_value_with_multipliers(
     const VecX& x, const VecX& xd, const VecX& mu) {
     
