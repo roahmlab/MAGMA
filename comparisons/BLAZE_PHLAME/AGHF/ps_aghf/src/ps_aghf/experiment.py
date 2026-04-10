@@ -908,7 +908,7 @@ class Experiment:
 
 
 
-    def run_parallel(self, max_workers=1, max_tasks=1, use_jacobian=True, debug=False, skip_ph1=False, force_ph2=False):
+    def run_parallel(self, max_workers=1, max_tasks=1, use_jacobian=False, debug=False, skip_ph1=False, force_ph2=False):
         """
         Solves multiple AGHFs in parallel.
 

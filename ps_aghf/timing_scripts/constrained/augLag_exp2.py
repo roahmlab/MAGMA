@@ -24,13 +24,13 @@ base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
 FOLDER_SCENARIOS = os.path.join( base_dir, "AGHF_comparisons/RSS_PHLAME2_scenarios/kinova_from_aghf_soln_exp2/")
 #base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/fresh_alm_tables/AHHHH"
 # base_storage = "/home/vansht/al_aghf/AGHF/ps_aghf/alm_tables/insanity/exp2"
-base_storage = os.path.join(base_dir, "ps_aghf/alm_tables/exp2")
+base_storage = os.path.join(base_dir, "ps_aghf/alm_tables/TEST/exp2_dump")
 
 # Parameters common to all runs
 N = 7
-BUFFER_RADIUS = 0.05
+BUFFER_RADIUS = 0.00
 joint_spheres = [BUFFER_RADIUS] * N
-PRINT_DEBUG = False
+PRINT_DEBUG = False 
 NS_POINTS = int(1e2)
 RUN_NAME = "kinova-ALM-exp2"
 METHOD_NAME = "cvode"
@@ -55,8 +55,8 @@ ABS_TOL_VEC = [1e-4]
 REL_TOL_VEC = [1e-4]
 STOPPING_CRITERIA = "u_sq"
 S_MAX_VEC_1 = [500]
-K_VEC_1 = [1e3] #defualt is 1e4, 1e3 comes from BLAZE
-P_VEC = [7]
+K_VEC_1 = [1e5] #defualt is 1e4, 1e3 comes from BLAZE, used >1e5 before to get inf_norm to be good
+P_VEC = [7] #7 works too, 4 is faster and still gets good results
 stop_criteria = {
     'value': 2.5,
     'type': "A",
@@ -78,7 +78,7 @@ stop_criteria = {
 # k_cons_state_ph2 = 1e2
 # k_cons_input_ph2 = 1.0
 # k_cons_box_ph2 = None  # Not used in exp 2
-#DAS ALL I GOT :(
+
 # c_cons_ph1 = 250
 # #c_cons = 200
 # k_cons_obs_ph1 = 1e6
@@ -90,16 +90,39 @@ stop_criteria = {
 # k_cons_state_ph2 = 1e5
 # k_cons_input_ph2 = 1 #def is 1e3
 # k_cons_obs_ph2 = 1e6 #default is 1e4
-c_cons_ph1 = 200
-k_cons_obs_ph1 = 1e2
-k_cons_state_ph1 = 1e4
-k_cons_input_ph1 = 1.0
+
+#--ckpt, one set of params that work
+# c_cons_ph1 = 250
+# k_cons_obs_ph1 = 1e3
+# k_cons_state_ph1 = 1e4
+# k_cons_input_ph1 = 1.0
+
+# c_cons_ph2 = 250
+# k_cons_obs_ph2 = 1e3
+# k_cons_state_ph2 = 1e4
+# k_cons_input_ph2 = 1.0
+
+#fast but with annoying ass residuals in obs
+# c_cons_ph1 = 100
+# k_cons_obs_ph1 = 2e5
+# k_cons_state_ph1 = 1e3
+# k_cons_input_ph1 = 1.0
+
+# c_cons_ph2 = 100
+# k_cons_obs_ph2 = 2e5
+# k_cons_state_ph2 = 1e3
+# k_cons_input_ph2 = 1.0
+
+
+c_cons_ph1 = 200  
+k_cons_obs_ph1 = 1e2    
+k_cons_state_ph1 = 1e4   
+k_cons_input_ph1 = 1
 
 c_cons_ph2 = 200
 k_cons_obs_ph2 = 1e3
 k_cons_state_ph2 = 1e4
 k_cons_input_ph2 = 1.0
-
 # c_cons_ph1 = 250.0
 # k_cons_obs_ph1 = 2e5
 # k_cons_state_ph1 = 1e8
@@ -296,7 +319,7 @@ for ii in range(n_repeats):
                                 s_max=500, k=k, abs_tol=abs_tol, rel_tol=rel_tol, 
                                 method_name=METHOD_NAME, max_steps=MAX_STEPS, ns_points=NS_POINTS, 
                                 j_type=j_type, fp_urdf=fp_urdf,
-                                constraint_list=constraint_list,use_interpolation=False, n_interpolation=5
+                                constraint_list=constraint_list,use_interpolation=False,
                             )
                             all_psets_ph2 = [pset]
                             pset_ph1 = ParameterSetActivatedCompositeALM(
@@ -304,7 +327,7 @@ for ii in range(n_repeats):
                                 s_max=s_max, k=k, abs_tol=abs_tol, rel_tol=rel_tol, 
                                 method_name=METHOD_NAME, max_steps=MAX_STEPS, ns_points=NS_POINTS, 
                                 j_type=j_type, fp_urdf=fp_urdf,
-                                constraint_list=constraint_list_ph1,use_interpolation=False, n_interpolation=5
+                                constraint_list=constraint_list_ph1,use_interpolation=False,
                             )
                             print("SCENARIO_NAME:",scenario_name)
                             #ipdb.set_trace()

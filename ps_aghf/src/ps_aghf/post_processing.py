@@ -517,8 +517,8 @@ class PostProcessing:
                 constraint_type = constraint.get("type", "")
                 
                 if constraint_type == "obstacles":
-                    data_dict["c_cons_obs"] = constraint.get("c_cons")
-                    data_dict["k_cons_obs"] = constraint.get("k_cons")
+                    data_dict["c_cons_obs"] = constraint.get("c_cons_obs")
+                    data_dict["k_cons_obs"] = constraint.get("k_cons_obs")
                 
                 elif constraint_type == "state":
                     data_dict["c_cons_state"] = constraint.get("c_cons_state")
@@ -1102,7 +1102,7 @@ class PostProcessingFwdSuccess():
                                 joint_radii = constraint["joint_radii"]
                                 for i in range(len(boxes_data.obstacle_dimensions)):
                                     for j in range(len(boxes_data.obstacle_dimensions[i])):
-                                        boxes_data.obstacle_dimensions[i][j] -= self.tol_obs
+                                        boxes_data.obstacle_dimensions[i][j] -= 0.05
                                 box_centers, box_orientations, box_sizes, joint_radii_cpp = \
                                     boxes_data.get_box_constraint_format(joint_radii)
                                 

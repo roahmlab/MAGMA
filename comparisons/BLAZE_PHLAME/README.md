@@ -27,9 +27,9 @@ AGHF/ps_aghf/timing_scripts/constrained/
 | File | Method | Description |
 |------|--------|-------------|
 | `rss_kino_EXP3_ph1_ph2_part1.py` | BLAZE | Solver -- runs Phase 1 + Phase 2 |
-| `rss_kino_EXP3_ph1_ph2_part2.py` | BLAZE | Post-processing and result aggregation |
+| `rss_kino_EXP3_ph1_ph2_part2.py` | BLAZE | Post-processing and result aggregation(can be skipped) |
 | `rss_kino_exp3_ph2_only_part1.py` | PHLAME | Solver -- runs Phase 2 only |
-| `rss_kino_exp3_ph2_only_part2.py` | PHLAME | Post-processing and result aggregation |
+| `rss_kino_exp3_ph2_only_part2.py` | PHLAME | Post-processing and result aggregation(can be skipped) |
 
 ## Running the Experiments
 

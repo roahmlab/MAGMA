@@ -334,7 +334,7 @@ class Aghf(Cheb):
             self.dmu_e_ds = np.zeros(shape=(self.p-1, n_multipliers), dtype=np.double, order='F')
             print(f" ALM mode: initialized multiplier storage [{self.p-1} x {n_multipliers}]")
 
-            print(f"PRAISE BE TO THE OMNISSIAH!")
+            # print(f"PRAISE BE TO THE OMNISSIAH!")
             if pset.use_interpolation:
                 self.use_interpolation = True
                 self.n_interpolation = pset.n_interpolation
@@ -706,6 +706,8 @@ class Aghf(Cheb):
             X0_dX0_ddX0, Xf_dXf_ddXf,
             self.dXi_e_ds, self.dmu_e_ds)
             
+
+            
             
         
         #Add interpolation contribution if enabled (works for both ALM and ALM_phase1)
@@ -724,6 +726,7 @@ class Aghf(Cheb):
 
         
         self.dmu_e_ds = np.maximum(self.dmu_e_ds, 0)
+        
         #self.dmu_e_ds = 1e4*self.dmu_e_ds #punt cheby multipliers
         # primal_rms = np.sqrt(np.mean(self.dXi_e_ds**2))
         # dual_rms = np.sqrt(np.mean(self.dmu_e_ds**2))
@@ -1770,9 +1773,9 @@ class PostAghf(Aghf):
             # time
             
             # action_functional_vec[ii] = self.get_action_functional(Xi, dXi)
-            print(f"ABOUT TO ENTER ACT FUNC WITH ALM")
+            
             action_functional_vec[ii], barrier_vec[ii], action_functional_with_barrier_vec[ii] = self.get_action_functional_with_ALM(ps_values_states_only,ps_values_mu_only, dt)
-            print(f"WE OUTTA THE ACT FUNC")
+            
             # NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:# NOTE:
             # ------------------------------------------------------------ #
             print(f"compute_joint_vel_dif")

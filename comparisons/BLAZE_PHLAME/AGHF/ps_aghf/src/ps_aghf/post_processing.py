@@ -1007,10 +1007,11 @@ class PostProcessingFwdSuccess():
                         u_max_upper_tol = u_max_upper[:] + self.tol_input
                         aghf_wrapper_input.set_activated_input_limits(u_max_lower_tol, u_max_upper_tol, 100, 100)
                     if cons_flag[6]:
+                        dims_tol = [d - self.tol_obs for d in boxes.get_cpp_format("obstacle_dimensions")]
                         aghf_wrapper_boxes.set_activated_box_obstacles(
                             boxes.get_cpp_format("obstacle_centers"),
                             boxes.get_cpp_format("obstacle_rotations"),
-                            boxes.get_cpp_format("obstacle_dimensions"),
+                            dims_tol,
                             result.pset.joint_spheres,
                             result.pset.c_cons_box,
                             result.pset.k_cons_box

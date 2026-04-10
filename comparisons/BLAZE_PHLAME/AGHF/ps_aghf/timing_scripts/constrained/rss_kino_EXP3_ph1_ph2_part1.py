@@ -245,7 +245,9 @@ for ii in range(n_repeats):
         scenario_name = f"scene_{str(index).zfill(3)}"
         
         # fp_scenario = os.path.join(FOLDER_SCENARIOS, scenario_name + ".mat")
-        fp_scene = os.path.join(folder_scenarios, f'{folder_scenarios}/scene_{str(index).zfill(3)}.csv') # Zero-pad scenario_idx to 3 digits
+        #fp_scene = os.path.join(folder_scenarios, f'{folder_scenarios}/scene_{str(index).zfill(3)}.csv') # Zero-pad scenario_idx to 3 digits
+        fp_scene = os.path.join(folder_scenarios, f'scene_{str(index).zfill(3)}.csv')
+
         # fp_spheres = f'{FOLDER_SCENARIOS}/sph_approx_sc_{index}.mat'
         
         boxes = Boxes.from_fp(fp_scene, buffer_radius=BUFFER_RADIUS)

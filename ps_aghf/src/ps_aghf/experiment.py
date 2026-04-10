@@ -997,26 +997,26 @@ class Experiment:
             ps_values_mu_cheby.reshape(-1, 1))
             #Comment these out to have better solve times
             ceq_norms = []
-            for k in range(Xi_e.shape[0]):  # over the 6 INTERNAL nodes
-                x_k  = Xi_e[k, :]        # shape (state_dim,)
-                xd_k = dXi_e[k, :]       # shape (state_dim,)
-                mu_k = mu_cheby_e[k, :]  # same length as x_k ideally
+            # for k in range(Xi_e.shape[0]):  # over the 6 INTERNAL nodes
+            #     x_k  = Xi_e[k, :]        # shape (state_dim,)
+            #     xd_k = dXi_e[k, :]       # shape (state_dim,)
+            #     mu_k = mu_cheby_e[k, :]  # same length as x_k ideally
 
-                # reshape to (m, 1) as required by the pybind signature
-                x_k  = x_k.reshape(-1, 1)
-                xd_k = xd_k.reshape(-1, 1)
-                mu_k = mu_k.reshape(-1, 1)
+            #     # reshape to (m, 1) as required by the pybind signature
+            #     x_k  = x_k.reshape(-1, 1)
+            #     xd_k = xd_k.reshape(-1, 1)
+            #     mu_k = mu_k.reshape(-1, 1)
 
-                ceq = self.curr_aghf.aghf_wrapper.what_ceq(x_k, xd_k, mu_k)
+            #     ceq = self.curr_aghf.aghf_wrapper.what_ceq(x_k, xd_k, mu_k)
                 
-                ceq_norms.append(np.linalg.norm(ceq))
-                # print(f"In Python, we have ceq : {ceq}")
-                # 
+            #     ceq_norms.append(np.linalg.norm(ceq))
+            #     # print(f"In Python, we have ceq : {ceq}")
+            #     # 
             
             #cd
             #print(f"At s = {s}, max_ceq = {np.max(ceq_norms)}, curr_AF={curr_AF}")
-            self.history_ceq_norm.append(np.max(ceq_norms)) #store one val 
-            self.hist_ceq_avg_norm.append(np.mean(ceq_norms))
+            # self.history_ceq_norm.append(np.max(ceq_norms)) #store one val 
+            # self.hist_ceq_avg_norm.append(np.mean(ceq_norms))
             
             #print(f"curr_AF={curr_AF} at s={s}, with curr_min_AF={self.curr_min_AF}")
            
@@ -1338,7 +1338,7 @@ class Experiment:
                 t_solve_ph1 = time.time() - t_ini_ph1
                 sol_ph1 = res_ph1.values.y
                 
-                self.save_phase1_history()
+                # self.save_phase1_history()
                 #y0_alm_ph2 = sol_ph1[-1]
                 s_values = res_ph1.values.t
                 # 
@@ -1371,7 +1371,7 @@ class Experiment:
                 #ipdb.set_trace()
                 filename = 'phase1_hist_ceqandAF'
                 
-                self.plot_ceq_and_af(filename)
+                # self.plot_ceq_and_af(filename)
                 
                 ##-----act func comp
                 ps_values_states_ph1 = sol_ph1[:,:n_states_flat]
@@ -1671,7 +1671,7 @@ class Experiment:
                             atol=pset.abs_tol, rtol=pset.rel_tol, old_api=False,**self.roots)
             
             t_solve_ph2 = time.time() - t_ini_ph2
-            self.save_phase2_history()
+            #self.save_phase2_history()
             sol = res_ph2.values.y
             s_values = res_ph2.values.t
             sol = self._strip_interpolation_multipliers(sol, pset)
@@ -1689,7 +1689,7 @@ class Experiment:
             ps_values_mu_ph2 = sol[:, n_states_flat:]
             #ipdb.set_trace()
             filename = 'phase2_hist_ceqandAF'
-            self.plot_ceq_and_af(filename)
+            #self.plot_ceq_and_af(filename)
             detailed_metrics_interp_ph2 = {
                     'ini': {}, 'fin': {}
                 }

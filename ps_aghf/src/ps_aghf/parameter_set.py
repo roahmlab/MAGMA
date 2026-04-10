@@ -404,7 +404,7 @@ class ParameterSetActivatedCompositeALM(ParameterSetBase):
     def __init__(self, p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, max_steps,
                  ns_points, j_type, fp_urdf, constraint_list, 
                  mu_warm_start=None, IC_type=None, q_traj=None, scenario_name=None,
-                 use_interpolation=False, n_interpolation=0):
+                 use_interpolation=False, n_interpolation=0): #DO NOT USE INTERPOLATION PENALTIES
         super().__init__(p, N, X0, Xf, name, s_max, k, abs_tol, rel_tol, method_name, 
                         max_steps, ns_points, j_type, fp_urdf, IC_type=IC_type, 
                         q_traj=q_traj, scenario_name=scenario_name)
