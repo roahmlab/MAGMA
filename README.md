@@ -1,4 +1,4 @@
-# PS-AGHF: Pseudo-Spectral Affine Geometric Heat Flow with the Augmented Lagrangian
+# MAGMA: Multiplier-Augmented Geometric Motion Algorithm
 
 A trajectory optimization framework for constrained robotic systems using Pseudo-Spectral methods and Augmented Lagrangian optimization.
 
@@ -39,6 +39,7 @@ ps_aghf/
 - [BLAZE_PHLAME_exp2](/comparisons/BLAZE_PHLAME_exp2/README.md)
 - [aligator](/comparisons/aligator/README.md)
 
+Each of these methods have their own, self-contained, subdirectories in /comparisons.
 
 ## Installation
 
@@ -54,7 +55,7 @@ ps_aghf/
 ```bash
 cd ps_aghf
 conda env create -f new_ps_aghf_v1_env.yml
-conda activate ps_aghf_v1
+conda activate ps_aghf_v2
 ```
 
 2. Build the C++ extension:
