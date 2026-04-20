@@ -63,3 +63,26 @@
 
 # Ignore output blender files
 **.blend*
+AGHF_2linkarm_example/
+AGHF_example/
+AGHF_pinnochio/
+aghf_c/
+contact_aghf/
+debugging_actional_ces/
+drift_belab/drift/
+geo_int/
+legged_summersault_cesar/
+legged_summersault_cesar_singleN/
+legged_summersault_cesar_singleN_NGN/
+legged_summersault_challen/
+legged_summersault_challen_singleN/
+legged_summersault_new_G/
+legged_summersault_yinai/
+new_pdepe/
+new_pseudo_spectral/
+new_spectral/
+pdepe_trivial_manifold/
+phase_1_phase_2_proto/
+pseudo_spectral/
+spectral/
+time_scaling_proto/

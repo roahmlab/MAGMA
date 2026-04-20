@@ -1,1 +1,0 @@
-2link using symbolic code(faster than analytic) and for different smax, lambda

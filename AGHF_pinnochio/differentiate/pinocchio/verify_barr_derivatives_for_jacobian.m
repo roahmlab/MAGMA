@@ -1,3 +1,0 @@
-
-
-AGHF_test_jacobian_barrier
